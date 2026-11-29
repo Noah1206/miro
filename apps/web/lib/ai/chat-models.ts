@@ -30,7 +30,7 @@ const nudge = (providerModelId: string) => TURN_TOKEN_NUDGE.find(([re]) => re.te
  * 없는 모델은 원가가 비슷한 모델 값에 맞췄다. 표에 없는 새 모델은 예전 계산 그대로.
  */
 const SCENE_TURN_TOKENS: Record<string, number> = {
-  'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Hydrogen': 95, 'Gemini 4 Neon': 180,   // 11/29 Neon: 원가가 Carbon 의 1.5배라 같은 배수로
+  'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Hydrogen': 95, 'Gemini 4 Neon': 184,
   'Gemini 3.8 Flash': 68, 'Gemini 3.7 Flash': 67, 'Gemini 3 Flash': 31, 'Gemini 3.1 Pro': 111,
   'Claude Opus 5.5': 196, 'Claude Opus 5': 245, 'Claude Opus 4.6': 245, 'Claude Fable 5.2': 392,
   'GPT 6 Sol': 214, 'GPT 6.1 Sol': 214,
@@ -41,6 +41,13 @@ const SCENE_TURN_TOKENS: Record<string, number> = {
  *  11/22 1미로 = 1원 개편: 표 값(그 플랫폼의 원 단위)이 이제 미로와 같은 단위라 그대로 최소 차감이 된다. 예전 계산이 9배 커졌으므로 '예전 값보다 낮으면 예전 값' 하한은 없앴다.
  *  실제 차감 = max(원가 기반, 이 최소) 라 원가 보호는 그대로다. */
 const TURN_TOKEN_RATIO = 0.7
+/**
+ * 11/29 사용자("너무 비싸다 → 그 플랫폼보다 조금 싸게"): 한 턴 차감의 상한 = 표 값의 90%(같은 길이·같은 할인 기준). 실제 차감은 원가 기반 값을 이 사이(70~90%)로 자른다.
+ * 그 전에는 상한이 없어 실제 차감이 표 값의 2~3배였다(운영 7일: 3.8 Flash 평균 183 · 그 플랫폼 64). 생각 강도를 올리면 상한도 같은 배수로 오른다(turn.ts).
+ * ponytail: 표에 없는 모델은 상한 없음(원가 기반 그대로). 긴 맥락 턴은 원가가 상한을 넘을 수 있다 — 손해가 보이면 이 비율을 올리거나 입력 맥락을 줄인다.
+ */
+const TURN_CAP_RATIO = 0.9
+const turnCap = (model: ModelDefinition, floorTokens: number) => SCENE_TURN_TOKENS[displayName(model.providerModelId)] ? Math.round(floorTokens * TURN_CAP_RATIO / TURN_TOKEN_RATIO) : Infinity
 /** 예전 계산의 '보통 장면' 최소 차감 대비 표 값(× 비율)의 배수 — 표에 없으면 1. */
 function turnScale(model: ModelDefinition, pricing: ReturnType<typeof tokenPricing>) {
   const name = displayName(model.providerModelId)
@@ -206,7 +213,9 @@ export async function chatModelOptions(userId: string, adult = false) {
       const tier = POLICY.chatTier[TIER_OF[length]]
       const quote = chatQuote(model, tier.maxOutputTokens, pricing, adult)
       const floorTypical = Math.round(Math.round((liftTurnTokens(tokenQuote(model, tier.maxOutputTokens, pricing).maximumTokens * TYPICAL_TURN_SHARE) + nudge(model.providerModelId)) * turnScale(model, pricing)) * promoScale(discounted))
-      const typical = Math.min(quote.maximumTokens, Math.max(floorTypical, typicalCostTokens(model, length, pricing, adult)))
+      const floor = Math.round((liftTurnTokens(tokenQuote(model, tier.maxOutputTokens, pricing).maximumTokens * MIN_TURN_SHARE) + nudge(model.providerModelId)) * turnScale(model, pricing) * promoScale(discounted))
+      const cap = turnCap(model, floor)
+      const typical = Math.min(quote.maximumTokens, cap, Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
       return { id: choiceId(key, length), name: displayName(model.providerModelId) + (freeChatTurn(model.id) ? ' · 무료' : ''), provider: model.provider, length: tier.replyLength,
         maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id),
         ...(discounted ? { listTokens: Math.round(typical / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}) }
@@ -238,7 +247,7 @@ export async function resolveChatModel(userId: string, choice: string, adult = f
   const main = adult ? availableModels(false).find(m => m.id === key) : model
   const floorTokens = Math.round((liftTurnTokens(tokenQuote(main ?? model, tier.maxOutputTokens, pricing).maximumTokens * MIN_TURN_SHARE) + nudge(model.providerModelId)) * turnScale(main ?? model, pricing) * promoScale(discounted))
   // thinking 은 선택 칸으로 — 이 반환형을 흉내 내는 시험 자료를 깨지 않는다.
-  return Object.assign({ modelId: model.id, metered: true, tier, tierName, pricing, quote, floorTokens }, { thinking: modelThinks(model.providerModelId) } as { thinking?: boolean })
+  return Object.assign({ modelId: model.id, metered: true, tier, tierName, pricing, quote, floorTokens }, { thinking: modelThinks(model.providerModelId), capTokens: turnCap(main ?? model, floorTokens) } as { thinking?: boolean; capTokens?: number })
 }
 
 /** 만들기의 권장 모델 후보(10/28) — 채팅에서 고를 수 있는 모델 하나씩. */
