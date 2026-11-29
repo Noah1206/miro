@@ -30,7 +30,7 @@ const nudge = (providerModelId: string) => TURN_TOKEN_NUDGE.find(([re]) => re.te
  * 없는 모델은 원가가 비슷한 모델 값에 맞췄다. 표에 없는 새 모델은 예전 계산 그대로.
  */
 const SCENE_TURN_TOKENS: Record<string, number> = {
-  'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Hydrogen': 95,
+  'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Hydrogen': 95, 'Gemini 4 Neon': 180,   // 11/29 Neon: 원가가 Carbon 의 1.5배라 같은 배수로
   'Gemini 3.8 Flash': 68, 'Gemini 3.7 Flash': 67, 'Gemini 3 Flash': 31, 'Gemini 3.1 Pro': 111,
   'Claude Opus 5.5': 196, 'Claude Opus 5': 245, 'Claude Opus 4.6': 245, 'Claude Fable 5.2': 392,
   'GPT 6 Sol': 214, 'GPT 6.1 Sol': 214,
@@ -133,7 +133,7 @@ function displayName(id: string) {
   // google/gemma-4-31b-it → Gemma 4 31B
   const gemma = /^gemma-(\d+)-(\d+)b(?:-.*)?$/.exec(id)
   if (gemma) return `Gemma ${gemma[1]} ${gemma[2]}B`
-  const gemini4 = /^gemini-4-(argon|carbon|hydrogen)$/.exec(id)
+  const gemini4 = /^gemini-4-(argon|carbon|hydrogen|neon)$/.exec(id)
   if (gemini4) return `Gemini 4 ${gemini4[1]![0]!.toUpperCase()}${gemini4[1]!.slice(1)}`
   // 11/10 GPT 추가: 5.6 시리즈(Luna/Terra/Sol)·5.5·5.4(mini/nano)도 같은 이름 규칙으로.
   const gpt = /^gpt-(\d+(?:\.\d+)?)-(luna|terra|sol|astra)$/.exec(id)

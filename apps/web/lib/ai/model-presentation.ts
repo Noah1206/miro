@@ -14,6 +14,7 @@ const MODEL_NOTES: Record<string, string> = {
   'Claude Fable 5.2': msg('캐릭터가 끝까지 흔들리지 않는 롤플레잉 특화 모델'),
   'Gemini 4 Argon': msg('풍성한 묘사로 장면에 빠져들게 하는 모델'),
   'Gemini 4 Carbon': msg('긴 이야기와 복잡한 설정을 잘 기억하는 모델'),
+  'Gemini 4 Neon': msg('Gemini 4 가운데 가장 상위인 모델'),
   'Gemini 4 Hydrogen': msg('답이 빨라 대화가 끊기지 않는 모델'),
   'Gemini 3.8 Flash': msg('빠르면서도 표현력이 좋은 최신 Flash 모델'),
   'Gemini 3.7 Flash': msg('자연스럽게 이어지는 대화에 맞는 Flash 모델'),
@@ -41,7 +42,7 @@ function basePresentation(choice: ChatModelChoice) {
   if (/deepseek/i.test(name)) return { provider: 'DeepSeek', icon: 'deepseek', label: name, description: msg('대화용 AI 모델') }
   if (/gemini/i.test(name) || choice.provider === 'gemini') {
     const version = /\d+(?:\.\d+)*/.exec(name)?.[0] ?? ''
-    const family = /argon|carbon|hydrogen|flash-lite|flash|pro/i.exec(name)?.[0] ?? ''
+    const family = /argon|carbon|hydrogen|neon|flash-lite|flash|pro/i.exec(name)?.[0] ?? ''
     return { provider: 'Google', icon: 'gemini', label: `${family.charAt(0).toUpperCase()}${family.slice(1)} ${version}`.trim(),
       description: /argon/i.test(name) ? msg('장문의 대화에 적합한 고성능 모델') : /flash-lite|hydrogen/i.test(name) ? msg('빠른 응답을 위한 경량 모델')
         : /3\.8/.test(name) && /flash/i.test(name) ? msg('표현력과 몰입감이 좋은 최신 Flash 모델') : /flash/i.test(name) ? msg('자연스러운 대화에 맞춘 빠른 Flash 모델') : msg('복잡한 작업과 깊이 있는 추론에 집중') }
