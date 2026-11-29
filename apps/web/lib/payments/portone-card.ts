@@ -23,7 +23,7 @@ export function cardPaymentConfig(): CardConfig | null {
 
 export class CardPaymentUnavailableError extends Error {}
 
-const ORDER_NAME = (units: number) => `미로 토큰 ${units.toLocaleString('ko-KR')}개`
+const ORDER_NAME = (units: number) => `워든 ${units.toLocaleString('ko-KR')}개`
 
 /**
  * 결제 전 주문. 금액(첫 구매 할인 포함)·지급량은 여기서 서버 카탈로그로 정한다. 같은 requestId 로 다시 오면 같은 주문을 돌려준다.

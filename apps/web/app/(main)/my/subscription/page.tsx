@@ -15,7 +15,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
   if (!user) redirect(`/login?next=${encodeURIComponent(`/my/subscription${coupon ? `?coupon=${encodeURIComponent(coupon)}` : ''}`)}`)
   const [wallet, referral, t] = await Promise.all([walletSnapshot(user.id), myReferral(user.id), getT()])
   return <Page style={{ maxWidth: 480 }}>
-    <PageHeader back="/my" title={t('토큰 사용 내역')} />
+    <PageHeader back="/my" title={t('워든 사용 내역')} />
     <Wallet initial={wallet} />
     <div className={styles.tokenVars} style={{ marginTop: 16 }}><CouponCard referral={referral} initialCode={coupon} /></div>
   </Page>

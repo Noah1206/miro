@@ -11,7 +11,7 @@ const products = [
 export function RechargePreview() {
  const [open,setOpen]=useState(true),[selected,setSelected]=useState(''),[next,setNext]=useState(false)
  return <main style={{minHeight:'100dvh',padding:'40px 24px',background:'#101014',color:'#f5f2fa'}}>
-  <div style={{maxWidth:680,margin:'0 auto'}}><p style={{fontSize:12,color:'#b8a6ff',marginBottom:12}}>MIRO · LOCAL PREVIEW</p><h1 style={{fontSize:24}}>토큰 충전 디자인</h1><p style={{color:'#aaa4b6',margin:'12px 0 24px'}}>실제 결제·주문이 없는 디자인 미리보기예요.</p><Button onClick={()=>{setNext(false);setOpen(true)}}>충전 화면 열기</Button>
+  <div style={{maxWidth:680,margin:'0 auto'}}><p style={{fontSize:12,color:'#b8a6ff',marginBottom:12}}>MIRO · LOCAL PREVIEW</p><h1 style={{fontSize:24}}>워든 충전 디자인</h1><p style={{color:'#aaa4b6',margin:'12px 0 24px'}}>실제 결제·주문이 없는 디자인 미리보기예요.</p><Button onClick={()=>{setNext(false);setOpen(true)}}>충전 화면 열기</Button>
   <h2 style={{fontSize:15,margin:'40px 0 14px'}}>디자인 레퍼런스</h2><div style={{display:'grid',gap:12,fontSize:14}}>
   <a href="https://docs.tosspayments.com/guides/payment-widget/integration" target="_blank" rel="noreferrer">토스페이먼츠 — 분명한 선택 상태와 하단 행동 버튼 ↗</a>
   <a href="https://eseon.tistory.com/624" target="_blank" rel="noreferrer">네이버 시리즈 — 수량과 가격을 나란히 비교 ↗</a>

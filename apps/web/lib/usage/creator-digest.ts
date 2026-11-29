@@ -28,7 +28,7 @@ export async function sendCreatorDigests(now = new Date()): Promise<number> {
       .onConflictDoNothing().returning({ key: opsAlerts.key })
     if (!claimed) continue
     const parts = [r.reward ? `대화 보상 ${r.reward.toLocaleString('ko-KR')}` : '', r.cheer ? `응원 ${r.cheer.toLocaleString('ko-KR')}` : ''].filter(Boolean).join(' · ')
-    await pushToUser(r.userId, { title: '지난주 창작 보상', body: `지난주에 ${total.toLocaleString('ko-KR')}토큰을 벌었어요 (${parts})`, url: '/earnings', tag: `creator-digest:${week}` }, now).catch(() => {})
+    await pushToUser(r.userId, { title: '지난주 창작 보상', body: `지난주에 ${total.toLocaleString('ko-KR')}워든을 벌었어요 (${parts})`, url: '/earnings', tag: `creator-digest:${week}` }, now).catch(() => {})
     sent++
   }
   return sent

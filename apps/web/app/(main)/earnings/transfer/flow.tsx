@@ -58,8 +58,8 @@ export function TransferFlow({ balance }: { balance: number }) {
     <div className={styles.screen}>
       <div className={styles.doneBody}>
         <span className={styles.check} aria-hidden><svg viewBox="0 0 52 52"><path d="M14 27l8 8 16-17" /></svg></span>
-        <h1 className={styles.doneTitle}>{t('내 미로 지갑으로')}<br />{t('{n}토큰을 옮겼어요', { n: n(amount) })}</h1>
-        <p className={styles.sub}>{t('지갑 잔액 {n}토큰', { n: n(wallet) })}</p>
+        <h1 className={styles.doneTitle}>{t('내 워든 지갑으로')}<br />{t('{n}워든을 옮겼어요', { n: n(amount) })}</h1>
+        <p className={styles.sub}>{t('지갑 잔액 {n}워든', { n: n(wallet) })}</p>
       </div>
       <div className={styles.footer}>
         <Button variant="primary" full size="lg" onClick={() => { router.push('/earnings'); router.refresh() }}>{t('확인')}</Button>
@@ -72,13 +72,13 @@ export function TransferFlow({ balance }: { balance: number }) {
       <div className={styles.top}><button type="button" className={styles.backBtn} onClick={() => setStep('amount')} aria-label={t('뒤로')}>‹</button></div>
       <div className={styles.confirmBody}>
         <span className={styles.walletIcon} aria-hidden><img src="/miro-token.svg" alt="" width={36} height={36} /></span>
-        <h1 className={styles.confirmTitle}>{t('내 미로 지갑으로')}<br /><b>{t('{n}토큰을', { n: n(amount) })}</b><br />{t('옮길까요?')}</h1>
+        <h1 className={styles.confirmTitle}>{t('내 워든 지갑으로')}<br /><b>{t('{n}워든을', { n: n(amount) })}</b><br />{t('옮길까요?')}</h1>
         <dl className={styles.details}>
           <div><dt>{t('보내는 곳')}</dt><dd>{t('수익')}</dd></div>
-          <div><dt>{t('받는 곳')}</dt><dd>{t('미로 지갑')}</dd></div>
-          <div><dt>{t('옮긴 뒤 수익 잔액')}</dt><dd>{t('{n}토큰', { n: n(balance - amount) })}</dd></div>
+          <div><dt>{t('받는 곳')}</dt><dd>{t('워든 지갑')}</dd></div>
+          <div><dt>{t('옮긴 뒤 수익 잔액')}</dt><dd>{t('{n}워든', { n: n(balance - amount) })}</dd></div>
         </dl>
-        <p className={styles.warn}>{t('지갑으로 옮긴 토큰은 다시 수익으로 돌아오지 않고 출금할 수 없어요.')}</p>
+        <p className={styles.warn}>{t('지갑으로 옮긴 워든은 다시 수익으로 돌아오지 않고 출금할 수 없어요.')}</p>
         {error && <p role="alert" className={styles.error}>{error}</p>}
       </div>
       <div className={styles.footer} style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
@@ -92,13 +92,13 @@ export function TransferFlow({ balance }: { balance: number }) {
     <div className={styles.screen}>
       <div className={styles.top}><Back href="/earnings" /></div>
       <div className={styles.amountBody}>
-        <p className={styles.to}>{t('내 미로 지갑으로')}</p>
+        <p className={styles.to}>{t('내 워든 지갑으로')}</p>
         <p className={`${styles.amount} ${amount ? '' : styles.placeholder} ${over ? styles.shake : ''}`} aria-live="polite">
-          {amount ? t('{n}토큰', { n: n(amount) }) : t('얼마나 옮길까요?')}
+          {amount ? t('{n}워든', { n: n(amount) }) : t('얼마나 옮길까요?')}
         </p>
         {over
           ? <p className={styles.error}>{t('수익 잔액이 부족해요.')}</p>
-          : <button type="button" className={styles.maxChip} onClick={() => setAmount(balance)}>{t('수익 잔액 {n}토큰', { n: n(balance) })} · {t('전액')}</button>}
+          : <button type="button" className={styles.maxChip} onClick={() => setAmount(balance)}>{t('수익 잔액 {n}워든', { n: n(balance) })} · {t('전액')}</button>}
       </div>
       <div className={styles.bottom}>
         <div className={styles.quick}>

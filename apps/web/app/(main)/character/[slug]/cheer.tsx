@@ -26,8 +26,8 @@ export function CheerButton({ characterId, creatorName, big = false }: { charact
     setPending(true); setError('')
     try {
       const r = await cheerCreator(characterId, amount, requestId)
-      if (r.ok) { setOpen(false); setRequestId(crypto.randomUUID()); void refreshBalance(true); toast(t('{name}님에게 {n} 토큰을 응원했어요.', { name: creatorName, n: amount.toLocaleString(locale) })); return }
-      setError(r.reason === 'insufficient' ? t('충전한 토큰이 부족해요. 응원은 충전한 토큰으로만 할 수 있어요.') : r.reason === 'own_character' ? t('내 캐릭터는 응원할 수 없어요.') : t('지금은 이 캐릭터를 응원할 수 없어요.'))
+      if (r.ok) { setOpen(false); setRequestId(crypto.randomUUID()); void refreshBalance(true); toast(t('{name}님에게 {n} 워든을 응원했어요.', { name: creatorName, n: amount.toLocaleString(locale) })); return }
+      setError(r.reason === 'insufficient' ? t('충전한 워든이 부족해요. 응원은 충전한 워든으로만 할 수 있어요.') : r.reason === 'own_character' ? t('내 캐릭터는 응원할 수 없어요.') : t('지금은 이 캐릭터를 응원할 수 없어요.'))
     } catch { setError(t('응원을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.')) } finally { setPending(false) }
   }
 
@@ -38,19 +38,19 @@ export function CheerButton({ characterId, creatorName, big = false }: { charact
     </button>
     <Sheet open={open} onClose={() => { if (!pending) setOpen(false) }} title={t('{name}님 응원하기', { name: creatorName })} variant="choice" snap={{ half: 0.6, full: 0.9 }}>
       <div className="stack" style={{ gap: 14, padding: '0 var(--space-4) var(--space-5)' }}>
-        <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-secondary)' }}>{t('보낸 토큰의 70%가 만든 사람에게 전해져요. 충전한 토큰으로만 응원할 수 있어요.')}</p>
-        <div role="radiogroup" aria-label={t('응원할 토큰')} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+        <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-secondary)' }}>{t('보낸 워든의 70%가 만든 사람에게 전해져요. 충전한 워든으로만 응원할 수 있어요.')}</p>
+        <div role="radiogroup" aria-label={t('응원할 워든')} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
           {AMOUNTS.map(a => { const on = amount === a
             return <button key={a} type="button" role="radio" aria-checked={on} onClick={() => setAmount(a)}
               style={{ minHeight: 52, borderRadius: 'var(--radius-md)', font: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer',
                 border: `1.5px solid ${on ? 'var(--color-accent)' : 'var(--color-border)'}`, background: on ? 'color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-1))' : 'var(--color-surface-1)', color: 'var(--color-text-primary)' }}>{a.toLocaleString(locale)}</button> })}
         </div>
         <p className="t-caption" style={{ margin: 0, display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-secondary)' }}>
-          <span>{t('남은 토큰')} {wallet ? wallet.available.toLocaleString(locale) : '—'}</span>
+          <span>{t('남은 워든')} {wallet ? wallet.available.toLocaleString(locale) : '—'}</span>
           <button type="button" onClick={() => { setOpen(false); openRecharge() }} style={{ border: 0, background: 'transparent', color: 'var(--color-text-secondary)', font: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>{t('충전하기')}</button>
         </p>
         {error && <p role="alert" className="t-caption" style={{ margin: 0, color: 'var(--color-danger)' }}>{error}</p>}
-        <Button variant="primary" full onClick={send} disabled={pending}>{pending ? t('보내는 중…') : t('{n} 토큰 응원하기', { n: amount.toLocaleString(locale) })}</Button>
+        <Button variant="primary" full onClick={send} disabled={pending}>{pending ? t('보내는 중…') : t('{n} 워든 응원하기', { n: amount.toLocaleString(locale) })}</Button>
       </div>
     </Sheet>
   </>

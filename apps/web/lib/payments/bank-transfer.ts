@@ -98,7 +98,7 @@ export async function createBankOrder(opts: {
       // 11/12 신청 순간 텔레그램에도(승인 버튼은 사용자가 '입금 확인 요청'을 누르면 따로 온다). 설정이 없거나 실패해도 주문은 그대로.
       void afterResponse(async () => {
         const chatId = telegramPaymentConfig()?.chatId
-        if (chatId) await telegramCall('sendMessage', { chat_id: chatId, text: `[MIRO 계좌이체 신청]\n${amountMinor.toLocaleString('ko-KR')}원${units ? ` · ${units.toLocaleString('ko-KR')} 토큰` : ' · 이용권'}\n입금자명: ${depositorName}\n대조 코드: ${code}\n\n아직 입금 전일 수 있어요. 사용자가 입금 확인을 요청하면 승인 버튼이 옵니다.` })
+        if (chatId) await telegramCall('sendMessage', { chat_id: chatId, text: `[MIRO 계좌이체 신청]\n${amountMinor.toLocaleString('ko-KR')}원${units ? ` · ${units.toLocaleString('ko-KR')} 워든` : ' · 이용권'}\n입금자명: ${depositorName}\n대조 코드: ${code}\n\n아직 입금 전일 수 있어요. 사용자가 입금 확인을 요청하면 승인 버튼이 옵니다.` })
       }).catch(() => {})
     }
     return result.row

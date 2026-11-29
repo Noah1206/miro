@@ -27,7 +27,7 @@ export function EventCoupon({ code, myCode, invited, coupon, referral }: Props) 
   }
   const issue = async () => { setIssued(true); setCopied(await copyText(code)) }
   const share = async () => {
-    const data = { title: '미로 — 음성 캐릭터챗', text: '캐릭터 대사를 목소리로 듣는 미로! 이 링크로 들어오면 무료 토큰을 받아요.', url: shareUrl }
+    const data = { title: '미로 — 음성 캐릭터챗', text: '캐릭터 대사를 목소리로 듣는 미로! 이 링크로 들어오면 무료 워든을 받아요.', url: shareUrl }
     try {
       if (navigator.share) { await navigator.share(data); return }
     } catch { return /* 공유 창을 닫음 */ }
@@ -39,13 +39,13 @@ export function EventCoupon({ code, myCode, invited, coupon, referral }: Props) 
     <main style={{ minHeight: '100dvh', background: '#16141f', color: '#fff', display: 'flex', justifyContent: 'center', padding: '24px 16px 48px', fontFamily: 'inherit' }}>
       <div style={{ width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/events/open-event.webp" alt="미로 오픈 이벤트 — 무료 토큰 쿠폰과 친구 추천" width={1200} height={630}
+        <img src="/events/open-event.webp" alt="미로 오픈 이벤트 — 무료 워든 쿠폰과 친구 추천" width={1200} height={630}
           style={{ width: '100%', height: 'auto', borderRadius: 18, display: 'block' }} />
 
         <section style={card}>
-          {invited && <p style={{ ...small, color: '#c9b8ff', margin: 0 }}>친구 초대로 왔어요 — 가입하면 추천 선물 <span style={nowrap}>{n(referral.friend)} 토큰</span>을 자동으로 받아요.</p>}
+          {invited && <p style={{ ...small, color: '#c9b8ff', margin: 0 }}>친구 초대로 왔어요 — 가입하면 추천 선물 <span style={nowrap}>{n(referral.friend)} 워든</span>을 자동으로 받아요.</p>}
           <h1 style={{ margin: 0, fontSize: 26, lineHeight: 1.3 }}>
-            {coupon ? <>무료 <span style={{ color: '#b9a4ff' }}>{n(coupon.units)} 토큰</span> 쿠폰</> : '이벤트를 찾을 수 없어요'}
+            {coupon ? <>무료 <span style={{ color: '#b9a4ff' }}>{n(coupon.units)} 워든</span> 쿠폰</> : '이벤트를 찾을 수 없어요'}
           </h1>
           {coupon && <p style={{ ...small, margin: 0 }}>
             {closed ? '이벤트가 끝났어요.' : `${coupon.left !== null ? `선착순 · 남은 수량 ${n(coupon.left)} · ` : '한 사람당 한 번 · '}받은 뒤 ${coupon.validDays}일 동안 사용`}
@@ -78,11 +78,11 @@ export function EventCoupon({ code, myCode, invited, coupon, referral }: Props) 
         </section>
 
         <section style={{ ...card, gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 17 }}>친구도 나도 토큰 받기</h2>
+          <h2 style={{ margin: 0, fontSize: 17 }}>친구도 나도 워든 받기</h2>
           <p style={{ ...small, margin: 0 }}>
             {myCode ? '공유하기를 누르면 내 초대 링크가 나가요.' : '로그인하고 공유하면 내 초대 링크가 나가요.'}<br />
-            친구가 그 링크로 가입하면 친구는 <span style={nowrap}>{n(referral.friend)} 토큰</span>,<br />
-            친구가 대화를 <span style={nowrap}>{referral.turns}턴</span> 하면 나는 <span style={nowrap}>{n(referral.me)} 토큰</span>을 받아요.
+            친구가 그 링크로 가입하면 친구는 <span style={nowrap}>{n(referral.friend)} 워든</span>,<br />
+            친구가 대화를 <span style={nowrap}>{referral.turns}턴</span> 하면 나는 <span style={nowrap}>{n(referral.me)} 워든</span>을 받아요.
           </p>
           {myCode && <p style={{ ...small, margin: 0 }}>내 추천인 코드 <strong style={{ color: '#fff', letterSpacing: '.08em' }}>{myCode}</strong></p>}
         </section>

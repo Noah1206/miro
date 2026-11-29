@@ -45,7 +45,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
       </section>
 
       <table><thead><tr>
-        <th>신청</th><th>계정</th><th>토큰</th><th>세전</th><th>소득세</th><th>지방세</th><th>실수령</th><th>실명</th><th>주민등록번호</th><th>계좌</th><th>상태</th><th>처리</th>
+        <th>신청</th><th>계정</th><th>워든</th><th>세전</th><th>소득세</th><th>지방세</th><th>실수령</th><th>실명</th><th>주민등록번호</th><th>계좌</th><th>상태</th><th>처리</th>
       </tr></thead><tbody>
         {rows.map(r => (
           <tr key={r.id}>

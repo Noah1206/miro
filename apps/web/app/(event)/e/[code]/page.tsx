@@ -15,8 +15,8 @@ const norm = (s: string) => decodeURIComponent(s).trim().toUpperCase().replace(/
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const code = norm((await params).code)
-  const title = '미로 오픈 이벤트 — 무료 토큰 + 친구 추천'
-  const description = '캐릭터 대사를 목소리로 듣는 음성 캐릭터챗 미로. 쿠폰을 발급받아 무료 토큰을 받고, 친구에게 공유하면 친구도 나도 토큰을 받아요.'
+  const title = '미로 오픈 이벤트 — 무료 워든 + 친구 추천'
+  const description = '캐릭터 대사를 목소리로 듣는 음성 캐릭터챗 미로. 쿠폰을 발급받아 무료 워든을 받고, 친구에게 공유하면 친구도 나도 워든을 받아요.'
   return { title: { absolute: title }, description, openGraph: { title, description, url: `/e/${code}`, images: [{ url: '/events/open-event.jpg', width: 1200, height: 630 }] },
     twitter: { card: 'summary_large_image', title, description, images: ['/events/open-event.jpg'] } }
 }

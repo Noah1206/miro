@@ -187,7 +187,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
       const key = `miro:voice-intro:${profile.userId}`
       let seen = true
       try { seen = localStorage.getItem(key) === '1'; localStorage.setItem(key, '1') } catch { /* 저장소를 막은 브라우저 — 토스트로 */ }
-      if (seen) toast(t('음성 모드가 켜졌어요. 읽는 대사 100자마다 10토큰이 더 들어요'))
+      if (seen) toast(t('음성 모드가 켜졌어요. 읽는 대사 100자마다 10워든이 더 들어요'))
       else setVoiceIntro(true)
     }
     toggle()
@@ -204,7 +204,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
             </g>
           </svg>
           <h2 className="t-title-2" tabIndex={-1} data-initial-focus>{t('음성 모드가 켜졌어요')}</h2>
-          <p>{t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 읽는 대사 100자마다 10토큰이 더 들고, 헤더의 스위치로 언제든 끌 수 있어요.')}</p>
+          <p>{t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 읽는 대사 100자마다 10워든이 더 들고, 헤더의 스위치로 언제든 끌 수 있어요.')}</p>
         </div>
         <div className={sheetStyles.actions}>
           <Button variant="primary" full pressScale={0.94} onClick={() => setVoiceIntro(false)}
@@ -238,8 +238,8 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
       {messenger && <RoomGallery sessionId={sessionId} open={open}/>}
       <section className={styles.account} aria-label={t('내 프로필')}>
         <TransitionLink href="/my" className={styles.identity} aria-label={t('내 프로필')} onClick={close}><span className={styles.avatar} aria-hidden="true">{profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={38} height={38} sizes="38px"/> : <span className="avatar-default"><LogoMark size={20} label=""/></span>}</span><span className={styles.identityText}><strong>{profile.name}</strong></span></TransitionLink>
-        <div className={styles.wallet} aria-label={t('보유 토큰')}>
-          <p className={styles.balance} aria-live="polite"><img src="/miro-token.svg" alt="" aria-hidden="true" width={24} height={24} decoding="async"/><strong data-room-balance={wallet?.available} data-wallet-live={live} data-wallet-observed-at={wallet?.observedAt}>{wallet ? wallet.available.toLocaleString(locale) : '—'}</strong><span className="sr-only">{t('미로 토큰')}</span></p>
+        <div className={styles.wallet} aria-label={t('보유 워든')}>
+          <p className={styles.balance} aria-live="polite"><img src="/miro-token.svg" alt="" aria-hidden="true" width={24} height={24} decoding="async"/><strong data-room-balance={wallet?.available} data-wallet-live={live} data-wallet-observed-at={wallet?.observedAt}>{wallet ? wallet.available.toLocaleString(locale) : '—'}</strong><span className="sr-only">{t('워든')}</span></p>
           <button type="button" onClick={() => { back(); openRecharge() }}>{t('충전하기')}</button>
         </div>
       </section>

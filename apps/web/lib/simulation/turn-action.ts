@@ -84,7 +84,7 @@ async function turnState(userId: string, form: FormData, opts: TurnOpts, resend?
       // 11/10 잔액이 모자랄 때 오늘 출석 체크를 안 했으면 출석 안내를, 했으면 기존 충전 안내를.
       case 'usage': return exceeded(r.error, await attendanceStatus(userId).then(a => !a.checkedToday, () => false))
       case 'model_unavailable': return fail(msg('선택한 모델을 사용할 수 없어요. 요금제와 모델 준비 상태를 확인해 주세요.'))
-      case 'budget': return fail(r.kind === 'turn_tokens' ? msg('이번 답변의 생성 한도에 도달했어요. 토큰은 차감되지 않았어요. 입력을 줄이거나 다른 답변 길이를 선택해 주세요.') : r.kind === 'user_monthly' ? COPY.error.budgetMonthly : COPY.error.budget)
+      case 'budget': return fail(r.kind === 'turn_tokens' ? msg('이번 답변의 생성 한도에 도달했어요. 워든은 차감되지 않았어요. 입력을 줄이거나 다른 답변 길이를 선택해 주세요.') : r.kind === 'user_monthly' ? COPY.error.budgetMonthly : COPY.error.budget)
       case 'too_long': return fail(COPY.error.tooLong(2000))
       case 'not_found': return fail(COPY.error.sessionNotFound)
       case 'restricted': return fail(COPY.error.restricted)

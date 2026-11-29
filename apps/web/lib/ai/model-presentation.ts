@@ -18,7 +18,7 @@ const MODEL_NOTES: Record<string, string> = {
   'Gemini 4 Hydrogen': msg('답이 빨라 대화가 끊기지 않는 모델'),
   'Gemini 3.8 Flash': msg('빠르면서도 표현력이 좋은 최신 Flash 모델'),
   'Gemini 3.7 Flash': msg('자연스럽게 이어지는 대화에 맞는 Flash 모델'),
-  'Gemini 3 Flash': msg('토큰 부담이 가장 적은 가벼운 모델'),
+  'Gemini 3 Flash': msg('워든 부담이 가장 적은 가벼운 모델'),
   'Gemini 3.1 Pro': msg('설정을 꼼꼼히 챙기는 안정적인 Pro 모델'),
   'GPT 6.1 Sol': msg('섬세한 감정 표현이 돋보이는 모델'),
   'GPT 6.1 Terra': msg('문장이 깔끔하고 응답이 빠른 모델'),

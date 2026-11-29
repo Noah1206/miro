@@ -21,16 +21,16 @@ export async function POST(req:Request) {
   if (String(callback.from.id)!==config.approverId || String(callback.message.chat.id)!==config.chatId) return new Response(null,{status:403})
   if (callback.data==='miro_connection_test') {
     await telegramCall('answerCallbackQuery',{callback_query_id:callback.id,text:'미로 서버 연결과 본인 승인 권한을 확인했습니다.'}).catch(()=>{})
-    await telegramCall('editMessageText',{chat_id:config.chatId,message_id:callback.message.message_id,text:'✅ MIRO 텔레그램 연결 확인 완료\n입금 요청 알림과 본인 승인 버튼이 연결됐습니다.\n이 메시지는 연결 시험이며 실제 주문 승인·토큰 지급은 하지 않았습니다.',reply_markup:{inline_keyboard:[]}}).catch(()=>{})
+    await telegramCall('editMessageText',{chat_id:config.chatId,message_id:callback.message.message_id,text:'✅ MIRO 텔레그램 연결 확인 완료\n입금 요청 알림과 본인 승인 버튼이 연결됐습니다.\n이 메시지는 연결 시험이며 실제 주문 승인·워든 지급은 하지 않았습니다.',reply_markup:{inline_keyboard:[]}}).catch(()=>{})
     return NextResponse.json({ok:true})
   }
   const match=/^miro_approve:([a-f0-9-]{36})$/i.exec(callback.data)
   if (!match) return NextResponse.json({ok:true})
   try {
     const result=await approveTelegramBankOrder(match[1]!,config.adminId,config.approverId)
-    await telegramCall('answerCallbackQuery',{callback_query_id:callback.id,text:result.approved?'승인 완료 · 토큰을 즉시 지급했습니다.':'이미 승인·지급된 주문입니다.'}).catch(()=>{})
+    await telegramCall('answerCallbackQuery',{callback_query_id:callback.id,text:result.approved?'승인 완료 · 워든을 즉시 지급했습니다.':'이미 승인·지급된 주문입니다.'}).catch(()=>{})
     await telegramCall('editMessageText',{chat_id:config.chatId,message_id:callback.message.message_id,
-      text:`✅ MIRO 승인 · 지급 완료\n${result.amount.toLocaleString('ko-KR')}원 · ${result.units.toLocaleString('ko-KR')} 토큰\n주문: ${match[1]}`,reply_markup:{inline_keyboard:[]}}).catch(()=>{})
+      text:`✅ MIRO 승인 · 지급 완료\n${result.amount.toLocaleString('ko-KR')}원 · ${result.units.toLocaleString('ko-KR')} 워든\n주문: ${match[1]}`,reply_markup:{inline_keyboard:[]}}).catch(()=>{})
     return NextResponse.json({ok:true})
   } catch (e) {
     if (['ORDER_NOT_PENDING','ORDER_NOT_FOUND','NOT_AUTHORIZED','INVALID_ORDER'].includes((e as Error).message)) {

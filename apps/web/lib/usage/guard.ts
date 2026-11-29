@@ -320,7 +320,7 @@ export async function dailyUsage(userId: string, since: Date): Promise<Record<st
  * 사용량이 0 이어도 MIRO 기본 대화는 계속 가능하므로 그 길을 함께 알린다 — 모델을 몰래 바꾸지는 않는다.
  */
 export function exceededMessage(_e: UsageExceededError): string {
-  return '토큰이 부족해요. 충전한 뒤 대화를 이어갈 수 있어요. 기존 대화와 기억은 그대로 유지돼요.'
+  return '워든이 부족해요. 충전한 뒤 대화를 이어갈 수 있어요. 기존 대화와 기억은 그대로 유지돼요.'
 }
 
 /** Exact, downward-only settlement inside the same transaction as the delivered answer. */

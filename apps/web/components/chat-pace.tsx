@@ -38,7 +38,7 @@ export function PacePanel({ onClose }: { onClose: () => void }) {
   const option = OPTIONS.find(o => o.value === pick.pace)!
   return (
     <div className="stack" style={{ gap: 12, padding: '4px 0 var(--space-5)' }}>
-      <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{t('이야기를 누가 얼마나 끌고 갈지 정해요. 토큰은 더 들지 않아요.')}</p>
+      <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{t('이야기를 누가 얼마나 끌고 갈지 정해요. 워든은 더 들지 않아요.')}</p>
       <StepSlider label={t('전개 속도')} value={pick.pace} onChange={v => setPick({ ...pick, pace: v as Pace })} steps={OPTIONS.map(o => ({ value: o.value, label: t(o.label) }))} />
       <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface-2)', display: 'grid', gap: 2 }}>
         <span style={{ fontSize: 14, fontWeight: 700 }}>{t(option.label)}</span>

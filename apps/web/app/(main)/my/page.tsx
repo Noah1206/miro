@@ -51,8 +51,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
                 <div className={styles.who}><p className={styles.name}>{t('로그인하고 시작하기')}</p></div>
               </div>
             </section>
-            <section className={styles.credit} aria-label={t('미로 토큰')}>
-              <div className={styles.creditHeader}><h2>{t('보유 토큰')}</h2><span className={styles.historyLink}>{t('사용 내역')}<ProfileIcon name="chevron" size={14} /></span></div>
+            <section className={styles.credit} aria-label={t('워든')}>
+              <div className={styles.creditHeader}><h2>{t('보유 워든')}</h2><span className={styles.historyLink}>{t('사용 내역')}<ProfileIcon name="chevron" size={14} /></span></div>
               <div className={styles.creditMain} style={{ marginBottom: 2 }}>
                 <p className={styles.balance}><img src="/miro-token.svg" alt="" aria-hidden width={30} height={30} decoding="async" /><span>0</span></p>
                 <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15 }} tabIndex={-1}>{t('충전하기')}</Button>
@@ -69,7 +69,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
               <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15, width: '100%', background: '#fff', color: '#111015', borderColor: '#fff' }} tabIndex={-1}>{t('출석하기')}</Button>
             </div>
             <p style={{ margin: 0, color: 'var(--profile-muted)', fontSize: 12, lineHeight: 1.5 }}>
-              {t('매일 {daily}토큰 · {week}일 연속이면 {bonus}토큰 더', { daily: ATTENDANCE_GRANT.daily.toLocaleString(), week, bonus: ATTENDANCE_GRANT.weeklyBonus.toLocaleString() })}
+              {t('매일 {daily}워든 · {week}일 연속이면 {bonus}워든 더', { daily: ATTENDANCE_GRANT.daily.toLocaleString(), week, bonus: ATTENDANCE_GRANT.weeklyBonus.toLocaleString() })}
             </p>
             <LoginTapArea label={t('로그인하고 시작하기')} className={styles.guestTap} />
           </section>

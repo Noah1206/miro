@@ -30,8 +30,8 @@ export function AttendanceCard({ initial }: { initial: Attendance }) {
       try {
         const r = await attend()
         setState({ checkedToday: r.checkedToday, streak: r.streak })
-        if (r.granted > 0) setNotice(r.bonus ? t('{days}일 연속 출석! {amount}토큰을 받았어요', { days: r.streak, amount: r.granted.toLocaleString(locale) })
-          : t('{amount}토큰을 받았어요 · 7일 동안 쓸 수 있어요', { amount: r.granted.toLocaleString(locale) }))
+        if (r.granted > 0) setNotice(r.bonus ? t('{days}일 연속 출석! {amount}워든을 받았어요', { days: r.streak, amount: r.granted.toLocaleString(locale) })
+          : t('{amount}워든을 받았어요 · 7일 동안 쓸 수 있어요', { amount: r.granted.toLocaleString(locale) }))
         void refreshBalance(true)
       } catch {
         setState(prev); if (before) sync(before)
@@ -55,7 +55,7 @@ export function AttendanceCard({ initial }: { initial: Attendance }) {
           onClick={check} disabled={state.checkedToday || pending}>{state.checkedToday ? t('출석 완료') : t('출석하기')}</Button>
       </div>
       <p style={{ margin: 0, color: 'var(--profile-muted)', fontSize: 12, lineHeight: 1.5 }} role="status">
-        {notice ?? t('매일 {daily}토큰 · {week}일 연속이면 {bonus}토큰 더', { daily: ATTENDANCE_GRANT.daily.toLocaleString(locale), week, bonus: ATTENDANCE_GRANT.weeklyBonus.toLocaleString(locale) })}
+        {notice ?? t('매일 {daily}워든 · {week}일 연속이면 {bonus}워든 더', { daily: ATTENDANCE_GRANT.daily.toLocaleString(locale), week, bonus: ATTENDANCE_GRANT.weeklyBonus.toLocaleString(locale) })}
       </p>
     </section>
   )

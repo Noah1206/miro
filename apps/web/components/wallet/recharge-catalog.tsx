@@ -47,8 +47,8 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
   const last = Math.max(1, products.length - 1)
   return <div className={styles.catalog}>
     <div className={styles.balance}>
-      <span>{t('보유 토큰')}</span>
-      <strong><img src="/miro-token.svg" alt="" width={20} height={20} />{number(available)}<small>{t('미로 토큰')}</small></strong>
+      <span>{t('보유 워든')}</span>
+      <strong><img src="/miro-token.svg" alt="" width={20} height={20} />{number(available)}<small>{t('워든')}</small></strong>
     </div>
     {minor && <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 12px', padding: 12, borderRadius: 12, background: 'var(--color-surface-2)', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
       <input type="checkbox" checked={guardian} onChange={e => setGuardian(e.target.checked)} style={{ marginTop: 3, accentColor: 'var(--color-lavender-500)' }} />
@@ -73,18 +73,18 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
         const id = `recharge:${p.id}`
         return <li key={p.id} className={styles.option}>
           <TokenArt tier={products.length === 1 ? 0 : Math.round(i * 4 / last)} />
-          <span className={styles.quantity}><strong>{number(p.units)}</strong><small>{t('미로 토큰')}</small>
+          <span className={styles.quantity}><strong>{number(p.units)}</strong><small>{t('워든')}</small>
             {/* 11/12 첫 구매 할인이 걸린 상품에 할인율 태그 */}
             {p.firstPriceMinor && <><i className={styles.break} aria-hidden /><em className={styles.tag}>{t('{n}% 할인', { n: Math.round((1 - p.firstPriceMinor / p.priceMinor) * 100) })}</em><s className={styles.was}>{t('{n}원', { n: number(p.priceMinor) })}</s></>}</span>
           <button type="button" className={styles.price} value={id} disabled={busy || blocked} aria-busy={picking === id} onClick={() => pick(id)}
-            aria-label={t('{units} 미로 토큰을 {price}에 충전', { units: number(p.units), price: t('{n}원', { n: number(p.firstPriceMinor ?? p.priceMinor) }) })}>
+            aria-label={t('{units} 워든을 {price}에 충전', { units: number(p.units), price: t('{n}원', { n: number(p.firstPriceMinor ?? p.priceMinor) }) })}>
             {picking === id ? <span className={styles.spinner} aria-hidden /> : t('{n}원', { n: number(p.firstPriceMinor ?? p.priceMinor) })}
           </button>
         </li>
       })}
-      {!products.length && <li><p>{t('판매 중인 토큰 상품이 없어요.')}</p></li>}
+      {!products.length && <li><p>{t('판매 중인 워든 상품이 없어요.')}</p></li>}
     </ul>
-    <p className={styles.note} data-refund-notice>{t('충전한 날부터 7일 안에는 쓰지 않은 토큰을 환불받을 수 있어요. 이미 쓴 토큰은 환불되지 않아요.')} <TransitionLink href="/terms/refund">{t('취소·환불 규정')}</TransitionLink></p>
+    <p className={styles.note} data-refund-notice>{t('충전한 날부터 7일 안에는 쓰지 않은 워든을 환불받을 수 있어요. 이미 쓴 워든은 환불되지 않아요.')} <TransitionLink href="/terms/refund">{t('취소·환불 규정')}</TransitionLink></p>
     <div className={styles.footer}>
       <Button full variant="ghost" size="sm" onClick={onClose} style={{ minHeight: 36, padding: '4px 12px', fontSize: 13 }}>{t('나중에')}</Button>
     </div>

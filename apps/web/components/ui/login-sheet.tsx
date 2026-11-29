@@ -107,7 +107,7 @@ export function WelcomeTicket({ plain = false }: { plain?: boolean }) {
           <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#fff' }}>{t('처음 오셨네요!')}</p>
           {/* <b>…</b> 안(수량)만 연보라 — 번역문마다 위치가 달라 표시로 나눈다 */}
           <p style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 800, lineHeight: 1.25, color: '#fff', letterSpacing: '-.02em', whiteSpace: 'pre-line' }}>
-            {t('<b>{n}토큰</b>을\n선물로 드릴게요', { n: fmt(WELCOME_GRANT.units) }).split(/<\/?b>/).map((part, i) => i % 2 ? <span key={i} style={{ color: 'var(--color-lavender-300)' }}>{part}</span> : part)}
+            {t('<b>{n}워든</b>을\n선물로 드릴게요', { n: fmt(WELCOME_GRANT.units) }).split(/<\/?b>/).map((part, i) => i % 2 ? <span key={i} style={{ color: 'var(--color-lavender-300)' }}>{part}</span> : part)}
           </p>
         </div>
       </div>
@@ -119,7 +119,7 @@ export function WelcomeTicket({ plain = false }: { plain?: boolean }) {
               background: last ? 'var(--color-lavender-500)' : 'rgba(255,255,255,.06)', color: last ? '#fff' : 'var(--color-text-tertiary)', border: last ? 0 : '1px dashed var(--color-border-strong)' }}>{last ? '🎁' : i + 1}</span>
           })}
         </div>
-        <p style={{ margin: '8px 0 0', fontSize: 12, fontWeight: 600, color: 'var(--color-lavender-200)', textAlign: 'center' }}>{t('7일 연속 출석하면 {n}토큰 더!', { n: fmt(ATTENDANCE_GRANT.weeklyBonus) })}</p>
+        <p style={{ margin: '8px 0 0', fontSize: 12, fontWeight: 600, color: 'var(--color-lavender-200)', textAlign: 'center' }}>{t('7일 연속 출석하면 {n}워든 더!', { n: fmt(ATTENDANCE_GRANT.weeklyBonus) })}</p>
       </div>
     </div>
   )

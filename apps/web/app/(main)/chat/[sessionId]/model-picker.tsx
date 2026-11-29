@@ -93,7 +93,7 @@ export function ChatModelOptions({ choices, onSelect }: { choices: ChatModelChoi
               {/* 11/21 사용자(시안 B): 이름은 굵게·아래 옅은 흰 소개, 값은 오른쪽 세로 칸 — 한 턴 토큰(흰색), 할인 모델은 그 아래 '−20%'·옅은 정가(줄 그음). */}
               <span className={sheet.copy}><span className={sheet.heading} data-model-brand={presentation.icon ?? 'other'}><ModelBrandIcon brand={presentation.icon} className={sheet.icon}/><strong>{choice.name}</strong>{selected?.id === choice.id && <span className={sheet.check} aria-hidden="true">✓</span>}</span>
                 <span className={sheet.description}>{t(presentation.description)}</span></span>
-              <span className={sheet.side} aria-label={choice.listTokens ? t('보통 {typical} 토큰/턴, 정가 {list}에서 {rate}% 할인', { typical: choice.typicalTokens.toLocaleString(locale), list: choice.listTokens.toLocaleString(locale), rate: Math.round((choice.discountRate ?? 0) * 100) }) : t('보통 {typical} 토큰/턴', { typical: choice.typicalTokens.toLocaleString(locale) })}>
+              <span className={sheet.side} aria-label={choice.listTokens ? t('보통 {typical} 워든/턴, 정가 {list}에서 {rate}% 할인', { typical: choice.typicalTokens.toLocaleString(locale), list: choice.listTokens.toLocaleString(locale), rate: Math.round((choice.discountRate ?? 0) * 100) }) : t('보통 {typical} 워든/턴', { typical: choice.typicalTokens.toLocaleString(locale) })}>
                 {/* 11/26 사용자: 한 줄 — [20% 딱지] 줄 그은 정가 · 토큰 아이콘 · 할인가 */}
                 <span className={sheet.sidePrice}>{choice.listTokens && <><span className={sheet.sideOff} aria-hidden="true">{Math.round((choice.discountRate ?? 0) * 100)}%</span><s className={sheet.sideList}>{choice.listTokens.toLocaleString(locale)}</s></>}<img src="/miro-token.svg" alt="" aria-hidden="true" width={16} height={16} decoding="async"/>{choice.typicalTokens.toLocaleString(locale)}</span>
               </span>
@@ -129,7 +129,7 @@ export function ModelPicker({ choices = [], place, disabled = false }: { freeRea
     </motion.button>
     {mounted && createPortal(<Sheet open={open} onClose={close} title={t('AI 모델')}>
       <ChatModelOptions choices={choices} onSelect={close}/>
-      <div className={sheet.wallet}><span>{t('남은 토큰')} <strong>{wallet ? wallet.available.toLocaleString(locale) : '—'}</strong></span><button type="button" onClick={() => { setPickerOpen(false); openRecharge() }}>{t('충전')} ＋</button></div>
+      <div className={sheet.wallet}><span>{t('남은 워든')} <strong>{wallet ? wallet.available.toLocaleString(locale) : '—'}</strong></span><button type="button" onClick={() => { setPickerOpen(false); openRecharge() }}>{t('충전')} ＋</button></div>
     </Sheet>, document.body)}
   </div>
 }

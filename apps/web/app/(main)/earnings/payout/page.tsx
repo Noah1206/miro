@@ -21,7 +21,7 @@ export default async function PayoutPage() {
         <span className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('수익 잔액')}</span>
         <strong style={{ display: 'block', fontSize: 22, margin: '2px 0' }}>{withdrawable.toLocaleString('ko-KR')} <small style={{ fontSize: 14, fontWeight: 500 }}>≈ {won(withdrawable * PAYOUT_KRW_PER_TOKEN)}</small></strong>
         <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: '6px 0 0', lineHeight: 1.6 }}>
-          {t('1토큰 = {rate}원 · {min} 이상부터 신청할 수 있어요.', { rate: PAYOUT_KRW_PER_TOKEN, min: won(PAYOUT_MIN_KRW) })}<br />
+          {t('1워든 = {rate}원 · {min} 이상부터 신청할 수 있어요.', { rate: PAYOUT_KRW_PER_TOKEN, min: won(PAYOUT_MIN_KRW) })}<br />
           
           {t('사업소득 3.3%(소득세 3%·지방소득세 0.3%)를 원천징수한 뒤 보내 드려요.')}
         </p>
@@ -34,7 +34,7 @@ export default async function PayoutPage() {
             {history.map(h => (
               <li key={h.id} style={{ display: 'flex', gap: 12, alignItems: 'baseline', fontSize: 14 }}>
                 <span className="t-caption" style={{ color: 'var(--color-text-secondary)', minWidth: 76 }}>{h.createdAt.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}</span>
-                <span style={{ flex: 1 }}>{t('{n} 토큰', { n: h.tokens.toLocaleString('ko-KR') })} · {won(h.netKRW)}{h.status === 'rejected' && h.note ? ` — ${h.note}` : ''}</span>
+                <span style={{ flex: 1 }}>{t('{n} 워든', { n: h.tokens.toLocaleString('ko-KR') })} · {won(h.netKRW)}{h.status === 'rejected' && h.note ? ` — ${h.note}` : ''}</span>
                 <strong style={{ fontSize: 13 }}>{t(STATUS[h.status] ?? h.status)}</strong>
               </li>
             ))}

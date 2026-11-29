@@ -62,7 +62,7 @@ export function SpeechPanel() {
     await refresh().catch(()=>{})
   }
   const buy=async(product:Balance['products'][number])=>{
-    const label=`충전 미로 ${product.units}개로 음성 ${product.seconds}초를 구매해요.`
+    const label=`충전 워든 ${product.units}개로 음성 ${product.seconds}초를 구매해요.`
     const pendingKey=`miro:speech:purchase:${voice.sessionId}:${product.id}`
     if(purchase.current?.product!==product.id){
       let id:string|null=null;try{id=sessionStorage.getItem(pendingKey)}catch{}
@@ -93,6 +93,6 @@ export function SpeechPanel() {
       <span className={styles.status} role="status">{t(error|| (['failed','uncertain'].includes(quote?.existingState??'')?'생성 실패 · 분량 반환':voice.status==='error'?'재생 실패':voice.status==='preparing'?'준비 중…':voice.status==='playing'?'재생 중':''))}</span>
       {quote&&!quote.canGenerate&&!error&&!['failed','uncertain'].includes(quote.existingState??'')&&<span className={styles.status}>{t('음성 분량이 부족해요.')}</span>}
     </div>
-    {!!balance?.products.length&&<div className={styles.packs}>{balance.products.map(p=><button key={p.id} type="button" disabled={working} onClick={()=>void buy(p)}>{t('음성 {n}초 · {units} 미로',{n:p.seconds,units:p.units})}</button>)}</div>}
+    {!!balance?.products.length&&<div className={styles.packs}>{balance.products.map(p=><button key={p.id} type="button" disabled={working} onClick={()=>void buy(p)}>{t('음성 {n}초 · {units} 워든',{n:p.seconds,units:p.units})}</button>)}</div>}
   </section>
 }

@@ -43,7 +43,7 @@ export async function deliverBankTelegramRequests(requestId?:string) {
     try {
       const message=await telegramCall<{message_id:number}>('sendMessage',{
         chat_id:config.chatId,
-        text:`[MIRO 입금 확인 요청]\n${order.amountMinor.toLocaleString('ko-KR')}원 · ${order.units?.toLocaleString('ko-KR')} 토큰\n입금자명: ${order.depositorName}\n대조 코드: ${order.referenceCode}\n주문: ${order.id}\n\n은행에서 실제 입금을 확인한 뒤 승인해 주세요.`,
+        text:`[MIRO 입금 확인 요청]\n${order.amountMinor.toLocaleString('ko-KR')}원 · ${order.units?.toLocaleString('ko-KR')} 워든\n입금자명: ${order.depositorName}\n대조 코드: ${order.referenceCode}\n주문: ${order.id}\n\n은행에서 실제 입금을 확인한 뒤 승인해 주세요.`,
         reply_markup:{inline_keyboard:[[{text:'✅ 입금 확인 · 승인',callback_data:`miro_approve:${order.id}`}]]},
       })
       await db.update(bankTelegramRequests).set({sentAt:new Date(),messageId:message.message_id,leaseUntil:null}).where(eq(bankTelegramRequests.id,claimed.id)); sent++

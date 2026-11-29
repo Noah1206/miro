@@ -226,7 +226,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
       if (token!==epoch.current) return
       if (result.ok) {
         if(result.sent) depositRequest.current=null
-        toast(t(result.sent?'입금 확인 요청을 보냈어요. 확인 후 토큰이 지급돼요.':'입금 확인 요청을 접수했어요. 알림 전송을 다시 시도하고 있어요.'))
+        toast(t(result.sent?'입금 확인 요청을 보냈어요. 확인 후 워든이 지급돼요.':'입금 확인 요청을 접수했어요. 알림 전송을 다시 시도하고 있어요.'))
         await reflect(result.wallet,token)
       } else setError(result.error)
     } catch {if(token===epoch.current)setError(msg('입금 확인 요청을 보내지 못했어요. 다시 시도해 주세요.'))}
@@ -272,7 +272,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
   return <Context.Provider value={{ wallet, state, live, busy: state === 'loading', sync, seed, refreshBalance, openRecharge: () => { void openRecharge() }, requireBalance }}>
     {children}
     {/* 잔액 부족은 제목을 아이콘과 함께 본문 가운데에 그린다 — 시트 머리에는 닫기만 남는다. */}
-    <Sheet open={open} onClose={cancel} title={insufficient ? undefined : t('충전')} label={insufficient ? t('토큰이 부족해요') : undefined}>
+    <Sheet open={open} onClose={cancel} title={insufficient ? undefined : t('충전')} label={insufficient ? t('워든이 부족해요') : undefined}>
       <div className={styles.stack} data-pay-state={state}>
         {error && <Notice tone="danger" role="alert">{t(error)}</Notice>}
         {state === 'failed' && pending.current && <Button onClick={() => void retryAction()}>{t('다시 확인하기')}</Button>}
@@ -280,7 +280,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
           {/* 세로 리듬: 아이콘–제목 12, 제목–버튼 24, 버튼–버튼 8, 아래 여백은 시트의 24. */}
           <div className={styles.center}>
             <svg className={styles.dangerIcon} aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>
-            <h2 className="t-title-2">{t('토큰이 부족해요')}</h2>
+            <h2 className="t-title-2">{t('워든이 부족해요')}</h2>
           </div>
           <div className={styles.actions}>
             <Button variant="primary" full onClick={() => setStage('catalog')}>{t('충전하고 이어가기')}</Button>

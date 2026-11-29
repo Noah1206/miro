@@ -120,7 +120,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   const { refreshBalance, wallet, openRecharge } = useWallet()
   // 11/18 사용자: 잔액이 최소(500)보다 적으면 보내지 않고 위에서 내려오는 빨간 토스트로 알린다. 서버도 같은 기준으로 막는다(turn.ts).
   const toast = useToast()
-  const lowBalanceToast = () => toast(t('토큰이 {amount}개 이상 있어야 보낼 수 있어요', { amount: MIN_TURN_BALANCE.toLocaleString() }), 'error')
+  const lowBalanceToast = () => toast(t('워든이 {amount}개 이상 있어야 보낼 수 있어요', { amount: MIN_TURN_BALANCE.toLocaleString() }), 'error')
   const choice = modelOptions.choices?.find(c => c.id === model) ?? modelOptions.choices?.find(c => c.length === (model === 'pro' ? 'long' : 'scene'))
   // 11/19 오픈 이벤트 무료 모델은 잔액과 상관없이 보낸다(음성 턴은 서버가 평소대로 막는다).
   const lowBalance = wallet && !choice?.free ? wallet.available < MIN_TURN_BALANCE : false
@@ -365,7 +365,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
         {state.limit?.attend && (
           <motion.div key="attend" role="alert" className="t-caption" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={tween.enter}
             style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--color-surface-2)', color: 'var(--color-text-primary)' }}>
-            <span style={{ flex: 1, minWidth: 0 }}>{t('토큰이 부족해요. 오늘 출석 체크를 하면 {amount}토큰을 받아요.', { amount: ATTENDANCE_GRANT.daily.toLocaleString() })}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{t('워든이 부족해요. 오늘 출석 체크를 하면 {amount}워든을 받아요.', { amount: ATTENDANCE_GRANT.daily.toLocaleString() })}</span>
             <TransitionLink href="/my" style={{ flex: 'none', padding: '6px 12px', borderRadius: 8, background: 'var(--color-accent)', color: 'var(--color-white, #fff)', fontWeight: 650 }}>{t('출석하러 가기')}</TransitionLink>
           </motion.div>
         )}

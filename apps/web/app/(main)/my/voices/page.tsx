@@ -28,7 +28,7 @@ export default async function MyVoices() {
           <img src="/miro-token.svg" alt="" aria-hidden width={28} height={28} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <strong style={{ display: 'block', fontSize: 15 }}>{t('목소리 보상')}</strong>
-            <span className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('다른 사람이 내가 공개한 목소리로 답을 들으면 쓴 토큰의 {rate}%가 내 지갑에 쌓여요.', { rate: Math.round(VOICE_REWARD_RATE * 100) })}</span>
+            <span className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('다른 사람이 내가 공개한 목소리로 답을 들으면 쓴 워든의 {rate}%가 내 지갑에 쌓여요.', { rate: Math.round(VOICE_REWARD_RATE * 100) })}</span>
           </div>
           <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
             <strong style={{ display: 'block', fontSize: 17 }}>{t('이번 달 {n}', { n: reward.month.toLocaleString('ko-KR') })}</strong>

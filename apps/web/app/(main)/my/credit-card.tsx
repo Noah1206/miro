@@ -40,16 +40,16 @@ export function CreditCard({ initial }: { initial: WalletSnapshot }) {
   const shown = useCountUp(value.available)
   const go = (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('a, button')) router.push('/my/subscription') }
   return (
-    <section className={`${styles.credit} ${styles.pressCard}`} aria-label={t('미로 토큰')} onClick={go}>
+    <section className={`${styles.credit} ${styles.pressCard}`} aria-label={t('워든')} onClick={go}>
       <div className={styles.creditHeader}>
-        <h2>{t('보유 토큰')}</h2>
+        <h2>{t('보유 워든')}</h2>
         <TransitionLink href="/my/subscription" className={styles.historyLink}>{t('사용 내역')}<ProfileIcon name="chevron" size={14} /></TransitionLink>
       </div>
       <div className={styles.creditMain} style={{ marginBottom: 2 }}>
       <p className={styles.balance} aria-live="polite">
         {/* MIRO 로고 형태를 유지한 라벤더 토큰 심볼. */}
         <img src="/miro-token.svg" alt="" aria-hidden width={30} height={30} decoding="async" />
-        <span data-profile-balance={value.available} data-wallet-live={live} data-wallet-observed-at={value.observedAt}>{shown.toLocaleString(locale)}</span><span className="sr-only">{t('미로 토큰')}</span>
+        <span data-profile-balance={value.available} data-wallet-live={live} data-wallet-observed-at={value.observedAt}>{shown.toLocaleString(locale)}</span><span className="sr-only">{t('워든')}</span>
       </p>
       <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15 }} onClick={openRecharge} status={busy ? 'loading' : 'idle'}>{t('충전하기')}</Button>
       </div>

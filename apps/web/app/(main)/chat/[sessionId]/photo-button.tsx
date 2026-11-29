@@ -165,7 +165,7 @@ export function PhotoButton({ sessionId, unveil, bundle, audience, disabled, cus
         <div style={{ display: 'grid', gap: 10 }}>
           <button type="submit" disabled={busy} aria-busy={busy} style={{ minHeight: 54, width: '100%', border: 0, borderRadius: 12, background: 'var(--color-lavender-500)', color: '#fff',
             font: 'inherit', fontSize: 16, fontWeight: 650, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
-            {busy ? t('만드는 중…') : t('{n}장 만들기 · {price} 미로', { n: count, price: photoPrice(count) })}
+            {busy ? t('만드는 중…') : t('{n}장 만들기 · {price} 워든', { n: count, price: photoPrice(count) })}
           </button>
           <p className="t-caption" style={{ color: 'var(--color-text-tertiary)', textAlign: 'center', margin: 0 }}>{t('첫 장은 1~2분 걸릴 수 있어요')}</p>
         </div>

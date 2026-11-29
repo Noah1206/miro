@@ -145,7 +145,7 @@ export function ChatSlashMenu({ commands, messengerHref, disabled, onPick, typed
         {row(icons.model, t('AI 모델'), t('사용할 모델과 답변 길이 선택'), () => setPickerOpen(true))}
         {row(icons.memory, t('대화 기억'), t('이 대화의 기억 확인'), () => openRoomPanel('memory'))}
         {messengerHref && <TransitionLink href={messengerHref} role="menuitem" className={styles.row} onClick={() => setOpen(false)}>{icons.message}<span className={styles.name}>{t('문자방')}</span><span className={styles.description}>{t('캐릭터와 문자로 대화')}</span></TransitionLink>}
-        {row(icons.wallet, t('충전하기'), t('보유 토큰 확인 및 충전'), openRecharge)}
+        {row(icons.wallet, t('충전하기'), t('보유 워든 확인 및 충전'), openRecharge)}
         {commands.length > 0 && <div className={styles.commands}>{commands.map(command => <button key={command.name} type="button" role="menuitem" className={styles.row} onClick={() => pick({ name: command.name })}>
           <span className={styles.slash} aria-hidden>/</span><span className={styles.name}>/{command.name}</span><span className={styles.description}>{command.hint}</span>
         </button>)}</div>}

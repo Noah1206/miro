@@ -58,7 +58,7 @@ export function ReplyLengthPanel({ open, onClose, choices }: { open: boolean; on
 
   return <>
     <div className="stack" style={{ gap: 12, padding: '4px 0 var(--space-5)' }}>
-      <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{t('캐릭터 답변 한 번의 길이예요. 길수록 토큰을 더 써요.')}</p>
+      <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{t('캐릭터 답변 한 번의 길이예요. 길수록 워든을 더 써요.')}</p>
       {/* 11/10 사용자: 출력량·생각 강도 모두 만들기 화면의 단계 막대로 — 막대로 고르고, 고른 단계의 설명·최대 토큰은 아래 한 줄로. */}
       <StepSlider label={t('출력량')} value={pick} onChange={v => setPick(v as Length)} steps={OPTIONS.map(o => ({ value: o.value, label: t(o.label) }))} />
       {(() => { const o = OPTIONS.find(x => x.value === pick)!, choice = variant(pick)
@@ -74,7 +74,7 @@ export function ReplyLengthPanel({ open, onClose, choices }: { open: boolean; on
       {/* 생각 강도 — 높일수록 답을 더 깊게 다듬지만 느려지고 토큰을 더 쓴다(턴당 최대 토큰이 강도만큼 늘어난다). */}
       {selected?.thinking !== false && <div className="stack" style={{ gap: 8, marginTop: 12 }}>
         <strong style={{ fontSize: 15, fontWeight: 700 }}>{t('생각 강도')}</strong>
-        <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{t('높일수록 답을 더 깊게 다듬지만, 느려지고 토큰을 더 써요.')}</p>
+        <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{t('높일수록 답을 더 깊게 다듬지만, 느려지고 워든을 더 써요.')}</p>
         <StepSlider label={t('생각 강도')} value={think} onChange={v => setThink(v as Thinking)} steps={THINKING.map(o => ({ value: o.value, label: t(o.label) }))} />
       </div>}
       <Button variant="primary" full onClick={apply} disabled={!variant(pick)}>{t('적용')}</Button>

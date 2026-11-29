@@ -34,7 +34,7 @@ export function CouponCard({ referral, initialCode = null }: { referral: MyRefer
       try {
         const r = await claimCoupon(code)
         if (r.ok) {
-          setNotice({ ok: true, text: t('{amount}토큰을 받았어요 · {days}일 동안 쓸 수 있어요', { amount: n(r.units), days: r.validDays }) })
+          setNotice({ ok: true, text: t('{amount}워든을 받았어요 · {days}일 동안 쓸 수 있어요', { amount: n(r.units), days: r.validDays }) })
           setCode('')
           void refreshBalance(true)
         } else setNotice({ ok: false, text: errors[r.error] ?? errors.unknown! })
@@ -48,7 +48,7 @@ export function CouponCard({ referral, initialCode = null }: { referral: MyRefer
   const share = async () => {
     const url = `${location.origin}/r/${referral.code}`
     try {
-      if (navigator.share) { await navigator.share({ title: t('미로 — 음성 캐릭터챗'), text: t('캐릭터 대사를 목소리로 듣는 미로! 이 링크로 들어오면 무료 토큰을 받아요.'), url }); return }
+      if (navigator.share) { await navigator.share({ title: t('미로 — 음성 캐릭터챗'), text: t('캐릭터 대사를 목소리로 듣는 미로! 이 링크로 들어오면 무료 워든을 받아요.'), url }); return }
     } catch { return /* 공유 창을 닫음 */ }
     try { await navigator.clipboard.writeText(url); setNotice({ ok: true, text: t('초대 링크를 복사했어요') }) } catch { setNotice({ ok: true, text: url }) }
   }
@@ -74,7 +74,7 @@ export function CouponCard({ referral, initialCode = null }: { referral: MyRefer
         </button>
       </div>
       <p style={{ margin: '8px 0 0', color: 'var(--profile-muted)', fontSize: 12, lineHeight: 1.5 }}>
-        {t('친구가 내 코드를 넣으면 친구는 {friend}토큰, 친구가 대화를 {turns}턴 하면 나는 {me}토큰을 받아요.', { friend: n(REFERRAL_GRANT.referee), turns: REFERRAL_GRANT.afterTurns, me: n(REFERRAL_GRANT.referrer) })}
+        {t('친구가 내 코드를 넣으면 친구는 {friend}워든, 친구가 대화를 {turns}턴 하면 나는 {me}워든을 받아요.', { friend: n(REFERRAL_GRANT.referee), turns: REFERRAL_GRANT.afterTurns, me: n(REFERRAL_GRANT.referrer) })}
         {referral.friends > 0 && <> {t('지금까지 친구 {n}명', { n: referral.friends })}</>}
       </p>
     </section>

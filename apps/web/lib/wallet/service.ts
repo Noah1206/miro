@@ -34,7 +34,7 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
       from ${usageLedger} where ${usageLedger.userId} = ${userId} and ${usageLedger.kind} not in ('payout', 'earnings_transfer')
       union all
       select 'grant:' || ${rechargeGrants.id}::text, ${rechargeGrants.createdAt},
-        case when ${rechargeGrants.source} = 'purchase' then '토큰 충전' when ${rechargeGrants.provider} = 'welcome' then '가입 선물' when ${rechargeGrants.provider} = 'coupon' then '쿠폰' when ${rechargeGrants.provider} = 'referral' then '추천 가입 선물' when ${rechargeGrants.provider} = 'referral_bonus' then '친구 추천 보상' when ${rechargeGrants.provider} = 'creator_reward_free' then '창작 보상' when ${rechargeGrants.provider} = 'voice_reward_free' then '목소리 보상' when ${rechargeGrants.provider} = 'earnings_transfer' then '수익에서 옮김' else '토큰 지급' end,
+        case when ${rechargeGrants.source} = 'purchase' then '워든 충전' when ${rechargeGrants.provider} = 'welcome' then '가입 선물' when ${rechargeGrants.provider} = 'coupon' then '쿠폰' when ${rechargeGrants.provider} = 'referral' then '추천 가입 선물' when ${rechargeGrants.provider} = 'referral_bonus' then '친구 추천 보상' when ${rechargeGrants.provider} = 'creator_reward_free' then '창작 보상' when ${rechargeGrants.provider} = 'voice_reward_free' then '목소리 보상' when ${rechargeGrants.provider} = 'earnings_transfer' then '수익에서 옮김' else '워든 지급' end,
         ${rechargeGrants.amount} - ${rechargeGrants.refunded},
         case when ${rechargeGrants.refunded} > 0 then '회수 ' || ${rechargeGrants.refunded}::text
           when ${rechargeGrants.expiresAt} is not null then to_char(${rechargeGrants.expiresAt} at time zone 'Asia/Seoul', 'YYYY.MM.DD') || '까지'
@@ -44,7 +44,7 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
       from ${rechargeGrants} where ${rechargeGrants.userId} = ${userId} and ${rechargeGrants.provider} is distinct from 'creator_reward' and ${rechargeGrants.provider} is distinct from 'creator_cheer' and ${rechargeGrants.provider} is distinct from 'voice_reward'
       union all
       select 'order:' || ${bankTransferOrders.id}::text, ${bankTransferOrders.createdAt},
-        case ${bankTransferOrders.kind} when 'pass' then 'Pro 1개월 이용권' else '토큰 충전 주문' end,
+        case ${bankTransferOrders.kind} when 'pass' then 'Pro 1개월 이용권' else '워든 충전 주문' end,
         null::integer,
         -- 원화는 '9,900원' 으로. 다른 통화는 그대로 표기한다(운영 계좌는 원화만 받는다).
         case when ${bankTransferOrders.currency} = 'KRW' then to_char(${bankTransferOrders.amountMinor}, 'FM999,999,999') || '원'
