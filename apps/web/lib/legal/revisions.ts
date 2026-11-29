@@ -19,6 +19,8 @@ export type Revision = {
   kind: 'minor' | 'major'
   changes: Array<{ clause: string; before: string; after: string }>
 }
+/** 11/30 재화 이름 변경(미로 → 워든)의 시행일 — 약관·처리방침 공통. */
+export const UNIT_RENAME_DATE = '2026-12-07'
 export const NOTICE_DAYS: Record<Revision['kind'], number> = { minor: 7, major: 30 }
 
 /**
@@ -27,6 +29,14 @@ export const NOTICE_DAYS: Record<Revision['kind'], number> = { minor: 7, major: 
  * { doc: 'service', from: '2026-10-05', to: '2026-11-01', announcedAt: '2026-10-25', kind: 'minor', changes: [{ clause: '제3조 ①', before: '…', after: '…' }] }
  */
 export const REVISIONS: Revision[] = [
+  // 11/30 사용자: 재화 이름 '미로' → '워든'(화면은 11/29 에 먼저 바꿈). 이름만 바뀌고 양·가격·유효기간·환불 기준은 그대로라 7일 전 공지.
+  // 본문은 lib/legal/index.ts 의 renameUnit 이 이 시행일부터 한꺼번에 바꾼다(조항마다 분기하지 않는다). 취소·환불 규정은 약관 버전을 따른다.
+  { doc: 'service', from: '2026-11-20', to: UNIT_RENAME_DATE, announcedAt: '2026-11-30', kind: 'minor', changes: [
+    { clause: '제2조(정의)·제10조·제10조의2·제11조 등 전체', before: '서비스 안의 이용 단위 이름: "미로"', after: '이름만 "워든"으로 바꿈. 가진 양, 충전 가격, 유효기간, 환불·출금 기준은 그대로임("미로 캐릭터" 등 서비스 이름으로 쓴 "미로"는 그대로)' },
+  ] },
+  { doc: 'privacy', from: '2026-11-20', to: UNIT_RENAME_DATE, announcedAt: '2026-11-30', kind: 'minor', changes: [
+    { clause: '1항(처리 목적)·2항(처리 항목)', before: '"미로 충전 주문", "미로 지급·사용 내역", "출금 토큰"', after: '"워든 충전 주문", "워든 지급·사용 내역", "출금 워든"(이름만 바뀌고 처리하는 정보는 같음)' },
+  ] },
   // 11/11 창작 보상·응원·출금 조항 추가 — 회원에게 새 혜택을 주는 변경이라 7일 전 공지. 출금 자체는 처리방침 시행일(12/11)부터.
   { doc: 'service', from: '2026-11-08', to: '2026-11-18', announcedAt: '2026-11-11', kind: 'minor', changes: [
     { clause: '제10조의2 (신설)', before: '없음', after: '창작 보상(다른 회원이 쓴 미로의 10%), 응원(70%), 부정 이용 방지(하루 상한 300미로·가입 3일 미만 제외), 충전 미로에서 생긴 몫은 "수익"에 따로 쌓여 지갑으로 옮기거나(단방향) 현금 출금(1미로 5원, 3만 원 이상, 3.3% 원천징수, 2026-12-11부터)' },
@@ -39,7 +49,7 @@ export const REVISIONS: Revision[] = [
   ] },
   // 11/14 사용자: 무료로 준 미로로 한 대화에는 창작 보상을 주지 않는다(베이비챗과 같은 방식 — 무료 대화 원가가 보상으로 번지지 않게).
   // 이미 주던 보상을 없애는 불리한 변경이라 30일 전 공지. 코드(creator-reward.ts)도 이 시행일부터 바뀐다.
-  { doc: 'service', from: '2026-11-20', to: '2026-12-14', announcedAt: '2026-11-14', kind: 'major', changes: [
+  { doc: 'service', from: '2026-12-07', to: '2026-12-14', announcedAt: '2026-11-14', kind: 'major', changes: [
     { clause: '제10조의2 ①·④', before: '무료로 준 미로(월간 제공량·가입 선물·출석 보상 등)로 한 대화에도 쓴 미로의 30%를 창작 보상으로 주고, 일반 지갑에 넣음(서비스 안에서만 사용)', after: '창작 보상은 다른 회원이 충전한 미로로 대화한 몫에만 줌. 무료로 준 미로로 한 대화에는 창작 보상이 없음' },
   ] },
   // 11/12 사용자: 청소년(만 14세 이상) 가입 개방 — 가입 대상이 넓어지고 가입 때 본인인증이 빠지는 변경(회원에게 불리하지 않음)이라 7일 전 공지.
@@ -75,7 +85,7 @@ export const REVISIONS: Revision[] = [
       after: '같음 + 제작자가 올린 상황 사진 / 상황 사진을 올릴 때 전송 / 상황 사진의 태그·설명 자동 작성(캐릭터를 만들며 상황 사진을 올리는 경우에만)' },
   ] },
   // 11/11 창작 보상 출금 — 출금을 신청한 크리에이터에게서만 실명·계좌·주민등록번호를 받는다. 수집 항목이 늘어 처리방침 16항대로 30일 전 공지.
-  { doc: 'privacy', from: '2026-11-20', to: '2026-12-11', announcedAt: '2026-11-11', kind: 'major', changes: [
+  { doc: 'privacy', from: '2026-12-07', to: '2026-12-11', announcedAt: '2026-11-11', kind: 'major', changes: [
     { clause: '한눈에 보기·2항(처리 항목)', before: '창작 보상 출금 관련 항목 없음', after: '창작 보상 출금을 신청한 경우: 예금주 실명, 은행·계좌번호, 주민등록번호(암호화 저장), 출금 신청·지급 내역' },
     { clause: '1항(처리 목적)', before: '창작 보상 출금 목적 없음', after: '창작 보상 출금: 송금, 「소득세법」에 따른 원천징수와 지급명세서 제출' },
     { clause: '3항(보유 기간)', before: '해당 없음', after: '출금 신청·지급 기록과 실명·계좌·주민등록번호: 지급한 해의 다음 해부터 5년(「국세기본법」 제85조의3), 반려된 신청은 반려 후 1년' },
