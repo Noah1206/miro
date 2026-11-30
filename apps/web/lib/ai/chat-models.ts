@@ -37,6 +37,12 @@ const SCENE_TURN_TOKENS: Record<string, number> = {
   'Claude Sonnet 5.5': 120, 'Claude Haiku 5.5': 29, 'GPT 6 Luna': 28, 'GPT 6.1 Terra': 70, 'GPT 6 Astra': 330,
   'GPT 5.6 Sol': 150, 'GPT 5.6 Terra': 111, 'GPT-5.5': 185, 'GPT-5.4': 125, 'Gemma 4 31B': 30, 'DeepSeek V4.1 Flash': 30,
 }
+/**
+ * 11/30 사용자: Argon 은 12/1 09:00(KST)부터 공급 원가가 두 배(레지스트리 priceChanges) — 표 값 120(그 플랫폼의 51% 할인가)으로는 상한이 원가 아래다.
+ * 그 시각부터 그 플랫폼 정가 245 를 쓴다(최소 172 · 상한 220). ponytail: 그 플랫폼이 할인가를 바꾸면 여기 값을 다시 맞춘다.
+ */
+const ARGON_PRICE_UP = Date.parse('2026-12-01T00:00:00Z')
+const sceneTokens = (name: string, now = Date.now()) => name === 'Gemini 4 Argon' && now >= ARGON_PRICE_UP ? 245 : SCENE_TURN_TOKENS[name]
 /** 11/21 사용자: 그 플랫폼보다 낮게, 거부감 들지 않게 — 표 값의 70%.
  *  11/22 1미로 = 1원 개편: 표 값(그 플랫폼의 원 단위)이 이제 미로와 같은 단위라 그대로 최소 차감이 된다. 예전 계산이 9배 커졌으므로 '예전 값보다 낮으면 예전 값' 하한은 없앴다.
  *  실제 차감 = max(원가 기반, 이 최소) 라 원가 보호는 그대로다. */
@@ -47,11 +53,11 @@ const TURN_TOKEN_RATIO = 0.7
  * ponytail: 표에 없는 모델은 상한 없음(원가 기반 그대로). 긴 맥락 턴은 원가가 상한을 넘을 수 있다 — 손해가 보이면 이 비율을 올리거나 입력 맥락을 줄인다.
  */
 const TURN_CAP_RATIO = 0.9
-const turnCap = (model: ModelDefinition, floorTokens: number) => SCENE_TURN_TOKENS[displayName(model.providerModelId)] ? Math.round(floorTokens * TURN_CAP_RATIO / TURN_TOKEN_RATIO) : Infinity
+const turnCap = (model: ModelDefinition, floorTokens: number) => sceneTokens(displayName(model.providerModelId)) ? Math.round(floorTokens * TURN_CAP_RATIO / TURN_TOKEN_RATIO) : Infinity
 /** 예전 계산의 '보통 장면' 최소 차감 대비 표 값(× 비율)의 배수 — 표에 없으면 1. */
 function turnScale(model: ModelDefinition, pricing: ReturnType<typeof tokenPricing>) {
   const name = displayName(model.providerModelId)
-  const listed = SCENE_TURN_TOKENS[name]
+  const listed = sceneTokens(name)
   if (!listed) return 1
   // 3.8 Flash 는 3.7 Flash 보다 늘 1 높게(비율을 곱한 뒤에도).
   const target = name === 'Gemini 3.8 Flash' ? Math.round(SCENE_TURN_TOKENS['Gemini 3.7 Flash']! * TURN_TOKEN_RATIO) + 1 : Math.round(listed * TURN_TOKEN_RATIO)
