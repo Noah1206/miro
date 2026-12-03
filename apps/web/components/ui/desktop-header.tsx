@@ -1,0 +1,28 @@
+'use client'
+import { usePathname } from 'next/navigation'
+import { useT } from '@/lib/i18n/client'
+import { TransitionLink } from './transition-link'
+import { useLoginSheet } from './login-sheet'
+import { NAV_ITEMS, activeNavIndex } from './nav-items'
+import { LogoMark } from './logo'
+import styles from './desktop-header.module.css'
+
+/**
+ * 12/4 사용자(에덴챗처럼): 컴퓨터의 왼쪽 사이드바를 위쪽 고정 헤더로 — 로고 · 메뉴(홈·탐색·만들기·대화·프로필) · 오른쪽 로그인.
+ * 휴대폰에서는 CSS 로 숨는다(하단 탭 그대로). 홈은 자기 헤더의 도구(잔액·테마·검색·언베일·프로필)를 이 줄 오른쪽에 붙인다(home.module.css).
+ */
+export function DesktopHeader({ signedIn }: { signedIn: boolean }) {
+  const pathname = usePathname()
+  const t = useT()
+  const askLogin = useLoginSheet()
+  const activeIndex = activeNavIndex(pathname)
+  return <header className={styles.bar} data-desktop-header>
+    <TransitionLink href="/home" className={styles.brand}><LogoMark size={26} /><span>MIRO</span></TransitionLink>
+    <nav aria-label={t('주요')} className={styles.menu}>
+      {NAV_ITEMS.map((it, i) => !signedIn && it.auth
+        ? <button key={it.href} type="button" className={styles.item} onClick={() => askLogin(it.href)}>{t(it.label)}</button>
+        : <TransitionLink key={it.href} href={it.href} prefetch={true} className={styles.item} aria-current={i === activeIndex ? 'page' : undefined}>{t(it.label)}</TransitionLink>)}
+    </nav>
+    {!signedIn && pathname !== '/home' && <button type="button" className={styles.login} onClick={() => askLogin(pathname)}>{t('로그인')}</button>}
+  </header>
+}

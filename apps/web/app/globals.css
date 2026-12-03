@@ -509,35 +509,20 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 }
 
 /* Desktop browsing uses the viewport; mobile retains its original shell. */
+/* 12/4 사용자(에덴챗처럼): 왼쪽 사이드바 → 위쪽 고정 헤더(desktop-header.tsx). 본문은 헤더 높이만큼 내려 화면 가운데. 채팅·문자·캐릭터 상세는 헤더 없이 넓게만([data-desktop-wide]). */
+:root { --top-h: 0px; }
 @media (min-width: 1024px) {
-  .app-shell:has(.nav) { max-width: none; padding-left: 0; }
-  .app-shell:has(.nav) > aside { left: 0; }
-  /* 10/28: 본문(960)과 내비(912)는 화면 가운데. 화면이 좁아 사이드바(펼침 280·접힘 72)에 닿으면 그 오른쪽으로 밀린다 — 둘은 늘 같은 축. */
+  :root:has([data-desktop-header]) { --top-h: 64px; }
+  .app-shell:has(.nav), .app-shell:has(> :is([data-desktop-header], [data-desktop-wide])) { max-width: none; padding-left: 0; }
+  .app-shell:has(> [data-desktop-header]) > div:last-child { padding-top: var(--top-h); }
+  .app-shell:has(> [data-desktop-header]) .sticky-head { top: var(--top-h); }
+  /* 11/27 사용자: 탭 화면 본문 폭 1440. */
+  .app-shell:has(.nav) > div:last-child { --main-w: min(1440px, calc(100% - 48px)); max-width: var(--main-w); margin-inline: auto; }
   .app-shell:has(.nav) .nav { left: 0; right: 0; bottom: 20px; width: min(912px, calc(100% - 32px)); max-width: none; margin: 0 auto; }
-  .app-shell:has(> aside) { --side: 280px; }
-  .app-shell:has(aside[data-collapsed="true"]) { --side: 72px; }
-  /* 11/6 요청(베이비챗 대시보드처럼): 탭 화면 본문은 화면 가운데가 아니라 사이드바 오른쪽 영역의 가운데, 폭은 최대 1100(양옆 24 여백). */
-  .app-shell:has(> aside):has(.nav) > div:last-child { --main-w: min(1440px, calc(100% - var(--side) - 48px));   /* 11/27 사용자: 본문 폭 1100 → 1440 */ max-width: var(--main-w); margin-left: calc(var(--side) + (100% - var(--side) - var(--main-w)) / 2); margin-right: 0; }
-  /* 11/3: 채팅방도 사이드바 옆에 넓게 — 셸 폭 제한을 풀고, 사이드바 오른쪽 전체를 쓰며 본문은 그 안 가운데 860. 하단 탭이 없으니 사이드바는 바닥까지. */
-  /* 사이드바만 있고 하단 탭이 없는 셸 = 채팅방 경로(대화 전 페르소나 화면 포함, nav.tsx). */
-  .app-shell:has(> aside):not(:has(.nav)) { max-width: none; }
-  .app-shell:has(> aside):not(:has(.nav)) > aside { left: 0; bottom: 0; }
-  /* 11/3 요청: 본문은 화면 전체의 가운데. 화면이 좁아 사이드바(펼침 280·접힘 72)에 닿으면 그 오른쪽으로 밀린다(탭 화면과 같은 규칙). */
-  .app-shell:has(> aside):not(:has(.nav)) > div:last-child { margin-left: 0; margin-right: 0; }
-  /* 11/10 사용자(베이비챗처럼): 대화 칸은 화면 전체가 아니라 사이드바 오른쪽 영역의 가운데 — 조금 오른쪽으로. */
-  /* 11/22 사용자: 채팅방 폭을 베이비챗과 같게 — 칸 840(안쪽 여백은 chat.module.css 에서 36). */
-  .app-shell:has(> aside) .chat-main { --chat-w: min(840px, calc(100% - var(--side) - 48px)); max-width: var(--chat-w); margin-left: calc(var(--side) + (100% - var(--side) - var(--chat-w)) / 2); margin-right: auto; }
-  /* 11/24 사용자: 화면 설정의 '대화창 넓게' — 고른 사람만 1120 까지(기본은 840 그대로). */
-  .app-shell:has(> aside) [data-chat-width='wide'] .chat-main { --chat-w: min(1120px, calc(100% - var(--side) - 48px)); }
-  /* 11/4: 캐릭터 상세도 사이드바 옆 가운데(채팅방과 같은 규칙) — 안 하면 접힌 사이드바 밑으로 본문 왼쪽이 잘린다. */
-  .app-shell:has(> aside) .character-detail-theme { max-width: min(960px, calc(100% - var(--side))); margin-left: max(calc((100% - 960px) / 2), var(--side)); margin-right: auto; }
-  /* 하단 탭도 본문과 같은 축 — 사이드바 오른쪽 영역의 가운데. */
-  .app-shell:has(> aside) .nav { --nav-w: min(912px, calc(100% - var(--side) - 48px)); left: calc(var(--side) + (100% - var(--side) - var(--nav-w)) / 2); right: auto; width: var(--nav-w); margin: 0; }
-}
-@keyframes desktop-nav-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) {
-  .app-shell:has(.nav) { transition: none; }
-  .app-shell:has(aside[data-collapsed="true"]) .nav { animation: none; }
+  /* 11/22 사용자: 채팅방 폭을 베이비챗과 같게 — 칸 840(안쪽 여백은 chat.module.css 에서 36). 11/24: '대화창 넓게'는 1120. */
+  .app-shell:has(> [data-desktop-wide]) .chat-main { --chat-w: min(840px, calc(100% - 48px)); max-width: var(--chat-w); margin-inline: auto; }
+  .app-shell:has(> [data-desktop-wide]) [data-chat-width='wide'] .chat-main { --chat-w: min(1120px, calc(100% - 48px)); }
+  .app-shell:has(> [data-desktop-wide]) .character-detail-theme { max-width: 960px; margin-inline: auto; }
 }
 
 /* 11/5 상세 정보 더 보기 버튼: 기본 삼각형 숨김 */
