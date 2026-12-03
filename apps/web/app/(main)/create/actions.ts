@@ -14,6 +14,7 @@ import { resolveCharacterImages, uploadCharacterImage } from '@/lib/storage/imag
 import { randomUUID } from 'crypto'
 import { PUBLIC_BUCKET, publicMediaName, publicMediaUrl, writeMedia } from '@/lib/storage/media'
 import { tagPhoto, type PhotoTagging } from '@/lib/photo-tags'
+import { carbonPassActive } from '@/lib/usage/creator-reward'
 import { takeUserQuota } from '@/lib/usage/user-quota'
 import { BGM_LIMITS, BGM_TYPES } from '@/lib/bgm'
 import { parseCharacterForm, stripAdult } from './parse'
@@ -168,4 +169,10 @@ export async function myDrafts(): Promise<Array<{ id: string; name: string; crea
     .where(and(eq(characters.ownerId, user.id), eq(characters.isDraft, true), isNull(characters.deletedAt)))
     .orderBy(desc(characters.createdAt)).limit(50)
   return rows.map(r => ({ id: r.id, name: r.name, createdAt: r.createdAt.toISOString() }))
+}
+
+/** 12/4 창작자 이벤트 — 공개를 마친 직후 폼이 묻는다: 지금 카본 무료(공개한 날부터 7일)를 받는 중인지. */
+export async function carbonPassNotice(): Promise<boolean> {
+  const user = await requireUser()
+  return carbonPassActive(user.id)
 }

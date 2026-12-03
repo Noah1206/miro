@@ -173,14 +173,23 @@ export async function creatorRewardByCharacter(userId: string): Promise<Map<stri
 
 /**
  * 11/25 사용자: 창작자 이벤트 — 기간(KST)에 작품을 만들어(이식 포함) 공개한 사람은 그 기간 카본 무료(처음엔 아르곤, 11/27 카본으로). 워든은 주지 않는다.
- * 11/30 사용자: 기간을 12/1~12/7 일주일로(원래 11/27~12/4, 닫아 둔 채였다).
+ * 11/30 사용자: 기간을 12/1~12/7 일주일로(원래 11/27~12/4, 닫아 둔 채였다). 12/4: 그 기간에 공개하면 공개한 날부터 7일 무료.
  * 하루 150턴(아르곤 대화 호출 수)을 넘으면 그날만 일반 차감. ponytail: 날짜·상한 고정, 기간 전에 만든 작품을 기간 중 공개로 바꾼 건 안 셈.
  */
-const ARGON_PASS = { modelId: 'gemini-carbon',   /* 11/27 사용자: 아르곤 대신 카본 */ dailyTurns: 150, from: Date.parse('2026-12-01T00:00:00+09:00'), until: Date.parse('2026-12-08T00:00:00+09:00') }   // 12/1 00:00 ~ 12/7 끝
+// 12/4 사용자: 무료는 공개한 날부터 7일(사람마다) — 공개 마감은 12/7 끝 그대로, 무료는 늦으면 12/14 까지.
+// ponytail: 공개 시각 칸이 없어 작품 created_at 을 공개 시각으로 쓴다(초안을 나중에 공개하면 7일이 초안 만든 날부터).
+const ARGON_PASS = { modelId: 'gemini-carbon',   /* 11/27 사용자: 아르곤 대신 카본 */ dailyTurns: 150, from: Date.parse('2026-12-01T00:00:00+09:00'), until: Date.parse('2026-12-08T00:00:00+09:00'), days: 7 }   // 공개 12/1 00:00 ~ 12/7 끝
+const passWork = (userId: string) => sql`exists(select 1 from ${characters} where owner_id = ${userId} and is_public and not is_draft and deleted_at is null
+  and created_at >= ${new Date(ARGON_PASS.from)} and created_at < ${new Date(ARGON_PASS.until)} and created_at > now() - make_interval(days => ${ARGON_PASS.days}))`
+/** 공개 완료 안내용 — 지금 카본 무료를 받는 중인지. */
+export async function carbonPassActive(userId: string, now = Date.now()): Promise<boolean> {
+  if (now < ARGON_PASS.from || now >= ARGON_PASS.until + ARGON_PASS.days * 86_400_000) return false
+  const rows = await db.execute<{ ok: boolean }>(sql`select ${passWork(userId)} as ok`)
+  return !![...rows][0]?.ok
+}
 export async function argonPassTurn(userId: string, modelId: string, now = Date.now()): Promise<boolean> {
-  if (modelId !== ARGON_PASS.modelId || now < ARGON_PASS.from || now >= ARGON_PASS.until) return false
-  const rows = await db.execute<{ ok: boolean }>(sql`select exists(select 1 from ${characters} where owner_id = ${userId} and is_public and not is_draft
-        and deleted_at is null and created_at >= ${new Date(ARGON_PASS.from)})
+  if (modelId !== ARGON_PASS.modelId || now < ARGON_PASS.from || now >= ARGON_PASS.until + ARGON_PASS.days * 86_400_000) return false
+  const rows = await db.execute<{ ok: boolean }>(sql`select ${passWork(userId)}
       and (select count(*) from ai_usage where user_id = ${userId} and model_id = ${modelId} and task = 'dialogue'
         and created_at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul') < ${ARGON_PASS.dailyTurns} as ok`)
   return !![...rows][0]?.ok

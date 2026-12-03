@@ -1,5 +1,5 @@
 import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm'
-import { characterLikes, characterBookmarks, characterCommentLikes, characterComments, characters, db, rechargeGrants, users, worlds } from '@miro/db'
+import { characterLikes, characterBookmarks, characterCommentLikes, characterComments, characters, db, rechargeGrants, roleplaySessions, users, worlds } from '@miro/db'
 import { genreKeywords } from './genres'
 import { msg } from '@/lib/i18n'
 
@@ -89,6 +89,13 @@ export async function countComments(characterId: string): Promise<number> {
   const [r] = await db.select({ n: sql<number>`count(*)::int` })
     .from(characterComments)
     .where(and(eq(characterComments.characterId, characterId), isNull(characterComments.hiddenAt)))
+  return r?.n ?? 0
+}
+
+/** 12/4 상세 페이지 통계 — 이 작품과 대화방을 연 사람 수(중복 없이). */
+export async function countChatters(characterId: string): Promise<number> {
+  const [r] = await db.select({ n: sql<number>`count(distinct ${roleplaySessions.userId})::int` })
+    .from(roleplaySessions).where(eq(roleplaySessions.characterId, characterId))
   return r?.n ?? 0
 }
 

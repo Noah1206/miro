@@ -94,7 +94,7 @@ export function DetailPreview({ d, can, experienceType }: { d: Snapshot | null; 
           )}
           {/* 통계 칩 — 대화한 사람 수는 0 이라 상세처럼 숨긴다. 보관하기는 모양만. */}
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-            <Stat icon="comment" label={t('댓글 {n}', { n: 0 })} />
+            <Stat icon="comment" label="0" name={t('대화한 사람 {n}', { n: 0 })} />
             <LikeButton />
 
           </div>

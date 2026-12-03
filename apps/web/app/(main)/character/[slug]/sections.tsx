@@ -123,21 +123,18 @@ export function Gallery({ name, images }: { name: string; images: string[] }) {
 }
 
 /** 통계 칩 — 숫자가 있는 것만 띄운다. */
-export function Stat({ icon, label }: { icon: 'chat' | 'book' | 'comment'; label: string }) {
-  // chat = 대화 인원 수 → 사람 아이콘. comment = 댓글 수 → 말풍선 아이콘.
+export function Stat({ icon, label, name }: { icon: 'chat' | 'book' | 'comment'; label: string; name?: string }) {
+  // chat = 대화 인원 수 → 사람 아이콘. comment = 말풍선 아이콘.
   const path = icon === 'book'
     ? <path d="M4 4h9a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z" />
     : icon === 'chat'
       ? <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
       : <path d="M12 3C6.9 3 2.8 6.6 2.8 11c0 2.5 1.3 4.7 3.4 6.2L5 21.4l4.6-2.2c.8.2 1.6.3 2.4.3 5.1 0 9.2-3.6 9.2-8s-4.1-8.5-9.2-8.5z" />
+  // 12/4 사용자: 칩(배경 있는 버튼 모양)이 아니라 아이콘 + 숫자만 있는 글자 모양으로.
   return (
-    <span style={{
-      // 11/20 사용자: 댓글·좋아요 칩을 옆의 남성향/여성향 태그 크기로(t-caption·6px 10px·모서리 10).
-      display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', borderRadius: 10, boxSizing: 'border-box', lineHeight: 1.5,
-      background: 'var(--color-surface-2)', fontSize: 'var(--font-caption)', color: 'var(--color-text-secondary)',
-    }}>
+    <span aria-label={name} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, lineHeight: 1.5, fontSize: 'var(--font-caption)', color: 'var(--color-text-secondary)' }}>
       <svg aria-hidden width="16" height="16" viewBox="0 0 24 24"
-        fill={icon === 'book' ? 'none' : icon === 'comment' ? '#fff' : 'currentColor'}
+        fill={icon === 'book' ? 'none' : 'currentColor'}
         stroke={icon === 'book' ? 'currentColor' : 'none'} strokeWidth="1.75" strokeLinejoin="round">
         {path}
       </svg>
@@ -274,10 +271,11 @@ export function LikeButton({ overlay = false, cta = false, slug, signedIn = true
     style={{ flex: 'none', width: 48, height: 48, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border-strong)', background: 'var(--color-bg)', color: 'var(--color-text-primary)', cursor: pending ? 'wait' : 'pointer' }}>
     <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill={state.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{THUMB}</svg>
   </button>
+  // 12/4 사용자: 하트 → 엄지(아래 시작 버튼 옆과 같은 아이콘). 제목 밑 줄은 칩이 아니라 아이콘 + 숫자 글자 모양, 누르면 숫자가 바로 바뀐다.
   return <button type="button" className="hit" aria-label={state.liked ? t('좋아요 취소') : t('좋아요')} aria-pressed={state.liked} disabled={pending || !slug}
     onClick={onClick}
-    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', border: 0, borderRadius: 10, fontSize: 'var(--font-caption)', lineHeight: 1.5, background: 'var(--color-surface-2)', color: overlay ? 'var(--color-white)' : 'var(--color-text-secondary)', cursor: pending ? 'wait' : 'pointer', ...(overlay ? { height: 36, padding: '0 12px', borderRadius: 999, background: 'rgba(0,0,0,.65)', fontSize: 14 } : {}) }}>
-    <svg aria-hidden width={overlay ? 14 : 16} height={overlay ? 14 : 16} viewBox="0 0 24 24" fill={state.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" /></svg>
-    {!overlay && `${t('좋아요')} `} {state.count}
+    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, border: 0, fontSize: 'var(--font-caption)', lineHeight: 1.5, background: 'none', color: state.liked && !overlay ? 'var(--color-text-primary)' : overlay ? 'var(--color-white)' : 'var(--color-text-secondary)', cursor: pending ? 'wait' : 'pointer', ...(overlay ? { height: 36, padding: '0 12px', borderRadius: 999, background: 'rgba(0,0,0,.65)', fontSize: 14 } : {}) }}>
+    <svg aria-hidden width={overlay ? 14 : 16} height={overlay ? 14 : 16} viewBox="0 0 24 24" fill={state.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{THUMB}</svg>
+    {state.count.toLocaleString('ko-KR')}
   </button>
 }

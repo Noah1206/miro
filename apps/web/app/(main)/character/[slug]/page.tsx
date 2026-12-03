@@ -12,7 +12,7 @@ import { CharacterSettings } from './settings'
 import { notFound } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
 import { getCharacterByKey } from '@/lib/characters'
-import { characterLikeState, countComments, listComments, similarCharacters } from '@/lib/social'
+import { characterLikeState, countChatters, countComments, listComments, similarCharacters } from '@/lib/social'
 import { Back, LogoMark, Page, TransitionLink } from '@/components/ui'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { COPY } from '@/lib/copy'
@@ -58,7 +58,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   // 11/12 크리에이터 이름 — 해시태그 아래와 응원 버튼에 같이 쓴다(운영 작품은 그림체별 필명, lib/creator-name).
   const creator = creatorName(c, c.ownerId ? (await db.select({ name: users.displayName }).from(users).where(eq(users.id, c.ownerId)).limit(1))[0]?.name : null)
   const creatorKey = creatorKeyOf(c)
-  const [comments, commentCount, similar, likes, reached, running, creatorInfo, situation] = await Promise.all([
+  const [comments, commentCount, similar, likes, reached, running, creatorInfo, situation, chatters] = await Promise.all([
     listComments(c.id, user?.id ?? null, 8, 'popular'),
     countComments(c.id),
     similarCharacters(c.id, c.worldGenre, c.experienceType, unveil),
@@ -69,6 +69,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
     creatorKey ? creatorOf(creatorKey, user?.id ?? null) : Promise.resolve(null),
     // 11/25 '에셋' 칸 — 상황 사진은 커서 기본 조회(getOne)에 안 싣고 상세에서만 따로 읽는다.
     db.select({ images: characters.situationImages }).from(characters).where(eq(characters.id, c.id)).then(r => r[0]?.images ?? []),
+    countChatters(c.id),
   ])
   const assets = workAssets(situation, unveil)
   // 장면 안의 독자에게 직접 말하는 2인칭을 유지한다.
@@ -171,9 +172,9 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
         {/* 11/5 사용자 스크린샷 순서: 제목 → 통계 → 배지 → 소개 → 해시태그 칩. */}
         <h1 className="t-hero t-name" style={{ marginBottom: 8 }}>{coverTitle(c)}</h1>
 
-        {/* 통계 — 댓글·좋아요. 대화한 사람 수는 띄우지 않는다(2026-09-30 요청). */}
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-          <Stat icon="comment" label={t('댓글 {n}', { n: commentCount })} />
+        {/* 통계 — 대화한 사람 수·좋아요. 12/4 사용자: 댓글 수 대신 대화방을 연 사람 수, 칩이 아니라 아이콘 + 숫자 글자로. */}
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+          <Stat icon="comment" label={chatters.toLocaleString('ko-KR')} name={t('대화한 사람 {n}', { n: chatters })} />
           <LikeButton slug={slug} signedIn={!!user} initial={likes} />
           {/* 11/20 사용자: 응원하기 버튼은 이 화면에서 뺐다. */}
           {/* 11/6 사용자: 남성향/여성향 표시는 좋아요와 같은 줄에. */}
