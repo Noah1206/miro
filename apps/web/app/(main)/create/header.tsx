@@ -80,7 +80,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
   useEffect(() => { document.querySelector(`.create-tabs [aria-controls="panel-${tab}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }) }, [tab])
   return (
     <header style={{
-      position: 'sticky', top: 0, zIndex: 20, margin: '0 calc(-1 * var(--gutter))',
+      position: 'sticky', top: 'var(--top-h, 0px)', zIndex: 20, margin: '0 calc(-1 * var(--gutter))',
       background: 'var(--color-bg)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '0 var(--gutter)' }}>

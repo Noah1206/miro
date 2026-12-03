@@ -56,16 +56,16 @@ export function Nav({ signedIn = true }: { signedIn?: boolean; providers?: Login
   const activeIndex = activeNavIndex(pathname)
   // 11/3: 채팅방·문자(DM)방은 컴퓨터에서 왼쪽 채팅 사이드바만 둔다(하단 탭은 입력창과 겹쳐서 계속 숨김). 휴대폰에서 사이드바는 CSS 로 안 보인다.
   // 11/4: 캐릭터 상세도 컴퓨터에서는 왼쪽 대화 목록을 띄운다(휴대폰은 화면 폭 때문에 숨겨진다).
-  // 12/4 사용자: 사이드바 → 위쪽 헤더. 채팅·문자방은 자기 위쪽 줄(siteHeader)이 있어 헤더를 두지 않고, 컴퓨터에서 넓게 펴는 표시만 남긴다(globals.css).
-  if (/^\/(chat|messages)\//.test(pathname) || /^\/character\/[^/]+$/.test(pathname)) return <span data-desktop-wide hidden />
-  if (/^\/create(?:\/|$)/.test(pathname) || /^\/(chat|messages|live|call)\//.test(pathname) || /^\/character\/[^/]+$/.test(pathname) || /^\/stories\/play\//.test(pathname)) return null
+  // 12/4 사용자: 컴퓨터의 위쪽 헤더는 예외 없이 모든 화면에. wide = 예전 사이드바가 있던 화면(셸 폭 제한을 푼다, globals.css).
+  if (/^\/(chat|messages)\//.test(pathname) || /^\/character\/[^/]+$/.test(pathname)) return <DesktopHeader signedIn={signedIn} wide />
+  if (/^\/create(?:\/|$)/.test(pathname) || /^\/(live|call)\//.test(pathname) || /^\/stories\/play\//.test(pathname)) return <DesktopHeader signedIn={signedIn} />
   // 11/20 사용자: 하단 탭은 탭의 첫 화면(홈·대화·만들기·프로필)에만 — 한 단계 들어간 화면은 위쪽 화살표로 돌아간다. 컴퓨터의 왼쪽 대화 목록은 그대로.
   // 뒤로 화살표가 있는 화면만 적는다(없는 화면에서 탭까지 빼면 나갈 길이 없다).
-  if (SUB_PAGES.test(pathname)) return <DesktopHeader signedIn={signedIn} />
+  if (SUB_PAGES.test(pathname)) return <DesktopHeader signedIn={signedIn} wide />
   return (
     // 대화 탭은 목록이 곧 사이드바 내용이라 데스크톱 사이드바를 두지 않는다(10/28).
     // 12/4 사용자: 데스크톱은 메뉴가 위쪽 헤더에 있어 하단 탭을 숨긴다(nav--side). 대화 탭(/archive)도 같다.
-    <><DesktopHeader signedIn={signedIn} /><nav aria-label={t('주요')} className={`nav ${glass.bar} nav--side`}>
+    <><DesktopHeader signedIn={signedIn} wide /><nav aria-label={t('주요')} className={`nav ${glass.bar} nav--side`}>
       {activeIndex >= 0 && <span aria-hidden="true" className={glass.indicator} style={{ transform: `translateX(${activeIndex * 100}%)` }} />}
       {ITEMS.map((it) => {
         const active = ITEMS[activeIndex] === it  // /my/characters 에서 프로필(/my)까지 켜지지 않게 한 칸만.

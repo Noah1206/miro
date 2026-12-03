@@ -177,7 +177,7 @@ export function StoryPlay(p: Props) {
   )
   return (
     <main className="page" style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', padding: 0 }}>
-      <header style={{ position: 'sticky', top: 0, zIndex: 3, background: 'var(--color-bg)', padding: 'calc(var(--space-2) + env(safe-area-inset-top)) var(--gutter) 0', borderBottom: '1px solid var(--color-border)' }}>
+      <header style={{ position: 'sticky', top: 'var(--top-h, 0px)', zIndex: 3, background: 'var(--color-bg)', padding: 'calc(var(--space-2) + env(safe-area-inset-top)) var(--gutter) 0', borderBottom: '1px solid var(--color-border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Back href={p.messenger ? '/archive' : `/stories/${p.slug}`} />
           <div style={{ flex: 1, minWidth: 0 }}>

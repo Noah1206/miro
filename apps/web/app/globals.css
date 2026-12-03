@@ -509,12 +509,13 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 }
 
 /* Desktop browsing uses the viewport; mobile retains its original shell. */
-/* 12/4 사용자(에덴챗처럼): 왼쪽 사이드바 → 위쪽 고정 헤더(desktop-header.tsx). 본문은 헤더 높이만큼 내려 화면 가운데. 채팅·문자·캐릭터 상세는 헤더 없이 넓게만([data-desktop-wide]). */
+/* 12/4 사용자(에덴챗처럼): 왼쪽 사이드바 → 위쪽 고정 헤더(desktop-header.tsx). 본문은 헤더 높이만큼 내려 화면 가운데. 예전 사이드바가 있던 화면은 넓게([data-desktop-wide]). */
 :root { --top-h: 0px; }
 @media (min-width: 1024px) {
   :root:has([data-desktop-header]) { --top-h: 64px; }
-  .app-shell:has(.nav), .app-shell:has(> :is([data-desktop-header], [data-desktop-wide])) { max-width: none; padding-left: 0; }
-  .app-shell:has(> [data-desktop-header]) > div:last-child { padding-top: var(--top-h); }
+  .app-shell:has(.nav), .app-shell:has(> [data-desktop-wide]) { max-width: none; padding-left: 0; }
+  /* 채팅·문자·스토리 방(.chat-main)은 높이 100dvh 라 방이 스스로 헤더만큼 내려간다(chat·messages.module.css). */
+  .app-shell:has(> [data-desktop-header]):not(:has(.chat-main)) > div:last-child { padding-top: var(--top-h); }
   .app-shell:has(> [data-desktop-header]) .sticky-head { top: var(--top-h); }
   /* 11/27 사용자: 탭 화면 본문 폭 1440. */
   .app-shell:has(.nav) > div:last-child { --main-w: min(1440px, calc(100% - 48px)); max-width: var(--main-w); margin-inline: auto; }

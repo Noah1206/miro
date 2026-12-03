@@ -1,4 +1,6 @@
 .main { height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+/* 12/4 사용자: 컴퓨터는 위쪽 고정 헤더만큼 방이 내려간다(휴대폰은 --top-h 0). */
+.main { padding-top: var(--top-h, 0px); box-sizing: border-box; }
 .header { display: flex; align-items: center; flex: 0 0 auto; gap: 8px; min-height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--color-border); }
 .header > a:first-child { width: 32px; min-height: 44px; justify-content: center; flex-shrink: 0; color: var(--color-text-primary) !important; }
 .title { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 650; line-height: 1.35; letter-spacing: -.4px; }
