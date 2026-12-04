@@ -1,7 +1,21 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import { PUBLIC_BUCKET, mediaType, readMedia } from '@/lib/storage/media'
+import { isUnveilPhoto } from '@/lib/unveil-photo'
+import { currentUser } from '@/lib/auth'
+import { homeUnveilEnabled } from '@/lib/home-mode'
 
 const WIDTHS = new Set(['96', '192', '320', '640', '720', '1080'])   // components/character-visual 의 IMAGE_WIDTHS · next.config images
-const HEADERS = { 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' }
+const PUBLIC_HEADERS = { 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' }
+// 12/4 보안: 언베일 사진은 보는 사람의 브라우저만 캐시한다(private) — Cloudflare 가 캐시하면 로그인 없는 사람에게도 그대로 나간다.
+const PRIVATE_HEADERS = { 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' }
+/**
+ * 12/4 보안: 언베일 사진(파일 이름 unveil-…·노출 사진 목록)은 주소만 알면 로그인 없이 열렸다(저장소가 공개라 이름 규칙도 공개).
+ * 이제 언베일을 켠 회원(본인인증 성인)과 그 사진을 올린 사람에게만 내보낸다. 크기 변환(/_next/image)은 이 서버가 자기 자신에게 다시 묻는 길이라
+ * 쿠키가 없다 — 서버만 만들 수 있는 열쇠(k)를 주소에 붙여 그 요청을 알아본다(열쇠 없는 /_next/image 직접 요청은 원본을 못 읽는다).
+ * ponytail: 파일 이름으로 가린다 — 제작자가 표시(adult)만 붙인 상황 사진은 이름이 평범해 여기서 못 가린다(주소는 언베일을 켠 사람에게만 간다). 제대로 하려면 올릴 때 이름에 표시를 넣는다.
+ */
+const mediaKey = (name: string) => { const secret = process.env.CRON_SECRET || process.env.MIRO_PII_KEY; return secret ? createHmac('sha256', secret).update(`media:${name}`).digest('hex').slice(0, 32) : null }
+const sameKey = (given: string | null, real: string | null) => !!given && !!real && given.length === real.length && timingSafeEqual(Buffer.from(given), Buffer.from(real))
 
 /**
  * 11/16 공개 사진 — 서버 디스크에서 내보낸다. 파일은 올린 뒤 바뀌지 않으므로 1년 캐시.
@@ -11,9 +25,16 @@ const HEADERS = { 'cache-control': 'public, max-age=31536000, immutable', 'x-con
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const name = (await params).path.join('/'), type = mediaType(name)
   const query = new URL(req.url).searchParams, width = query.get('w'), v = query.get('v')
+  const guarded = !!type && isUnveilPhoto(`/${name}`), key = guarded ? mediaKey(name) : null
+  if (guarded && !sameKey(query.get('k'), key)) {
+    const user = await currentUser()
+    if (!user || !(name.startsWith(`${user.id}/`) || await homeUnveilEnabled(user.id))) return new Response(null, { status: 404, headers: { 'cache-control': 'private, no-store' } })
+  }
+  const HEADERS = guarded ? PRIVATE_HEADERS : PUBLIC_HEADERS
   if (type && width && WIDTHS.has(width) && type !== 'image/webp' && type !== 'image/gif') {
     try {
-      const source = `/media/${PUBLIC_BUCKET}/${name.split('/').map(encodeURIComponent).join('/')}${v && /^\d{1,20}$/.test(v) ? `?v=${v}` : ''}`   // 11/23 사진 버전 — 변환 캐시가 예전 사진을 주지 않게
+      const qs = [v && /^\d{1,20}$/.test(v) ? `v=${v}` : '', key ? `k=${key}` : ''].filter(Boolean).join('&')   // 11/23 사진 버전 — 변환 캐시가 예전 사진을 주지 않게 · 12/4 언베일 사진은 열쇠
+      const source = `/media/${PUBLIC_BUCKET}/${name.split('/').map(encodeURIComponent).join('/')}${qs ? `?${qs}` : ''}`
       const resized = await fetch(`http://127.0.0.1:${process.env.PORT ?? 3100}/_next/image?url=${encodeURIComponent(source)}&w=${width}&q=80`,
         { headers: { accept: 'image/webp' }, signal: AbortSignal.timeout(20_000) })
       const resizedType = resized.headers.get('content-type')

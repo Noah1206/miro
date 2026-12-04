@@ -36,28 +36,30 @@ afterEach(() => vi.unstubAllEnvs())
 afterAll(async () => { for (const id of ids) await db.delete(users).where(eq(users.id, id)) })
 describeDb('priced dialogue delivery', () => {
   it('charges even the former free choice, commits its exact fee with the answer, and replays without another charge', async () => {
-    const opts = await fixture(300)
+    const opts = await fixture(1000)   // 11/10 잔액 500 미만은 대화를 시작하지 않는다
     const r = await runConversationTurn({ ...opts, chatModel: 'miro' })
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.tokensCharged).toBeGreaterThan(0)
-    expect(await rechargeBalance(opts.userId)).toBe(300 - r.tokensCharged!)
+    expect(await rechargeBalance(opts.userId)).toBe(1000 - r.tokensCharged!)
     const calls = fake.calls
     const retry = await runConversationTurn({ ...opts, chatModel: 'miro' })
     expect(retry.ok).toBe(true)
     expect(fake.calls).toBe(calls)
-    expect(await rechargeBalance(opts.userId)).toBe(300 - r.tokensCharged!)
+    expect(await rechargeBalance(opts.userId)).toBe(1000 - r.tokensCharged!)
     const ledgers = await db.select().from(usageLedger).where(eq(usageLedger.userId, opts.userId))
     expect(ledgers).toHaveLength(1)
     expect(ledgers[0]!.status).toBe('committed')
     expect(ledgers[0]!.amount).toBe(r.tokensCharged)
   })
-  it('allows a small balance to fund actual usage and honors the lower displayed ceiling', async () => {
-    const opts = await fixture(20)
-    const r = await runConversationTurn({ ...opts, tokenCeiling: 10 })
-    expect(r.ok).toBe(true)
-    if (r.ok) expect(r.tokensCharged).toBeLessThanOrEqual(10)
-    expect(await rechargeBalance(opts.userId)).toBeGreaterThan(0)
+  // 12/4 보안: 브라우저가 보낸 상한(tokenCeiling)은 서버 견적 아래로 내릴 수 없다 — 숨은 폼 값을 낮게 고쳐 보내도 같은 턴과 같은 값이 빠진다(전엔 그 값까지만 냈다).
+  it('does not let a lowered client ceiling cut the charge below what the same turn costs without it', async () => {
+    const plain = await fixture(1000), lowered = await fixture(1000)
+    const a = await runConversationTurn({ ...plain, chatModel: 'miro' })
+    const b = await runConversationTurn({ ...lowered, chatModel: 'miro', tokenCeiling: 1 })
+    expect(a.ok).toBe(true)
+    expect(b.ok).toBe(true)
+    if (a.ok && b.ok) expect(b.tokensCharged).toBe(a.tokensCharged)
   })
   it('rejects an invalid client ceiling without invoking any model', async () => {
     const opts = await fixture(300)
