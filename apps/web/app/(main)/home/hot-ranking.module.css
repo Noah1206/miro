@@ -42,9 +42,10 @@
   .text { gap: 6px; padding-top: 0; }
 }
 @media (min-width: 1024px) {
-  .pager { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* 12/4 사용자: 카드를 키움 — 한 줄 4개, 두 줄(1~8위). 세 개씩 묶인 칸이라 셋째 묶음의 3번째(9위)·넷째 묶음(10위)을 숨긴다. */
+  .pager { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .column:nth-child(n+4) { display: contents; }
-  .column:nth-child(n+6) { display: none; }
+  .column:nth-child(n+4), .column:nth-child(3) > li:nth-child(n+3) { display: none; }
 }
 /* 11/27 사용자: 제목과 전체·신작 탭을 같은 줄에(제목 왼쪽, 탭 오른쪽) — 제목은 더 크게. */
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--gutter); margin-bottom: 18px; }
