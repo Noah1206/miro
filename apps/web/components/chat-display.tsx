@@ -18,7 +18,7 @@ const read = () => { try { return localStorage.getItem(KEY) ?? '' } catch { retu
 const parse = (raw: string): ChatDisplay => {
   try {
     const v = JSON.parse(raw || 'null')
-    return { font: FONTS.includes(v?.font) ? v.font : 'normal', serif: v?.serif !== false /* 12/4: 명조가 기본(끈 사람만 꺼짐) */, photo: PHOTOS.includes(v?.photo) ? v.photo : 'full', wide: v?.wide === true }
+    return { font: FONTS.includes(v?.font) ? v.font : 'normal', serif: v?.sv === 2 ? v.serif === true : true /* 12/4: 명조가 기본 — 그 전에 저장된 설정(sv 없음)은 무시하고 켠다 */, photo: PHOTOS.includes(v?.photo) ? v.photo : 'full', wide: v?.wide === true }
   } catch { return DEFAULT }
 }
 const subscribe = (on: () => void) => { window.addEventListener(EVENT, on); window.addEventListener('storage', on); return () => { window.removeEventListener(EVENT, on); window.removeEventListener('storage', on) } }
@@ -26,7 +26,7 @@ const subscribe = (on: () => void) => { window.addEventListener(EVENT, on); wind
 export function useChatDisplay(): [ChatDisplay, (v: ChatDisplay) => void] {
   const raw = useSyncExternalStore(subscribe, read, () => '')
   const value = useMemo(() => parse(raw), [raw])
-  const set = (v: ChatDisplay) => { try { localStorage.setItem(KEY, JSON.stringify(v)) } catch { /* 이번 화면에서만 */ } window.dispatchEvent(new Event(EVENT)) }
+  const set = (v: ChatDisplay) => { try { localStorage.setItem(KEY, JSON.stringify({ ...v, sv: 2 })) } catch { /* 이번 화면에서만 */ } window.dispatchEvent(new Event(EVENT)) }
   return [value, set]
 }
 
@@ -58,7 +58,7 @@ export function DisplayPanel({ onClose }: { onClose: () => void }) {
       {/* 고른 글자 크기·글씨체로 한 줄 미리 보기 */}
       <p style={{ margin: 0, padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface-2)', lineHeight: 1.5,
         fontSize: SIZE[pick.font], fontFamily: pick.serif ? SERIF : undefined }}>{t('“오늘은 조금 늦었네.” 그녀가 창가에서 돌아보며 웃었다.')}</p>
-      <Switch name="serif" label={t('명조체로 보기')} hint={t('책처럼 읽고 싶을 때 좋아요. 기기에 명조체가 없으면 그대로 보여요.')} checked={pick.serif} onChange={v => setPick({ ...pick, serif: v })} />
+      <Switch name="serif" label={t('명조체로 보기')} hint={t('책처럼 읽고 싶을 때 좋아요.')} checked={pick.serif} onChange={v => setPick({ ...pick, serif: v })} />
       <strong style={{ fontSize: 15, fontWeight: 700, marginTop: 8 }}>{t('사진 크기')}</strong>
       <StepSlider label={t('사진 크기')} value={pick.photo} onChange={v => setPick({ ...pick, photo: v as ChatDisplay['photo'] })} steps={PHOTO_STEPS.map(o => ({ value: o.value, label: t(o.label) }))} />
       <Switch name="wide" label={t('대화창 넓게')} hint={t('컴퓨터 화면에서만 달라져요.')} checked={pick.wide} onChange={v => setPick({ ...pick, wide: v })} />
