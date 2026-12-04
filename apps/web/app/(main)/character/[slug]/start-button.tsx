@@ -9,7 +9,7 @@ export function StartWithLogin({ slug, label }: { slug: string; label: string })
   const askLogin = useLoginSheet()
   return (
     <Button type="button" variant="ghost" data-start-login full
-      style={{ background: 'var(--color-white)', border: '0.5px solid var(--color-lavender-600)', color: 'var(--color-lavender-600)' }}
+      style={{ background: 'var(--color-white)', border: '0.5px solid var(--color-lavender-600)', color: 'var(--color-lavender-600)', fontSize: 'var(--font-body-lg)' }}
       onClick={() => askLogin(`/character/${slug}`)}>
       {label}
     </Button>
