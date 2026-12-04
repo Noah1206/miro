@@ -34,3 +34,9 @@
 .summary select { min-height: 36px; padding: 0 6px; border: 0; background: transparent; color: var(--color-text-tertiary); font: inherit; font-size: 14px; cursor: pointer; }
 .empty { padding: 0 var(--gutter); color: var(--color-text-tertiary); font-size: 13px; }
 .head a:focus-visible, .head button:focus-visible, .summary select:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 3px; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(:where(html[data-theme='light']:has([data-light]))) .badge {
+    background: hsl(254 27% 95%)
+}
+/* @light-auto:end */

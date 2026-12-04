@@ -27,3 +27,17 @@
 .footer { display:grid; gap:4px; position:sticky; bottom:calc(-1 * var(--space-5)); padding:10px 0 0; background:var(--color-surface-2); }
 @media(max-width:360px) { .option { padding:10px; gap:9px; } .art { width:54px; height:54px; } .quantity { gap:4px; } .quantity strong { font-size:17px; } .quantity small { font-size:10px; } .price { min-width:92px; padding:0 12px; font-size:14px; } }
 @media(prefers-reduced-motion:reduce) { .price { transition:none; } .spinner { animation-duration:2s; } }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(:where(html[data-theme='light']:has([data-light]))) .option {
+    border: 1px solid hsl(214 30% 60% / 0.07);
+    background: hsl(222 12% 10% / 0.01)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .was {
+    color: var(--color-text-tertiary, hsl(215 18% 72.9%))
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .spinner {
+    border: 2px solid hsl(214 30% 60% / 0.33);
+    border-top-color: hsl(214 30% 60%)
+}
+/* @light-auto:end */

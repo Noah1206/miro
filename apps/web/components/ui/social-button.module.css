@@ -30,3 +30,36 @@
   .button.sheet:hover { background: var(--color-surface-2); border-color: #646464; }
 }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } .button:active { transform: none; } }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(:where(html[data-theme='light']:has([data-light]))) .google,
+:global(:where(html[data-theme='light']:has([data-light]))) .kakao,
+:global(:where(html[data-theme='light']:has([data-light]))) .twitter {
+    color: hsl(215 18% 10%);
+    background: hsl(210 35% 96.9%);
+    border-color: hsl(214 30% 90.3%)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .kakao {
+    background: hsl(210 35% 96.1%);
+    border-color: hsl(214 30% 90.4%)
+}
+@media (hover: hover) {
+    :global(:where(html[data-theme='light']:has([data-light]))) .google:hover,
+:global(:where(html[data-theme='light']:has([data-light]))) .kakao:hover,
+:global(:where(html[data-theme='light']:has([data-light]))) .twitter:hover {
+        background: hsl(210 35% 96%);
+        border-color: hsl(214 30% 84.3%)
+    }
+}
+@media (hover: hover) {
+    :global(:where(html[data-theme='light']:has([data-light]))) .kakao:hover {
+        background: hsl(210 35% 95.2%);
+        border-color: hsl(214 30% 86.7%)
+    }
+}
+@media (hover: hover) {
+    :global(:where(html[data-theme='light']:has([data-light]))) .button.sheet:hover {
+        border-color: hsl(214 30% 84.3%)
+    }
+}
+/* @light-auto:end */

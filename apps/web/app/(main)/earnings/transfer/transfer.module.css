@@ -36,3 +36,15 @@
 .doneTitle { margin: 24px 0 8px; font-size: 24px; font-weight: 700; line-height: 1.4; }
 .sub { margin: 0; color: var(--color-text-secondary); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .check, .check svg, .shake, .cta { animation: none; stroke-dashoffset: 0; } }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(:where(html[data-theme='light']:has([data-light]))) .error {
+    color: var(--color-danger, hsl(355 70% 42%))
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .shake {
+    color: var(--color-danger, hsl(355 70% 42%))
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .check svg {
+    stroke: var(--color-accent-on, hsl(215 18% 10%))
+}
+/* @light-auto:end */
