@@ -10,6 +10,12 @@
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 :global(html[data-theme='light']:has([data-light])) .panel {
+    --color-text-primary: hsl(215 18% 13.5%);
+    --color-text-secondary: hsl(215 18% 26.6%);
+    --color-text-tertiary: hsl(215 18% 36.1%);
+    --color-surface-1: hsl(210 35% 94.2%);
+    --color-surface-2: hsl(210 35% 92.8%);
+    --color-surface-3: hsl(210 35% 91.4%);
     background: hsl(210 35% 95.3%)
 }
 :global(html[data-theme='light']:has([data-light])) .footer {

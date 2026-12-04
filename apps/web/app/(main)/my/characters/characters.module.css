@@ -32,6 +32,10 @@
 @media (prefers-reduced-motion: reduce) { .createLink { transition: none; } }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) :global(body):has(.page) {
+    --color-bg: #ffffff;
+    --color-bg-rgb: 255, 255, 255
+}
 :global(html[data-theme='light']:has([data-light])) .filters a {
     background: hsl(210 35% 95.1%)
 }

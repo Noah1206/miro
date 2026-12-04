@@ -655,8 +655,27 @@ html[data-theme='light']:has([data-light]) .character-detail-theme { --color-sur
 html[data-theme='light']:has([data-light]) ::selection {
     background: hsl(222 12% 11.8% / 0.18)
 }
+html[data-theme='light']:has([data-light]) .create-page {
+    --color-bg: #ffffff;
+    --color-bg-rgb: 255, 255, 255;
+    --color-surface-1: hsl(210 35% 96.7%);
+    --color-surface-2: hsl(210 35% 95.5%);
+    --color-surface-3: hsl(210 35% 93.6%);
+    --color-border: hsl(214 30% 91.5%);
+    --color-border-strong: hsl(214 30% 91.5%);
+    --color-border-hover: hsl(214 30% 85.9%);
+    --color-text-primary: hsl(215 18% 10%);
+    --color-text-secondary: hsl(215 18% 36.8%);
+    --color-text-tertiary: hsl(215 18% 47.1%);
+    --color-text-disabled: hsl(215 18% 78.8%)
+}
 html[data-theme='light']:has([data-light]) .create-page ::placeholder {
     color: hsl(215 18% 47.1%)
+}
+html[data-theme='light']:has([data-light]) .character-detail-theme {
+    --color-surface-1: hsl(210 35% 96%);
+    --color-surface-2: hsl(210 35% 94.8%);
+    --color-surface-3: hsl(210 35% 92.9%)
 }
 html[data-theme='light']:has([data-light]) .skeleton::after {
     background: linear-gradient(90deg, transparent, hsl(222 12% 10% / 0.05), transparent)

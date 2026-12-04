@@ -67,7 +67,7 @@ function prefix(sel: string, module: boolean): string | null {
   const res: string[] = []
   for (const p of parts) {
     if (/data-theme/.test(p) || /^:root/.test(p)) return null
-    if (/data-chat-theme/.test(p)) return null   // 사용자가 고른 채팅 스킨(DM·톡…)은 제 디자인 그대로
+    if (/data-chat-theme=['"]?(?!miro['"\]])/.test(p)) return null   // 사용자가 고른 채팅 스킨(DM·톡…)은 제 디자인 그대로, 기본 스킨 'miro' 만 바꾼다
     if (/^html\b/.test(p)) { res.push(p.replace(/^html/, PREFIX_GLOBAL)); continue }
     if (/^:global\(html\b/.test(p)) return null
     res.push(module ? `:global(${PREFIX_GLOBAL}) ${p}` : `${PREFIX_GLOBAL} ${p}`)
@@ -92,7 +92,11 @@ for (const file of process.argv.slice(2)) {
       || (d.value.match(COLOR) ?? []).some((c: string) => { const v = parse(c); if (!v) return false; const [, s, l] = hsl(v); return s >= .14 && l >= .25 && l <= .8 && v[3] > .5 }))
     const changed: any[] = []
     for (const d of decls) {
-      const kind = kindOf(d.prop); if (!kind || !COLOR.test(d.value)) continue
+      // 화면이 색 토큰을 어두운 값으로 다시 정한 경우(--color-bg: #1c1c1c 등)도 라이트 값으로.
+      if (d.prop === '--color-bg') { changed.push(postcss.decl({ prop: d.prop, value: '#ffffff', important: d.important })); continue }
+      if (d.prop === '--color-bg-rgb') { changed.push(postcss.decl({ prop: d.prop, value: '255, 255, 255', important: d.important })); continue }
+      const tokenKind: Kind | null = !d.prop.startsWith('--color-') ? null : /text/.test(d.prop) ? 'text' : /border/.test(d.prop) ? 'line' : /bg|surface/.test(d.prop) ? 'bg' : null
+      const kind = tokenKind ?? kindOf(d.prop); if (!kind || !COLOR.test(d.value)) continue
       COLOR.lastIndex = 0
       if (kind === 'text' && (filledBg || hasShadowText)) continue
       const value = d.value.replace(COLOR, (c: string) => map(c, kind))

@@ -70,6 +70,9 @@ export async function evaluateAgencyReality(row: RealityRow, now: Date, opts: { 
   const sessionId = row.session.id, userId = row.session.userId
   const requestedMode = characterAgencyMode(sessionId, row.session.policyVersion)
   if (requestedMode === 'off') return null
+  // 12/4 사용자(비용): 유저가 한 번도 말하지 않은 방(0턴)은 뒤에서 판단하지 않는다 — 30일 실측: 뒤 판단·자기 삶 호출의 40%(905건)가 이런 방이었고 보낸 연락 4통에 답은 0.
+  // 받은 문자에 대한 답(inbox·user_message)은 그대로. 10/16 '첫 연락 최소 턴 없음'을 0턴 방에 한해 뒤집는다.
+  if (row.session.turnCount === 0 && !opts.inbox && hint?.opportunity?.answers !== 'user_message') return { outcome: 'no_intent' }
   const adult = await roomAdult({ userId, characterId: row.character.id, sessionId, adultSince: row.session.adultSince })   // 11/24 대화 턴과 같은 판정 — 언베일이면 처음부터 OpenRouter
   const replyModel = opts.inbox?.chatModel ? await resolveChatModel(userId, opts.inbox.chatModel, adult) : undefined
   installAIUsageSink()

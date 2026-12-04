@@ -71,8 +71,17 @@
 :global(html[data-theme='light']:has([data-light])) .pill {
     background: hsl(222 12% 15.1%)
 }
+:global(html[data-theme='light']:has([data-light])) .noteForm {
+    --color-surface-2: hsl(210 35% 93.9%);
+    --color-border-strong: hsl(214 30% 89.9%)
+}
 :global(html[data-theme='light']:has([data-light])) .noteForm ::placeholder {
     color: hsl(215 18% 74.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .memoryPage {
+    --color-surface-2: hsl(210 35% 93.9%);
+    --color-border: hsl(214 30% 89.9%);
+    --color-surface-3: hsl(210 35% 92.4%)
 }
 :global(html[data-theme='light']:has([data-light])) .tab[aria-selected='true'] {
     color: hsl(215 18% 88.2%)

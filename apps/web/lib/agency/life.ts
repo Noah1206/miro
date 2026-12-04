@@ -43,7 +43,8 @@ export async function advanceCharacterLife(sessionId: string, now = new Date()):
     .leftJoin(userSettings, eq(userSettings.userId, roleplaySessions.userId))
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.status, 'active'), isNull(roleplaySessions.deletedAt),
       isNull(roleplaySessions.restrictedAt), isNull(characters.deletedAt), eq(characters.experienceType, 'reality'))).limit(1)
-  if (!row || row.runtime.mode !== 'live' || row.revision.status !== 'ready' || !row.revision.compiled
+  // 12/4 사용자(비용): 유저가 한 번도 말하지 않은 방(0턴)의 하루는 살지 않는다 — 첫 말을 하면 그때부터(reality/agency.ts 와 같은 기준).
+  if (!row || row.session.turnCount === 0 || row.runtime.mode !== 'live' || row.revision.status !== 'ready' || !row.revision.compiled
     || characterAgencyMode(sessionId, row.session.policyVersion) !== 'live') return { outcome: 'off' }
   const timeZone = row.timeZone ?? POLICY.reality.defaultTimeZone
   const routine = await routineFor(row.characterId, { wait: true })

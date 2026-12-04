@@ -52,6 +52,10 @@
 .unread { flex-shrink: 0; margin-top: 3px; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) :global(body):has(.page) {
+    --color-bg: #ffffff;
+    --color-bg-rgb: 255, 255, 255
+}
 :global(html[data-theme='light']:has([data-light])) .channel {
     color: hsl(215 18% 77.1%)
 }
