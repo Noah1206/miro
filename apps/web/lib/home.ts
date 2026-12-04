@@ -194,13 +194,9 @@ export const homeCatalog = async (userId: string | null, filter: CardFilter = {}
   return filter.audience ? page : { ...page, items: mixAudience(page.items) }
 }
 /** 11/27 사용자: 홈·탐색에서 남성향 무리·여성향 무리로 나뉘지 않게 — 여성향을 남성향 사이에 고르게 끼운다(어느 정렬이든). 각 쪽 안의 순서(고정 작품·정렬)는 그대로. */
+/** 12/4 사용자: 여성향은 홈·탐색 위쪽에 나오지 않게 — 고르게 끼우던 것을 뒤집어 맨 뒤로(각 쪽 안의 순서는 그대로). */
 export function mixAudience<T extends { audience?: Audience | null }>(items: T[]): T[] {
-  const female = items.filter(c => c.audience === 'female'), rest = items.filter(c => c.audience !== 'female')
-  if (!female.length || !rest.length) return items
-  const out: T[] = []
-  let next = 0
-  rest.forEach((c, i) => { out.push(c); while (next < Math.floor((i + 1) * female.length / rest.length)) out.push(female[next++]!) })
-  return [...out, ...female.slice(next)]
+  return [...items.filter(c => c.audience !== 'female'), ...items.filter(c => c.audience === 'female')]
 }
 /** 탐색·검색 결과의 첫 목록 — 서버에서 한 번 섞어 넘긴다(10/27). 화면에서 섞으면 서버 HTML 과 순서가 달라 그릴 때 어긋난다. */
 export function shuffledCards<T>(items: readonly T[]): T[] {
