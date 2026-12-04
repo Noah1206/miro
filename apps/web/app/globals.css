@@ -667,7 +667,12 @@ html[data-theme='light']:has([data-light]) .create-page {
     --color-text-primary: hsl(215 18% 10%);
     --color-text-secondary: hsl(215 18% 36.8%);
     --color-text-tertiary: hsl(215 18% 47.1%);
-    --color-text-disabled: hsl(215 18% 78.8%)
+    --color-text-disabled: hsl(215 18% 78.8%);
+    --chip-bg: hsl(210 35% 93.6%);
+    --chip-fg: hsl(215 18% 10%);
+    --chip-on-bg: hsl(222 12% 12.6%);
+    --chip-on-fg: hsl(215 18% 87.6%);
+    --chip-on-border: hsl(214 30% 61.7%)
 }
 html[data-theme='light']:has([data-light]) .create-page ::placeholder {
     color: hsl(215 18% 47.1%)

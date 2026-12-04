@@ -95,7 +95,8 @@ for (const file of process.argv.slice(2)) {
       // 화면이 색 토큰을 어두운 값으로 다시 정한 경우(--color-bg: #1c1c1c 등)도 라이트 값으로.
       if (d.prop === '--color-bg') { changed.push(postcss.decl({ prop: d.prop, value: '#ffffff', important: d.important })); continue }
       if (d.prop === '--color-bg-rgb') { changed.push(postcss.decl({ prop: d.prop, value: '255, 255, 255', important: d.important })); continue }
-      const tokenKind: Kind | null = !d.prop.startsWith('--color-') ? null : /text/.test(d.prop) ? 'text' : /border/.test(d.prop) ? 'line' : /bg|surface/.test(d.prop) ? 'bg' : null
+      // 화면 고유 토큰(--profile-bg 등)도 이름으로 가른다.
+      const tokenKind: Kind | null = !d.prop.startsWith('--') ? null : /text|muted|fg|ink|label/.test(d.prop) ? 'text' : /border|divider|line|stroke/.test(d.prop) ? 'line' : /bg|surface|control|panel|card|fill|field|chip|track/.test(d.prop) ? 'bg' : null
       const kind = tokenKind ?? kindOf(d.prop); if (!kind || !COLOR.test(d.value)) continue
       COLOR.lastIndex = 0
       if (kind === 'text' && (filledBg || hasShadowText)) continue

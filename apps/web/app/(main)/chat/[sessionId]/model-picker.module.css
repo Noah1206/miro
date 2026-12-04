@@ -146,6 +146,21 @@
 :global(html[data-theme='light']:has([data-light])) .heading[data-model-brand] {
     color: var(--model-brand-ink,hsl(215 18% 15.5%))
 }
+:global(html[data-theme='light']:has([data-light])) .trigger[data-model-brand='claude'],
+:global(html[data-theme='light']:has([data-light])) .current[data-model-brand='claude'],
+:global(html[data-theme='light']:has([data-light])) .heading[data-model-brand='claude'] {
+    --model-brand-ink: hsl(15 65% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) .trigger[data-model-brand='deepseek'],
+:global(html[data-theme='light']:has([data-light])) .current[data-model-brand='deepseek'],
+:global(html[data-theme='light']:has([data-light])) .heading[data-model-brand='deepseek'] {
+    --model-brand-ink: hsl(227 70% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) .trigger[data-model-brand='gemini'],
+:global(html[data-theme='light']:has([data-light])) .current[data-model-brand='gemini'],
+:global(html[data-theme='light']:has([data-light])) .heading[data-model-brand='gemini'] {
+    --model-brand-ink: hsl(223 70% 42%)
+}
 :global(html[data-theme='light']:has([data-light])) .trigger > svg {
     color: hsl(215 18% 39.8%)
 }

@@ -159,7 +159,9 @@
     color: hsl(215 18% 47.8%)
 }
 :global(html[data-theme='light']:has([data-light])) .detail {
-    background: hsl(210 35% 94.2%)
+    background: hsl(210 35% 94.2%);
+    --chip-bg: hsl(210 35% 92.2%);
+    --chip-on-fg: hsl(215 18% 10%)
 }
 :global(html[data-theme='light']:has([data-light])) .detailHead button {
     color: hsl(215 18% 29.8%)
