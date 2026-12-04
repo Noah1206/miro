@@ -6,9 +6,10 @@ import { getT } from '@/lib/i18n/server'
 import styles from './legal.module.css'
 
 /** 왼쪽 목록의 문서 — 바닥글과 같은 순서에 개정 안내를 더한다. */
-const DOCS: Array<{ key: LegalKey | 'revisions'; href: string }> = [
+const DOCS: Array<{ key: LegalKey | 'revisions' | 'numbers'; href: string }> = [
   ...(['service', 'privacy', 'refund', 'ai', 'adult'] as const).map((key) => ({ key, href: `/terms/${key}` })),
   { key: 'revisions', href: '/terms/revisions' },
+  { key: 'numbers', href: '/terms/numbers' },
 ]
 
 /**
@@ -17,14 +18,14 @@ const DOCS: Array<{ key: LegalKey | 'revisions'; href: string }> = [
  * 좁은 화면: 목록은 위에서 옆으로 넘기는 줄, 목차는 숨긴다.
  */
 export async function LegalShell({ current, title, back, toc, children }: {
-  current: LegalKey | 'revisions'
+  current: LegalKey | 'revisions' | 'numbers'
   title: string
   back: string
   toc: Array<{ id: string; title: string }>
   children: ReactNode
 }) {
   const t = await getT()
-  const label = (key: LegalKey | 'revisions') => key === 'revisions' ? t('약관 개정 안내') : t(LEGAL_TITLES[key])
+  const label = (key: LegalKey | 'revisions' | 'numbers') => key === 'revisions' ? t('약관 개정 안내') : key === 'numbers' ? t('운영 숫자와 변경 기록') : t(LEGAL_TITLES[key])
   const links = DOCS.map((d) => (
     <TransitionLink key={d.key} href={d.href} className={styles.docLink} aria-current={d.key === current ? 'page' : undefined}>{label(d.key)}</TransitionLink>
   ))

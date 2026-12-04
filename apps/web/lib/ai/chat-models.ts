@@ -73,7 +73,7 @@ const promoModel = (model: ModelDefinition) => TURN_PROMO.models.includes(displa
  * 할인가 = 바꾸기 전 가격(누구도 오르지 않는다). 정가 = 할인가 ÷ 0.8 — 위 TURN_PROMO 모델은 원래 정가가 그 값이라 그대로, 나머지는 정가만 올렸다.
  * 로그인 전(방문자)은 가입하면 받을 값(할인가)을 보여 준다.
  */
-const WELCOME_DISCOUNT_DAYS = 365
+export const WELCOME_DISCOUNT_DAYS = 365
 export async function welcomeDiscount(userId: string | null | undefined, now = Date.now()): Promise<boolean> {
   if (!userId) return true
   const [u] = await db.select({ createdAt: users.createdAt }).from(users).where(eq(users.id, userId)).limit(1).catch(() => [])

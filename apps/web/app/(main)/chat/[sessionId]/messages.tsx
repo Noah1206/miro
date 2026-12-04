@@ -26,7 +26,7 @@ import { endingReady, endingTitle } from '@/lib/novel-ending'
 
 type PhotoProps = { unveil: boolean; bundle: boolean; audience?: 'male' | 'female'; scenes: Array<{ id: string; label: string; unveil: boolean }> }
 
-export type Msg = { at?: string; hideTime?: boolean; opening?: boolean; id: string; role: string; kind: string; content: string; blocks: Array<Record<string, unknown>> }
+export type Msg = { /** 12/4 이 답에 실제로 빠진 워든(0 = 차감 없음). 길게 누른 메뉴에 보인다. */ charged?: number; at?: string; hideTime?: boolean; opening?: boolean; id: string; role: string; kind: string; content: string; blocks: Array<Record<string, unknown>> }
 
 export function MessageList({ items: server, characterName, portrait, mood = 'neutral', sessionId, hasStarted = false, veilPhotos = false, cast = [], photo, castPhotos = {}, endings = [], afterIntro }: {
   /** 11/20 사용자: 작품의 플레이 가이드 — 인트로(첫 장면) 바로 밑에 붙는다. 인트로가 없으면 맨 위. */
@@ -312,7 +312,7 @@ function Message({ m, characterName, portrait, typing = false, mood = 'neutral',
       </Reportable>
     )
   }
-  return <Reportable id={m.id} kind="message"><CharacterBubble m={m} name={characterName} portrait={portrait} typing={typing} mood={mood} onGrow={onGrow} onDone={onDone} cast={cast} castPhotos={castPhotos} inline={inline} renderPhoto={renderPhoto} /></Reportable>
+  return <Reportable id={m.id} kind="message" charged={m.charged}><CharacterBubble m={m} name={characterName} portrait={portrait} typing={typing} mood={mood} onGrow={onGrow} onDone={onDone} cast={cast} castPhotos={castPhotos} inline={inline} renderPhoto={renderPhoto} /></Reportable>
 }
 
 function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, onDone, cast, inline = [], renderPhoto }: {
@@ -456,7 +456,7 @@ function RealityTag({ sender, channel }: { sender?: string; channel?: string }) 
 
 /** 화면에 별도 신고 버튼을 두지 않고 길게 누르면 신고 메뉴를 연다. */
 // 11/17 '이 장면 기억하기'(11/16) 삭제 — 기억 노트는 캐릭터가 매 턴·5턴마다 스스로 정리하는 기억이라 사용자가 직접 넣지 않는다.
-function Reportable({ id, kind, children }: { id: string; kind: 'message' | 'photo'; children: React.ReactNode }) {
+function Reportable({ id, kind, charged, children }: { id: string; kind: 'message' | 'photo'; charged?: number; children: React.ReactNode }) {
   const t = useT()
   const [menu, setMenu] = useState(false)
   const { handlers } = usePress({ onLongPress: () => setMenu(true) })
@@ -465,6 +465,7 @@ function Reportable({ id, kind, children }: { id: string; kind: 'message' | 'pho
     <div {...handlers} className="stack" style={{ gap: 6, position: 'relative', touchAction: 'pan-y' }}>
       {children}
       <Popover open={menu} onClose={() => setMenu(false)}>
+        {charged !== undefined && <p className="t-caption" data-turn-charge={charged} style={{ margin: 0, padding: '8px 12px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{charged > 0 ? t('이 답 {n} 워든', { n: charged.toLocaleString() }) : t('이 답은 차감 없음')}</p>}
         <MenuItem type="button" onClick={() => { setMenu(false); window.location.href = href }}>{t('이 내용 신고')}</MenuItem>
       </Popover>
     </div>

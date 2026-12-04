@@ -4,8 +4,8 @@ export const maxDuration = 300
 import { ChatTheme } from '@/components/chat-theme'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { notFound, redirect } from 'next/navigation'
-import { asc, eq } from 'drizzle-orm'
-import { db, messages, characters, roleplaySessions } from '@miro/db'
+import { and, asc, eq, sql } from 'drizzle-orm'
+import { db, messages, characters, roleplaySessions, conversationRequests } from '@miro/db'
 import { pickAutoVoice, voiceOptions } from '@/lib/voice'
 import { currentUser } from '@/lib/auth'
 import { accountProfile } from '@/lib/account-profile'
@@ -68,6 +68,10 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   const voiceData = feature('characterVoice') ? Promise.all([voiceOptions(user.id), db.select({ o: roleplaySessions.voiceOverrides }).from(roleplaySessions).where(eq(roleplaySessions.id, sessionId)).limit(1)]) : null
   const extras = homeUnveilEnabled(user.id)
   voiceData?.catch(() => {}); extras.catch(() => {})
+  // 12/4 사용자(커뮤니티 불만 1·2위 — 가격·운영 신뢰): 답마다 실제로 빠진 워든을 보여 준다. 턴 결과(conversation_requests.result)에 이미 적혀 있다 — 다시 받은 턴은 나중 것이 이긴다.
+  const charges = db.select({ turn: sql<string | null>`${conversationRequests.result}->>'turnIndex'`, charged: sql<string | null>`${conversationRequests.result}->>'tokensCharged'` }).from(conversationRequests)
+    .where(and(eq(conversationRequests.sessionId, sessionId), eq(conversationRequests.status, 'completed'))).orderBy(asc(conversationRequests.createdAt))
+    .then(rows => new Map(rows.flatMap(r => r.turn !== null && r.charged !== null ? [[Number(r.turn), Number(r.charged)] as const] : []))).catch(() => new Map<number, number>())
   const [loaded, all, modelOptions, mature, adult, media, profile, rec, myPersona] = await Promise.all([
     session,
     db.select().from(messages).where(eq(messages.sessionId, sessionId)).orderBy(asc(messages.turnIndex), asc(messages.createdAt)),
@@ -119,7 +123,11 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   // 11/18 붙여 넣은 바베챗식 인트로·첫 대사의 {{char}}·{{user}} 를 이름으로(화면도 지시문과 같은 규칙).
   const fill = (text: string) => fillCharacterMacros(text, loaded.characterName, s.userPersona?.name)
   const fillBlocks = (blocks: Array<Record<string, unknown>>) => blocks.map(b => typeof b.text === 'string' ? { ...b, text: fill(b.text) } : b)
+  const charged = await charges
+  const recentCharges = [...charged.values()].slice(-10)
+  const avgCharge = recentCharges.length ? Math.round(recentCharges.reduce((a, b) => a + b, 0) / recentCharges.length) : undefined
   const items: Msg[] = history.map((m) => ({
+    ...(m.role === 'character' && m.kind === 'text' && charged.has(m.turnIndex) ? { charged: charged.get(m.turnIndex)! } : {}),
     id: m.id, role: m.role, kind: m.hiddenAt ? 'hidden' : m.kind,
     content: m.hiddenAt ? t('운영 정책에 따라 숨김 처리된 메시지입니다.') : !unveilOn && m.turnIndex <= 0 && m.kind === 'text' && explicitText(m.content) ? t(VEILED_LINE) : m.kind === 'text' ? fill(m.content) : m.content,
     blocks: !unveilOn && m.turnIndex <= 0 && m.kind === 'text' && explicitText(m.content) ? [] : fillBlocks(m.blocks as Array<Record<string, unknown>>), at: m.createdAt.toISOString(),
@@ -140,7 +148,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
           {(rec?.bgm?.length ?? 0) > 0 && <ChatBgm sessionId={sessionId} />}
           {/* 11/22 사용자: 휴대폰 채팅방 머리에도 19 토글(컴퓨터는 위 사이트 머리에 이미 있다). */}
           <span className={styles.headerUnveil}><HomeUnveilToggle key={String(unveilOn)} enabled={unveilOn} signedIn /></span>
-          <RoomMenu sessionId={sessionId} initialPersona={s.userPersona ?? null} characterName={loaded.characterName} profile={profile} entry={loaded.entry} portrait={loaded.characterPhoto} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} characterHref={`/character/${loaded.characterId}`} choices={modelOptions.choices} turnCount={s.turnCount} roomVoice={roomVoice} />
+          <RoomMenu sessionId={sessionId} initialPersona={s.userPersona ?? null} characterName={loaded.characterName} profile={profile} entry={loaded.entry} portrait={loaded.characterPhoto} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} characterHref={`/character/${loaded.characterId}`} choices={modelOptions.choices} turnCount={s.turnCount} roomVoice={roomVoice} avgCharge={avgCharge} avgTurns={recentCharges.length} />
         </header>
         <VoiceStatus />
 

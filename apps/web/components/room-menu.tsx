@@ -144,11 +144,13 @@ function NewRoomPanel({ sessionId }: { sessionId: string }) {
 }
 
 /** Existing room controls share one drawer; detail panels expand in place. */
-export function RoomMenu({ sessionId, initialPersona, characterName, profile: initialProfile, entry, portrait, messengerHref, characterHref, choices = [], turnCount = 0, messenger = false, roomVoice }: {
+export function RoomMenu({ sessionId, initialPersona, characterName, profile: initialProfile, entry, portrait, messengerHref, characterHref, choices = [], turnCount = 0, messenger = false, roomVoice, avgCharge, avgTurns = 0 }: {
   sessionId: string; initialPersona: UserPersona | null; characterName: string
   profile: AccountProfile
   entry?: CharacterEntry | null; portrait?: string | null; messengerHref?: string; characterHref?: string
   choices?: ChatModelChoice[]; turnCount?: number; messenger?: boolean; roomVoice?: RoomVoice
+  /** 12/4 이 방에서 최근 avgTurns 턴에 실제로 빠진 워든의 평균. */
+  avgCharge?: number; avgTurns?: number
 }) {
   const t = useT()
   const { profile, refresh: refreshProfile } = useAccountProfile(initialProfile)
@@ -243,6 +245,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
           <button type="button" onClick={() => { back(); openRecharge() }}>{t('충전하기')}</button>
         </div>
       </section>
+      {avgCharge !== undefined && <p className="t-caption" style={{ margin: 0, padding: '0 var(--gutter)', color: 'var(--color-text-tertiary)' }}>{t('이 방 최근 {n}턴 평균 {avg} 워든/턴', { n: avgTurns, avg: avgCharge.toLocaleString(locale) })}</p>}
       {/* 11/21 사용자: 음성 모드는 따로 된 칸 — 켜면 바로 아래 캐릭터별 목소리 고르기. 이 탭이 아이폰 소리 잠금도 푼다. */}
       {(available || soon) && <section className={styles.section} aria-label={t('음성 모드')}>
         <h3>{t('음성')}</h3>

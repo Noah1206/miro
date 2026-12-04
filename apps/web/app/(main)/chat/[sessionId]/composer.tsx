@@ -213,7 +213,9 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
       void refreshBalance(true)
       if (state.messages?.length) {
         // Keep the streaming row's identity: its current paragraph continues typing after persistence.
-        append(state.messages, { playbackId })
+        // 12/4 방금 받은 답에도 실제 차감을 붙인다(새로고침하면 서버 목록이 같은 값을 싣는다).
+        const reply = state.messages.filter(m => m.role === 'character' && m.kind === 'text').at(-1)
+        append(state.tokensCharged === undefined ? state.messages : state.messages.map(m => m === reply ? { ...m, charged: state.tokensCharged } : m), { playbackId })
         startRefresh(() => router.refresh())
       }
     }
