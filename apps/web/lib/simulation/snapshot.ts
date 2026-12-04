@@ -85,6 +85,8 @@ export async function loadSession(
   if (!row) return null
   // 인라인 미러링이 켜져 있으면 일반 방은 언베일 스위치와 무관하게 열린다(턴마다 아래에서 모델을 정한다). 언베일 방은 스위치가 켜져 있어야 한다.
   const unveilOn = await homeUnveilEnabled(userId)
+  // 12/4 보안: 성인 전용 작품은 방을 읽을 때마다 확인한다 — 입장 때만 봐서, 성인 전용으로 바뀌기 전에 연 방은 언베일(본인인증 성인)을 안 켠 사람·청소년도 계속 대화할 수 있었다. 만든 사람 본인은 그대로.
+  if (row.character.adultOnly && row.character.ownerId !== userId && !unveilOn) return null
   const inline = inlineMirrorEnabled() && row.session.adultSince === null
   if (row.session.adultSince !== null ? !unveilOn : !inline && unveilOn) return null
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { msg } from '@/lib/i18n'
 import { isOwnImageUrl } from './own-url'
 import { PUBLIC_BUCKET, publicMediaUrl, writeMedia } from './media'
+import { takeUserQuota } from '@/lib/usage/user-quota'
 
 /**
  * 캐릭터 사진 업로드 — 서버 디스크의 `character-images` 폴더(공개 읽기, 11/16 Supabase Storage 에서 옮김 — lib/storage/media).
@@ -17,6 +18,9 @@ export type UploadResult = { ok: true; url: string } | { ok: false; error: strin
 export async function uploadCharacterImage(file: File, ownerId: string): Promise<UploadResult> {
   if (!ALLOWED.has(file.type)) return { ok: false, error: msg('지원하지 않는 이미지 형식이에요.') }
   if (file.type === 'image/gif' ? file.size > MAX_GIF_BYTES : file.size > MAX_BYTES) return { ok: false, error: file.type === 'image/gif' ? msg('10MB 이하 GIF만 올릴 수 있어요.') : msg('5MB 이하 사진만 올릴 수 있어요.') }
+
+  // 12/4 보안: 회원당 하루 1,000장 — 횟수 제한이 없어 반복 호출로 서버 디스크(운영 DB 와 같은 디스크)를 채울 수 있었다. 작품 하나에 수백 장을 올리는 제작자는 닿지 않는 수.
+  if (!(await takeUserQuota(ownerId, 'upload_image', [{ ms: 86_400_000, max: 1000 }]))) return { ok: false, error: msg('오늘 올릴 수 있는 파일 수를 넘었어요. 내일 다시 시도해 주세요.') }
 
   const ext = (file.type.split('/')[1] ?? 'jpg').replace('jpeg', 'jpg')
   const path = `${ownerId}/${randomUUID()}.${ext}`

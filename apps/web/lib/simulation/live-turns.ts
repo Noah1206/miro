@@ -10,7 +10,9 @@ const rooms = new Map<string, Live>()
 
 export function beginLive(sessionId: string, userId: string, mode: Live['mode'], input: string) {
   const live: Live = { userId, mode, input, blocks: [], done: false, listeners: new Set() }
-  rooms.set(sessionId, live)
+  // 12/4 보안: 남의 방 id 로 보낸 요청이 그 방의 진행 중 턴을 덮어쓰지 못하게 — 다른 회원의 진행 중 항목은 건드리지 않는다(소유 확인은 그 뒤 턴 본체가 한다).
+  const current = rooms.get(sessionId)
+  if (!(current && current.userId !== userId && !current.done)) rooms.set(sessionId, live)
   const notify = () => live.listeners.forEach(f => f())
   return {
     blocks(blocks: Blocks) { live.blocks = blocks; notify() },

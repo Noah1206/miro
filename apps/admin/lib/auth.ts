@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { and, eq, gt, isNull } from 'drizzle-orm'
 import { db, adminSessions, adminUsers, verifyPassword } from '@miro/db'
 import { can, type AdminPermission, type AdminRole } from '@miro/domain'
@@ -16,6 +16,9 @@ export type Admin = { id: string; email: string; role: AdminRole }
  */
 async function trustedOperator(): Promise<Admin | null> {
   if (process.env.ADMIN_TRUST_VERCEL_AUTH !== '1') return null
+  // 12/4 보안: 콘솔이 이 맥(127.0.0.1:3200)으로 옮겨 온 뒤로는 Vercel 보호가 없다 — 로그인 생략은 주소가 127.0.0.1·localhost 인 요청에만.
+  // 다른 Host 로 온 요청(악성 웹페이지가 자기 도메인을 127.0.0.1 로 돌려 부르는 DNS 리바인딩)은 쿠키 로그인이 필요하다. Vercel 배포(VERCEL=1)는 예전 그대로.
+  if (!process.env.VERCEL && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test((await headers()).get('host') ?? '')) return null
   const rows = await db.select({ id: adminUsers.id, email: adminUsers.email, role: adminUsers.role })
     .from(adminUsers).where(and(eq(adminUsers.role, 'superadmin'), isNull(adminUsers.disabledAt))).orderBy(adminUsers.createdAt).limit(1)
   return rows[0] ?? null

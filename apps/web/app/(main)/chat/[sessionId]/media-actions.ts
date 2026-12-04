@@ -18,6 +18,7 @@ import { COPY } from '@/lib/copy'
 import { msg } from '@/lib/i18n'
 import { getT } from '@/lib/i18n/server'
 import { observe } from '@/lib/observe'
+import { explicitText } from '@/lib/explicit-text'
 
 /** job = 뒤에서 만들고 있는 사진 묶음 번호 — 화면이 photoJob 으로 끝났는지 묻는다. */
 export type MediaState = { error: string | null; notice: string | null; job?: string }
@@ -75,7 +76,9 @@ export async function requestPhoto(_prev: MediaState, form: FormData): Promise<M
   const age = Number.parseInt(String(c?.age ?? ''), 10)
   if (gate.allowed && Number.isFinite(age) && age >= 19) unveil = { characterAge: age, request }
   // 고정 세부사항(11/2) — 머리·옷·속옷 색처럼 사진마다 같아야 하는 것. 사용자가 적은 글이라 요청과 같은 안전 검사를 거친다.
-  const details = String(form.get('details') ?? '').replace(/\s+/g, ' ').trim().slice(0, 300) || undefined
+  const detailsRaw = String(form.get('details') ?? '').replace(/\s+/g, ' ').trim().slice(0, 300) || undefined
+  // 12/4 보안: 언베일 판정을 통과하지 못한 방에서는 노출 낱말이 든 세부사항을 그림 지시에 넣지 않는다(일반 사진도 같은 그림 모델이라 지시가 그대로 먹는다).
+  const details = !unveil && explicitText(detailsRaw) ? undefined : detailsRaw
   const unsafe = unsafeRequest(request) ?? unsafeRequest(details)
   if (unsafe === 'minor') return { error: msg('미성년자로 보이는 요청은 그릴 수 없어요.'), notice: null }
   if (unsafe === 'real_person') return { error: msg('실존 인물이나 실제 사진을 바탕으로 한 요청은 그릴 수 없어요.'), notice: null }

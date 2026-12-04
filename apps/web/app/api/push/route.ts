@@ -4,9 +4,12 @@ import { and, eq, isNull, ne, or, like } from 'drizzle-orm'
 import { db, pushSubscriptions, userSettings } from '@miro/db'
 import { currentUser } from '@/lib/auth'
 
+// 12/4 보안: 구독 주소는 브라우저 푸시 서비스(구글·애플·모질라·윈도우)만 — 아무 주소나 받으면 서버가 이 맥·내부망의 포트로 요청을 보낸다(운영 구독 35개는 전부 이 호스트).
+const PUSH_HOST = /^(fcm\.googleapis\.com|[a-z0-9-]+\.google\.com|[a-z0-9.-]+\.push\.apple\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)$/
+const pushEndpoint = (v: string) => { try { const u = new URL(v); return u.protocol === 'https:' && !u.port && !u.username && PUSH_HOST.test(u.hostname) } catch { return false } }
 const Subscription = z.object({
-  endpoint: z.string().url(),
-  keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
+  endpoint: z.string().url().max(1000).refine(pushEndpoint),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 })
 
 /** 브라우저의 PushSubscription 을 저장한다. endpoint 기준 upsert. */

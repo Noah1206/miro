@@ -52,8 +52,9 @@ export function stripAdult(p: ParsedCharacter) {
   c.adultOnly = false
   c.intimacy = ''
   c.commands = c.commands.filter(x => !isUnveilCommand(x))
-  c.situationImages = c.situationImages.map(({ adult: _a, ...e }) => e)
-  c.photoScenes = c.photoScenes.map(({ unveil: _u, ...s }) => s)
+  // 12/4 보안: 언베일 표시만 떼면 그 사진·장면이 일반 방에 그대로 뜬다 — 표시가 붙은 항목은 버린다.
+  c.situationImages = c.situationImages.filter(e => !e.adult)
+  c.photoScenes = c.photoScenes.filter(s => !s.unveil)
 }
 
 /**

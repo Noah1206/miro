@@ -1,7 +1,7 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
-import { eq, and, isNull, gt, inArray } from 'drizzle-orm'
+import { eq, and, isNull, gt } from 'drizzle-orm'
 import { db, users, accounts, authSessions } from '@miro/db'
 import { measured } from '@/lib/observe'
 
@@ -40,7 +40,7 @@ export async function createSession(userId: string): Promise<void> {
 export async function destroySession(): Promise<void> {
   const jar = await cookies()
   const token = jar.get(COOKIE)?.value
-  if (token) await db.delete(authSessions).where(inArray(authSessions.token, [hashToken(token), token]))
+  if (token) await db.delete(authSessions).where(eq(authSessions.token, hashToken(token)))
   jar.delete(COOKIE)
 }
 
@@ -67,8 +67,8 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
     .from(authSessions)
     .innerJoin(users, eq(users.id, authSessions.userId))
     .where(and(
-      // ponytail: 원문(token)은 해시 마이그레이션(20261003090000) 직전에 만든 세션용 — 적용 뒤에는 그런 행이 없다. 다음 정리 때 뺀다.
-      inArray(authSessions.token, [hashToken(token), token]),
+      // 12/4 보안: 해시만 비교한다 — 원문도 받던 때는 DB·백업에서 본 저장값(sha256:…)을 쿠키에 그대로 넣어 로그인할 수 있었다(운영 세션은 전부 해시).
+      eq(authSessions.token, hashToken(token)),
       gt(authSessions.expiresAt, new Date()),
       isNull(users.deletedAt),
     ))

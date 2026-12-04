@@ -51,7 +51,7 @@ export async function createBankOrder(opts: {
 
   // 입금자명을 따로 묻지 않으면 대조 코드를 입금자명으로 쓴다 — 입금은 그 코드로 찾는다.
   const code = referenceCode()
-  const depositorName = (opts.depositorName ?? '').trim() || code
+  const depositorName = (opts.depositorName ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || code   // 12/4 보안: 줄바꿈으로 승인 메시지에 가짜 줄을 넣지 못하게
   if (depositorName.length > 40) throw new Error('INVALID_DEPOSITOR_NAME')
 
   let amountMinor: number, currency: string, units: number | null, productId: string | null

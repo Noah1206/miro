@@ -2,6 +2,7 @@
 import { and, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm'
 import { db, commandBook, users, type CharacterCommand } from '@miro/db'
 import { requireUser } from '@/lib/auth'
+import { takeUserQuota } from '@/lib/usage/user-quota'
 import { isMinor } from '@/lib/payments/minor'
 import { isUnveilCommand, parseCommands } from './parse'
 
@@ -33,8 +34,9 @@ export async function saveCommand(input: { name: string; hint: string; prompt: s
 
 /** 라이브러리에서 가져다 붙였다 — 정렬용 횟수만 올린다. */
 export async function markCommandUsed(id: string): Promise<void> {
-  await requireUser()
+  const user = await requireUser()
   if (!/^[0-9a-f-]{36}$/i.test(id)) return
+  if (!(await takeUserQuota(user.id, 'command_used', [{ ms: 86_400_000, max: 100 }]))) return   // 12/4 보안: 반복 호출로 라이브러리 순위를 올리지 못하게
   await db.update(commandBook).set({ uses: sql`${commandBook.uses} + 1` }).where(eq(commandBook.id, id))
 }
 

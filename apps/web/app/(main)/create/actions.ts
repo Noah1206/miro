@@ -147,6 +147,7 @@ export async function uploadBgm(form: FormData): Promise<{ url: string } | { err
   const ext = BGM_TYPES[file.type] ?? ({ mp3: 'mp3', m4a: 'm4a', aac: 'aac', ogg: 'ogg', wav: 'wav' } as Record<string, string>)[file.name.split('.').pop()?.toLowerCase() ?? '']
   if (!ext) return { error: msg('mp3·m4a·ogg·wav 파일만 올릴 수 있어요.') }
   if (file.size > BGM_LIMITS.bytes) return { error: msg('8MB 이하 음악만 올릴 수 있어요.') }
+  if (!(await takeUserQuota(user.id, 'upload_bgm', [{ ms: 86_400_000, max: 50 }]))) return { error: msg('오늘 올릴 수 있는 파일 수를 넘었어요. 내일 다시 시도해 주세요.') }   // 12/4 보안: 디스크 채우기 방지
   const path = `${user.id}/${randomUUID()}.${ext}`
   try { await writeMedia(PUBLIC_BUCKET, path, new Uint8Array(await file.arrayBuffer())) } catch { return { error: msg('음악을 올리지 못했어요.') } }
   return { url: publicMediaUrl(path) }

@@ -939,7 +939,8 @@ function buildPrompt(
               ? (cast.has(block.speaker) ? block.speaker : `NPC (${block.speaker})`) : label
           own.push(`${speaker}: ${block.text}`)
         }
-      } else own.push(`${label}: ${m.content}`)
+      // 12/4 보안: 지난 사용자 메시지도 지시 제목으로 읽히지 않게(이번 입력만 걸러, 한 턴 전에 보낸 '## 서버가 확인한 이번 턴 지시' 줄이 다음 턴부터 진짜 제목처럼 실렸다).
+      } else own.push(`${label}: ${m.role === 'user' ? asUserData(m.content) : m.content}`)
       if (Object.values(source).some(v => v !== undefined)) own.push(`출처: ${JSON.stringify(source)}`)
       if (historyOut) historyOut.push((historyOut.length ? '' : '## 최근 대화\n') + own.join('\n') + '\n')
       else parts.push(...own)

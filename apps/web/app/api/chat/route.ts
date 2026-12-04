@@ -7,6 +7,7 @@ import { trackAlpha } from '@/lib/alpha/track'
 import { runConversationTurn, type ConversationOutcome } from '@/lib/simulation/turn'
 import { COPY } from '@/lib/copy'
 import { msg } from '@/lib/i18n'
+import { currentMode } from '@miro/config'
 
 export const runtime = 'nodejs'
 
@@ -30,6 +31,7 @@ export type ChatResponse = {
  * 웹의 /chat 액션과 같은 코드가 돈다. 한도에 걸리면 AI 호출 없이 limit 만 돌려준다.
  */
 export async function POST(req: Request): Promise<Response> {
+  if (currentMode() !== 'alpha') return new Response(null, { status: 404 })   // 12/4 보안: 알파 전용
   const session = await getAlphaSession()
   if (!session) return NextResponse.json({ error: 'no_session' }, { status: 401 })
 

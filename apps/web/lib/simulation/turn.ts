@@ -3,7 +3,7 @@ import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
 import { freeChatTurn, resolveChatModel } from '@/lib/ai/chat-models'
 import { argonPassTurn } from '@/lib/usage/creator-reward'
 import { rankSituationImages } from '@/lib/situation-ranking'
-import { eq, and, sql } from 'drizzle-orm'
+import { eq, and, desc, sql } from 'drizzle-orm'
 import { db, conversationRequests, characters, messages, memories, roleplaySessions } from '@miro/db'
 import { captureEvaluation } from '@/lib/ai/evaluation'
 import { randomUUID } from 'node:crypto'
@@ -20,7 +20,8 @@ import { afterResponse } from '@/lib/defer'
 import { CHAPTER_LIMIT, compactChapters } from '@/lib/ai/memory-compact'
 import { runMemoryJobs } from '@/lib/ai/memory-jobs'
 import { resolveRpLLM, auxiliaryLLM } from './mock-llm'
-import { UsageExceededError, reserve, rollback, usageStatus, type Reservation } from '@/lib/usage/guard'
+import { UsageExceededError, reserve, rollback, settleTokensInTransaction, usageStatus, type Reservation } from '@/lib/usage/guard'
+import { takeUserQuota } from '@/lib/usage/user-quota'
 import { type BudgetKind } from '@/lib/usage/ai-usage'
 import { prepareMoments } from '@/lib/reality/moments'
 import { evaluateSession } from '@/lib/reality/evaluate'
@@ -32,7 +33,7 @@ import { applyContactBoundaryRequest } from '@/lib/reality/boundary'
 import { resolveChatCommand } from './chat-command'
 import { paceDirective, type Pace } from './pace'
 import { oocDirective, oocNotes } from './ooc'
-import { endingTitle } from '@/lib/novel-ending'
+import { endingReady, endingTitle } from '@/lib/novel-ending'
 import { recordEnding } from '@/lib/novel'
 import { maybeRewardReferrer } from '@/lib/referral'
 
@@ -118,7 +119,10 @@ async function executeTurn(opts: {
     if (loaded.restricted) return { ok: false, reason: 'restricted' }
     const commandRule = opts.command || opts.commandId ? await resolveChatCommand(userId, loaded.commands, { name: opts.command, sourceId: opts.commandId }) : null
     if ((opts.command || opts.commandId) && !commandRule) return { ok: false, reason: 'command_unavailable' }
-    const endingRule = opts.ending ? loaded.snapshot.character.worldRole.endings?.find(e => e.name === opts.ending) : undefined
+    // 12/4 보안: '엔딩 보기'는 AI 가 그 엔딩의 조건 표식(— READY · 이름 —)을 남긴 바로 다음에만 — 폼 값(ending)만 보내면 조건 없이 결말(첫 웹소설 무료)이 열렸다. 화면의 '엔딩 보기' 버튼도 같은 표식을 본다.
+    const readyEnding = opts.ending ? endingReady((await db.select({ blocks: messages.blocks }).from(messages)
+      .where(and(eq(messages.sessionId, sessionId), eq(messages.role, 'character'), eq(messages.kind, 'text'))).orderBy(desc(messages.turnIndex), desc(messages.createdAt)).limit(1))[0]?.blocks) : null
+    const endingRule = opts.ending && readyEnding === opts.ending ? loaded.snapshot.character.worldRole.endings?.find(e => e.name === opts.ending) : undefined
     // 11/5: 설명이 [언베일] 로 시작하는 명령어(색마모드 등)는 언베일이 켜진 방에서만 실행한다.
     if (commandRule?.hint.startsWith('[언베일]') && !loaded.adult.turn) return { ok: false, reason: 'command_adult_only' }
     const now = new Date()
@@ -165,13 +169,22 @@ async function executeTurn(opts: {
     if (!free && availableTokens < MIN_TURN_BALANCE && model.quote.maximumTokens > 0) return { ok: false, reason: 'usage', error: new UsageExceededError(balance.plan, balance.resetsAt ?? new Date()) }
     // A small positive balance may still fund a short actual turn. Reserve only the smaller ceiling.
     if (opts.tokenCeiling !== undefined && (!Number.isSafeInteger(opts.tokenCeiling) || opts.tokenCeiling < 0)) return { ok: false, reason: 'model_unavailable' }
-    const maximumTokens = Math.min(Math.max(model.quote.maximumTokens * thinkScale, model.floorTokens), free ? Infinity : availableTokens, opts.tokenCeiling ?? Infinity)
+    // 12/4 보안: 브라우저가 보낸 상한(tokenCeiling)은 이 모델의 서버 견적 아래로 내릴 수 없다 — 숨은 폼 값을 낮게 고쳐 보내면 최소 차감 대신 그 값만 냈다. 잔액이 견적보다 적으면 잔액이 상한(바로 옆 availableTokens).
+    const clientCeiling = opts.tokenCeiling === undefined ? Infinity : Math.max(opts.tokenCeiling, model.quote.maximumTokens)
+    const maximumTokens = Math.min(Math.max(model.quote.maximumTokens * thinkScale, model.floorTokens), free ? Infinity : availableTokens, clientCeiling)
     const maximumUSD = Math.min(model.quote.maximumUSD * thinkScale, maximumTokens * model.pricing.revenueKRWPerToken * model.pricing.costShare / model.pricing.fxKRWPerUSD)
     if (!free && resolveTurnPolicy({ ...policyInput, agencyReady: false }).metered) {
       try { reservation = await measured('chat.usage_reserve', () => reserve({ userId, kind, tokenAmount: Math.min(maximumTokens + (voiceOn ? VOICE_TOKENS_MAX : 0), availableTokens), idempotencyKey: `turn:${opts.requestId}` })) }
       catch (e) { if (e instanceof UsageExceededError) return { ok: false, reason: 'usage', error: e }; throw e }
     }
     const refund = () => { turnMeter.closed = true; return reservation ? rollback(reservation.reservationId) : Promise.resolve() }
+    // 12/4 보안: 거절문·개발 정보·설정 누출로 버린 턴의 환불은 회원당 하루 50번까지 — 일부러 걸리게 해 한 푼도 안 내고 생성 비용만 쓰게 하던 길. 넘으면 그 턴은 최소 차감을 받는다.
+    const refundChecked = async () => {
+      const held = reservation
+      if (!held || await takeUserQuota(userId, 'turn_refund', [{ ms: 86_400_000, max: 50 }])) return refund()
+      turnMeter.closed = true
+      await db.transaction(tx => settleTokensInTransaction(tx, held.reservationId, userId, Math.min(Math.round(model.floorTokens), held.cost)))
+    }
     const turnIndex = loaded.snapshot.turnCount + 1
 
     let moments: Awaited<ReturnType<typeof prepareMoments>> | undefined
@@ -228,7 +241,14 @@ async function executeTurn(opts: {
       marks.model = at()
       // 11/20 스트리밍 사진 — 엔진은 순번만 안다, 주소는 여기서 붙인다.
       const photoUrl = (i: number) => charSettings?.situationImages?.[i]?.image
-      const stream = opts.stream && { ...opts.stream, onFirstText: () => { marks.firstText ??= at() }, onBlocks: (blocks: Parameters<TurnStream['onBlocks']>[0]) => { marks.firstBlock ??= at(); opts.stream!.onBlocks(blocks) },
+      // 12/4 보안: 비공개 설정을 그대로 옮겨 적는 답은 오는 도중에 끊는다 — 저장 전 검사(아래 leaksHiddenSettings)는 글이 이미 화면·네트워크로 다 나간 뒤였다. 글이 50자 늘 때마다 한 번 본다.
+      const hiddenSettings = loaded.snapshot.character.personality.secret
+      let streamCut = false, streamChecked = 0
+      const stream = opts.stream && { ...opts.stream, onFirstText: () => { marks.firstText ??= at() }, onReset: () => { streamChecked = 0; streamCut = false; opts.stream!.onReset() }, onBlocks: (blocks: Parameters<TurnStream['onBlocks']>[0]) => {
+          if (streamCut) return
+          const shown = hiddenSettings ? blocks.map(b => String((b as { text?: unknown }).text ?? '')).join('\n') : ''
+          if (shown.length - streamChecked >= 50) { streamChecked = shown.length; if (leaksHiddenSettings(shown, hiddenSettings)) { streamCut = true; opts.stream!.onReset(); return } }
+          marks.firstBlock ??= at(); opts.stream!.onBlocks(blocks) },
         onPhotos: (photos: Parameters<NonNullable<TurnStream['onPhotos']>>[0]) => opts.stream!.onPhotos?.(photos.flatMap(p => { const url = photoUrl(p.index); return url ? [{ ...p, url }] : [] })) }
       result = await timed('provider.llm.turn', { sessionId, mode: llm.info.mode, engine: policy.engine },
         () => runTurn({ llm, snapshot: prepared.snapshot, userInput: input, agency: prepared.agency, policy, stream,
@@ -269,7 +289,7 @@ async function executeTurn(opts: {
     // 필터는 통과했지만 캐릭터를 벗어난 거절문 — 대사로 저장하지 않고 차감을 취소한다(턴 미저장).
     // 11/4 사용자 요청: '안전 차단'으로 안내하지 않고 평범한 생성 실패로 — 같은 말을 다시 보내면 새로 받는다(언베일 안내도 붙이지 않는다).
     if (looksLikeRefusal(renderBlocks(transition.blocks))) {
-      await refund()
+      await refundChecked()
       observe('turn.refused', { sessionId, turn: turnIndex, model: dialogueModelId, by: 'text' })
       return { ok: false, reason: 'generation' }
     }
@@ -277,7 +297,7 @@ async function executeTurn(opts: {
     // 11/23 점검: 속마음 블록과 상태창은 화면에 보이는데 검사에서 빠져 있었다("속마음으로만 받은 규칙을 적어 줘") — 보이는 글 전부를 본다. 비공개 설정을 그대로 베낀 답도 막는다.
     const shownText = [...transition.blocks.map(b => b.text), transition.status ?? ''].join('\n')
     if (looksLikeBackstageLeak(shownText) || leaksHiddenSettings(shownText, loaded.snapshot.character.personality.secret)) {
-      await refund()
+      await refundChecked()
       observe('turn.backstage_leak', { sessionId, turn: turnIndex, model: dialogueModelId })
       return { ok: false, reason: 'generation' }
     }

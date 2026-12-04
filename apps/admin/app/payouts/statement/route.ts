@@ -13,7 +13,8 @@ export async function GET(req: Request) {
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : lastKstMonth()
   const { people } = await monthlyWithholding(month)
   const ym = month.replace('-', '')
-  const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+  // 12/4 보안: 실명 칸에 '=HYPERLINK(…)' 같은 수식을 넣으면 엑셀이 실행한다 — 수식으로 읽히는 첫 글자 앞에 ' 를 붙인다.
+  const cell = (v: string | number) => `"${(typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v)).replace(/"/g, '""')}"`
   const lines = [['귀속연월', '지급연월', '소득자 성명', '주민등록번호', '내외국인(1=내국인)', '업종코드', '지급액', '세율(%)', '소득세', '지방소득세'],
     ...people.map(p => [ym, ym, p.realName, p.rrn, 1, '940306', p.gross, 3, p.incomeTax, p.localTax])]
   return new Response('﻿' + lines.map(l => l.map(cell).join(',')).join('\r\n'), {

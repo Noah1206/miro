@@ -8,6 +8,7 @@ import { loadSession } from '@/lib/simulation/snapshot'
 import { adultModeGateFor } from '@/lib/ops/safety'
 import { auxiliaryLLM } from '@/lib/simulation/mock-llm'
 import { msg } from '@/lib/i18n'
+import { takeUserQuota } from '@/lib/usage/user-quota'
 
 import { SUGGEST_OUT as Out, SUGGEST_SYSTEM as SYSTEM, type Suggestion } from '@/lib/suggest-prompt'
 export type { Suggestion }
@@ -26,6 +27,8 @@ export async function suggestReplies(sessionId: string): Promise<{ options: Sugg
       .orderBy(desc(messages.turnIndex), desc(messages.createdAt)).limit(8),
     db.select({ content: memories.content }).from(memories).where(eq(memories.sessionId, sessionId)).orderBy(desc(memories.importance), desc(memories.createdAt)).limit(4)])
   if (!loaded || loaded.restricted) return { error: msg('대화를 찾을 수 없습니다.') }
+  // 12/4 보안: 차감 없는 모델 호출이라 횟수를 묶는다 — 회원당 하루 300번.
+  if (!(await takeUserQuota(user.id, 'suggest', [{ ms: 86_400_000, max: 300 }]))) return { error: msg('추천 답변을 만들지 못했어요. 다시 눌러 주세요.') }
   const who = (r: string) => (r === 'user' ? '유저' : r === 'narrator' ? '서술' : loaded.characterName)
   // 캐릭터 답은 서술·행동·대사만, 길면 끝부분(방금 순간)을 남긴다. 마지막 답은 더 길게.
   const text = (r: typeof rows[number]) => {

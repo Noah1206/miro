@@ -80,6 +80,7 @@ export async function startNewRoom(sessionId: string): Promise<{ sessionId: stri
   const [room] = await db.select({ characterId: roleplaySessions.characterId }).from(roleplaySessions)
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, user.id), isNull(roleplaySessions.deletedAt))).limit(1)
   if (!room) return { error: msg('대화방을 찾을 수 없어요.') }
+  if (await (await import('@/lib/consent-gate')).consentRedirect(user.id)) return { error: msg('지금은 새 대화방을 열 수 없어요. 잠시 뒤 다시 시도해 주세요.') }   // 12/4 보안: 가입 동의 전에는 방을 열지 않는다
   try {
     const started = await createRoleplaySession(user.id, room.characterId, { fresh: true, unveil: false })
     return { sessionId: started.sessionId }

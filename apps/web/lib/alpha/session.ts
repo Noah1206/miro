@@ -14,7 +14,8 @@ export type AlphaMessage = { role: 'user' | 'character'; text: string; at: strin
 
 export async function clientIp(): Promise<string | null> {
   const h = await headers()
-  return h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip') ?? null
+  // 12/4 보안: X-Forwarded-For 의 첫 값은 보낸 사람이 마음대로 적는다(Cloudflare 는 그 뒤에 실제 주소를 덧붙인다) — 분당 한도를 헤더 한 줄로 피했다.
+  return h.get('cf-connecting-ip')?.trim() || h.get('x-forwarded-for')?.split(',').pop()?.trim() || h.get('x-real-ip') || null
 }
 
 /** 쿠키의 계정이 유진과 진행 중인 세션. 없으면 null — 호출자가 /alpha 로 돌려보낸다. */

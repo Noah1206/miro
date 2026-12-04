@@ -36,7 +36,7 @@ import { castNames } from '@miro/engine'
 import { coverTitle } from '@/lib/editorial/cover-title'
 import { heroineName, leadName } from '@/lib/editorial/heroine-name'
 import { fillCharacterMacros } from '@miro/domain'
-import { isUnveilPhoto } from '@/lib/unveil-photo'
+import { isUnveilPhoto, veilSrc, VEILED_SRC } from '@/lib/unveil-photo'
 import { modalImageReady } from '@/lib/ai/modal-image'
 import { customSceneId } from '@/lib/photo-scenes'
 import { isMinor } from '@/lib/payments/minor'
@@ -129,7 +129,9 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   const items: Msg[] = history.map((m) => ({
     ...(m.role === 'character' && m.kind === 'text' && charged.has(m.turnIndex) ? { charged: charged.get(m.turnIndex)! } : {}),
     id: m.id, role: m.role, kind: m.hiddenAt ? 'hidden' : m.kind,
-    content: m.hiddenAt ? t('운영 정책에 따라 숨김 처리된 메시지입니다.') : !unveilOn && m.turnIndex <= 0 && m.kind === 'text' && explicitText(m.content) ? t(VEILED_LINE) : m.kind === 'text' ? fill(m.content) : m.content,
+    content: m.hiddenAt ? t('운영 정책에 따라 숨김 처리된 메시지입니다.') : !unveilOn && m.turnIndex <= 0 && m.kind === 'text' && explicitText(m.content) ? t(VEILED_LINE) : m.kind === 'text' ? fill(m.content)
+      // 12/4 보안: 언베일을 안 켠 사람에겐 언베일 사진 주소를 아예 보내지 않는다(상세·게스트 화면과 같은 규칙) — 전엔 주소는 그대로 가고 화면에서 가림막만 덮었다.
+      : m.kind === 'photo' ? (veilPhotos && (m.blocks as Array<Record<string, unknown>>)[0]?.type === 'anchor' ? VEILED_SRC : veilSrc(m.content, unveilOn)) : m.content,
     blocks: !unveilOn && m.turnIndex <= 0 && m.kind === 'text' && explicitText(m.content) ? [] : fillBlocks(m.blocks as Array<Record<string, unknown>>), at: m.createdAt.toISOString(),
     opening: m.turnIndex <= 0 && !m.hiddenAt && (m.kind === 'text' || m.kind === 'photo') && (m.role === 'character' || m.role === 'narrator'),
   }))
@@ -162,14 +164,14 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
             </aside>
           )}
           {/* 플레이 가이드(11/10) — 사용자에게만 보이는 안내, AI 에는 가지 않는다. 11/20 사용자: 인트로 바로 밑에, 대화가 이어져도 그 자리에 남는다. */}
-          <MessageList afterIntro={rec?.playGuide ? <aside className={styles.playGuide} aria-label={t('플레이 가이드')}><strong>{t('플레이 가이드')}</strong><p>{rec.playGuide}</p></aside> : undefined} endings={rec?.endings ?? []} sessionId={sessionId} hasStarted={s.turnCount > 0} items={items} characterName={loaded.characterName} portrait={loaded.characterPhoto} mood={s.characterState?.mood ?? 'neutral'} veilPhotos={veilPhotos} cast={cast} castPhotos={castPhotos} photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />
+          <MessageList afterIntro={rec?.playGuide ? <aside className={styles.playGuide} aria-label={t('플레이 가이드')}><strong>{t('플레이 가이드')}</strong><p>{rec.playGuide}</p></aside> : undefined} endings={(rec?.endings ?? []).map(({ name, grade, hint, image }) => ({ name, grade, ...(hint ? { hint } : {}), ...(image ? { image } : {}) }))} sessionId={sessionId} hasStarted={s.turnCount > 0} items={items} characterName={loaded.characterName} portrait={loaded.characterPhoto} mood={s.characterState?.mood ?? 'neutral'} veilPhotos={veilPhotos} cast={cast} castPhotos={castPhotos} photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />
         </div>
 
         {/* 앱 밖 연락은 끌 수 없다 — 이 기기가 구독될 때까지 미로 캐릭터 대화방에서 알림 권한을 묻는다. */}
         {/* The room menu keeps the DM link; the model picker lives in the composer. */}
         {/* 11/21 사용자: 대화방마다 처음 들어왔을 때 무조건 한 번 — 방마다 따로 기억한다. */}
         <CoachMarks storageKey="miro:tour:chat:v2" steps={CHAT_COACH} />
-        {<ChatComposer adultAllowed={!(await minor)} sessionId={sessionId} characterName={loaded.characterName} firstReplies={s.turnCount === 0 ? rec?.firstReplies?.map(fill) : undefined} modelOptions={modelOptions} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} commands={loaded.commands}
+        {<ChatComposer adultAllowed={!(await minor)} sessionId={sessionId} characterName={loaded.characterName} firstReplies={s.turnCount === 0 ? rec?.firstReplies?.map(fill) : undefined} modelOptions={modelOptions} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} commands={loaded.commands.map(({ name, hint }) => ({ name, hint }))   /* 12/4 보안: 지시문(prompt)은 서버에만 */}
           persona={{ sessionId, current: loaded.snapshot.userPersona ?? null, mine: myPersona, presets: rec?.presets ?? [] }}
           photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />}
       </section>

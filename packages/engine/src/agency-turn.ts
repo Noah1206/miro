@@ -2,7 +2,7 @@ import type { AgencyState, CompiledCharacter, StateTransitionRecord } from '@mir
 import { addDelta, applyRelationshipDelta, bondingCurveOf, companionshipDelta, contactBoundaryDirective, detectSemanticEvents, momentHint, moodFromAffect, nextRelationshipStage, requestedContactBoundary, storyCalendarDirective } from '@miro/domain'
 import { AIBudgetDeniedError, AIContentBlockedError, type LLMProvider } from '@miro/providers'
 import { POLICY, feature, productionRuntime } from '@miro/config'
-import { buildContext, castNames, estimateTokens, LEGACY_STATE_CONTRACT, replyLengthRule, type SimulationSnapshot } from './context'
+import { asUserData, buildContext, castNames, estimateTokens, LEGACY_STATE_CONTRACT, replyLengthRule, type SimulationSnapshot } from './context'
 import { AGENCY_DIALOGUE_RESPONSE_SCHEMA, AGENCY_DIALOGUE_TEXT_SCHEMA, SimulationProposal } from './proposal.schema'
 import { validateProposal } from './validator'
 import { UnsafeContentError } from './safety'
@@ -193,12 +193,12 @@ export async function runAgencyTurn(opts: {
       // 그래도 막히면 기존 경로처럼 안전 거부로 돌려준다 — 이름 없는 생성 실패('other')로 숨기지 않는다.
       const proposal = await llm.generateStructured({ schema: SimulationProposal, task: 'dialogue',
         promptVersion: 'agency-dialogue:v8', system: context.system, safety: 'relaxed', responseSchema: snapshot.voiceOut ? AGENCY_DIALOGUE_RESPONSE_SCHEMA : AGENCY_DIALOGUE_TEXT_SCHEMA,
-        prompt: `${context.prompt}${feedback}\n\n사용자 입력: ${opts.userInput}`, maxTokens: opts.maxOutputTokens, ...draftStream })
+        prompt: `${context.prompt}${feedback}\n\n사용자 입력: ${asUserData(opts.userInput)}`, maxTokens: opts.maxOutputTokens, ...draftStream })
         .catch((e: unknown) => { throw e instanceof AIContentBlockedError ? new UnsafeContentError() : e })
       // A later check call must not erase the renderer's provenance.
       renderer = agencyProviderTrace(llm, 'agency-dialogue:v8')
       Object.assign(proposal, await extendLongReply(llm, proposal, policy.generation.replyLength, { task: 'dialogue', promptVersion: 'agency-dialogue:v8', system: context.system, safety: 'relaxed',
-        responseSchema: snapshot.voiceOut ? AGENCY_DIALOGUE_RESPONSE_SCHEMA : AGENCY_DIALOGUE_TEXT_SCHEMA, maxTokens: opts.maxOutputTokens, prompt: `${context.prompt}${feedback}\n\n사용자 입력: ${opts.userInput}` }))
+        responseSchema: snapshot.voiceOut ? AGENCY_DIALOGUE_RESPONSE_SCHEMA : AGENCY_DIALOGUE_TEXT_SCHEMA, maxTokens: opts.maxOutputTokens, prompt: `${context.prompt}${feedback}\n\n사용자 입력: ${asUserData(opts.userInput)}` }))
       if (productionRuntime() && renderer.providerMode !== 'live') throw new Error('agency_renderer_not_live')
       // 먼저 말한 턴: 여기서 계획을 받아 검증·관계에 쓴다. 다시 쓰게 되면 그때는 계획의 결정을 넣은 맥락으로 쓴다.
       if (!plan) { plan = await planning; settled = settle(plan); context = fit() }

@@ -10,6 +10,7 @@ import { type UsageExceededError, exceededMessage } from '@/lib/usage/guard'
 import { COPY } from '@/lib/copy'
 import { msg } from '@/lib/i18n'
 import { PACES } from '@/lib/simulation/pace'
+import { takeUserQuota } from '@/lib/usage/user-quota'
 
 export type TurnMsg = { id: string; role: string; kind: string; content: string; blocks: Array<Record<string, unknown>> }
 
@@ -52,6 +53,8 @@ export async function turnFromForm(userId: string, form: FormData, opts: TurnOpt
   const reroll = opts.mode === 'chat' ? String(form.get('reroll') ?? '') : ''
   if (!reroll) return turnState(userId, form, opts)
   if (!UUID.test(reroll)) return fail(msg('이 답은 지금 다시 받을 수 없어요.'))
+  // 12/4 보안: 다시 받기는 무료라 횟수 제한이 없으면 한 턴 값으로 생성 비용을 끝없이 쓰게 할 수 있었다 — 회원당 하루 200번.
+  if (!(await takeUserQuota(userId, 'reroll', [{ ms: 86_400_000, max: 200 }]))) return fail(msg('오늘은 다시 받기를 더 쓸 수 없어요. 내일 다시 시도해 주세요.'))
   // 리롤은 무료 — 되돌리면서 옛 턴의 차감을 돌려주므로 잔액이 0이어도 다시 받을 수 있다.
   const undone = await undoLastTurn(userId, String(form.get('sessionId') ?? ''), reroll)
   if (!undone.ok) return fail(undone.reason === 'voice' ? msg('음성 모드로 받은 답은 다시 받을 수 없어요.') : msg('이 답은 지금 다시 받을 수 없어요.'))

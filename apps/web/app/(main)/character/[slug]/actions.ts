@@ -8,6 +8,9 @@ import { track } from '@/lib/analytics/track'
 /** 역할극 시작 (n18). 세션 생성 규칙은 lib/simulation/start 에 있다 — 알파와 같은 경로. */
 export async function startRoleplay(key: string, form?: FormData): Promise<void> {
   const user = await requireUser()
+  // 12/4 보안: 가입 동의(약관·국외 이전·만 14세 미만 보호자 동의)는 화면((main) 레이아웃)에서만 막아, 액션을 직접 부르면 동의 없이 방이 열렸다.
+  const pending = await (await import('@/lib/consent-gate')).consentRedirect(user.id)
+  if (pending) redirect(pending)
   // 11/12 성인 전용 작품은 언베일(본인인증 성인)을 켠 사람만 시작한다 — 화면 버튼은 인증 흐름으로 바뀌지만 서버도 막는다.
   const { getCharacterByKey } = await import('@/lib/characters')
   const { homeUnveilEnabled } = await import('@/lib/home-mode')

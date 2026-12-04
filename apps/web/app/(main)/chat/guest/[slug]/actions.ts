@@ -47,7 +47,8 @@ export async function guestSuggest(slug: string, scene?: string): Promise<{ opti
         prompt: `캐릭터: ${c.name}\n${c.startingContext ? `시작 상황(유저 시점): ${c.startingContext.slice(0, 500)}\n` : ''}\n최근 대화(맨 아래가 방금):\n${intro || '(아직 없음)'}` })
       .then(({ options }) => options.map(o => ({ say: o.say.replace(/^["“]|["”]$/g, '').trim(), act: o.act.trim() })).filter(o => o.say || o.act))
     cache.set(key, made)
-    made.catch(() => cache.delete(key))
+    // 12/4 보안: 실패하면 바로 지워서, 늘 실패하는 작품으로 로그인 없이 모델을 끝없이 부를 수 있었다 — 실패도 1분은 붙잡아 둔다.
+    made.catch(() => { setTimeout(() => { if (cache.get(key) === made) cache.delete(key) }, 60_000).unref?.() })
   }
   try { return { options: await made } } catch { return { error: msg('추천 답변을 만들지 못했어요. 다시 눌러 주세요.') } }
 }

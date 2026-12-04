@@ -12,6 +12,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ code: string }>
   const landing = process.env.MIRO_INVITE_LANDING ?? '/e/ARCA1118'
   const res = NextResponse.redirect(`${origin}${landing}${code ? '?invited=1' : ''}`, 302)
   if (!code) return res
+  // 12/4 보안: 사진·스크립트로 몰래 불린 요청(<img src="/r/코드">)은 추천을 적용하지 않는다 — 주소창·링크로 연 화면(document)만.
+  const dest = req.headers.get('sec-fetch-dest')
+  if (dest && dest !== 'document') return res
   const user = await currentUser()
   if (user) { await applyReferral(user.id, code).catch(() => null); return res }
   res.cookies.set(REF_COOKIE, code, { path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production', httpOnly: true, maxAge: 30 * 86_400 })

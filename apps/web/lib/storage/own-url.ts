@@ -4,6 +4,7 @@
  * 브라우저(임시 저장·미리보기)엔 SUPABASE_URL 이 없어 https 만 본다 — 저장은 서버에서 다시 거른다.
  */
 export function isOwnImageUrl(url: string): boolean {
-  if (/^\/(?!\/)/.test(url)) return true
-  return false   // 11/16 사진은 전부 우리 서버(/media/…) 상대 주소다 — 바깥 주소는 받지 않는다
+  // 12/4 보안: '/' 로 시작하면 다 받던 것을 우리 미디어 폴더의 사진 파일로 좁힌다 — `/r/<추천코드>`(카드를 본 사람에게 추천이 자동 적용)·
+  // `/\\evil.com/…`(브라우저가 바깥 주소로 읽는다)·수십 MB 문자열이 사진 주소로 저장됐다. 운영의 사진 708장은 전부 이 모양이다.
+  return url.length <= 300 && !url.includes('..') && /^\/media\/character-images\/[^?#\\\s]+\.(jpe?g|png|webp|gif|avif|heic|heif)(\?v=\d{1,20})?$/i.test(url)
 }
