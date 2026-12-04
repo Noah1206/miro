@@ -873,7 +873,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-font='small']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 12.5px; line-height: 1.5; }
 :global([data-chat-font='large']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 16px; line-height: 1.5; }
 :global([data-chat-font='xlarge']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 18px; line-height: 1.5; }
-:global([data-chat-serif]) .messages { font-family: 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, 'Nanum Myeongjo', Batang, serif; }
+:global([data-chat-serif]) .messages { font-family: 'MaruBuri', 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, 'Hiragino Mincho ProN', 'Yu Mincho', 'Songti SC', 'Noto Serif CJK JP', 'Noto Serif CJK SC', Batang, serif; }
 :global([data-chat-photo='small']) .messages .photo { max-width: 240px; }
 :global([data-chat-photo='medium']) .messages .photo { max-width: 420px; }
 :global([data-chat-photo='off']) .messages .photo, :global([data-chat-photo='off']) .messages .inlinePhotos { display: none; }

@@ -13,12 +13,12 @@ const KEY = 'miro:chat-display', EVENT = 'miro:chat-display'
 const FONTS = ['small', 'normal', 'large', 'xlarge'] as const
 const PHOTOS = ['off', 'small', 'medium', 'full'] as const
 export type ChatDisplay = { font: typeof FONTS[number]; serif: boolean; photo: typeof PHOTOS[number]; wide: boolean }
-const DEFAULT: ChatDisplay = { font: 'normal', serif: false, photo: 'full', wide: false }
+const DEFAULT: ChatDisplay = { font: 'normal', serif: true, photo: 'full', wide: false }
 const read = () => { try { return localStorage.getItem(KEY) ?? '' } catch { return '' } }
 const parse = (raw: string): ChatDisplay => {
   try {
     const v = JSON.parse(raw || 'null')
-    return { font: FONTS.includes(v?.font) ? v.font : 'normal', serif: v?.serif === true, photo: PHOTOS.includes(v?.photo) ? v.photo : 'full', wide: v?.wide === true }
+    return { font: FONTS.includes(v?.font) ? v.font : 'normal', serif: v?.serif !== false /* 12/4: 명조가 기본(끈 사람만 꺼짐) */, photo: PHOTOS.includes(v?.photo) ? v.photo : 'full', wide: v?.wide === true }
   } catch { return DEFAULT }
 }
 const subscribe = (on: () => void) => { window.addEventListener(EVENT, on); window.addEventListener('storage', on); return () => { window.removeEventListener(EVENT, on); window.removeEventListener('storage', on) } }
@@ -42,7 +42,7 @@ const FONT_STEPS = [{ value: 'small', label: msg('작게') }, { value: 'normal',
 const PHOTO_STEPS = [{ value: 'off', label: msg('숨기기') }, { value: 'small', label: msg('작게') }, { value: 'medium', label: msg('중간') }, { value: 'full', label: msg('크게') }]
 /** 대화 글 크기(px) — chat.module.css 의 data-chat-font 규칙과 같은 값. */
 const SIZE = { small: 12.5, normal: 14, large: 16, xlarge: 18 } as const
-const SERIF = "'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, 'Nanum Myeongjo', Batang, serif"
+const SERIF = "'MaruBuri', 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, 'Nanum Myeongjo', Batang, serif"
 
 /** 채팅방 설정의 '화면 설정' 화면. */
 export function DisplayPanel({ onClose }: { onClose: () => void }) {
