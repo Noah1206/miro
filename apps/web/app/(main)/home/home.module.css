@@ -189,3 +189,5 @@
     color: hsl(336 70% 42%)
 }
 /* @light-auto:end */
+/* 12/4 사용자: 컴퓨터 카드가 너무 크다 — 한 줄 4개는 그대로, 표지만 2:3 → 3:4 로 짧게(홈 격자·탐색 탭). 비율은 카드 안 인라인 스타일이라 덮어쓴다. */
+@media (min-width: 1024px) { .homeGrid [style*="aspect-ratio: 2 / 3"] { aspect-ratio: 3 / 4 !important; } }

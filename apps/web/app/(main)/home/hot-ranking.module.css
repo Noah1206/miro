@@ -52,3 +52,5 @@
 .head .title { padding: 0; margin: 0; font-size: 30px; }
 .head .tabs { padding: 0; margin: 0; flex: none; }
 @media (max-width: 480px) { .head .title { font-size: 26px; } }
+/* 12/4 사용자: 컴퓨터 인기 랭킹 표지도 2:3 → 3:4 로 짧게(아래 격자와 같게). */
+@media (min-width: 1024px) { .cover [style*="aspect-ratio: 2 / 3"] { aspect-ratio: 3 / 4 !important; } }
