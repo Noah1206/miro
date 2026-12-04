@@ -277,8 +277,58 @@
 :global([data-chat-theme='dm']) .speaker, :global([data-chat-theme='dm-light']) .speaker { color:#8e8e93; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .main {
+    background: hsl(210 35% 96.5%);
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .header {
+    background: hsl(210 35% 96.5%);
+    border-bottom: 1px solid hsl(214 30% 60% / 0.03)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble {
+    background: hsl(210 35% 93.4%);
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .avatar {
+    background: hsl(210 35% 95.3%);
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .speaker {
+    color: hsl(215 18% 40.7%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composer {
+    background: linear-gradient(180deg,hsl(210 35% 96.5% / 0),hsl(210 35% 96.5%) 14px)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .form {
+    border: 1px solid hsl(214 30% 60% / 0.07);
+    background: hsl(210 35% 96.8%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .input {
+    color: hsl(215 18% 10%);
+    caret-color: hsl(260 66% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .input::placeholder {
+    color: hsl(215 18% 51.6%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send {
+    background: hsl(222 12% 10%);
+    color: hsl(215 18% 88.4%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send:disabled {
+    background: hsl(222 12% 10%);
+    color: hsl(215 18% 45.6%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send:focus-visible {
+    outline: 2px solid hsl(214 30% 60%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .time {
+    color: hsl(215 18% 50.2%)
+}
 :global(html[data-theme='light']:has([data-light])) .photoDialog {
     background: var(--surface, hsl(222 12% 10%));
     color: var(--text, hsl(215 18% 87%))
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .speaker {
+    color: hsl(215 18% 36.8%)
 }
 /* @light-auto:end */

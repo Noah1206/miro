@@ -67,7 +67,7 @@ function prefix(sel: string, module: boolean): string | null {
   const res: string[] = []
   for (const p of parts) {
     if (/data-theme/.test(p) || /^:root/.test(p)) return null
-    if (/data-chat-theme=['"]?(?!miro['"\]])/.test(p)) return null   // 사용자가 고른 채팅 스킨(DM·톡…)은 제 디자인 그대로, 기본 스킨 'miro' 만 바꾼다
+    if (/data-chat-theme=(?!['"]?miro['"\]])/.test(p)) return null   // 사용자가 고른 채팅 스킨(DM·톡…)은 제 디자인 그대로, 기본 스킨 'miro' 만 바꾼다
     if (/^html\b/.test(p)) { res.push(p.replace(/^html/, PREFIX_GLOBAL)); continue }
     if (/^:global\(html\b/.test(p)) return null
     res.push(module ? `:global(${PREFIX_GLOBAL}) ${p}` : `${PREFIX_GLOBAL} ${p}`)

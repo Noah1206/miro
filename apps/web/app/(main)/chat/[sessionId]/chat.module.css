@@ -885,6 +885,56 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global(html[data-theme='light']:has([data-light])) .typingBubble {
     background: hsl(222 12% 10% / 0.06)
 }
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .main {
+    background: hsl(210 35% 96.5%);
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .header {
+    background: hsl(210 35% 96.5%);
+    border-bottom: 1px solid hsl(214 30% 60% / 0.03)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble {
+    background: hsl(210 35% 93.4%);
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .avatar {
+    background: hsl(210 35% 95.3%);
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .speaker {
+    color: hsl(215 18% 40.7%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composer {
+    background: linear-gradient(180deg,hsl(210 35% 96.5% / 0),hsl(210 35% 96.5%) 14px)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composerForm {
+    border: 1px solid hsl(214 30% 60% / 0.07);
+    background: hsl(210 35% 95.4%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .input {
+    color: hsl(215 18% 10%);
+    caret-color: hsl(260 66% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .input::placeholder {
+    color: hsl(215 18% 51.6%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send {
+    background: hsl(222 12% 10%);
+    color: hsl(215 18% 88.4%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send:disabled {
+    background: hsl(222 12% 10%);
+    color: hsl(215 18% 45.6%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send:focus-visible {
+    outline: 2px solid hsl(214 30% 60%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .narrationText {
+    color: hsl(215 18% 41.8%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .narrationIcon {
+    color: hsl(215 18% 75.7%)
+}
 :global(html[data-theme='light']:has([data-light])) .narration {
     color: hsl(215 18% 29.8%)
 }
@@ -899,6 +949,12 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global(html[data-theme='light']:has([data-light])) .photoTool {
     border: 1px solid hsl(214 30% 88.6%);
     color: hsl(215 18% 15.5%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composerForm {
+    background: hsl(210 35% 97.2%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composerForm {
+    border: 1px solid hsl(214 30% 60% / 0.14)
 }
 :global(html[data-theme='light']:has([data-light])) .photoField select option {
     background: hsl(210 35% 94.9%)
@@ -933,6 +989,25 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global(html[data-theme='light']:has([data-light])) .dialogueLine {
     color: hsl(215 18% 10%)
 }
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .narration {
+    color: hsl(215 18% 49.5%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .narrationText {
+    color: hsl(215 18% 42.5%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .speaker {
+    color: hsl(215 18% 40.7%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble {
+    background: hsl(210 35% 95.5%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble .action,
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble .thought {
+    color: hsl(215 18% 42.5%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble .thought {
+    color: hsl(215 18% 51.3%)
+}
 :global(html[data-theme='light']:has([data-light])) .flowText {
     color: hsl(215 18% 26.9%)
 }
@@ -947,6 +1022,9 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 }
 :global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .header.header {
     background: hsl(210 35% 96.5%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .typingBubble {
+    background: linear-gradient(100deg, hsl(222 12% 10% / 0.06) 35%, hsl(222 12% 10% / 0.15) 50%, hsl(222 12% 10% / 0.06) 65%) 0 0 / 250% 100%
 }
 :global(html[data-theme='light']:has([data-light])) .turnCard {
     background: hsl(210 35% 95.4%)
@@ -986,6 +1064,9 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .composer:has(.suggest) {
     background: linear-gradient(180deg, hsl(210 35% 96.5% / 0), hsl(210 35% 96.5%) 16px)
 }
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .messageLine[data-opening][data-kind='photo'] {
+    background: hsl(210 35% 95.4%)
+}
 :global(html[data-theme='light']:has([data-light])) .flowText .flowLine {
     color: hsl(215 18% 10%)
 }
@@ -1007,6 +1088,9 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 }
 :global(html[data-theme='light']:has([data-light])) .blockedToastWrap .errorPoster .blockedText span {
     color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .typingBubble {
+    background: hsl(222 12% 10% / 0.06)
 }
 :global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .userBubble em,
 :global(html[data-theme='light']:has([data-light])) .userBubble em {

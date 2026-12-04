@@ -25,3 +25,26 @@
 :global([data-chat-theme='miro']) .trigger svg { width:19px; height:19px; }
 .trigger.narration { flex:0 0 32px; width:32px; height:32px; border:1px solid var(--color-border); border-radius:50%; background:var(--color-surface-2); color:var(--color-text-secondary); }
 :global([data-chat-theme]) .narration svg { width:19px; height:19px; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .palette button:hover {
+    background: hsl(214 25% 70.7% / 0.13)
+}
+:global(html[data-theme='light']:has([data-light])) .more {
+    background: hsl(222 12% 10%);
+    color: hsl(215 18% 87%)
+}
+:global(html[data-theme='light']:has([data-light])) .morePanel {
+    border: 1px solid hsl(214 30% 65.3%);
+    background: hsl(222 12% 10%);
+    color: hsl(215 18% 86.7%)
+}
+:global(html[data-theme='light']:has([data-light])) .searchInput {
+    border: 1px solid hsl(214 30% 65.3%);
+    background: hsl(222 12% 12.4%);
+    color: hsl(215 18% 88.4%)
+}
+:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .trigger {
+    color: hsl(215 18% 44.6%)
+}
+/* @light-auto:end */
