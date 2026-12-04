@@ -525,6 +525,8 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   /* 11/27 사용자: 탭 화면 본문 폭 1440. 12/4 사용자: 너무 벌어져 모음 — 1200·1320 은 좁다 해서 1380 → 살짝 줄여 1350(헤더 양끝도 본문 안쪽 끝에 맞춤, --edge). */
   /* 12/4 사용자: 모든 메인 화면 폭을 홈과 같게 — 폭은 --page-w 하나만 고치면 된다(홈·탭 화면·탐색·검색·헤더 양끝). */
   :root { --page-w: 1350px; --edge: max(32px, calc((100vw - var(--page-w)) / 2 + 24px)); }
+  /* 하단 탭이 없는 넓은 화면(탐색·검색·스토리·크리에이터·장르…)도 같은 폭. */
+  .app-shell:not(:has(.nav)):has(> [data-desktop-header]) .page--wide { max-width: min(var(--page-w), calc(100% - 48px)); margin-inline: auto; }
   .app-shell:has(.nav) > div:last-child { --main-w: min(var(--page-w), calc(100% - 48px)); max-width: var(--main-w); margin-inline: auto; }
   .app-shell:has(.nav) .nav { left: 0; right: 0; bottom: 20px; width: min(912px, calc(100% - 32px)); max-width: none; margin: 0 auto; }
   /* 11/22 사용자: 채팅방 폭을 베이비챗과 같게 — 칸 840(안쪽 여백은 chat.module.css 에서 36). 11/24: '대화창 넓게'는 1120. */
