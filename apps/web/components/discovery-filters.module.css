@@ -37,21 +37,26 @@
   .groups[data-appearance='search'] .group:has(.options[data-collapsed='false']) .heading { min-height: 24px; }
   .groups[data-appearance='search'] .options[data-collapsed='false'] { grid-column: 1 / -1; }
 }
-/* 11/20 탐색 A안 — 분류 탭 + 고른 분류의 칩 전체(줄바꿈). */
-.tabbed { display: grid; gap: 14px; }
-.tabs { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #ffffff12; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; padding: 6px 0 10px; border: 0; background: none; color: #7a7a7a; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.tab[aria-selected='true'] { color: #f2f2f2; font-weight: 700; }
-.tab[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: #f2f2f2; }
-.tabCount { min-width: 18px; padding: 1px 6px; border-radius: 99px; background: var(--color-lavender-300); color: #1c1c1c; font-size: 11px; font-weight: 700; line-height: 1.4; text-align: center; }
-.panel { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); overscroll-behavior-x: contain; }  /* 11/20 사용자: 태그는 한 줄 가로 스크롤 */
-.panel::-webkit-scrollbar { display: none; }
-.panel > .chip { flex-shrink: 0; }
-.chip { min-height: 36px; padding: 7px 12px; border: 0; border-radius: 10px; background: #333; color: #fff; font-size: 13px; line-height: 1.4; white-space: nowrap; cursor: pointer; transition: background 120ms, color 120ms; }
-.chip[aria-pressed='true'] { background: #f2f2f2; color: #202020; }
-.chip[data-empty='true']:not([aria-pressed='true']) { background: #2b2b2b; color: #fff; }  /* 11/20 사용자: 칩 글자는 모두 흰색 */
-.chip:disabled { opacity: .4; }
-.hot { margin-right: 3px; font-size: 11px; }
-.tab:focus-visible, .chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .tags button, .tags button::before, .chip { transition: none; } }
+/* 12/4 탐색 C안 — 한 상자 안에 분류마다 한 줄(이름 · 칩 한 줄 · 더 보기). */
+.rows { display: grid; padding: 4px 20px; border: 1px solid #ffffff0f; border-radius: 16px; background: #232327; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; min-height: 52px; }
+.row + .row { border-top: 1px solid #ffffff0c; }
+.rowLabel { margin: 0; color: #8a8a92; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.rowTags { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: 8px 0; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+.rowTags::-webkit-scrollbar { display: none; }
+.rowTags[data-open] { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.rowChip { flex-shrink: 0; min-height: 32px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: #d8d8dc; font-size: 13px; line-height: 1.4; white-space: nowrap; cursor: pointer; transition: background 120ms, color 120ms; }
+.rowChip:hover { background: #ffffff0d; color: #fff; }
+.rowChip[aria-pressed='true'] { background: var(--color-accent); color: var(--color-accent-on, #fff); font-weight: 700; }
+.rowChip[data-empty='true']:not([aria-pressed='true']) { color: #8a8a92; }
+.rowChip:disabled { opacity: .4; }
+.rowMore { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0; border: 0; background: none; color: #a0a0a8; font-size: 12px; white-space: nowrap; cursor: pointer; align-self: start; margin-top: 8px; }
+.rowChip:focus-visible, .rowMore:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 540px) {
+  .rows { padding: 4px 14px; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; padding-top: 10px; }
+  .rowLabel { grid-column: 1; font-size: 12px; }
+  .rowMore { grid-column: 2; grid-row: 1; margin-top: 0; min-height: 28px; }
+  .rowTags { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .tags button, .tags button::before, .rowChip { transition: none; } }

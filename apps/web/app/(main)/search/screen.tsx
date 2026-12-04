@@ -125,9 +125,10 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
       return
     }
     // 필터·검색어가 없으면 서버가 넘긴 첫 목록을 쓴다 — 같은 목록을 다시 받지 않는다(10/27). '다시 시도'는 예전처럼 받는다.
-    if (!key && !retry && initialPage) {
+    // 12/4: 탐색은 첫 목록의 키가 'sort=ranking' 이라 !key 로는 못 맞춰 늘 다시 받았다 → 로그인 전엔 API 가 빈 목록이라 '결과 0개'. 키를 initialKey 와 비교.
+    if (key === initialKey && !retry && initialPage) {
       request.current?.abort()
-      setResult({ key: '', page: initialPage }); setBusy(false); setFailed(false)
+      setResult({ key, page: initialPage }); setBusy(false); setFailed(false)
       return
     }
     void load()
@@ -152,8 +153,8 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
       <div className={styles.sortTabs} role="tablist" aria-label={t('정렬')}>
         {/* 11/26 사용자: 맨 앞에 '신작' — 방금 올라온 작품이 맨 앞(최신순과 같은 sort=latest). */}
         <button type="button" role="tab" aria-selected={latest} onClick={() => { const next = new URLSearchParams(key); next.set('sort', 'latest'); update(next) }}>{t('신작')}</button>
-        <button type="button" role="tab" aria-selected={!rank && !latest} onClick={() => { const next = new URLSearchParams(key); if (rankDefault) next.set('sort', 'all'); else next.delete('sort'); update(next) }}>All</button>
-        <button type="button" role="tab" aria-selected={rank} onClick={() => { const next = new URLSearchParams(key); next.set('sort', 'ranking'); update(next) }}>Rank</button>
+        <button type="button" role="tab" aria-selected={!rank && !latest} onClick={() => { const next = new URLSearchParams(key); if (rankDefault) next.set('sort', 'all'); else next.delete('sort'); update(next) }}>{t('전체')}</button>
+        <button type="button" role="tab" aria-selected={rank} onClick={() => { const next = new URLSearchParams(key); next.set('sort', 'ranking'); update(next) }}>{t('랭킹')}</button>
       </div>
       <DiscoveryFilters appearance="search" groups={groups} selected={tags} counts={optionCounts} onChange={values => { const next = new URLSearchParams(key); next.delete('tag'); values.forEach(value => next.append('tag', value)); update(next) }} />
     </section>}

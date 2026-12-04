@@ -12,8 +12,7 @@ export async function GET(request: NextRequest) {
   const sortValue = params.get('sort') ?? 'latest'
   // 홈 칩(2026-09-30) — genre·relation 을 여러 번 보내면 그 종류 안에서는 하나라도, 두 종류는 둘 다 맞는 캐릭터.
   const genres = params.getAll('genre')
-  // 11/8 성인 서비스 — 로그인 전에는 작품 목록을 주지 않는다.
-  if (!(await currentUser())) return NextResponse.json({ items: [], nextCursor: null }, { headers: { 'Cache-Control': 'no-store' } })
+  // 11/8 로그인 전엔 빈 목록이었는데, 11/12 부터 탐색은 로그인 전에도 열려 있다(표지는 흐림) — 12/4 탐색 필터가 로그인 전에 '결과 0개'가 되어 막지 않는다.
   try {
     if (!['latest', 'ranking', 'reviews', 'popular'].includes(sortValue)) throw new Error('INVALID_SORT')
     const tags = discoveryTags(params.getAll('tag'))
