@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useFocusTrap } from '@/lib/motion/use-focus-trap'
 import { tween } from '@/lib/motion/tokens'
 import styles from './drawer.module.css'
+import { lockScroll } from '@/lib/scroll-lock'
 
 /** A room-sized right drawer, portaled above the chat header and keyboard layout. */
 export function Drawer({ open, onClose, title, children, id, footer }: {
@@ -18,10 +19,9 @@ export function Drawer({ open, onClose, title, children, id, footer }: {
   useEffect(() => {
     if (!open) return
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlock = lockScroll()
     document.addEventListener('keydown', escape)
-    return () => { document.body.style.overflow = previous; document.removeEventListener('keydown', escape) }
+    return () => { unlock(); document.removeEventListener('keydown', escape) }
   }, [open, onClose])
   function release(_: unknown, info: PanInfo) {
     const width = ref.current?.getBoundingClientRect().width ?? 320

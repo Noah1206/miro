@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { spring, tween } from '@/lib/motion/tokens'
 import { useFocusTrap } from '@/lib/motion/use-focus-trap'
 import { useT } from '@/lib/i18n/client'
+import { lockScroll } from '@/lib/scroll-lock'
 
 type Props = {
   open: boolean
@@ -39,8 +40,8 @@ export function Sheet({ open, onClose, title, label, children, variant = 'defaul
     if (!open) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
+    const unlock = lockScroll()
+    return () => { document.removeEventListener('keydown', onKey); unlock() }
   }, [open, onClose])
 
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800

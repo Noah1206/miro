@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { Asset } from '@/lib/play/assets'
 import { useT } from '@/lib/i18n/client'
 import s from './assets.module.css'
+import { lockScroll } from '@/lib/scroll-lock'
 
 const FIRST = 12
 
@@ -42,8 +43,7 @@ function Viewer({ images, start, onClose }: { images: string[]; start: number; o
   const go = (i: number) => { const el = track.current; if (el) el.scrollTo({ left: Math.max(0, Math.min(images.length - 1, i)) * el.clientWidth, behavior: 'smooth' }) }
   useEffect(() => {
     const el = track.current; if (el) el.scrollLeft = start * el.clientWidth
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = '' }
+    return lockScroll()
   }, [start])
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') go(at + 1); if (e.key === 'ArrowLeft') go(at - 1) }

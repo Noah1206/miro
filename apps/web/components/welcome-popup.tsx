@@ -7,6 +7,7 @@ import { INTL_LOCALE } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 import { duration, ease, spring } from '@/lib/motion/tokens'
 import { useFocusTrap } from '@/lib/motion/use-focus-trap'
+import { lockScroll } from '@/lib/scroll-lock'
 
 /** 그림 조각을 240 무대 위 제자리에 둔다(1024 원본 좌표 × 240/1024 — 예전 한 장짜리 그림과 같은 배율). */
 const at = ([left, top, width, height]: readonly number[]) => ({ position: 'absolute', left, top, width, height }) as const
@@ -76,9 +77,8 @@ export function WelcomePopup({ units, validDays }: { units: number; validDays: n
     if (!open) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
+    const unlock = lockScroll()
+    return () => { document.removeEventListener('keydown', onKey); unlock() }
   }, [open])
 
   function close() {
