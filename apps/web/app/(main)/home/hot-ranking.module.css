@@ -19,7 +19,7 @@
 .tags { font-size: 14px; color: var(--color-text-secondary); white-space: nowrap; }
 .stats { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--color-text-secondary); white-space: nowrap; }
 .stats i { font-style: normal; margin: 0 2px; }
-.arrow { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; border: 1px solid var(--color-border); border-radius: 50%; background: rgb(var(--color-bg-rgb) / .85); color: var(--color-icon); cursor: pointer; }
+.arrow { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; border: 1px solid var(--color-border); border-radius: 50%; background: color-mix(in srgb, var(--color-bg) 85%, transparent); color: var(--color-icon); box-shadow: 0 2px 8px rgb(0 0 0 / .12); cursor: pointer; }
 .prev { left: 6px; }
 .next { right: 6px; }
 .empty { padding: 24px 0; color: var(--color-text-secondary); font-size: 13px; }
