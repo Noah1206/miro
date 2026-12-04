@@ -85,110 +85,110 @@
 .heading .check { margin-left:2px; height:auto; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .trigger {
+:global(:where(html[data-theme='light']:has([data-light]))) .trigger {
     border: 1px solid hsl(214 30% 88.6%);
     color: hsl(215 18% 15.5%)
 }
-:global(html[data-theme='light']:has([data-light])) .icon {
+:global(:where(html[data-theme='light']:has([data-light]))) .icon {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .panel {
+:global(:where(html[data-theme='light']:has([data-light]))) .panel {
     border: 1px solid hsl(214 30% 60% / 0.1);
     background: hsl(210 35% 95.1% / 0.96);
     color: hsl(215 18% 17.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .panelHead {
+:global(:where(html[data-theme='light']:has([data-light]))) .panelHead {
     background: hsl(210 35% 95.1%);
     border-bottom: 1px solid hsl(214 30% 60% / 0.04)
 }
-:global(html[data-theme='light']:has([data-light])) .group h3 {
+:global(:where(html[data-theme='light']:has([data-light]))) .group h3 {
     color: hsl(215 18% 51.3%)
 }
-:global(html[data-theme='light']:has([data-light])) .option:hover,
-:global(html[data-theme='light']:has([data-light])) .option[aria-pressed='true'] {
+:global(:where(html[data-theme='light']:has([data-light]))) .option:hover,
+:global(:where(html[data-theme='light']:has([data-light]))) .option[aria-pressed='true'] {
     background: hsl(222 12% 10% / 0.03)
 }
-:global(html[data-theme='light']:has([data-light])) .group > .option:not(:last-child) {
+:global(:where(html[data-theme='light']:has([data-light]))) .group > .option:not(:last-child) {
     border-bottom: 1px solid hsl(214 30% 60% / 0.08)
 }
-:global(html[data-theme='light']:has([data-light])) .description {
+:global(:where(html[data-theme='light']:has([data-light]))) .description {
     color: hsl(215 18% 45.6%)
 }
-:global(html[data-theme='light']:has([data-light])) .cost {
+:global(:where(html[data-theme='light']:has([data-light]))) .cost {
     color: hsl(215 18% 31.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .more {
+:global(:where(html[data-theme='light']:has([data-light]))) .more {
     background: hsl(222 12% 10% / 0.08);
     color: hsl(261 15% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .more:hover {
+:global(:where(html[data-theme='light']:has([data-light]))) .more:hover {
     background: hsl(222 12% 10% / 0.12)
 }
-:global(html[data-theme='light']:has([data-light])) .check {
+:global(:where(html[data-theme='light']:has([data-light]))) .check {
     color: hsl(264 31% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .priceNote {
+:global(:where(html[data-theme='light']:has([data-light]))) .priceNote {
     color: hsl(215 18% 52.5%)
 }
-:global(html[data-theme='light']:has([data-light])) .wallet {
+:global(:where(html[data-theme='light']:has([data-light]))) .wallet {
     color: hsl(215 18% 45.6%)
 }
-:global(html[data-theme='light']:has([data-light])) .wallet strong {
+:global(:where(html[data-theme='light']:has([data-light]))) .wallet strong {
     color: hsl(260 14% 42%)
 }
 @media (prefers-reduced-transparency:reduce) {
-    :global(html[data-theme='light']:has([data-light])) .panel {
+    :global(:where(html[data-theme='light']:has([data-light]))) .panel {
         background: hsl(210 35% 95.1%)
     }
 }
-:global(html[data-theme='light']:has([data-light])) .trigger[data-model-brand],
-:global(html[data-theme='light']:has([data-light])) .current.current[data-model-brand],
-:global(html[data-theme='light']:has([data-light])) .heading[data-model-brand] {
+:global(:where(html[data-theme='light']:has([data-light]))) .trigger[data-model-brand],
+:global(:where(html[data-theme='light']:has([data-light]))) .current.current[data-model-brand],
+:global(:where(html[data-theme='light']:has([data-light]))) .heading[data-model-brand] {
     color: var(--model-brand-ink,hsl(215 18% 15.5%))
 }
-:global(html[data-theme='light']:has([data-light])) .trigger[data-model-brand='claude'],
-:global(html[data-theme='light']:has([data-light])) .current[data-model-brand='claude'],
-:global(html[data-theme='light']:has([data-light])) .heading[data-model-brand='claude'] {
+:global(:where(html[data-theme='light']:has([data-light]))) .trigger[data-model-brand='claude'],
+:global(:where(html[data-theme='light']:has([data-light]))) .current[data-model-brand='claude'],
+:global(:where(html[data-theme='light']:has([data-light]))) .heading[data-model-brand='claude'] {
     --model-brand-ink: hsl(15 65% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .trigger[data-model-brand='deepseek'],
-:global(html[data-theme='light']:has([data-light])) .current[data-model-brand='deepseek'],
-:global(html[data-theme='light']:has([data-light])) .heading[data-model-brand='deepseek'] {
+:global(:where(html[data-theme='light']:has([data-light]))) .trigger[data-model-brand='deepseek'],
+:global(:where(html[data-theme='light']:has([data-light]))) .current[data-model-brand='deepseek'],
+:global(:where(html[data-theme='light']:has([data-light]))) .heading[data-model-brand='deepseek'] {
     --model-brand-ink: hsl(227 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .trigger[data-model-brand='gemini'],
-:global(html[data-theme='light']:has([data-light])) .current[data-model-brand='gemini'],
-:global(html[data-theme='light']:has([data-light])) .heading[data-model-brand='gemini'] {
+:global(:where(html[data-theme='light']:has([data-light]))) .trigger[data-model-brand='gemini'],
+:global(:where(html[data-theme='light']:has([data-light]))) .current[data-model-brand='gemini'],
+:global(:where(html[data-theme='light']:has([data-light]))) .heading[data-model-brand='gemini'] {
     --model-brand-ink: hsl(223 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .trigger > svg {
+:global(:where(html[data-theme='light']:has([data-light]))) .trigger > svg {
     color: hsl(215 18% 39.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .group h3 {
+:global(:where(html[data-theme='light']:has([data-light]))) .group h3 {
     color: hsl(215 18% 39.6%)
 }
-:global(html[data-theme='light']:has([data-light])) .back {
+:global(:where(html[data-theme='light']:has([data-light]))) .back {
     color: hsl(261 15% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .back:hover {
+:global(:where(html[data-theme='light']:has([data-light]))) .back:hover {
     background: hsl(222 12% 10% / 0.03)
 }
-:global(html[data-theme='light']:has([data-light])) .heading strong {
+:global(:where(html[data-theme='light']:has([data-light]))) .heading strong {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .heading .price {
+:global(:where(html[data-theme='light']:has([data-light]))) .heading .price {
     color: hsl(341 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .description {
+:global(:where(html[data-theme='light']:has([data-light]))) .description {
     color: hsl(215 18% 10% / 0.55)
 }
-:global(html[data-theme='light']:has([data-light])) .listPrice {
+:global(:where(html[data-theme='light']:has([data-light]))) .listPrice {
     color: hsl(215 18% 10% / 0.4)
 }
-:global(html[data-theme='light']:has([data-light])) .sidePrice {
+:global(:where(html[data-theme='light']:has([data-light]))) .sidePrice {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .sideList {
+:global(:where(html[data-theme='light']:has([data-light]))) .sideList {
     color: hsl(215 18% 10% / 0.4)
 }
 /* @light-auto:end */

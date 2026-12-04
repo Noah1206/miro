@@ -37,37 +37,37 @@
 }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .main {
+:global(:where(html[data-theme='light']:has([data-light]))) .main {
     background: hsl(210 35% 96.6%)
 }
-:global(html[data-theme='light']:has([data-light])) .chipOfficial {
+:global(:where(html[data-theme='light']:has([data-light]))) .chipOfficial {
     color: hsl(340 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .chipCreator {
+:global(:where(html[data-theme='light']:has([data-light]))) .chipCreator {
     color: hsl(24 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .title {
+:global(:where(html[data-theme='light']:has([data-light]))) .title {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .blurb {
+:global(:where(html[data-theme='light']:has([data-light]))) .blurb {
     color: hsl(215 18% 10% / 0.86)
 }
-:global(html[data-theme='light']:has([data-light])) .tags {
+:global(:where(html[data-theme='light']:has([data-light]))) .tags {
     color: hsl(215 18% 10% / 0.7)
 }
-:global(html[data-theme='light']:has([data-light])) .count {
+:global(:where(html[data-theme='light']:has([data-light]))) .count {
     color: hsl(215 18% 10% / 0.55)
 }
-:global(html[data-theme='light']:has([data-light])) .count b {
+:global(:where(html[data-theme='light']:has([data-light]))) .count b {
     color: hsl(215 18% 10%)
 }
 @media (min-width: 1024px) {
-    :global(html[data-theme='light']:has([data-light])) .side {
+    :global(:where(html[data-theme='light']:has([data-light]))) .side {
         background: hsl(210 35% 96.6%)
     }
 }
 @media (min-width: 1024px) {
-    :global(html[data-theme='light']:has([data-light])) .arrow {
+    :global(:where(html[data-theme='light']:has([data-light]))) .arrow {
         color: hsl(215 18% 10%)
     }
 }

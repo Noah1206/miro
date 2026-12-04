@@ -879,237 +879,237 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-photo='off']) .messages .photo, :global([data-chat-photo='off']) .messages .inlinePhotos { display: none; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .composerForm {
+:global(:where(html[data-theme='light']:has([data-light]))) .composerForm {
     background: hsl(210 35% 96.7%)
 }
-:global(html[data-theme='light']:has([data-light])) .typingBubble {
+:global(:where(html[data-theme='light']:has([data-light]))) .typingBubble {
     background: hsl(222 12% 10% / 0.06)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .main {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .main {
     background: hsl(210 35% 96.5%);
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .header {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .header {
     background: hsl(210 35% 96.5%);
     border-bottom: 1px solid hsl(214 30% 60% / 0.03)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .bubble {
     background: hsl(210 35% 93.4%);
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .avatar {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .avatar {
     background: hsl(210 35% 95.3%);
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .speaker {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .speaker {
     color: hsl(215 18% 40.7%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composer {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .composer {
     background: linear-gradient(180deg,hsl(210 35% 96.5% / 0),hsl(210 35% 96.5%) 14px)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composerForm {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .composerForm {
     border: 1px solid hsl(214 30% 60% / 0.07);
     background: hsl(210 35% 95.4%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .input {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .input {
     color: hsl(215 18% 10%);
     caret-color: hsl(260 66% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .input::placeholder {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .input::placeholder {
     color: hsl(215 18% 51.6%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .send {
     background: hsl(222 12% 10%);
     color: hsl(215 18% 88.4%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send:disabled {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .send:disabled {
     background: hsl(222 12% 10%);
     color: hsl(215 18% 45.6%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .send:focus-visible {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .send:focus-visible {
     outline: 2px solid hsl(214 30% 60%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .narrationText {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .narrationText {
     color: hsl(215 18% 41.8%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .narrationIcon {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .narrationIcon {
     color: hsl(215 18% 75.7%)
 }
-:global(html[data-theme='light']:has([data-light])) .narration {
+:global(:where(html[data-theme='light']:has([data-light]))) .narration {
     color: hsl(215 18% 29.8%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .bubble .action,
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .bubble .thought {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .bubble .action,
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .bubble .thought {
     color: hsl(215 18% 25.5%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .narrationText,
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .opening {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .narrationText,
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .opening {
     color: hsl(215 18% 29.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .photoTool {
+:global(:where(html[data-theme='light']:has([data-light]))) .photoTool {
     border: 1px solid hsl(214 30% 88.6%);
     color: hsl(215 18% 15.5%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composerForm {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .composerForm {
     background: hsl(210 35% 97.2%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .composerForm {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .composerForm {
     border: 1px solid hsl(214 30% 60% / 0.14)
 }
-:global(html[data-theme='light']:has([data-light])) .photoField select option {
+:global(:where(html[data-theme='light']:has([data-light]))) .photoField select option {
     background: hsl(210 35% 94.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .turnPhoto {
+:global(:where(html[data-theme='light']:has([data-light]))) .turnPhoto {
     border: 1px solid hsl(214 30% 60% / 0.12);
     color: hsl(215 18% 33.3%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .userBubble em,
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .userBubble strong,
-:global(html[data-theme='light']:has([data-light])) .userBubble em,
-:global(html[data-theme='light']:has([data-light])) .userBubble strong {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .userBubble em,
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .userBubble strong,
+:global(:where(html[data-theme='light']:has([data-light]))) .userBubble em,
+:global(:where(html[data-theme='light']:has([data-light]))) .userBubble strong {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .suggestPill {
+:global(:where(html[data-theme='light']:has([data-light]))) .suggestPill {
     border: 1px solid hsl(214 30% 88.6%);
     color: hsl(215 18% 15.5%)
 }
-:global(html[data-theme='light']:has([data-light])) .headerAvatar {
+:global(:where(html[data-theme='light']:has([data-light]))) .headerAvatar {
     background: hsl(210 35% 95.3%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .userBubble em,
-:global(html[data-theme='light']:has([data-light])) .userBubble em {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .userBubble em,
+:global(:where(html[data-theme='light']:has([data-light]))) .userBubble em {
     color: hsl(215 18% 25.5%)
 }
-:global(html[data-theme='light']:has([data-light])) .playGuide {
+:global(:where(html[data-theme='light']:has([data-light]))) .playGuide {
     background: hsl(210 35% 95.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .playGuide strong {
+:global(:where(html[data-theme='light']:has([data-light]))) .playGuide strong {
     color: hsl(340 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .dialogueLine {
+:global(:where(html[data-theme='light']:has([data-light]))) .dialogueLine {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .narration {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .narration {
     color: hsl(215 18% 49.5%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .narrationText {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .narrationText {
     color: hsl(215 18% 42.5%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .speaker {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .speaker {
     color: hsl(215 18% 40.7%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .bubble {
     background: hsl(210 35% 95.5%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble .action,
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble .thought {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .bubble .action,
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .bubble .thought {
     color: hsl(215 18% 42.5%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .bubble .thought {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .bubble .thought {
     color: hsl(215 18% 51.3%)
 }
-:global(html[data-theme='light']:has([data-light])) .flowText {
+:global(:where(html[data-theme='light']:has([data-light]))) .flowText {
     color: hsl(215 18% 26.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .flowText .flowLine {
+:global(:where(html[data-theme='light']:has([data-light]))) .flowText .flowLine {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .flowText .thought {
+:global(:where(html[data-theme='light']:has([data-light]))) .flowText .thought {
     color: hsl(215 18% 41.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .flow {
+:global(:where(html[data-theme='light']:has([data-light]))) .flow {
     background: hsl(210 35% 95.4%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .header.header {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .header.header {
     background: hsl(210 35% 96.5%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .typingBubble {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .typingBubble {
     background: linear-gradient(100deg, hsl(222 12% 10% / 0.06) 35%, hsl(222 12% 10% / 0.15) 50%, hsl(222 12% 10% / 0.06) 65%) 0 0 / 250% 100%
 }
-:global(html[data-theme='light']:has([data-light])) .turnCard {
+:global(:where(html[data-theme='light']:has([data-light]))) .turnCard {
     background: hsl(210 35% 95.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .turnCard .statusCard {
+:global(:where(html[data-theme='light']:has([data-light]))) .turnCard .statusCard {
     background: hsl(210 35% 96.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .turnCard .turnPhoto {
+:global(:where(html[data-theme='light']:has([data-light]))) .turnCard .turnPhoto {
     color: hsl(215 18% 34.2%)
 }
-:global(html[data-theme='light']:has([data-light])) .turnCard .turnPhoto:hover {
+:global(:where(html[data-theme='light']:has([data-light]))) .turnCard .turnPhoto:hover {
     background: hsl(222 12% 10% / 0.06);
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .suggestCard {
+:global(:where(html[data-theme='light']:has([data-light]))) .suggestCard {
     background: hsl(222 12% 10% / 0.05)
 }
-:global(html[data-theme='light']:has([data-light])) .suggestCard:hover {
+:global(:where(html[data-theme='light']:has([data-light]))) .suggestCard:hover {
     background: hsl(222 12% 10% / 0.08)
 }
-:global(html[data-theme='light']:has([data-light])) .suggestDots {
+:global(:where(html[data-theme='light']:has([data-light]))) .suggestDots {
     background: hsl(222 12% 10% / 0.08)
 }
-:global(html[data-theme='light']:has([data-light])) .suggestDots i {
+:global(:where(html[data-theme='light']:has([data-light]))) .suggestDots i {
     background: hsl(222 12% 10% / 0.75)
 }
-:global(html[data-theme='light']:has([data-light])) .suggestCard {
+:global(:where(html[data-theme='light']:has([data-light]))) .suggestCard {
     background: color-mix(in srgb, hsl(222 12% 10%) 6%, hsl(210 35% 96.5%))
 }
-:global(html[data-theme='light']:has([data-light])) .suggestCard:hover {
+:global(:where(html[data-theme='light']:has([data-light]))) .suggestCard:hover {
     background: color-mix(in srgb, hsl(222 12% 10%) 10%, hsl(210 35% 96.5%))
 }
-:global(html[data-theme='light']:has([data-light])) .suggestDots {
+:global(:where(html[data-theme='light']:has([data-light]))) .suggestDots {
     background: color-mix(in srgb, hsl(222 12% 10%) 9%, hsl(210 35% 96.5%))
 }
-:global(html[data-theme='light']:has([data-light])) .composer:has(.suggest),
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .composer:has(.suggest) {
+:global(:where(html[data-theme='light']:has([data-light]))) .composer:has(.suggest),
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .composer:has(.suggest) {
     background: linear-gradient(180deg, hsl(210 35% 96.5% / 0), hsl(210 35% 96.5%) 16px)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .messageLine[data-opening][data-kind='photo'] {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .messageLine[data-opening][data-kind='photo'] {
     background: hsl(210 35% 95.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .flowText .flowLine {
+:global(:where(html[data-theme='light']:has([data-light]))) .flowText .flowLine {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .blockedPoster {
+:global(:where(html[data-theme='light']:has([data-light]))) .blockedPoster {
     background: hsl(210 35% 94.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .blockedSticker {
+:global(:where(html[data-theme='light']:has([data-light]))) .blockedSticker {
     box-shadow: 0 3px 0 hsl(215 20% 60% / 0.25), 0 6px 14px hsl(215 20% 60% / 0.25);
     border: 2.5px solid hsl(214 30% 60%)
 }
-:global(html[data-theme='light']:has([data-light])) .blockedText strong {
+:global(:where(html[data-theme='light']:has([data-light]))) .blockedText strong {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .blockedText span {
+:global(:where(html[data-theme='light']:has([data-light]))) .blockedText span {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .blockedToastWrap .blockedPoster {
+:global(:where(html[data-theme='light']:has([data-light]))) .blockedToastWrap .blockedPoster {
     background: hsl(210 35% 94.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .blockedToastWrap .errorPoster .blockedText span {
+:global(:where(html[data-theme='light']:has([data-light]))) .blockedToastWrap .errorPoster .blockedText span {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme='miro']) .typingBubble {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .typingBubble {
     background: hsl(222 12% 10% / 0.06)
 }
-:global(html[data-theme='light']:has([data-light])) :global([data-chat-theme]) .userBubble em,
-:global(html[data-theme='light']:has([data-light])) .userBubble em {
+:global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .userBubble em,
+:global(:where(html[data-theme='light']:has([data-light]))) .userBubble em {
     color: hsl(254 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .statusCard,
-:global(html[data-theme='light']:has([data-light])) .turnCard .statusCard {
+:global(:where(html[data-theme='light']:has([data-light]))) .statusCard,
+:global(:where(html[data-theme='light']:has([data-light]))) .turnCard .statusCard {
     border: 1px solid hsl(224 21% 88%);
     background: hsl(222 20% 95%)
 }
-:global(html[data-theme='light']:has([data-light])) .statusCard summary,
-:global(html[data-theme='light']:has([data-light])) .turnCard .statusCard summary {
+:global(:where(html[data-theme='light']:has([data-light]))) .statusCard summary,
+:global(:where(html[data-theme='light']:has([data-light]))) .turnCard .statusCard summary {
     background: hsl(227 23% 95%);
     color: hsl(215 18% 73.6%)
 }
-:global(html[data-theme='light']:has([data-light])) .statusText {
+:global(:where(html[data-theme='light']:has([data-light]))) .statusText {
     color: hsl(215 18% 47.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .statusStats {
+:global(:where(html[data-theme='light']:has([data-light]))) .statusStats {
     color: hsl(215 18% 47.8%)
 }
 /* @light-auto:end */

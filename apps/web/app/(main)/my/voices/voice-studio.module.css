@@ -96,36 +96,36 @@
 @media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .recbtn {
+:global(:where(html[data-theme='light']:has([data-light]))) .recbtn {
     border: 4px solid hsl(214 30% 60%)
 }
-:global(html[data-theme='light']:has([data-light])) .play {
+:global(:where(html[data-theme='light']:has([data-light]))) .play {
     background: hsl(222 12% 10%);
     color: hsl(215 18% 89.3%)
 }
-:global(html[data-theme='light']:has([data-light])) .pic {
+:global(:where(html[data-theme='light']:has([data-light]))) .pic {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .cam {
+:global(:where(html[data-theme='light']:has([data-light]))) .cam {
     background: hsl(222 12% 10%);
     color: hsl(215 18% 89.3%)
 }
-:global(html[data-theme='light']:has([data-light])) .field {
+:global(:where(html[data-theme='light']:has([data-light]))) .field {
     border: 1px solid hsl(214 30% 92.7%)
 }
-:global(html[data-theme='light']:has([data-light])) .field:focus {
+:global(:where(html[data-theme='light']:has([data-light]))) .field:focus {
     border-color: hsl(214 30% 88.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .dot svg {
+:global(:where(html[data-theme='light']:has([data-light]))) .dot svg {
     stroke: hsl(215 18% 73.3%)
 }
-:global(html[data-theme='light']:has([data-light])) .tick svg {
+:global(:where(html[data-theme='light']:has([data-light]))) .tick svg {
     stroke: hsl(215 18% 78.7%)
 }
-:global(html[data-theme='light']:has([data-light])) .more {
+:global(:where(html[data-theme='light']:has([data-light]))) .more {
     color: hsl(215 18% 76%)
 }
-:global(html[data-theme='light']:has([data-light])) .orb {
+:global(:where(html[data-theme='light']:has([data-light]))) .orb {
     box-shadow: 0 0 60px hsl(215 20% 60% / 0.25)
 }
 /* @light-auto:end */

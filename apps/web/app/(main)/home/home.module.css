@@ -154,37 +154,37 @@
 .headerCircle svg { width: 18px; height: 18px; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .cardCreator {
+:global(:where(html[data-theme='light']:has([data-light]))) .cardCreator {
     color: var(--color-text-tertiary, hsl(215 18% 47.8%))
 }
-:global(html[data-theme='light']:has([data-light])) .newContact {
+:global(:where(html[data-theme='light']:has([data-light]))) .newContact {
     color: hsl(357 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .audience {
+:global(:where(html[data-theme='light']:has([data-light]))) .audience {
     border: 1px solid hsl(214 30% 60% / 0.03)
 }
-:global(html[data-theme='light']:has([data-light])) .audTile {
+:global(:where(html[data-theme='light']:has([data-light]))) .audTile {
     background: var(--color-surface-1, hsl(210 35% 96.7%));
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .audDialog {
+:global(:where(html[data-theme='light']:has([data-light]))) .audDialog {
     border: 1px solid hsl(214 30% 60% / 0.08);
     background: hsl(210 35% 95.6%);
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .audDialog h2 {
+:global(:where(html[data-theme='light']:has([data-light]))) .audDialog h2 {
     background: hsl(210 35% 92.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .audStart:focus-visible {
+:global(:where(html[data-theme='light']:has([data-light]))) .audStart:focus-visible {
     outline: 2px solid hsl(214 30% 60%)
 }
-:global(html[data-theme='light']:has([data-light])) .audTile[data-audience="all"] .audText b {
+:global(:where(html[data-theme='light']:has([data-light]))) .audTile[data-audience="all"] .audText b {
     color: hsl(254 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .audTile[data-audience="male"] .audText b {
+:global(:where(html[data-theme='light']:has([data-light]))) .audTile[data-audience="male"] .audText b {
     color: hsl(208 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .audTile[data-audience="female"] .audText b {
+:global(:where(html[data-theme='light']:has([data-light]))) .audTile[data-audience="female"] .audText b {
     color: hsl(336 70% 42%)
 }
 /* @light-auto:end */

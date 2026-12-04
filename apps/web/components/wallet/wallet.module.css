@@ -40,7 +40,7 @@
 .historyRow strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .actions [data-choose-again] {
+:global(:where(html[data-theme='light']:has([data-light]))) .actions [data-choose-again] {
     background: hsl(222 12% 10% / 0.08);
     color: hsl(215 18% 10%) !important
 }

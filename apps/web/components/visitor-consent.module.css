@@ -5,46 +5,46 @@
 .submit:not(:disabled){background:#7046ce!important;color:#fff!important;border:1px solid transparent!important;font-weight:600}
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .heading>span {
+:global(:where(html[data-theme='light']:has([data-light]))) .heading>span {
     color: hsl(252 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .notice {
+:global(:where(html[data-theme='light']:has([data-light]))) .notice {
     background: hsl(222 12% 10% / 0.04);
     color: hsl(215 18% 37.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .all {
+:global(:where(html[data-theme='light']:has([data-light]))) .all {
     border-bottom: 1px solid hsl(214 30% 60% / 0.07)
 }
-:global(html[data-theme='light']:has([data-light])) .all>span {
+:global(:where(html[data-theme='light']:has([data-light]))) .all>span {
     color: hsl(215 18% 49.5%)
 }
-:global(html[data-theme='light']:has([data-light])) .check {
+:global(:where(html[data-theme='light']:has([data-light]))) .check {
     stroke: hsl(215 18% 76.2%)
 }
-:global(html[data-theme='light']:has([data-light])) .all .check {
+:global(:where(html[data-theme='light']:has([data-light]))) .all .check {
     background: hsl(210 35% 93.6%);
     stroke: hsl(215 18% 46.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .content input:checked+.check {
+:global(:where(html[data-theme='light']:has([data-light]))) .content input:checked+.check {
     stroke: hsl(252 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .group legend {
+:global(:where(html[data-theme='light']:has([data-light]))) .group legend {
     color: hsl(215 18% 48.1%)
 }
-:global(html[data-theme='light']:has([data-light])) .row label {
+:global(:where(html[data-theme='light']:has([data-light]))) .row label {
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .row a {
+:global(:where(html[data-theme='light']:has([data-light]))) .row a {
     color: hsl(215 18% 73%)
 }
-:global(html[data-theme='light']:has([data-light])) .hint {
+:global(:where(html[data-theme='light']:has([data-light]))) .hint {
     color: hsl(215 18% 49.2%)
 }
-:global(html[data-theme='light']:has([data-light])) .submit:disabled {
+:global(:where(html[data-theme='light']:has([data-light]))) .submit:disabled {
     background: hsl(210 35% 93.4%) !important;
     color: hsl(215 18% 49.2%) !important
 }
-:global(html[data-theme='light']:has([data-light])) .requiredText {
+:global(:where(html[data-theme='light']:has([data-light]))) .requiredText {
     color: hsl(215 18% 10%)
 }
 /* @light-auto:end */

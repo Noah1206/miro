@@ -65,40 +65,40 @@
 .itemEdit { flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: #2a2a2c; color: var(--color-text-primary); font: inherit; font-size: 15px; line-height: 1.6; resize: vertical; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .tab[aria-selected='true'] {
+:global(:where(html[data-theme='light']:has([data-light]))) .tab[aria-selected='true'] {
     color: hsl(215 18% 87.6%)
 }
-:global(html[data-theme='light']:has([data-light])) .pill {
+:global(:where(html[data-theme='light']:has([data-light]))) .pill {
     background: hsl(222 12% 15.1%)
 }
-:global(html[data-theme='light']:has([data-light])) .noteForm {
+:global(:where(html[data-theme='light']:has([data-light]))) .noteForm {
     --color-surface-2: hsl(210 35% 93.9%);
     --color-border-strong: hsl(214 30% 89.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .noteForm ::placeholder {
+:global(:where(html[data-theme='light']:has([data-light]))) .noteForm ::placeholder {
     color: hsl(215 18% 74.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .memoryPage {
+:global(:where(html[data-theme='light']:has([data-light]))) .memoryPage {
     --color-surface-2: hsl(210 35% 93.9%);
     --color-border: hsl(214 30% 89.9%);
     --color-surface-3: hsl(210 35% 92.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .tab[aria-selected='true'] {
+:global(:where(html[data-theme='light']:has([data-light]))) .tab[aria-selected='true'] {
     color: hsl(215 18% 88.2%)
 }
-:global(html[data-theme='light']:has([data-light])) .pill {
+:global(:where(html[data-theme='light']:has([data-light]))) .pill {
     background: hsl(222 12% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .itemAsk {
+:global(:where(html[data-theme='light']:has([data-light]))) .itemAsk {
     color: hsl(0 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .iconBtn:hover {
+:global(:where(html[data-theme='light']:has([data-light]))) .iconBtn:hover {
     background: hsl(222 12% 10% / 0.06)
 }
-:global(html[data-theme='light']:has([data-light])) .iconBtn[data-danger] {
+:global(:where(html[data-theme='light']:has([data-light]))) .iconBtn[data-danger] {
     color: hsl(0 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .itemEdit {
+:global(:where(html[data-theme='light']:has([data-light]))) .itemEdit {
     background: hsl(210 35% 94.9%)
 }
 /* @light-auto:end */

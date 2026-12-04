@@ -61,14 +61,15 @@ const kindOf = (prop: string): Kind | null =>
   : /^(border|border-(top|right|bottom|left|color|top-color|right-color|bottom-color|left-color|block|inline|block-start|block-end|inline-start|inline-end)|outline|outline-color|column-rule|scrollbar-color)$/.test(prop) ? 'line'
   : /^(box-shadow|text-shadow|filter|drop-shadow)$/.test(prop) ? 'shadow' : null
 
-const PREFIX_GLOBAL = "html[data-theme='light']:has([data-light])"
+// :where() 로 감싸 우선순위를 더하지 않는다 — 원래 규칙끼리의 순서(.tab 보다 .tab[aria-current] 가 이김)가 라이트에서도 그대로.
+const PREFIX_GLOBAL = ":where(html[data-theme='light']:has([data-light]))"
 function prefix(sel: string, module: boolean): string | null {
   const parts = sel.split(/,(?![^(]*\))/).map(p => p.trim())
   const res: string[] = []
   for (const p of parts) {
     if (/data-theme/.test(p) || /^:root/.test(p)) return null
     if (/data-chat-theme=(?!['"]?miro['"\]])/.test(p)) return null   // 사용자가 고른 채팅 스킨(DM·톡…)은 제 디자인 그대로, 기본 스킨 'miro' 만 바꾼다
-    if (/^html\b/.test(p)) { res.push(p.replace(/^html/, PREFIX_GLOBAL)); continue }
+    if (/^html\b/.test(p)) { res.push(p.replace(/^html/, "html:where([data-theme='light']:has([data-light]))")); continue }
     if (/^:global\(html\b/.test(p)) return null
     res.push(module ? `:global(${PREFIX_GLOBAL}) ${p}` : `${PREFIX_GLOBAL} ${p}`)
   }

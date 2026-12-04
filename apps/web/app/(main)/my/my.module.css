@@ -96,11 +96,11 @@
 .legalMenu .row > .chevron { display: flex; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) :global(body):has(.page) {
+:global(:where(html[data-theme='light']:has([data-light]))) :global(body):has(.page) {
     --color-bg: #ffffff;
     --color-bg-rgb: 255, 255, 255
 }
-:global(html[data-theme='light']:has([data-light])) .page {
+:global(:where(html[data-theme='light']:has([data-light]))) .page {
     --profile-bg: hsl(210 35% 96.7%);
     --profile-surface: hsl(210 35% 95.5%);
     --profile-control: hsl(210 35% 94.4%);
@@ -108,35 +108,35 @@
     --profile-muted: hsl(215 18% 40%);
     --profile-divider: hsl(214 30% 60% / 0.05)
 }
-:global(html[data-theme='light']:has([data-light])) .settingsButton {
+:global(:where(html[data-theme='light']:has([data-light]))) .settingsButton {
     color: hsl(215 18% 22%)
 }
-:global(html[data-theme='light']:has([data-light])) .creditHeader h2 {
+:global(:where(html[data-theme='light']:has([data-light]))) .creditHeader h2 {
     color: hsl(215 18% 30.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .tokenVars {
+:global(:where(html[data-theme='light']:has([data-light]))) .tokenVars {
     --profile-surface: hsl(210 35% 95.5%);
     --profile-control: hsl(210 35% 94.4%);
     --profile-text: hsl(215 18% 12.8%);
     --profile-muted: hsl(215 18% 40%);
     --profile-divider: hsl(214 30% 60% / 0.05)
 }
-:global(html[data-theme='light']:has([data-light])) .rowIcon {
+:global(:where(html[data-theme='light']:has([data-light]))) .rowIcon {
     color: hsl(215 18% 33.3%)
 }
-:global(html[data-theme='light']:has([data-light])) .chevron {
+:global(:where(html[data-theme='light']:has([data-light]))) .chevron {
     color: hsl(215 18% 49.2%)
 }
-:global(html[data-theme='light']:has([data-light])) .accountActions > span {
+:global(:where(html[data-theme='light']:has([data-light]))) .accountActions > span {
     color: hsl(215 18% 73.3%)
 }
 @media (hover: hover) {
-    :global(html[data-theme='light']:has([data-light])) .settingsButton:hover,
-:global(html[data-theme='light']:has([data-light])) .edit:hover {
+    :global(:where(html[data-theme='light']:has([data-light]))) .settingsButton:hover,
+:global(:where(html[data-theme='light']:has([data-light]))) .edit:hover {
         background: hsl(210 35% 93.5%)
     }
 }
-:global(html[data-theme='light']:has([data-light])) .rowIcon {
+:global(:where(html[data-theme='light']:has([data-light]))) .rowIcon {
     background: var(--profile-bg, hsl(210 35% 96.7%));
     color: hsl(215 18% 45.6%)
 }

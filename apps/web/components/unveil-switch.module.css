@@ -59,59 +59,59 @@
 .adultControl[data-intense][data-on] .adultKnob { box-shadow: none; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .adultTrack {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultTrack {
     background: hsl(210 35% 90.4%)
 }
-:global(html[data-theme='light']:has([data-light])) .adultKnob {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultKnob {
     background: hsl(222 12% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .adultControl[data-on] .adultLabel {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-on] .adultLabel {
     color: hsl(268 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .adultControl[data-on] .adultTrack {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-on] .adultTrack {
     box-shadow: inset 0 1px 0 hsl(215 20% 60% / 0.25), 0 0 14px hsl(215 20% 60% / 0.25)
 }
-:global(html[data-theme='light']:has([data-light])) .adultControl[data-on] .adultKnob {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-on] .adultKnob {
     background: hsl(222 12% 10%);
     box-shadow: 0 1px 3px hsl(215 20% 60% / 0.25), inset 0 1px 0 hsl(215 20% 60% / 0.25)
 }
-:global(html[data-theme='light']:has([data-light])) .unveilText {
+:global(:where(html[data-theme='light']:has([data-light]))) .unveilText {
     fill: hsl(215 18% 49.5%)
 }
-:global(html[data-theme='light']:has([data-light])) .unveilVeil polygon {
+:global(:where(html[data-theme='light']:has([data-light]))) .unveilVeil polygon {
     fill: hsl(215 18% 89%)
 }
-:global(html[data-theme='light']:has([data-light])) .unveilVeil line {
+:global(:where(html[data-theme='light']:has([data-light]))) .unveilVeil line {
     stroke: hsl(215 18% 74.6%)
 }
-:global(html[data-theme='light']:has([data-light])) .unveil19Ring {
+:global(:where(html[data-theme='light']:has([data-light]))) .unveil19Ring {
     stroke: hsl(215 18% 49.5%)
 }
-:global(html[data-theme='light']:has([data-light])) .adultControl[data-intense] .adultTrack {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-intense] .adultTrack {
     background: hsl(210 35% 92.9%);
     box-shadow: inset 0 0 0 1px hsl(215 20% 60% / 0.12)
 }
-:global(html[data-theme='light']:has([data-light])) .adultControl[data-intense] .adultKnob {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-intense] .adultKnob {
     background: hsl(214 25% 69.2%)
 }
-:global(html[data-theme='light']:has([data-light])) .adultControl[data-intense][data-on] .adultTrack {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-intense][data-on] .adultTrack {
     box-shadow: inset 0 1px 0 hsl(215 20% 60% / 0.25), 0 0 0 1px hsl(215 20% 60% / 0.25), 0 0 18px hsl(215 20% 60% / 0.25)
 }
-:global(html[data-theme='light']:has([data-light])) .adultControl[data-intense][data-on] .adultKnob {
+:global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-intense][data-on] .adultKnob {
     background: hsl(222 12% 10%)
 }
 @media all {
-    :global(html[data-theme='light']:has([data-light])) .adultControl[data-intense] .adultKnob {
+    :global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-intense] .adultKnob {
         background: hsl(222 12% 10%)
     }
 }
 @media all {
-    :global(html[data-theme='light']:has([data-light])) .adultControl[data-intense] .adultKnob::after {
+    :global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-intense] .adultKnob::after {
         color: hsl(215 18% 92%)
     }
 }
 @media all {
-    :global(html[data-theme='light']:has([data-light])) .adultControl[data-intense][data-on] .adultKnob {
+    :global(:where(html[data-theme='light']:has([data-light]))) .adultControl[data-intense][data-on] .adultKnob {
         background: hsl(222 12% 10%)
     }
 }

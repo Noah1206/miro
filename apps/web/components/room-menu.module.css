@@ -130,113 +130,113 @@
 @media (prefers-reduced-motion: reduce) { .page, .pageScrim { animation: none; } }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
-:global(html[data-theme='light']:has([data-light])) .account {
+:global(:where(html[data-theme='light']:has([data-light]))) .account {
     background: hsl(210 35% 94%)
 }
-:global(html[data-theme='light']:has([data-light])) .avatar {
+:global(:where(html[data-theme='light']:has([data-light]))) .avatar {
     background: hsl(210 35% 92.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .section h3 {
+:global(:where(html[data-theme='light']:has([data-light]))) .section h3 {
     color: hsl(215 18% 34.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .tile {
+:global(:where(html[data-theme='light']:has([data-light]))) .tile {
     background: hsl(210 35% 94%);
     color: hsl(215 18% 13.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .tile > svg {
+:global(:where(html[data-theme='light']:has([data-light]))) .tile > svg {
     color: hsl(265 21% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .tile[aria-expanded='true'] > svg {
+:global(:where(html[data-theme='light']:has([data-light]))) .tile[aria-expanded='true'] > svg {
     color: hsl(263 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .row {
+:global(:where(html[data-theme='light']:has([data-light]))) .row {
     color: hsl(215 18% 15.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .row > svg:first-child {
+:global(:where(html[data-theme='light']:has([data-light]))) .row > svg:first-child {
     color: hsl(215 18% 30.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .row > svg:last-child {
+:global(:where(html[data-theme='light']:has([data-light]))) .row > svg:last-child {
     color: hsl(215 18% 47.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .detail {
+:global(:where(html[data-theme='light']:has([data-light]))) .detail {
     background: hsl(210 35% 94.2%);
     --chip-bg: hsl(210 35% 92.2%);
     --chip-on-fg: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .detailHead button {
+:global(:where(html[data-theme='light']:has([data-light]))) .detailHead button {
     color: hsl(215 18% 29.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .modes {
+:global(:where(html[data-theme='light']:has([data-light]))) .modes {
     background: hsl(210 35% 94%)
 }
-:global(html[data-theme='light']:has([data-light])) .modes button {
+:global(:where(html[data-theme='light']:has([data-light]))) .modes button {
     color: hsl(215 18% 29.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .modes button[aria-pressed='true'] {
+:global(:where(html[data-theme='light']:has([data-light]))) .modes button[aria-pressed='true'] {
     background: hsl(210 35% 90.2%);
     color: hsl(215 18% 10%)
 }
 @media (hover:hover) {
-    :global(html[data-theme='light']:has([data-light])) .row:hover,
-:global(html[data-theme='light']:has([data-light])) .detailHead button:hover {
+    :global(:where(html[data-theme='light']:has([data-light]))) .row:hover,
+:global(:where(html[data-theme='light']:has([data-light]))) .detailHead button:hover {
         background: hsl(210 35% 93.7%)
     }
 }
 @media (hover:hover) {
-    :global(html[data-theme='light']:has([data-light])) .tile:hover {
+    :global(:where(html[data-theme='light']:has([data-light]))) .tile:hover {
         background: hsl(210 35% 92.8%)
     }
 }
-:global(html[data-theme='light']:has([data-light])) .voiceRow i::after {
+:global(:where(html[data-theme='light']:has([data-light]))) .voiceRow i::after {
     background: hsl(222 12% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .voiceRow:disabled {
+:global(:where(html[data-theme='light']:has([data-light]))) .voiceRow:disabled {
     color: var(--color-text-secondary, hsl(215 18% 47.8%))
 }
-:global(html[data-theme='light']:has([data-light])) .voiceRow em {
+:global(:where(html[data-theme='light']:has([data-light]))) .voiceRow em {
     color: hsl(215 18% 47.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .voiceSwitch.voiceSwitch {
+:global(:where(html[data-theme='light']:has([data-light]))) .voiceSwitch.voiceSwitch {
     background: hsl(210 35% 94%);
     box-shadow: inset 0 0 0 1px hsl(215 20% 60% / 0.08), 0 1px 3px #0000004d
 }
-:global(html[data-theme='light']:has([data-light])) .voiceSwitch[aria-checked='true'] {
+:global(:where(html[data-theme='light']:has([data-light]))) .voiceSwitch[aria-checked='true'] {
     background: hsl(222 12% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .voiceKnob {
+:global(:where(html[data-theme='light']:has([data-light]))) .voiceKnob {
     background: hsl(222 12% 10%);
     color: hsl(215 18% 85.3%)
 }
-:global(html[data-theme='light']:has([data-light])) .voiceSwitch[aria-checked='true'] .voiceKnob {
+:global(:where(html[data-theme='light']:has([data-light]))) .voiceSwitch[aria-checked='true'] .voiceKnob {
     background: hsl(210 35% 98%);
     color: hsl(215 18% 10%)
 }
-:global(html[data-theme='light']:has([data-light])) .gallery h3 {
+:global(:where(html[data-theme='light']:has([data-light]))) .gallery h3 {
     color: hsl(215 18% 34.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .gallery h3 span {
+:global(:where(html[data-theme='light']:has([data-light]))) .gallery h3 span {
     color: hsl(215 18% 47.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .gallery li > * {
+:global(:where(html[data-theme='light']:has([data-light]))) .gallery li > * {
     background: hsl(210 35% 94%);
     color: hsl(215 18% 47.8%)
 }
-:global(html[data-theme='light']:has([data-light])) .pageSave {
+:global(:where(html[data-theme='light']:has([data-light]))) .pageSave {
     color: hsl(345 70% 42%)
 }
-:global(html[data-theme='light']:has([data-light])) .pageBody .account {
+:global(:where(html[data-theme='light']:has([data-light]))) .pageBody .account {
     background: hsl(210 35% 93.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .pageBody .tile {
+:global(:where(html[data-theme='light']:has([data-light]))) .pageBody .tile {
     background: hsl(210 35% 93.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .pageBody .row {
+:global(:where(html[data-theme='light']:has([data-light]))) .pageBody .row {
     background: hsl(210 35% 93.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .pageBody .voiceRow {
+:global(:where(html[data-theme='light']:has([data-light]))) .pageBody .voiceRow {
     background: hsl(210 35% 93.9%)
 }
-:global(html[data-theme='light']:has([data-light])) .pageFoot .row {
+:global(:where(html[data-theme='light']:has([data-light]))) .pageFoot .row {
     background: hsl(210 35% 93.9%)
 }
 /* @light-auto:end */

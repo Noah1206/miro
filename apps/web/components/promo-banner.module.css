@@ -32,7 +32,7 @@
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 @media (hover: hover) and (pointer: fine) {
-    :global(html[data-theme='light']:has([data-light])) .tap:hover {
+    :global(:where(html[data-theme='light']:has([data-light]))) .tap:hover {
         background: hsl(222 12% 10% / 0.04)
     }
 }
