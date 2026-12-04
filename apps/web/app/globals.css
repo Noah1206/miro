@@ -638,6 +638,9 @@ html[data-theme='light']:has([data-light]) {
   /* 라이트에서만 쓰는 몇 가지: 화면 위 아이콘 글자색(다크에선 흰색), 사진 없는 칸의 옅은 띠. */
   --color-icon: #18181b; --color-band: #f7fafd;
 }
+/* 흰 로고 마크(public/logo-mark.svg, fill #fff)는 라이트에서 검게. 상세 화면은 면 색을 따로 정해 두었으니(.character-detail-theme) 라이트 값으로 덮는다. */
+html[data-theme='light']:has([data-light]) img[src='/logo-mark.svg'] { filter: brightness(0); }
+html[data-theme='light']:has([data-light]) .character-detail-theme { --color-surface-1: #f8fafc; --color-surface-2: #f1f5f9; --color-surface-3: #e8edf3; }
 /* 상세 화면 인트로·미리보기 상자(다크 값은 위 원래 규칙 그대로, 라이트만 덮는다). */
 html[data-theme='light']:has([data-light]) .detail-chat-preview { background: var(--color-surface-1); }
 html[data-theme='light']:has([data-light]) .intro-typing { background: var(--color-surface-3); }
