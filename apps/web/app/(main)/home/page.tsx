@@ -92,7 +92,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 12/4 사용자: 배너 작품 카드는 언세이프(성인 전용) 인기 작품 4장 — 표지 그림은 그대로 보여 준다(누르면 상세에서 19 인증). 표지 그림 자체가 노출(coverExplicit)인 작품은 언베일 켠 사람에게만. */}
       {/* 12/4 사용자: 랭킹과 겹치지 않게 — 인기 랭킹(전체·신작)에 나온 작품은 빼고 그다음 인기순. */}
       <BannerSlider works={pool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && (!c.coverExplicit || !c.veiled) && !hotLists.all.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
-        { href: '/create', src: '/events/creator-carbon-3.webp', label: t('제작자 이벤트: 작품을 공개하면 카본 무료') },
+        { href: '/create', src: '/events/creator-carbon-wide.webp', label: t('제작자 이벤트: 작품을 공개하면 카본 무료') },
         { href: '/search', src: '/events/comment-500-warden.webp', label: t('댓글 이벤트: 서로 다른 작품에 댓글 5개를 쓰면 500워든') },
       ]} />
       <HotRanking lists={hotLists} />
