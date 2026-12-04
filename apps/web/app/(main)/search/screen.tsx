@@ -113,6 +113,8 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
           const other = Math.floor(Math.random() * (index + 1))
           ;[incoming.items[index], incoming.items[other]] = [incoming.items[other]!, incoming.items[index]!]
         }
+        // 12/4 사용자: 섞어도 여성향은 맨 뒤(홈·탐색과 같게, lib/home mixAudience).
+        incoming.items = [...incoming.items.filter(c => c.audience !== 'female'), ...incoming.items.filter(c => c.audience === 'female')]
       }
       setResult({ key, page: incoming })
     } catch { if (!controller.signal.aborted) setFailed(true) }
