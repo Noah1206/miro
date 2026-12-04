@@ -47,7 +47,10 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   const unveil = await homeUnveilEnabled(user?.id ?? null)
   // 11/25: 언베일을 안 켠 사람에겐 표지·인트로의 언베일 사진 주소를 자리표시로 바꿔 보낸다(전엔 주소를 보내고 화면에서만 흐렸다).
   if (!unveil) {
-    c.images = c.images.map((src, i) => i === 0 && (c.coverUnveil || c.adultOnly) ? VEILED_SRC : veilSrc(src, false))
+    // 12/4 사용자: 언세이프(성인 전용) 작품도 통째로 가리지 않는다 — 대표사진 한 장만(넘기기 없음). 표지 그림 자체가 노출(coverUnveil)인 작품만 자리표시.
+    c.images = c.coverUnveil ? c.images.map((src, i) => i === 0 ? VEILED_SRC : veilSrc(src, false))
+      : c.adultOnly ? c.images.slice(0, 1)
+      : c.images.map(src => veilSrc(src, false))
     c.sampleDialogue = c.sampleDialogue.map(d => d.image ? { ...d, image: veilSrc(d.image, false) } : d)
   }
   // 11/12 사용자: 성인 전용 작품도 상세는 보인다(표지·인트로는 흐림). 언베일을 안 켰으면 '대화하기'가 본인인증·언베일 켜기로 바뀐다.
@@ -162,7 +165,8 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
       <div className="detail-top-media" style={{ position: 'relative' }}>
         <DetailHero name={c.name} accent={c.accentA} slug={c.slug ?? c.id} images={heroImages} veil={unveil ? null : unlockAt} />
         {/* 11/6: 언베일을 켠 사람에겐 사진 모서리 '언베일' 표시를 띄우지 않는다. */}
-        {(c.coverUnveil || c.adultOnly) && <UnveilCover veiled={!unveil} label={t('언베일')} unlock={unlockAt} hideLabel={unveil} />}
+        {/* 12/4 사용자: 가림은 표지 그림 자체가 노출인 작품만 — 언세이프는 모서리 19 표시만. */}
+        {(c.coverUnveil || c.adultOnly) && <UnveilCover veiled={!unveil && c.coverUnveil} label={t('언베일')} unlock={c.coverUnveil ? unlockAt : undefined} hideLabel={unveil} />}
         <div style={{ position: 'absolute', bottom: 16, right: 'var(--gutter)', zIndex: 4 }}><LikeButton slug={slug} signedIn={!!user} initial={likes} overlay /></div>
       </div>
 

@@ -43,8 +43,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 // 11/10 언베일을 안 켠 사람에겐 언베일 사진(첫 장 표지 제외 — 화면에서 흐림) URL 자체를 HTML·응답에 싣지 않는다.
 // 11/12 사용자: 성인 전용 작품도 목록에 보인다 — 언베일을 안 켠 사람에겐 표지를 언베일 표지처럼 흐린다(coverUnveil 로 같이 취급).
 // 12/4: 성인 전용(언세이프)은 언베일을 안 켠 사람에게 사진을 넘기지 않는다 — 넘어간 사진엔 흐림이 안 씌워져(11/10 규칙) 몇 초 뒤 그대로 보였다.
+// 12/4 사용자: 언세이프도 통째로 가리지 않는다 — 대표사진 한 장만 보이고 넘기지 않음. 가림(coverUnveil)은 표지 그림 자체가 노출인 작품만(11/12 의 '성인 전용도 가림'을 뒤집음).
 const card = (c: OfficialCard, over: Partial<HomeCard> = {}): HomeCard =>
-  ({ ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), ...(over.veiled ? { images: 'adultOnly' in c && c.adultOnly ? c.images.slice(0, 1) : c.images.filter((src, i) => i === 0 || !isUnveilPhoto(src)) } : {}), coverExplicit: !!c.coverUnveil, coverUnveil: !!c.coverUnveil || ('adultOnly' in c && !!c.adultOnly), startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over })
+  ({ ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), ...(over.veiled ? { images: 'adultOnly' in c && c.adultOnly ? c.images.slice(0, 1) : c.images.filter((src, i) => i === 0 || !isUnveilPhoto(src)) } : {}), coverExplicit: !!c.coverUnveil, coverUnveil: !!c.coverUnveil, startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over })
 
 const selectedWorldGenre = sql<string | null>`(select w.genre from worlds w where w.character_id = ${characters.id} order by w.id limit 1)`
 
