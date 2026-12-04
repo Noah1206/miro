@@ -16,5 +16,5 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     for (const value of typeof values === 'string' ? [values] : values ?? []) if (value.trim()) params.append(key, value)
   }
   if (params.size) redirect(`/search/results?${params}`)
-  return <Page immersive wide className={styles.page}><Suspense><SearchScreen /></Suspense></Page>
+  return <Page immersive wide light className={styles.page}><Suspense><SearchScreen /></Suspense></Page>
 }

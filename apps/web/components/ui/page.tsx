@@ -8,9 +8,10 @@ import { msg } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/client'
 
 /** Render page content together without entry fades or staggered reveals. wide = 컴퓨터에서 넓게 펴는 하단 탭 화면(globals.css .page--wide). */
-export function Page({ children, immersive, wide, className, style }: { children: ReactNode; immersive?: boolean; wide?: boolean; className?: string; style?: React.CSSProperties }) {
+/** light = 12/4 라이트 모드 1단계 — 색을 토큰으로 정리한 화면. 라이트에서 뒤집기 대신 진짜 라이트 색을 쓴다(globals.css [data-light]). */
+export function Page({ children, immersive, wide, light, className, style }: { children: ReactNode; immersive?: boolean; wide?: boolean; light?: boolean; className?: string; style?: React.CSSProperties }) {
   return (
-    <motion.main id="main" tabIndex={-1} initial={false} animate="show"
+    <motion.main id="main" tabIndex={-1} initial={false} animate="show" data-light={light || undefined}
       variants={{ show: { opacity: 1, y: 0 } }}
       className={`page ${immersive ? 'page--immersive' : ''} ${wide ? 'page--wide' : ''} ${className ?? ''}`} style={{ outline: 'none', ...style }}>
       {children}

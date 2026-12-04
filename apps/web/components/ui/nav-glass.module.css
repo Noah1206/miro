@@ -31,3 +31,9 @@
   .bar :global(.nav__item) svg { width: 28px; height: 28px; }
   .bar :global(.nav__inner) > span { font-size: 12px !important; margin-top: 4px !important; }
 }
+/* 12/4 라이트 모드 1단계: 휴대폰 바닥 탭 — 흰 바, 옅은 위 선, 탭 글자 회청·지금 탭 짙은 보라(다크 값은 위 그대로). */
+@media (max-width: 1023px) {
+  :global(html[data-theme='light']:has([data-light])) .bar.bar { background: #ffffff; border-top: 1px solid var(--color-border); box-shadow: 0 -4px 16px rgb(15 23 42 / .06); }
+  :global(html[data-theme='light']:has([data-light])) .bar :global(.nav__item) { color: #94a3b8 !important; }
+  :global(html[data-theme='light']:has([data-light])) .bar :global(.nav__item[aria-current="page"]) { color: var(--color-lavender-600) !important; }
+}

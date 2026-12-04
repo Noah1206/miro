@@ -127,7 +127,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   const details = me(cut >= 0 ? c.personality!.slice(cut + 2) : '')
 
   return (
-    <Page immersive className="character-detail-theme" style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom))', background: 'var(--color-bg)' }}>
+    <Page immersive light className="character-detail-theme" style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom))', background: 'var(--color-bg)' }}>
       {/* 11/5 사용자: '< 프로필 상세'와 편집은 사진 안이 아니라 사진 위쪽 줄에. */}
       {/* 11/20 사용자: 머리 줄을 조금 높이고(52→60) 안의 아이콘도 조금 크게, 가운데에 미로 마크와 '미로', 신고는 아이콘 버튼으로. */}
       <div className="detail-head" style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 60, padding: '4px var(--gutter)' }}>

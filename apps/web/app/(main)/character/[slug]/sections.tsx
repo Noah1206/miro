@@ -167,8 +167,8 @@ export function BookmarkButton({ slug, saved, iconOnly = false }: { slug?: strin
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 5px', minHeight: 22, height: 22, lineHeight: '18px',
           borderRadius: 7, border: 0, cursor: 'pointer', fontSize: 12,
-          background: on ? 'var(--color-white)' : 'var(--color-surface-2)',
-          color: on ? 'var(--color-black)' : 'var(--color-white)',
+          background: on ? 'var(--color-text-primary)' : 'var(--color-surface-2)',
+          color: on ? 'var(--color-bg)' : 'var(--color-icon)',
           ...(iconOnly ? { width: 44, height: 44, padding: 0, justifyContent: 'center', borderRadius: 10, background: 'var(--color-accent)', color: 'var(--color-accent-on)' } : {}),
         }}>
         <svg aria-hidden width={iconOnly ? 24 : 14} height={iconOnly ? 24 : 14} viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'}
