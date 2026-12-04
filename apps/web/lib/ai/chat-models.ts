@@ -32,10 +32,8 @@ const nudge = (providerModelId: string) => TURN_TOKEN_NUDGE.find(([re]) => re.te
 const SCENE_TURN_TOKENS: Record<string, number> = {
   'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Hydrogen': 95, 'Gemini 4 Neon': 184,
   'Gemini 3.8 Flash': 68, 'Gemini 3.7 Flash': 67, 'Gemini 3 Flash': 31, 'Gemini 3.1 Pro': 111,
-  'Claude Opus 5.5': 196, 'Claude Opus 5': 245, 'Claude Opus 4.6': 245, 'Claude Fable 5.2': 392,
-  'GPT 6 Sol': 214, 'GPT 6.1 Sol': 214,
-  'Claude Sonnet 5.5': 120, 'Claude Haiku 5.5': 29, 'GPT 6 Luna': 28, 'GPT 6.1 Terra': 70, 'GPT 6 Astra': 330,
-  'GPT 5.6 Sol': 150, 'GPT 5.6 Terra': 111, 'GPT-5.5': 185, 'GPT-5.4': 125, 'Gemma 4 31B': 30, 'DeepSeek V4.1 Flash': 30,
+  'Claude Opus 5.5': 196, 'Claude Fable 5.2': 392, 'Claude Sonnet 5.5': 120,
+  'GPT 6.1 Sol': 214, 'GPT 6.1 Terra': 70, 'GPT 6 Astra': 330,
 }
 /**
  * 11/30 사용자: Argon 은 12/1 09:00(KST)부터 공급 원가가 두 배(레지스트리 priceChanges) — 표 값 120(그 플랫폼의 51% 할인가)으로는 상한이 원가 아래다.
@@ -68,7 +66,7 @@ function turnScale(model: ModelDefinition, pricing: ReturnType<typeof tokenPrici
  * 11/21 사용자: 비싼 모델은 기간 한정 20% 할인 — 지금 값이 할인가, 정가 = 할인가 ÷ 0.8. 2026-12-31(KST)이 지나면 정가가 자동으로 적용된다.
  * 화면은 기간 안에만 정가(줄 그음)·할인가·'20% 할인'을 보여 준다(실제로 그 기간에만 깎아 주는 할인).
  */
-export const TURN_PROMO = { rate: 0.2, until: Date.parse('2027-01-01T00:00:00+09:00'), models: ['Claude Fable 5.2', 'GPT 6 Astra', 'GPT 6.1 Sol', 'Claude Opus 5.5', 'GPT-5.5'] }
+export const TURN_PROMO = { rate: 0.2, until: Date.parse('2027-01-01T00:00:00+09:00'), models: ['Claude Fable 5.2', 'GPT 6 Astra', 'GPT 6.1 Sol', 'Claude Opus 5.5'] }
 const promoModel = (model: ModelDefinition) => TURN_PROMO.models.includes(displayName(model.providerModelId))
 /**
  * 11/26 사용자: 가입 1년 할인(전 모델 20%) — 가입한 날부터 365일 동안은 할인가, 지나면 정가를 실제로 받는다.
