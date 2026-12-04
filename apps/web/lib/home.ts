@@ -25,6 +25,8 @@ export type HomeCard = OfficialCard & {
   /** 11/21 홈 추천 배너는 모두에게 보이는 작품(공개·공식)만 — 내 비공개 작품을 거르려고. */
   isPublic?: boolean
   adultOnly?: boolean
+  /** 12/4 표지 그림 자체가 언베일 수위인지(DB cover_unveil) — coverUnveil 은 성인 전용까지 합친 '가릴지'라 따로 둔다. */
+  coverExplicit?: boolean
   recentPlays?: number
   /** 11/12 크리에이터 이름 — 회원 닉네임, 운영 작품은 그림체별 필명(lib/creator-name). 카드 해시태그 아래. */
   creator?: string
@@ -42,7 +44,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 // 11/12 사용자: 성인 전용 작품도 목록에 보인다 — 언베일을 안 켠 사람에겐 표지를 언베일 표지처럼 흐린다(coverUnveil 로 같이 취급).
 // 12/4: 성인 전용(언세이프)은 언베일을 안 켠 사람에게 사진을 넘기지 않는다 — 넘어간 사진엔 흐림이 안 씌워져(11/10 규칙) 몇 초 뒤 그대로 보였다.
 const card = (c: OfficialCard, over: Partial<HomeCard> = {}): HomeCard =>
-  ({ ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), ...(over.veiled ? { images: 'adultOnly' in c && c.adultOnly ? c.images.slice(0, 1) : c.images.filter((src, i) => i === 0 || !isUnveilPhoto(src)) } : {}), coverUnveil: !!c.coverUnveil || ('adultOnly' in c && !!c.adultOnly), startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over })
+  ({ ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), ...(over.veiled ? { images: 'adultOnly' in c && c.adultOnly ? c.images.slice(0, 1) : c.images.filter((src, i) => i === 0 || !isUnveilPhoto(src)) } : {}), coverExplicit: !!c.coverUnveil, coverUnveil: !!c.coverUnveil || ('adultOnly' in c && !!c.adultOnly), startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over })
 
 const selectedWorldGenre = sql<string | null>`(select w.genre from worlds w where w.character_id = ${characters.id} order by w.id limit 1)`
 
