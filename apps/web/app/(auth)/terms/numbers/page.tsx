@@ -4,15 +4,14 @@ import { LegalShell } from '../legal-shell'
 import styles from '../legal.module.css'
 import { TURN_PROMO, WELCOME_DISCOUNT_DAYS, chatModelOptions } from '@/lib/ai/chat-models'
 import { CREATOR_REWARD_RATE } from '@/lib/usage/creator-reward'
-import { NUMBER_CHANGES } from '@/lib/legal/changelog'
 import { getT } from '@/lib/i18n/server'
 
 export const dynamic = 'force-dynamic'
-export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t('운영 숫자와 변경 기록') } }
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t('운영 숫자') } }
 
 /**
  * 12/4 사용자(커뮤니티 불만 1위 '공지 없는 변경'): 지금 적용 중인 숫자를 코드의 설정값에서 그대로 읽어 보여 준다 — 값을 바꾸면 이 화면도 같이 바뀐다.
- * 아래 변경 기록은 lib/legal/changelog.ts(숫자를 바꿀 때 한 줄씩 적는다).
+ * 12/4 사용자: 변경 기록 같은 세부는 뺀다 — 지금 숫자만.
  */
 export default async function NumbersPage() {
   const t = await getT()
@@ -29,9 +28,9 @@ export default async function NumbersPage() {
     [t('실패한 답'), t('답을 만들지 못한 턴은 워든을 깎지 않아요')],
   ]
   return (
-    <LegalShell current="numbers" title={t('운영 숫자와 변경 기록')} back="/home"
-      toc={[{ id: 'now', title: t('지금 적용 중인 숫자') }, { id: 'price', title: t('모델별 한 턴 가격') }, { id: 'log', title: t('변경 기록') }]}>
-      <p className={styles.lead}>{t('이 화면의 숫자는 서비스가 실제로 쓰는 설정값을 그대로 읽어 보여 줘요. 값을 바꾸면 이 화면도 같이 바뀌고, 바꾼 내용은 아래 변경 기록에 남겨요.')}</p>
+    <LegalShell current="numbers" title={t('운영 숫자')} back="/home"
+      toc={[{ id: 'now', title: t('지금 적용 중인 숫자') }, { id: 'price', title: t('모델별 한 턴 가격') }]}>
+      <p className={styles.lead}>{t('이 화면의 숫자는 서비스가 실제로 쓰는 설정값을 그대로 읽어 보여 줘요. 값을 바꾸면 이 화면도 같이 바뀌어요.')}</p>
       <section>
         <h2 id="now">{t('지금 적용 중인 숫자')}</h2>
         <dl style={{ margin: '24px 0 0', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 16px' }}>
@@ -50,25 +49,6 @@ export default async function NumbersPage() {
                   <td>{m.name}</td>
                   <td style={{ color: 'var(--color-text-primary)' }}>{n(m.typicalTokens)}</td>
                   <td>{n(m.listTokens ?? m.typicalTokens)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section>
-        <h2 id="log">{t('변경 기록')}</h2>
-        <div lang="ko" className={styles.tableWrap}>
-          <table style={{ minWidth: 560 }}>
-            <thead><tr>{[t('날짜'), t('무엇을'), t('바뀌기 전'), t('바뀐 뒤'), t('이유')].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>
-              {NUMBER_CHANGES.map(c => (
-                <tr key={`${c.date}-${c.what}`}>
-                  <td style={{ whiteSpace: 'nowrap' }}>{c.date}</td>
-                  <td>{c.what}</td>
-                  <td>{c.before}</td>
-                  <td style={{ color: 'var(--color-text-primary)' }}>{c.after}</td>
-                  <td>{c.why}</td>
                 </tr>
               ))}
             </tbody>

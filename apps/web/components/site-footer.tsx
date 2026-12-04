@@ -32,7 +32,7 @@ export async function SiteFooter({ style }: { style?: React.CSSProperties } = {}
           </TransitionLink>
         ))}
         <TransitionLink href="/terms/revisions" className="hit" style={revising ? { color: 'var(--color-accent-text)' } : undefined}>{t('약관 개정 안내')}</TransitionLink>
-        <TransitionLink href="/terms/numbers" className="hit">{t('운영 숫자와 변경 기록')}</TransitionLink>
+        <TransitionLink href="/terms/numbers" className="hit">{t('운영 숫자')}</TransitionLink>
       </nav>
       <dl style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '2px 12px', lineHeight: 1.6 }}>
         {rows.map(([k, v]) => <div key={k} style={{ display: 'flex', gap: 4 }}><dt style={{ margin: 0 }}>{k}</dt><dd style={{ margin: 0, color: 'var(--color-text-secondary)' }}>{v}</dd></div>)}

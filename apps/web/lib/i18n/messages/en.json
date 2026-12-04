@@ -2667,5 +2667,7 @@
   "정가": "List price",
   "지금 적용 중인 숫자": "Numbers in effect now",
   "최근 대화 {n}턴은 원문 그대로 읽어요": "The last {n} turns are read in full",
-  "출석": "Check-in"
+  "출석": "Check-in",
+  "운영 숫자": "Service numbers",
+  "이 화면의 숫자는 서비스가 실제로 쓰는 설정값을 그대로 읽어 보여 줘요. 값을 바꾸면 이 화면도 같이 바뀌어요.": "The numbers on this page are read directly from the settings the service actually uses. When a value changes, this page changes with it."
 }

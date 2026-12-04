@@ -25,7 +25,7 @@ export async function LegalShell({ current, title, back, toc, children }: {
   children: ReactNode
 }) {
   const t = await getT()
-  const label = (key: LegalKey | 'revisions' | 'numbers') => key === 'revisions' ? t('약관 개정 안내') : key === 'numbers' ? t('운영 숫자와 변경 기록') : t(LEGAL_TITLES[key])
+  const label = (key: LegalKey | 'revisions' | 'numbers') => key === 'revisions' ? t('약관 개정 안내') : key === 'numbers' ? t('운영 숫자') : t(LEGAL_TITLES[key])
   const links = DOCS.map((d) => (
     <TransitionLink key={d.key} href={d.href} className={styles.docLink} aria-current={d.key === current ? 'page' : undefined}>{label(d.key)}</TransitionLink>
   ))
