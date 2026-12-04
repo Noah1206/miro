@@ -640,6 +640,8 @@ html[data-theme='light']:has([data-light]) {
 }
 /* 흰 로고 마크(public/logo-mark.svg, fill #fff)는 라이트에서 검게. 상세 화면은 면 색을 따로 정해 두었으니(.character-detail-theme) 라이트 값으로 덮는다. */
 html[data-theme='light']:has([data-light]) img[src='/logo-mark.svg'] { filter: brightness(0); }
+/* 로그인 시트 가입 선물 카드(components/ui/login-sheet.tsx) — 라이트에선 옅은 라벤더 카드에 짙은 글자. */
+html[data-theme='light']:has([data-light]) .gift-card { --gift-bg: radial-gradient(120% 90% at 30% 30%, #ece5ff, #faf8ff 70%); --gift-border: 1px solid var(--color-lavender-200); --gift-text: #18181b; --gift-accent: var(--color-lavender-600); --gift-chip: #ffffff; }
 html[data-theme='light']:has([data-light]) .character-detail-theme { --color-surface-1: #f8fafc; --color-surface-2: #f1f5f9; --color-surface-3: #e8edf3; }
 
 /* 11/27 사용자: 휴대폰 공통 헤더(헤더 없는 화면에만 들어간다, components/mobile-header.tsx). 컴퓨터에서는 숨긴다. */
