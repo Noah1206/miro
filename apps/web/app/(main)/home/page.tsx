@@ -89,7 +89,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/23 뺐다가 11/24 사용자 "배너 있어야 해" 로 되살림 — 좌우로 넘기는 작품 카드(휴대폰은 가운데 카드만). */}
       {/* 11/25 사용자: 배너는 한 장 — 창작자 카본 무료 이벤트(12/1~12/7). 누르면 만들기. 예전 작품 카드 배너(HomeHero)는 hero.tsx 에 그대로 있다. */}
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
-      <BannerSlider works={hotLists.all.filter(c => !c.coverUnveil).slice(0, 4)} events={[
+      {/* 12/4 사용자: 배너 작품 카드는 예전처럼 4장 — 인기 작품 다수가 언세이프(가려짐)가 돼 1장만 남았다. 가려지는 표지만 빼고(언베일 켠 사람은 포함) 공개 작품 전체를 인기순으로 채운다. */}
+      <BannerSlider works={[...hotLists.all, ...pool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays)].filter((c, i, all) => (!c.coverUnveil || !c.veiled) && all.findIndex(x => x.id === c.id) === i).slice(0, 4)} events={[
         { href: '/create', src: '/events/creator-carbon-3.webp', label: t('제작자 이벤트: 작품을 공개하면 카본 무료') },
         { href: '/search', src: '/events/comment-500-warden.webp', label: t('댓글 이벤트: 서로 다른 작품에 댓글 5개를 쓰면 500워든') },
       ]} />
