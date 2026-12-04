@@ -293,6 +293,7 @@ export function buildContext(s: SimulationSnapshot, contextScale = 1, spoken = f
   // 11/10 캐시: 위까지는 같은 방의 턴마다 그대로다. 이번 입력·기분·턴 수로 바뀌는 지시는 맨 끝에 — 앞부분을 공급자가 캐시한다(Claude 는 cacheSystemPrefix 로).
   const tail = [
     s.mode && s.mode !== 'chat' ? null : styleDirective(s, style),
+    !spoken && s.character.worldRole.statusFormat?.trim() && s.character.worldRole.lastStatus?.trim() ? `- 직전 상태창(지난 답 끝에 붙은 것):\n${s.character.worldRole.lastStatus.trim()}\n  이번 장면에서 실제로 바뀐 값만 고치고, 바뀌지 않은 수치·복장·위치는 그대로 이어 씁니다.` : null,
     s.character.worldRole.endings?.length ? `이번 턴: 지금 ${s.turnCount}턴째(엔딩 최소 턴 판단 기준).` : null,
   ].filter(Boolean).join('\n')
   const cachePrefix = system.length
@@ -647,7 +648,7 @@ function statusRules(c: SimulationSnapshot['character']): string[] {
   return [
     '', '## 상태창·스탯',
     format ? `- 매 응답마다 최상위 status 칸에 아래 형식을 이번 장면 기준으로 빠짐없이 채워 씁니다. 줄 구조·기호·순서는 형식 그대로, 값만 바꿉니다. 대괄호 안의 안내문은 실제 값으로 바꿉니다. 상태창 내용을 rp.blocks 본문에 다시 쓰지 않습니다. status 칸은 어떤 답에서도 비우지 않습니다(짧은 답·장면 전환·거절에 가까운 답도 포함).\n형식:\n${format}` : null,
-    c.worldRole.lastStatus?.trim() && format ? `- 직전 상태창(지난 답 끝에 붙은 것):\n${c.worldRole.lastStatus.trim()}\n  이번 장면에서 실제로 바뀐 값만 고치고, 바뀌지 않은 수치·복장·위치는 그대로 이어 씁니다.` : null,
+    // 12/4 캐시: 직전 상태창은 턴마다 바뀐다 — 여기(지시문 가운데)에 있으면 그 뒤가 전부 달라져 공급자 캐시가 한 번도 안 맞았다(운영 79턴 중 적중 6턴, 상태창 있는 작품이 전부). 이번 턴 지시(lastStatusLine)로 옮겼다.
     stats.length ? `- 스탯: 이번 장면에서 실제로 일어난 일만큼만 바꾸고, 최상위 statValues 칸에 { 스탯 이름: 새 값 } 으로 모든 스탯의 새 값을 냅니다(안 바뀐 스탯은 지금 값 그대로). 한 턴에 크게 튀지 않게 합니다.\n${stats.map(st => `  · ${st.name}${st.hidden ? ' [숨은 수치]' : ''} (${st.min}~${st.max}${st.unit ?? ''}, 기본 ${st.default}): ${st.description}${st.stages?.length ? ` 구간별 행동: ${[...st.stages].sort((x, y) => x.from - y.from).map(g => `${g.from}부터 — ${g.behavior}`).join(' / ')}` : ''}`).join('\n')}` : null,
     stats.some(st => st.stages?.length) ? '- 구간별 행동이 있는 스탯은 지금 값이 들어간 구간의 행동을 이번 장면의 말투·몸짓·선택에 자연스럽게 드러냅니다. 구간이 바뀌면 한 번에 뒤집지 말고 몇 턴에 걸쳐 스며들게 합니다.' : null,
     // 11/13 아카 설계탭(「너와 나의 봄」): 수치가 많아도 서사에 절대 노출하지 않는다 — 구간 이름·수치 대신 행동으로만.
