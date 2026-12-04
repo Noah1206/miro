@@ -522,8 +522,9 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   /* 채팅·문자·스토리 방(.chat-main)은 높이 100dvh 라 방이 스스로 헤더만큼 내려간다(chat·messages.module.css). */
   .app-shell:has(> [data-desktop-header]):not(:has(.chat-main)) > div:last-child { padding-top: var(--top-h); }
   .app-shell:has(> [data-desktop-header]) .sticky-head { top: var(--top-h); }
-  /* 11/27 사용자: 탭 화면 본문 폭 1440. */
-  .app-shell:has(.nav) > div:last-child { --main-w: min(1440px, calc(100% - 48px)); max-width: var(--main-w); margin-inline: auto; }
+  /* 11/27 사용자: 탭 화면 본문 폭 1440. 12/4 사용자: 너무 벌어져 1200 으로 모음(헤더 양끝도 본문 안쪽 끝에 맞춤, --edge). */
+  :root { --edge: max(32px, calc((100vw - 1200px) / 2 + 24px)); }
+  .app-shell:has(.nav) > div:last-child { --main-w: min(1200px, calc(100% - 48px)); max-width: var(--main-w); margin-inline: auto; }
   .app-shell:has(.nav) .nav { left: 0; right: 0; bottom: 20px; width: min(912px, calc(100% - 32px)); max-width: none; margin: 0 auto; }
   /* 11/22 사용자: 채팅방 폭을 베이비챗과 같게 — 칸 840(안쪽 여백은 chat.module.css 에서 36). 11/24: '대화창 넓게'는 1120. */
   .app-shell:has(> [data-desktop-wide]) .chat-main { --chat-w: min(840px, calc(100% - 48px)); max-width: var(--chat-w); margin-inline: auto; }

@@ -1,6 +1,6 @@
 .bar { display: none; }
 @media (min-width: 1024px) {
-  .bar { display: flex; align-items: center; gap: 40px; position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: var(--top-h); padding: 0 32px; box-sizing: border-box; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
+  .bar { display: flex; align-items: center; gap: 40px; position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: var(--top-h); padding: 0 var(--edge, 32px); box-sizing: border-box; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
   .brand { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 900; letter-spacing: .04em; color: var(--color-text-primary); }
   .menu { display: flex; align-items: center; gap: 4px; }
   .item { padding: 8px 14px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 17px; font-weight: 800; color: var(--color-text-tertiary); cursor: pointer; transition: color .15s, background .15s; }
