@@ -26,8 +26,8 @@ export function FollowButton({ creatorKey, following: initial, followers: initia
     style={big ? { width: '100%', minHeight: 48, padding: '0 16px', borderRadius: 12, fontSize: 16, fontWeight: 700, cursor: 'pointer',
       border: following ? '1px solid var(--color-border-strong)' : '1px solid var(--color-lavender-600)',
       background: following ? 'transparent' : 'var(--color-lavender-600)', color: following ? 'var(--color-text-secondary)' : '#fff' } : { flex: 'none', minHeight: 32, padding: '0 14px', borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-      border: following ? '1px solid var(--color-border-strong)' : '1px solid var(--color-white)',
-      background: following ? 'transparent' : 'var(--color-white)', color: following ? 'var(--color-text-secondary)' : '#111015' }}>
+      border: following ? '1px solid var(--color-border-strong)' : '1px solid var(--color-text-primary)',
+      background: following ? 'transparent' : 'var(--color-text-primary)', color: following ? 'var(--color-text-secondary)' : 'var(--color-bg)' }}>
     {following ? t('팔로잉') : t('팔로우')}
   </button>
 }
