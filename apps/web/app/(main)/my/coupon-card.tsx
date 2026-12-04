@@ -63,7 +63,7 @@ export function CouponCard({ referral, initialCode = null }: { referral: MyRefer
           <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
         </button>
         <Button type="submit" variant="primary" size="sm" className={styles.chargeButton} status={pending ? 'loading' : 'idle'} disabled={!code.trim()}
-          style={{ borderRadius: 8, fontSize: 15, background: '#fff', color: '#111015', borderColor: '#fff', flexShrink: 0 }}>{t('받기')}</Button>
+          style={{ borderRadius: 8, fontSize: 15, background: 'var(--color-text-primary)', color: 'var(--color-bg)', borderColor: 'var(--color-text-primary)', flexShrink: 0 }}>{t('받기')}</Button>
       </form>
       {notice && <p role="status" style={{ margin: '0 0 10px', fontSize: 12, lineHeight: 1.5, color: notice.ok ? 'var(--profile-muted)' : 'var(--color-danger, #ff6b6b)' }}>{notice.text}</p>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 8, background: 'var(--profile-control)' }}>

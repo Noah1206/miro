@@ -83,3 +83,97 @@
   /* 11/26 사용자: 평면 빨간 톱니 딱지(입체감·원 없음, 작게) */ clip-path:polygon(50.0% 0.0%, 60.6% 10.4%, 75.0% 6.7%, 79.0% 21.0%, 93.3% 25.0%, 89.6% 39.4%, 100.0% 50.0%, 89.6% 60.6%, 93.3% 75.0%, 79.0% 79.0%, 75.0% 93.3%, 60.6% 89.6%, 50.0% 100.0%, 39.4% 89.6%, 25.0% 93.3%, 21.0% 79.0%, 6.7% 75.0%, 10.4% 60.6%, 0.0% 50.0%, 10.4% 39.4%, 6.7% 25.0%, 21.0% 21.0%, 25.0% 6.7%, 39.4% 10.4%); background:#e5262c; }
 .sideList { color:rgb(255 255 255 / .4); font-size:12px; font-variant-numeric:tabular-nums; margin-right:4px; }
 .heading .check { margin-left:2px; height:auto; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .trigger {
+    border: 1px solid hsl(214 30% 88.6%);
+    color: hsl(215 18% 15.5%)
+}
+:global(html[data-theme='light']:has([data-light])) .icon {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .panel {
+    border: 1px solid hsl(214 30% 60% / 0.1);
+    background: hsl(210 35% 95.1% / 0.96);
+    color: hsl(215 18% 17.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .panelHead {
+    background: hsl(210 35% 95.1%);
+    border-bottom: 1px solid hsl(214 30% 60% / 0.04)
+}
+:global(html[data-theme='light']:has([data-light])) .group h3 {
+    color: hsl(215 18% 51.3%)
+}
+:global(html[data-theme='light']:has([data-light])) .option:hover,
+:global(html[data-theme='light']:has([data-light])) .option[aria-pressed='true'] {
+    background: hsl(222 12% 10% / 0.03)
+}
+:global(html[data-theme='light']:has([data-light])) .group > .option:not(:last-child) {
+    border-bottom: 1px solid hsl(214 30% 60% / 0.08)
+}
+:global(html[data-theme='light']:has([data-light])) .description {
+    color: hsl(215 18% 45.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .cost {
+    color: hsl(215 18% 31.9%)
+}
+:global(html[data-theme='light']:has([data-light])) .more {
+    background: hsl(222 12% 10% / 0.08);
+    color: hsl(261 15% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) .more:hover {
+    background: hsl(222 12% 10% / 0.12)
+}
+:global(html[data-theme='light']:has([data-light])) .check {
+    color: hsl(264 31% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) .priceNote {
+    color: hsl(215 18% 52.5%)
+}
+:global(html[data-theme='light']:has([data-light])) .wallet {
+    color: hsl(215 18% 45.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .wallet strong {
+    color: hsl(260 14% 42%)
+}
+@media (prefers-reduced-transparency:reduce) {
+    :global(html[data-theme='light']:has([data-light])) .panel {
+        background: hsl(210 35% 95.1%)
+    }
+}
+:global(html[data-theme='light']:has([data-light])) .trigger[data-model-brand],
+:global(html[data-theme='light']:has([data-light])) .current.current[data-model-brand],
+:global(html[data-theme='light']:has([data-light])) .heading[data-model-brand] {
+    color: var(--model-brand-ink,hsl(215 18% 15.5%))
+}
+:global(html[data-theme='light']:has([data-light])) .trigger > svg {
+    color: hsl(215 18% 39.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .group h3 {
+    color: hsl(215 18% 39.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .back {
+    color: hsl(261 15% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) .back:hover {
+    background: hsl(222 12% 10% / 0.03)
+}
+:global(html[data-theme='light']:has([data-light])) .heading strong {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .heading .price {
+    color: hsl(341 70% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) .description {
+    color: hsl(215 18% 10% / 0.55)
+}
+:global(html[data-theme='light']:has([data-light])) .listPrice {
+    color: hsl(215 18% 10% / 0.4)
+}
+:global(html[data-theme='light']:has([data-light])) .sidePrice {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .sideList {
+    color: hsl(215 18% 10% / 0.4)
+}
+/* @light-auto:end */

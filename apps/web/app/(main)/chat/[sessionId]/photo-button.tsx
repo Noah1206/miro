@@ -119,7 +119,7 @@ export function PhotoButton({ sessionId, unveil, bundle, audience, disabled, cus
               {count > 1 && s.key === shot.key && <span role="button" tabIndex={0} aria-label={t('이 사진 빼기')}
                 onClick={e => { e.stopPropagation(); setShots(list => list.filter(x => x.key !== s.key)); setCur(c => Math.max(0, c - 1)) }}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setShots(list => list.filter(x => x.key !== s.key)); setCur(c => Math.max(0, c - 1)) } }}
-                style={{ width: 18, height: 18, borderRadius: 9, display: 'grid', placeItems: 'center', fontSize: 11, background: '#ffffff14', color: 'var(--color-text-secondary)' }}>✕</span>}
+                style={{ width: 18, height: 18, borderRadius: 9, display: 'grid', placeItems: 'center', fontSize: 11, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)' }}>✕</span>}
             </button>)}
             {bundle && count < PHOTO_PRICE.max && <button type="button" disabled={pending} style={{ ...tab(false), color: 'var(--color-text-tertiary)' }}
               onClick={() => { setShots(list => [...list, { key: Math.max(...list.map(x => x.key)) + 1, scene: shot.scene, picks: [...shot.picks] }]); setCur(count) }}>{t('+ 한 장 더')}</button>}

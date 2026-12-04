@@ -50,3 +50,48 @@
 .titleRow { min-width: 0; align-items: flex-start; }
 .title { white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; }
 .unread { flex-shrink: 0; margin-top: 3px; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .channel {
+    color: hsl(215 18% 77.1%)
+}
+:global(html[data-theme='light']:has([data-light])) .channel:hover {
+    color: hsl(215 18% 50.1%)
+}
+:global(html[data-theme='light']:has([data-light])) .row {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .row:hover {
+    background: hsl(222 12% 10% / 0.04)
+}
+:global(html[data-theme='light']:has([data-light])) .avatar {
+    background: hsl(210 35% 93.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .title {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .unread {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .preview {
+    color: hsl(215 18% 39.3%)
+}
+:global(html[data-theme='light']:has([data-light])) .meta {
+    color: hsl(215 18% 53.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .time {
+    color: hsl(215 18% 51.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .list > li:not(:last-child) .row {
+    border-bottom: 1px solid hsl(214 30% 60% / 0.08)
+}
+:global(html[data-theme='light']:has([data-light])) .time {
+    color: hsl(215 18% 51.3%)
+}
+:global(html[data-theme='light']:has([data-light])) .resume {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .sideSub {
+    color: hsl(215 18% 51.3%)
+}
+/* @light-auto:end */

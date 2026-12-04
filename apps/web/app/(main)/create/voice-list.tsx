@@ -55,7 +55,7 @@ export function VoiceList({ voices, value, onChange, autoLabel, compact = false,
                 <span className={playing ? css.flow : undefined} style={{ fontSize: 14, fontWeight: value === v.id ? 700 : 500, color: value === v.id ? 'var(--color-text-primary)' : 'var(--color-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
                 {top && <span style={{ fontSize: 11, color: 'var(--color-text-tertiary)', whiteSpace: 'nowrap' }}>{top}</span>}
               </span> : <span className="stack" style={{ gap: 0, lineHeight: 1.3, flex: 1, minWidth: 0 }}>
-                {top && <span style={{ fontSize: 12, color: '#7a7a7a' }}>{top}</span>}
+                {top && <span style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>{top}</span>}
                 <span className={playing ? css.flow : undefined} style={{ fontSize: 16, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
               </span>}
               {compact && value === v.id && <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-lavender-500)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d="M5 12l5 5L20 7"/></svg>}
@@ -111,7 +111,7 @@ function Selected({ id, row, compact = false }: { id: string; row: (playing: boo
         {row(playing)}
         <button type="button" onClick={toggle} aria-label={playing ? t('멈추기') : t('미리 듣기')}
           style={{ width: compact ? 24 : 32, height: compact ? 24 : 32, borderRadius: '50%', border: 0, flexShrink: 0, padding: 0, cursor: 'pointer', display: 'grid', placeItems: 'center',
-            background: '#fff', color: '#111' }}>
+            background: 'var(--color-text-primary)', color: 'var(--color-bg)' }}>
           {playing
             ? <svg viewBox="0 0 24 24" width={compact ? 14 : 20} height={compact ? 14 : 20} fill="currentColor" aria-hidden><rect x="6.5" y="6" width="4" height="12" rx="2" /><rect x="13.5" y="6" width="4" height="12" rx="2" /></svg>
             // 둥글둥글한 ▶ — 같은 색 굵은 둥근 테두리로 모서리를 깎는다(살짝 오른쪽이 눈으로 보기에 가운데)

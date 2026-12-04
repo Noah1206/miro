@@ -23,3 +23,57 @@
 .audience button[aria-pressed="true"] { background: #eee; color: #202020; font-weight: 600; }
 .audience button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 540px) { .audience { margin-inline: 16px; } }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .trigger {
+    background: hsl(210 35% 95.2%);
+    color: hsl(215 18% 16%)
+}
+:global(html[data-theme='light']:has([data-light])) .trigger svg {
+    color: hsl(215 18% 40%)
+}
+:global(html[data-theme='light']:has([data-light])) .dialog {
+    border: 1px solid hsl(214 30% 60% / 0.09);
+    background: hsl(210 35% 96%);
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .header p {
+    color: hsl(215 18% 40%)
+}
+:global(html[data-theme='light']:has([data-light])) .close {
+    background: hsl(210 35% 93.5%);
+    color: hsl(215 18% 28%)
+}
+:global(html[data-theme='light']:has([data-light])) .empty {
+    color: hsl(215 18% 40%)
+}
+:global(html[data-theme='light']:has([data-light])) .footer {
+    background: hsl(210 35% 95.3%)
+}
+:global(html[data-theme='light']:has([data-light])) .reset {
+    color: hsl(215 18% 36.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .apply {
+    background: hsl(222 12% 14%);
+    color: hsl(215 18% 87%)
+}
+:global(html[data-theme='light']:has([data-light])) .trigger:focus-visible,
+:global(html[data-theme='light']:has([data-light])) .close:focus-visible,
+:global(html[data-theme='light']:has([data-light])) .reset:focus-visible,
+:global(html[data-theme='light']:has([data-light])) .apply:focus-visible {
+    outline: 2px solid hsl(214 30% 60%)
+}
+:global(html[data-theme='light']:has([data-light])) .audience {
+    background: hsl(210 35% 94.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .audience button {
+    color: hsl(215 18% 36.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .audience button[aria-pressed="true"] {
+    background: hsl(222 12% 14%);
+    color: hsl(215 18% 87%)
+}
+:global(html[data-theme='light']:has([data-light])) .audience button:focus-visible {
+    outline: 2px solid hsl(214 30% 60%)
+}
+/* @light-auto:end */

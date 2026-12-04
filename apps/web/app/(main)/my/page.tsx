@@ -66,7 +66,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
               <ol aria-hidden style={{ display: 'flex', gap: 6, margin: 0, padding: 0, listStyle: 'none' }}>
                 {Array.from({ length: week }, (_, i) => <li key={i} style={{ width: 22, height: 22, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 650, background: 'var(--profile-control)', color: 'var(--profile-muted)' }}>{i + 1}</li>)}
               </ol>
-              <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15, width: '100%', background: '#fff', color: '#111015', borderColor: '#fff' }} tabIndex={-1}>{t('출석하기')}</Button>
+              <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15, width: '100%', background: 'var(--color-text-primary)', color: 'var(--color-bg)', borderColor: 'var(--color-text-primary)' }} tabIndex={-1}>{t('출석하기')}</Button>
             </div>
             <p style={{ margin: 0, color: 'var(--profile-muted)', fontSize: 12, lineHeight: 1.5 }}>
               {t('매일 {daily}워든 · {week}일 연속이면 {bonus}워든 더', { daily: ATTENDANCE_GRANT.daily.toLocaleString(), week, bonus: ATTENDANCE_GRANT.weeklyBonus.toLocaleString() })}

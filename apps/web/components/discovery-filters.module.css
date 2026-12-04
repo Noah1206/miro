@@ -60,3 +60,63 @@
   .rowTags { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .tags button, .tags button::before, .rowChip { transition: none; } }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .groups {
+    border-top: 1px solid hsl(214 30% 90.7%)
+}
+:global(html[data-theme='light']:has([data-light])) .group {
+    border-bottom: 1px solid hsl(214 30% 90.7%)
+}
+:global(html[data-theme='light']:has([data-light])) .heading {
+    background: hsl(210 35% 94.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .options {
+    background: hsl(210 35% 96%)
+}
+:global(html[data-theme='light']:has([data-light])) .tags button {
+    background: hsl(210 35% 93.9%);
+    color: hsl(215 18% 22%)
+}
+:global(html[data-theme='light']:has([data-light])) .tags button::before {
+    background: hsl(222 12% 13.1%)
+}
+:global(html[data-theme='light']:has([data-light])) .popularBadge {
+    background: hsl(15 33% 95%)
+}
+:global(html[data-theme='light']:has([data-light])) .tags button[aria-pressed='true'] {
+    color: hsl(215 18% 87%)
+}
+:global(html[data-theme='light']:has([data-light])) .disclosure {
+    color: hsl(215 18% 40%)
+}
+:global(html[data-theme='light']:has([data-light])) .tags button:focus-visible,
+:global(html[data-theme='light']:has([data-light])) .disclosure:focus-visible {
+    outline: 2px solid hsl(214 30% 60%)
+}
+:global(html[data-theme='light']:has([data-light])) .groups[data-appearance='search'] .group + .group {
+    border-top: 1px solid hsl(214 30% 60% / 0.04)
+}
+:global(html[data-theme='light']:has([data-light])) .groups[data-appearance='search'] .heading {
+    color: hsl(215 18% 26.2%)
+}
+:global(html[data-theme='light']:has([data-light])) .groups[data-appearance='search'] .tags button {
+    background: hsl(210 35% 94%);
+    color: hsl(215 18% 26.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .groups[data-appearance='search'] .tags button[data-empty='true']:not([aria-pressed='true']) {
+    color: hsl(215 18% 48.5%);
+    background: hsl(210 35% 94.9%)
+}
+:global(html[data-theme='light']:has([data-light])) .groups[data-appearance='search'] .tags button[aria-pressed='true'] {
+    color: hsl(215 18% 87%)
+}
+:global(html[data-theme='light']:has([data-light])) .groups[data-appearance='search'] .disclosure {
+    color: hsl(215 18% 40%)
+}
+@media (max-width: 540px) {
+    :global(html[data-theme='light']:has([data-light])) .heading {
+        background: hsl(210 35% 96%)
+    }
+}
+/* @light-auto:end */

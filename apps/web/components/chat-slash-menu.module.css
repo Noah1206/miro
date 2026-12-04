@@ -17,3 +17,36 @@
 @media(max-width:360px) { .row { gap:7px; padding-inline:7px; } .name { max-width:100px; font-size:12px; } .description { font-size:11px; } }
 /* 11/3: '/' 로 열었을 때 방향키로 가리킨 줄. */
 .row[data-active] { background:#ffffff12; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .panel {
+    border: 1px solid hsl(214 30% 60% / 0.08);
+    background: hsl(210 35% 94.5% / 0.96);
+    color: hsl(215 18% 17.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .row > svg {
+    color: hsl(215 18% 34.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .description {
+    color: hsl(215 18% 42.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .row:hover,
+:global(html[data-theme='light']:has([data-light])) .row:focus-visible {
+    background: hsl(222 12% 10% / 0.04)
+}
+:global(html[data-theme='light']:has([data-light])) .commands {
+    border-top: 1px solid hsl(214 30% 60% / 0.07)
+}
+:global(html[data-theme='light']:has([data-light])) .slash {
+    color: hsl(215 18% 34.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .search input {
+    background: hsl(222 12% 10% / 0.04)
+}
+:global(html[data-theme='light']:has([data-light])) .status {
+    color: hsl(215 18% 39.3%)
+}
+:global(html[data-theme='light']:has([data-light])) .row[data-active] {
+    background: hsl(222 12% 10% / 0.07)
+}
+/* @light-auto:end */

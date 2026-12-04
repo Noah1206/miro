@@ -30,3 +30,25 @@
 @media (hover: hover) { .createLink:hover { background: var(--color-lavender-700); } }
 @media (min-width: 900px) { .header { margin-bottom: 24px; } .empty { padding-bottom: 96px; } }
 @media (prefers-reduced-motion: reduce) { .createLink { transition: none; } }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .filters a {
+    background: hsl(210 35% 95.1%)
+}
+:global(html[data-theme='light']:has([data-light])) .filters a[aria-current="page"] {
+    background: hsl(222 12% 13.1%);
+    color: hsl(215 18% 87.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .notice {
+    background: hsl(210 35% 95.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .summary {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .empty h2 {
+    color: hsl(215 18% 17.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .empty p {
+    color: hsl(215 18% 40%)
+}
+/* @light-auto:end */

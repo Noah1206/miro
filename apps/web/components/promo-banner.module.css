@@ -29,3 +29,11 @@
 .tap { position: absolute; inset: 0; z-index: 2; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tap:focus-visible { outline: 2px solid var(--color-white); outline-offset: -3px; border-radius: inherit; }
 @media (hover: hover) and (pointer: fine) { .tap:hover { background: rgba(255, 255, 255, 0.04); } }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+@media (hover: hover) and (pointer: fine) {
+    :global(html[data-theme='light']:has([data-light])) .tap:hover {
+        background: hsl(222 12% 10% / 0.04)
+    }
+}
+/* @light-auto:end */

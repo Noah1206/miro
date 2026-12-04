@@ -288,7 +288,7 @@ function Take({ clip, seconds }: { clip: Blob; seconds: number }) {
         {playing ? PAUSE : PLAY}
       </button>
       <div aria-hidden style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2, height: 28 }}>
-        {Array.from({ length: 40 }, (_, i) => <b key={i} style={{ flex: 1, borderRadius: 1, background: '#4a4a4a', height: 6 + Math.abs(Math.sin(i * 1.7)) * 22 }} />)}
+        {Array.from({ length: 40 }, (_, i) => <b key={i} style={{ flex: 1, borderRadius: 1, background: 'var(--color-border-strong)', height: 6 + Math.abs(Math.sin(i * 1.7)) * 22 }} />)}
       </div>
       <span className={css.timer}>{`0:${String(seconds).padStart(2, '0')}`}</span>
       {url && <audio ref={audio} src={url} onEnded={() => setPlaying(false)} />}
@@ -438,7 +438,7 @@ function VoiceRow({ voice, open, onOpen }: { voice: MyVoice; open: boolean; onOp
           <span aria-hidden style={{ width: 40, height: 40, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center',
             background: voice.imageUrl ? `center / cover url(${voice.imageUrl})` : DEFAULT_VOICE_BG }}>{voice.imageUrl ? null : <VoiceLogo size={20} />}</span>
           <span className="stack" style={{ gap: 0, lineHeight: 1.3, flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: 12, color: '#7a7a7a' }}>{top}</span>
+            <span style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>{top}</span>
             <span className={playing ? flowCss.flow : undefined} style={{ fontSize: 16, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{voice.label}</span>
           </span>
         </button>

@@ -877,3 +877,126 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-photo='small']) .messages .photo { max-width: 240px; }
 :global([data-chat-photo='medium']) .messages .photo { max-width: 420px; }
 :global([data-chat-photo='off']) .messages .photo, :global([data-chat-photo='off']) .messages .inlinePhotos { display: none; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .composerForm {
+    background: hsl(210 35% 96.7%)
+}
+:global(html[data-theme='light']:has([data-light])) .typingBubble {
+    background: hsl(222 12% 10% / 0.06)
+}
+:global(html[data-theme='light']:has([data-light])) .narration {
+    color: hsl(215 18% 29.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .photoTool {
+    border: 1px solid hsl(214 30% 88.6%);
+    color: hsl(215 18% 15.5%)
+}
+:global(html[data-theme='light']:has([data-light])) .photoField select option {
+    background: hsl(210 35% 94.9%)
+}
+:global(html[data-theme='light']:has([data-light])) .turnPhoto {
+    border: 1px solid hsl(214 30% 60% / 0.12);
+    color: hsl(215 18% 33.3%)
+}
+:global(html[data-theme='light']:has([data-light])) .suggestPill {
+    border: 1px solid hsl(214 30% 88.6%);
+    color: hsl(215 18% 15.5%)
+}
+:global(html[data-theme='light']:has([data-light])) .headerAvatar {
+    background: hsl(210 35% 95.3%)
+}
+:global(html[data-theme='light']:has([data-light])) .playGuide {
+    background: hsl(210 35% 95.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .playGuide strong {
+    color: hsl(340 70% 42%)
+}
+:global(html[data-theme='light']:has([data-light])) .dialogueLine {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .flowText {
+    color: hsl(215 18% 26.9%)
+}
+:global(html[data-theme='light']:has([data-light])) .flowText .flowLine {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .flowText .thought {
+    color: hsl(215 18% 41.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .flow {
+    background: hsl(210 35% 95.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .turnCard {
+    background: hsl(210 35% 95.4%)
+}
+:global(html[data-theme='light']:has([data-light])) .turnCard .statusCard {
+    background: hsl(210 35% 96.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .turnCard .turnPhoto {
+    color: hsl(215 18% 34.2%)
+}
+:global(html[data-theme='light']:has([data-light])) .turnCard .turnPhoto:hover {
+    background: hsl(222 12% 10% / 0.06);
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .suggestCard {
+    background: hsl(222 12% 10% / 0.05)
+}
+:global(html[data-theme='light']:has([data-light])) .suggestCard:hover {
+    background: hsl(222 12% 10% / 0.08)
+}
+:global(html[data-theme='light']:has([data-light])) .suggestDots {
+    background: hsl(222 12% 10% / 0.08)
+}
+:global(html[data-theme='light']:has([data-light])) .suggestDots i {
+    background: hsl(222 12% 10% / 0.75)
+}
+:global(html[data-theme='light']:has([data-light])) .suggestCard {
+    background: color-mix(in srgb, hsl(222 12% 10%) 6%, hsl(210 35% 96.5%))
+}
+:global(html[data-theme='light']:has([data-light])) .suggestCard:hover {
+    background: color-mix(in srgb, hsl(222 12% 10%) 10%, hsl(210 35% 96.5%))
+}
+:global(html[data-theme='light']:has([data-light])) .suggestDots {
+    background: color-mix(in srgb, hsl(222 12% 10%) 9%, hsl(210 35% 96.5%))
+}
+:global(html[data-theme='light']:has([data-light])) .flowText .flowLine {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .blockedPoster {
+    background: hsl(210 35% 94.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .blockedSticker {
+    box-shadow: 0 3px 0 hsl(215 20% 60% / 0.25), 0 6px 14px hsl(215 20% 60% / 0.25);
+    border: 2.5px solid hsl(214 30% 60%)
+}
+:global(html[data-theme='light']:has([data-light])) .blockedText strong {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .blockedText span {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .blockedToastWrap .blockedPoster {
+    background: hsl(210 35% 94.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .blockedToastWrap .errorPoster .blockedText span {
+    color: hsl(215 18% 10%)
+}
+:global(html[data-theme='light']:has([data-light])) .statusCard,
+:global(html[data-theme='light']:has([data-light])) .turnCard .statusCard {
+    border: 1px solid hsl(224 21% 88%);
+    background: hsl(222 20% 95%)
+}
+:global(html[data-theme='light']:has([data-light])) .statusCard summary,
+:global(html[data-theme='light']:has([data-light])) .turnCard .statusCard summary {
+    background: hsl(227 23% 95%);
+    color: hsl(215 18% 73.6%)
+}
+:global(html[data-theme='light']:has([data-light])) .statusText {
+    color: hsl(215 18% 47.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .statusStats {
+    color: hsl(215 18% 47.8%)
+}
+/* @light-auto:end */

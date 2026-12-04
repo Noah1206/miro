@@ -94,3 +94,31 @@
 /* 11/20 약관 및 정책 — 왼쪽 아이콘+글자+오른쪽 >. 위 메뉴와 간격을 맞춘다. */
 .legal { margin-top: 26px; padding: 0; }
 .legalMenu .row > .chevron { display: flex; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .settingsButton {
+    color: hsl(215 18% 22%)
+}
+:global(html[data-theme='light']:has([data-light])) .creditHeader h2 {
+    color: hsl(215 18% 30.8%)
+}
+:global(html[data-theme='light']:has([data-light])) .rowIcon {
+    color: hsl(215 18% 33.3%)
+}
+:global(html[data-theme='light']:has([data-light])) .chevron {
+    color: hsl(215 18% 49.2%)
+}
+:global(html[data-theme='light']:has([data-light])) .accountActions > span {
+    color: hsl(215 18% 73.3%)
+}
+@media (hover: hover) {
+    :global(html[data-theme='light']:has([data-light])) .settingsButton:hover,
+:global(html[data-theme='light']:has([data-light])) .edit:hover {
+        background: hsl(210 35% 93.5%)
+    }
+}
+:global(html[data-theme='light']:has([data-light])) .rowIcon {
+    background: var(--profile-bg, hsl(210 35% 96.7%));
+    color: hsl(215 18% 45.6%)
+}
+/* @light-auto:end */

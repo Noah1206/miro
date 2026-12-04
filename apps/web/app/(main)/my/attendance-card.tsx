@@ -51,7 +51,7 @@ export function AttendanceCard({ initial }: { initial: Attendance }) {
           {Array.from({ length: week }, (_, i) => <li key={i} aria-hidden style={{ width: 22, height: 22, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 650,
             background: i < filled ? 'var(--color-accent)' : 'var(--profile-control)', color: i < filled ? 'var(--color-white, #fff)' : 'var(--profile-muted)' }}>{i + 1}</li>)}
         </ol>
-        <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15, width: '100%', background: '#fff', color: '#111015', borderColor: '#fff' }}
+        <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15, width: '100%', background: 'var(--color-text-primary)', color: 'var(--color-bg)', borderColor: 'var(--color-text-primary)' }}
           onClick={check} disabled={state.checkedToday || pending}>{state.checkedToday ? t('출석 완료') : t('출석하기')}</Button>
       </div>
       <p style={{ margin: 0, color: 'var(--profile-muted)', fontSize: 12, lineHeight: 1.5 }} role="status">

@@ -275,3 +275,10 @@
 /* 11/17 다인 작품의 보낸 인물 이름 — 기본(미로) 테마는 어두운 배경이라 밝은 회색 */
 :global([data-chat-theme='miro']) .speaker { color:#b3b3b3; }
 :global([data-chat-theme='dm']) .speaker, :global([data-chat-theme='dm-light']) .speaker { color:#8e8e93; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(html[data-theme='light']:has([data-light])) .photoDialog {
+    background: var(--surface, hsl(222 12% 10%));
+    color: var(--text, hsl(215 18% 87%))
+}
+/* @light-auto:end */

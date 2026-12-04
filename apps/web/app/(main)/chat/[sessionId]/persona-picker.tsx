@@ -42,8 +42,8 @@ export function PersonaPicker({ sessionId, current, mine, presets, disabled = fa
   ]
   const row = (key: string, p: UserPersona, on: boolean) => <button key={key} type="button" className={sheet.option} aria-pressed={on} disabled={saving} onClick={() => pick(p)} style={{ minHeight: 0 }}>
     <span style={{ minWidth: 0, flex: 1, display: 'grid', gap: 3 }}>
-      <strong style={{ fontSize: 14, fontWeight: 600 }}>{p.name}{p.gender && <span style={{ fontWeight: 400, color: '#a6a6af' }}> · {t(p.gender === 'female' ? '여성' : '남성')}</span>}</strong>
-      {p.description && <span style={{ fontSize: 12.5, lineHeight: 1.45, color: '#a6a6af', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.description}</span>}
+      <strong style={{ fontSize: 14, fontWeight: 600 }}>{p.name}{p.gender && <span style={{ fontWeight: 400, color: 'var(--color-text-tertiary)' }}> · {t(p.gender === 'female' ? '여성' : '남성')}</span>}</strong>
+      {p.description && <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-text-tertiary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.description}</span>}
     </span>
     {on && <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-lavender-500)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', marginTop: 2 }}><path d="m5 12 5 5 9-10" /></svg>}
   </button>
@@ -59,7 +59,7 @@ export function PersonaPicker({ sessionId, current, mine, presets, disabled = fa
       <div className={sheet.panelHead}>{t('이 대화의 나')}</div>
       <div className={sheet.options}>
         {[...new Set(options.map(o => o.group))].map(group => <div key={group}>
-          <p style={{ margin: '8px 9px 4px', fontSize: 12, color: '#8b8b92' }}>{group}</p>
+          <p style={{ margin: '8px 9px 4px', fontSize: 12, color: 'var(--color-text-tertiary)' }}>{group}</p>
           {options.filter(o => o.group === group).map(o => row(o.key, o.p, same(current, o.p)))}
         </div>)}
         {error && <p role="alert" style={{ margin: '6px 9px', fontSize: 12.5, color: 'var(--color-danger)' }}>{error}</p>}
