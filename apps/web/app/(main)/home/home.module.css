@@ -59,7 +59,7 @@
   /* 11/6 요청: 컴퓨터에서 헤더를 키운다 — 높이 64, 안의 언베일 스위치·알림 종도 같은 비율로(1.25배). 인라인 높이를 덮어야 해서 !important. */
   .header { min-height: 64px !important; }
   /* 12/4 사용자: 위쪽 고정 헤더(desktop-header)가 생겨 홈 도구(잔액·테마·검색·언베일·프로필)는 그 줄 오른쪽 끝에 얹는다 — 줄이 두 개가 되지 않게. */
-  .header { position: fixed !important; top: 0; right: 32px; z-index: 41 !important; height: var(--top-h); min-height: 0 !important; padding: 0 !important; background: none !important; }
+  .header { position: fixed !important; top: 0 !important; /* 공통 .sticky-head { top: var(--top-h) } 가 덮어 헤더 밑으로 내려가던 것 */ right: 32px; z-index: 41 !important; height: var(--top-h); min-height: 0 !important; padding: 0 !important; background: none !important; }
   .headerTools { zoom: 1.25; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 }
