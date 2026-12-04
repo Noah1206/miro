@@ -14,10 +14,11 @@ export function UnveilCover({ veiled, label, unlock, hideLabel, bleed }: { veile
   const size = veiled ? 44 : 20
   return <>
     {/* 11/13 사용자: 흐림을 더 세게 — 14px·.12(11/9)에서 36px·.38 로(몸 윤곽도 안 읽히게, 색 정도만). */}
-    {veiled && <span aria-hidden style={{ position: 'absolute', inset: bleed ? -8 : 0, backdropFilter: 'blur(36px) saturate(1.1)', WebkitBackdropFilter: 'blur(36px) saturate(1.1)', background: 'rgb(0 0 0 / .38)', zIndex: 2 }} />}
+    {/* 12/4 사용자: 흐림 대신 어디서나 같은 가림 — 사진을 남색 자리표시(/unveil-veiled.jpg)로 완전히 덮고 가운데 19(상세 화면과 같은 모양). */}
+    {veiled && <span aria-hidden style={{ position: 'absolute', inset: bleed ? -8 : 0, background: 'linear-gradient(rgb(0 0 0 / .38), rgb(0 0 0 / .38)), url(/unveil-veiled.jpg) center / cover', zIndex: 2 }} />}
     {veiled && unlock && <UnveilUnlock {...unlock} />}
-    {/* 11/7 사용자: '언베일' 글자 대신 19 아이콘 — 홈 머리 스위치와 같은 청소년유해표시(빨간 테두리 원, 흰 바탕, 검은 19). */}
-    {!hideLabel && <svg role="img" aria-label={label} viewBox="0 0 40 40" width={size} height={size} style={{
+    {/* 11/7 사용자: '언베일' 글자 대신 19 아이콘 — 홈 머리 스위치와 같은 청소년유해표시(빨간 테두리 원, 흰 바탕, 검은 19). 12/4: 가려진 카드엔 hideLabel 이어도 가운데 19. */}
+    {(veiled || !hideLabel) && <svg role="img" aria-label={label} viewBox="0 0 40 40" width={size} height={size} style={{
       position: 'absolute', zIndex: 3, ...(veiled ? { left: '50%', top: '50%', transform: 'translate(-50%, -50%)' } : { right: 8, top: 8 }), pointerEvents: 'none',
     }}>
       <circle cx="20" cy="20" r="17.5" fill="#fff" stroke="#e60012" strokeWidth="4" />
