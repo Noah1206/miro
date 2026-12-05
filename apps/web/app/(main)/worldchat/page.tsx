@@ -12,6 +12,7 @@ export default async function WorldChat() {
   return (
     <Page wide light style={{ paddingBottom: 'calc(var(--nav-h) + var(--space-5))' }}>
       <PageHeader title={t('월드챗')} lead={t('말하면 세계가 변하고, 돌아오면 세계가 진행돼 있어요.')} />
+      {user && <a href="/worldchat/studio" style={{ display: 'inline-block', marginBottom: 'var(--space-4)', padding: '8px 14px', borderRadius: 10, background: 'var(--color-accent)', color: 'var(--color-accent-on)', fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>{t('월드 만들기')}</a>}
       {list.length === 0
         ? <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('아직 공개된 월드가 없어요.')}</p>
         : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 'var(--space-4)' }}>

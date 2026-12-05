@@ -9,7 +9,7 @@ import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { resolveChatModel } from '@/lib/ai/chat-models'
 import { UsageExceededError, commit, reserve, rollback } from '@/lib/usage/guard'
 import {
-  Rejected, applyAiTurn, elapse, loadWorld, migrateLife, startLife, userAct, viewState, visibleEffects,
+  Rejected, applyAiTurn, elapse, loadWorld, ready, migrateLife, startLife, userAct, viewState, visibleEffects,
   type Life, type World,
 } from './engine'
 import { buildWorldPrompt, WORLD_PROMPT_VERSION, type LogTurn } from './prompt'
@@ -30,6 +30,7 @@ async function worldOf(versionId: string): Promise<World> {
   if (hit) return hit
   const [v] = await db.select({ files: wcVersions.files }).from(wcVersions).where(eq(wcVersions.id, versionId))
   if (!v) throw new Error('version_missing')
+  await ready()
   const w = loadWorld(v.files, versionId)
   if (worldCache.size > 50) worldCache.clear()
   worldCache.set(versionId, w)

@@ -1,6 +1,6 @@
 // 월드챗 엔진 코어 — 개념 없는 기본 단위(변수·행동·규칙·참여자·시간·워든·삶)만 안다.
 // 장르 단어는 여기 한 글자도 없어야 한다. 의미는 전부 제작자 폴더 안에서 생긴다.
-import vm from 'node:vm'
+import { getQuickJS, shouldInterruptAfterDeadline, type QuickJSWASMModule } from 'quickjs-emscripten'
 
 type Json = any
 export type Cond = { var: string; op: string; value: Json }
@@ -16,7 +16,7 @@ export type World = {
   ais: Record<string, Json> // 주민 + 내레이터(id 'narrator' 아님, 파일의 id)
   characterIds: string[]
   roles: Record<string, Json>
-  scripts: Record<string, (state: Json, args: Json, ctx: Json) => Effect[]>
+  scripts: Record<string, RuleFn>
 }
 export type Life = {
   state: { world: Json; player: Json; character: Record<string, Json>; participant: Record<string, Json> }
@@ -44,18 +44,44 @@ function parse(files: WorldFiles, path: string) {
 }
 const under = (files: WorldFiles, dir: string) => Object.keys(files).filter(p => p.startsWith(dir + '/') && p.endsWith('.json') && !p.slice(dir.length + 1).includes('/')).sort()
 
-/** 제작자 JS 규칙을 함수로. `export default (state, args, ctx) => effects[]` 한 개.
- *  ponytail: node:vm + 1초 시간 제한 — 보안 경계가 아니다. 공식 월드만 돌리고, 외부 제작자 업로드 전에 격리 엔진(설계 3.3)으로 바꾼다. */
-export function compileRule(path: string, src: string): (state: Json, args: Json, ctx: Json) => Effect[] {
-  const body = src.replace(/^\s*export\s+default\s+/m, 'module.exports = ')
-  const sandbox: Json = { module: { exports: null } }
-  vm.runInNewContext(body, sandbox, { filename: path, timeout: 1000 })
-  const fn = sandbox.module.exports
-  if (typeof fn !== 'function') throw new WorldFileError(`${path}: export default 함수가 아님`)
-  return (state, args, ctx) => {
-    const box: Json = { fn, state, args, ctx, out: null }
-    vm.runInNewContext('out = fn(state, args, ctx)', box, { timeout: 1000 })
-    return JSON.parse(JSON.stringify(box.out ?? []))
+/** 제작자 JS 규칙: `export default (state, args, ctx) => effects[]` 한 개.
+ *  QuickJS(wasm) 안에서만 돈다 — Node·네트워크·파일·시계 없음, 한 번 실행 1초·메모리 64MB 상한(설계 3.3).
+ *  상태·인자는 JSON 으로 넣고 결과도 JSON 으로만 받는다. ctx.random 은 삶의 시드로 고정(재현 가능). */
+export type RuleFn = (state: Json, args: Json, seed: number) => { fx: Effect[]; seed: number }
+let QJS: QuickJSWASMModule | null = null
+/** 규칙을 쓰기 전에 한 번. (wasm 로딩이 비동기라 엔진의 나머지는 동기로 둔다) */
+export async function ready() { QJS ??= await getQuickJS() }
+
+const RULE_MS = 1000, RULE_MEMORY = 64 * 1024 * 1024
+function quick(code: string): Json {
+  if (!QJS) throw new Error('worldchat engine: ready() 를 먼저 부른다')
+  try {
+    return QJS.evalCode(code, { shouldInterrupt: shouldInterruptAfterDeadline(Date.now() + RULE_MS), memoryLimitBytes: RULE_MEMORY })
+  } catch (e) {
+    const m = e instanceof Error ? e.message : JSON.stringify(e)
+    throw new Rejected(`규칙 실행 실패: ${/interrupted/i.test(m) ? `${RULE_MS / 1000}초 초과` : m.slice(0, 200)}`)
+  }
+}
+
+export function compileRule(path: string, src: string): RuleFn {
+  const stripped = src.replace(/^\s*export\s+default\s+/m, 'const __rule = ')
+  if (stripped === src) throw new WorldFileError(`${path}: export default 가 없음`)
+  // 시계·전역 난수 없음 — 같은 상태·시드면 늘 같은 결과(테스트·재현). 난수는 ctx.random 만.
+  const body = `delete globalThis.Date; Math.random = () => { throw new Error('Math.random 대신 ctx.random') };\n${stripped}`
+  let ok: Json
+  try { ok = quick(`${body}\n;typeof __rule`) } catch (e) { throw new WorldFileError(`${path}: ${(e as Error).message}`) }
+  if (ok !== 'function') throw new WorldFileError(`${path}: export default 함수가 아님`)
+  return (state, args, seed) => {
+    const out = quick(`${body}
+;(() => {
+  let s = ${seed | 0}
+  const random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+  const fx = __rule(Object.freeze(${JSON.stringify(state)}), ${JSON.stringify(args)}, Object.freeze({ random }))
+  return JSON.stringify({ fx: fx || [], seed: s })
+})()`)
+    const parsed = JSON.parse(String(out))
+    if (!Array.isArray(parsed.fx)) throw new Rejected(`${path}: 효과 목록(배열)을 돌려주지 않음`)
+    return parsed
   }
 }
 
@@ -234,11 +260,9 @@ function builtin(c: Ctx, e: Effect) {
 function runScript(c: Ctx, path: string, args: Json) {
   const fn = c.w.scripts[path]
   if (!fn) throw new Rejected(`규칙 파일 없음: ${path}`)
-  let s = c.life.seed
-  const random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
-  const fx = fn(Object.freeze(clone(c.life.state)), args, { random })
-  c.life.seed = s
-  for (const e of fx ?? []) applyEffect(c, e)
+  const { fx, seed } = fn(c.life.state, args, c.life.seed)
+  c.life.seed = seed
+  for (const e of fx) applyEffect(c, e)
 }
 
 // ── 인자 검증(AI 가 넘긴 값은 리터럴만) ───────────────────
