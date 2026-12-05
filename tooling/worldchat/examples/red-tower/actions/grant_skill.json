@@ -1,0 +1,19 @@
+{
+  "id": "grant_skill",
+  "description": "관찰자가 플레이어에게 능력을 내린다",
+  "by": ["watcher"],
+  "args": { "skill": { "type": "string", "enum": ["불씨", "어둠 속 눈", "질긴 몸", "거짓말 감지"] } },
+  "cost": { "warden": 300 },
+  "require": [
+    { "var": "world.balance", "op": ">=", "value": 20 },
+    { "var": "player.skills", "op": "!has", "value": "$args.skill" }
+  ],
+  "effects": [
+    { "var": "player.skills", "op": "push", "value": "$args.skill" },
+    { "var": "world.balance", "op": "-", "value": 20 },
+    { "var": "participant.given", "op": "+", "value": 1 },
+    { "var": "world.events", "op": "push", "value": "관찰자 $actor.name 이(가) '$args.skill'을(를) 내림" }
+  ],
+  "notify": { "to": "player", "text": "누군가 하늘 너머에서 당신에게 힘을 내렸습니다." },
+  "inject": "off"
+}

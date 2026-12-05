@@ -1,0 +1,8 @@
+{
+  "id": "give_item",
+  "description": "플레이어가 물건을 얻는다",
+  "by": ["ai"],
+  "args": { "item": { "type": "string" } },
+  "effects": [{ "var": "player.items", "op": "push", "value": "$args.item" }],
+  "inject": "always"
+}

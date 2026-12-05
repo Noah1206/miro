@@ -1,0 +1,15 @@
+{
+  "on_life_start": [
+    { "do": "start_trial", "args": { "trial": "first-night", "hours": 6 } }
+  ],
+  "after_change": [
+    { "if": [{ "var": "player.hp", "op": "<=", "value": 0 }], "builtin": "end_life", "reason": "탑의 시험에서 쓰러졌다" },
+    { "if": [{ "var": "world.trial", "op": "!=", "value": "none" }, { "var": "world.clock", "op": ">", "value": "$world.trial_deadline" }], "script": "rules/trial_failed.js" }
+  ],
+  "on_elapsed": [
+    { "script": "rules/elapsed.js" }
+  ],
+  "on_join": [
+    { "builtin": "notify", "to": "player", "text": "새로운 관찰자가 당신을 지켜보기 시작했습니다." }
+  ]
+}

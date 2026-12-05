@@ -1,0 +1,18 @@
+{
+  "name": "매점에서 선물 사고 호감 상승, 이틀 뒤 문자",
+  "steps": [
+    { "act": { "id": "go", "args": { "to": "매점" } }, "expect": { "world.place": "매점", "world.hour": 17 } },
+    { "act": { "id": "buy_gift", "args": { "item": "딸기우유" } }, "expect": { "player.money": 3500, "player.gifts": ["딸기우유"] } },
+    { "act": { "id": "go", "args": { "to": "옥상" } }, "expect": { "world.place": "옥상" } },
+    {
+      "input": "딸기우유를 건넨다",
+      "fake_ai": { "text": "유나가 말없이 받아 든다.", "calls": [{ "id": "adjust_affection", "args": { "amount": 5 } }] },
+      "expect": { "character.han-yuna.affection": 5 }
+    },
+    {
+      "set": { "character.han-yuna.affection": 40 },
+      "elapse_hours": 48,
+      "expect": { "world.day": 3, "notified": "요즘 옥상 안 오더라. 바빠?" }
+    }
+  ]
+}

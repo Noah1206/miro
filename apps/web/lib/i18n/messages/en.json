@@ -2671,5 +2671,8 @@
   "운영 숫자": "Service numbers",
   "이 화면의 숫자는 서비스가 실제로 쓰는 설정값을 그대로 읽어 보여 줘요. 값을 바꾸면 이 화면도 같이 바뀌어요.": "The numbers on this page are read directly from the settings the service actually uses. When a value changes, this page changes with it.",
   "오늘 올릴 수 있는 파일 수를 넘었어요. 내일 다시 시도해 주세요.": "You've reached today's upload limit. Please try again tomorrow.",
-  "오늘은 다시 받기를 더 쓸 수 없어요. 내일 다시 시도해 주세요.": "You can't regenerate any more replies today. Please try again tomorrow."
+  "오늘은 다시 받기를 더 쓸 수 없어요. 내일 다시 시도해 주세요.": "You can't regenerate any more replies today. Please try again tomorrow.",
+ "월드챗": "World Chat",
+ "말하면 세계가 변하고, 돌아오면 세계가 진행돼 있어요.": "Speak and the world changes. Come back and it has moved on.",
+ "아직 공개된 월드가 없어요.": "No worlds published yet."
 }

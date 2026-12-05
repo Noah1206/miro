@@ -1635,3 +1635,61 @@ export const creatorPayouts = pgTable('creator_payouts', {
   decidedAt: timestamp('decided_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({ userIdx: index('creator_payouts_user_idx').on(t.userId, t.createdAt) }))
+
+/* ── 12/5 월드챗: 캐릭터챗과 별개 제품. 미로는 개념 없는 기본 단위만 알고, 의미는 제작자 폴더(files)에만 있다. ── */
+export const wcWorlds = pgTable('wc_worlds', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  creatorId: uuid('creator_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  adult: boolean('adult').notNull().default(false),
+  status: text('status', { enum: ['draft', 'public', 'hidden'] }).notNull().default('draft'),
+  currentVersionId: uuid('current_version_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS()
+
+/** 월드 폴더 한 벌(텍스트 파일 경로 → 내용)과 역할별 화면 번들(종류 → JS). */
+export const wcVersions = pgTable('wc_versions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  worldId: uuid('world_id').notNull().references(() => wcWorlds.id, { onDelete: 'cascade' }),
+  version: text('version').notNull(),
+  files: jsonb('files').$type<Record<string, string>>().notNull(),
+  bundles: jsonb('bundles').$type<Record<string, string>>().notNull().default({}),
+  checkReport: jsonb('check_report'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => ({ ver: uniqueIndex('wc_versions_world_id_version_key').on(t.worldId, t.version) })).enableRLS()
+
+/** 삶 = 세이브 하나. 죽으면 ended 로 남고 새 삶을 연다(되돌리기 없음). life = 엔진 Life 그대로. */
+export const wcLives = pgTable('wc_lives', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  worldId: uuid('world_id').notNull().references(() => wcWorlds.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  versionId: uuid('version_id').notNull().references(() => wcVersions.id),
+  life: jsonb('life').notNull(),
+  status: text('status', { enum: ['alive', 'ended'] }).notNull().default('alive'),
+  /** 낙관적 잠금 — 쓸 때마다 +1. */
+  version: integer('version').notNull().default(0),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+}, t => ({ alive: uniqueIndex('wc_lives_alive_uniq').on(t.userId, t.worldId).where(sql`${t.status} = 'alive'`) })).enableRLS()
+
+/** 한 묶음(채팅 턴·화면 조작·돌아옴 계산). client_turn_id 로 재시도 중복을 막는다. */
+export const wcTurns = pgTable('wc_turns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  lifeId: uuid('life_id').notNull().references(() => wcLives.id, { onDelete: 'cascade' }),
+  clientTurnId: text('client_turn_id').notNull(),
+  actor: text('actor').notNull(),
+  input: text('input'),
+  aiText: text('ai_text'),
+  result: jsonb('result'),
+  warden: integer('warden').notNull().default(0),
+  status: text('status', { enum: ['running', 'done', 'failed'] }).notNull().default('running'),
+  error: text('error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => ({
+  client: uniqueIndex('wc_turns_life_id_client_turn_id_key').on(t.lifeId, t.clientTurnId),
+  running: uniqueIndex('wc_turns_running_uniq').on(t.lifeId).where(sql`${t.status} = 'running'`),
+  life: index('wc_turns_life_idx').on(t.lifeId, t.createdAt),
+})).enableRLS()

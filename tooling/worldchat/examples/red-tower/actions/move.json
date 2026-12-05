@@ -1,0 +1,12 @@
+{
+  "id": "move",
+  "description": "플레이어가 다른 장소로 이동한다",
+  "by": ["player", "ai"],
+  "args": { "to": { "type": "string", "enum": ["광장", "약국", "지하상가", "탑 입구"] } },
+  "require": [{ "var": "world.location", "op": "!=", "value": "$args.to" }],
+  "effects": [
+    { "var": "world.location", "op": "set", "value": "$args.to" },
+    { "var": "world.clock", "op": "+", "value": 1 }
+  ],
+  "inject": "always"
+}

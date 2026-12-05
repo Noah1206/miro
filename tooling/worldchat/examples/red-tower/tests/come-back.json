@@ -1,0 +1,9 @@
+{
+  "name": "16시간(월드 시간) 뒤 돌아옴: 두 끼 먹고, 마감 지난 시험은 실패 처리",
+  "steps": [
+    {
+      "elapse_hours": 16,
+      "expect": { "world.clock": 16, "player.food": 1, "world.trial": "none", "player.hp": 70 }
+    }
+  ]
+}

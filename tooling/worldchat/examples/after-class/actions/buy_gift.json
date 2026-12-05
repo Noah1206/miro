@@ -1,0 +1,15 @@
+{
+  "id": "buy_gift",
+  "description": "매점에서 선물을 산다",
+  "by": ["player"],
+  "args": { "item": { "type": "string", "enum": ["딸기우유", "초코바", "머리끈"] } },
+  "require": [
+    { "var": "world.place", "op": "==", "value": "매점" },
+    { "var": "player.money", "op": ">=", "value": 1500 }
+  ],
+  "effects": [
+    { "var": "player.money", "op": "-", "value": 1500 },
+    { "var": "player.gifts", "op": "push", "value": "$args.item" }
+  ],
+  "inject": "off"
+}

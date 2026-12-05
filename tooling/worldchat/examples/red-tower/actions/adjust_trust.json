@@ -1,0 +1,11 @@
+{
+  "id": "adjust_trust",
+  "description": "주민이 플레이어를 더 믿거나 덜 믿게 된다",
+  "by": ["ai"],
+  "args": {
+    "who": { "type": "string", "enum": ["seo-hayun", "kang-mujin"] },
+    "amount": { "type": "number", "min": -20, "max": 20 }
+  },
+  "effects": [{ "var": "character.$args.who.trust", "op": "+", "value": "$args.amount" }],
+  "inject": "always"
+}

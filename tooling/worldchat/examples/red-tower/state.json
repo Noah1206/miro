@@ -1,0 +1,25 @@
+{
+  "world": {
+    "clock": { "type": "number", "default": 0, "description": "월드 시각(시작부터 지난 시간, 시 단위)" },
+    "floor": { "type": "number", "default": 0, "description": "플레이어가 오른 탑의 층" },
+    "trial": { "type": "string", "default": "none", "description": "진행 중인 시험 id, 없으면 none" },
+    "trial_deadline": { "type": "number", "default": 0, "description": "시험 마감 시각(clock 기준)" },
+    "balance": { "type": "number", "default": 50, "min": 0, "max": 100, "description": "세계의 균형. 관찰자 개입마다 줄어든다" },
+    "location": { "type": "string", "default": "광장", "enum": ["광장", "약국", "지하상가", "탑 입구"], "description": "플레이어가 있는 곳" },
+    "events": { "type": "list", "default": [], "description": "최근 일어난 일(최신이 뒤)" }
+  },
+  "player": {
+    "hp": { "type": "number", "default": 100, "min": 0, "max": 100, "description": "몸 상태. 0이면 죽음" },
+    "food": { "type": "number", "default": 3, "min": 0, "description": "남은 식량(끼니)" },
+    "stats": { "type": "map", "default": { "str": 5, "agi": 5, "wit": 5 }, "description": "힘·민첩·기지" },
+    "skills": { "type": "list", "default": [], "description": "관찰자에게 받은 능력" },
+    "items": { "type": "list", "default": ["낡은 손전등"], "description": "소지품" },
+    "shards": { "type": "number", "default": 0, "description": "시험 보상으로 받는 붉은 조각" }
+  },
+  "participant": {
+    "given": { "type": "number", "default": 0, "description": "이 참여자가 플레이어에게 개입한 횟수" }
+  },
+  "character": {
+    "trust": { "type": "number", "default": 0, "min": -100, "max": 100, "description": "이 주민이 플레이어를 믿는 정도" }
+  }
+}

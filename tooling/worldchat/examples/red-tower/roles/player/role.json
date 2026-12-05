@@ -1,0 +1,6 @@
+{
+  "kind": "player",
+  "pages": "roles/player/pages",
+  "can_do": ["move", "lose_item", "eat"],
+  "sees": ["world.*", "player.*"]
+}

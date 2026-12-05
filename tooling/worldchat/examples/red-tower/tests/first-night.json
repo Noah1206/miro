@@ -1,0 +1,32 @@
+{
+  "name": "첫날 밤: 약국에서 약을 얻고 시험 통과",
+  "steps": [
+    {
+      "expect": { "world.trial": "first-night", "world.trial_deadline": 6 }
+    },
+    {
+      "act": { "id": "move", "args": { "to": "약국" } },
+      "expect": { "world.location": "약국", "world.clock": 1 }
+    },
+    {
+      "input": "약사에게 다친 팔을 보여주며 도와달라고 한다",
+      "fake_ai": {
+        "text": "서하윤이 망설이다 붕대를 꺼낸다.",
+        "calls": [
+          { "id": "take_damage", "args": { "amount": -10, "cause": "치료" } },
+          { "id": "give_item", "args": { "item": "붕대" } },
+          { "id": "adjust_trust", "args": { "who": "seo-hayun", "amount": 10 } }
+        ]
+      },
+      "expect": { "player.hp": 100, "player.items": ["낡은 손전등", "붕대"], "character.seo-hayun.trust": 10 }
+    },
+    {
+      "input": "탑 입구로 가서 시험을 끝낸다",
+      "fake_ai": {
+        "text": "[탑] 첫 번째 시험 통과.",
+        "calls": [{ "id": "clear_trial", "args": {} }]
+      },
+      "expect": { "world.trial": "none", "world.floor": 1, "player.shards": 10 }
+    }
+  ]
+}

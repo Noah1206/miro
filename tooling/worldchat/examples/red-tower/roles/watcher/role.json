@@ -1,0 +1,12 @@
+{
+  "kind": "watcher",
+  "label": "관찰자",
+  "recruit": ["creator_pick", "apply", "auto_match"],
+  "max": 3,
+  "pages": "roles/watcher/pages",
+  "can_do": ["grant_skill", "boost_stat", "send_omen"],
+  "sees": ["world.floor", "world.trial", "world.balance", "world.events", "player.hp", "player.stats", "player.skills", "participant.given"],
+  "chat": false,
+  "profile_field": "관찰자로서의 성향을 한 줄로(예: 약자에게 약하다, 배신을 즐긴다)",
+  "offline": { "ai": "characters/watcher-proxy.json" }
+}

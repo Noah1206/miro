@@ -1,0 +1,15 @@
+{
+  "world": {
+    "day": { "type": "number", "default": 1, "description": "전학 후 며칠째" },
+    "hour": { "type": "number", "default": 16, "min": 0, "max": 23, "description": "지금 시각" },
+    "place": { "type": "string", "default": "옥상", "enum": ["교실", "옥상", "매점", "하교길"] }
+  },
+  "player": {
+    "money": { "type": "number", "default": 5000, "min": 0, "description": "용돈(원)" },
+    "gifts": { "type": "list", "default": [] }
+  },
+  "character": {
+    "affection": { "type": "number", "default": 0, "min": 0, "max": 100, "description": "플레이어에 대한 호감" },
+    "last_seen_day": { "type": "number", "default": 1, "description": "마지막으로 만난 날" }
+  }
+}

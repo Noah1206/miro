@@ -1,0 +1,416 @@
+// 월드챗 엔진 코어 — 개념 없는 기본 단위(변수·행동·규칙·참여자·시간·워든·삶)만 안다.
+// 장르 단어는 여기 한 글자도 없어야 한다. 의미는 전부 제작자 폴더 안에서 생긴다.
+import vm from 'node:vm'
+
+type Json = any
+export type Cond = { var: string; op: string; value: Json }
+export type Effect = { var?: string; op?: string; value?: Json; builtin?: string; [k: string]: Json }
+export type Actor = { kind: string; name: string; profile?: string }
+export type World = {
+  dir: string
+  files: WorldFiles
+  world: Json
+  state: Record<string, Record<string, Json>>
+  actions: Record<string, Json>
+  hooks: Record<string, Json[]>
+  ais: Record<string, Json> // 주민 + 내레이터(id 'narrator' 아님, 파일의 id)
+  characterIds: string[]
+  roles: Record<string, Json>
+  scripts: Record<string, (state: Json, args: Json, ctx: Json) => Effect[]>
+}
+export type Life = {
+  state: { world: Json; player: Json; character: Record<string, Json>; participant: Record<string, Json> }
+  status: 'alive' | 'ended'
+  endReason?: string
+  warden: number
+  notified: Json[]
+  memories: Json[]
+  rejected: string[] // 이번 묶음에서 거부된 것(사유)
+  applied: Effect[] // 이번 묶음에서 실제로 바뀐 것(화면 turn 이벤트로 나간다)
+  seed: number
+}
+
+export class Rejected extends Error {}
+
+/** 월드 폴더 = 경로 → 텍스트. 디스크·업로드 zip·DB(wc_versions.files) 어디서 왔든 같은 모양. */
+export type WorldFiles = Record<string, string>
+
+const clone = <T,>(v: T): T => structuredClone(v)
+const same = (a: Json, b: Json) => JSON.stringify(a) === JSON.stringify(b)
+
+export class WorldFileError extends Error {}
+function parse(files: WorldFiles, path: string) {
+  try { return JSON.parse(files[path]!) } catch (e) { throw new WorldFileError(`${path}: JSON 오류 ${(e as Error).message}`) }
+}
+const under = (files: WorldFiles, dir: string) => Object.keys(files).filter(p => p.startsWith(dir + '/') && p.endsWith('.json') && !p.slice(dir.length + 1).includes('/')).sort()
+
+/** 제작자 JS 규칙을 함수로. `export default (state, args, ctx) => effects[]` 한 개.
+ *  ponytail: node:vm + 1초 시간 제한 — 보안 경계가 아니다. 공식 월드만 돌리고, 외부 제작자 업로드 전에 격리 엔진(설계 3.3)으로 바꾼다. */
+export function compileRule(path: string, src: string): (state: Json, args: Json, ctx: Json) => Effect[] {
+  const body = src.replace(/^\s*export\s+default\s+/m, 'module.exports = ')
+  const sandbox: Json = { module: { exports: null } }
+  vm.runInNewContext(body, sandbox, { filename: path, timeout: 1000 })
+  const fn = sandbox.module.exports
+  if (typeof fn !== 'function') throw new WorldFileError(`${path}: export default 함수가 아님`)
+  return (state, args, ctx) => {
+    const box: Json = { fn, state, args, ctx, out: null }
+    vm.runInNewContext('out = fn(state, args, ctx)', box, { timeout: 1000 })
+    return JSON.parse(JSON.stringify(box.out ?? []))
+  }
+}
+
+// ── 불러오기 ─────────────────────────────────────────────
+export function loadWorld(files: WorldFiles, dir = ''): World {
+  const actions: Record<string, Json> = {}
+  for (const f of under(files, 'actions')) { const a = parse(files, f); actions[a.id] = { ...a, _file: f } }
+  const ais: Record<string, Json> = {}
+  const characterIds: string[] = []
+  for (const f of under(files, 'characters')) { const c = parse(files, f); ais[c.id] = { ...c, _file: f }; characterIds.push(c.id) }
+  if (files['narrator.json']) { const n = parse(files, 'narrator.json'); ais[n.id] = { ...n, _file: 'narrator.json', _narrator: true } }
+  const roles: Record<string, Json> = {}
+  for (const p of Object.keys(files).filter(p => /^roles\/[^/]+\/role\.json$/.test(p)).sort()) { const r = parse(files, p); roles[r.kind] = { ...r, _file: p } }
+  // 부재 참여자 대역 AI 는 그 참여자 자격으로 움직인다(평소 턴에는 안 나옴)
+  for (const r of Object.values(roles)) {
+    const ai = r.offline?.ai && Object.values(ais).find(a => a._file === r.offline.ai)
+    if (ai) ai._proxyFor = r.kind
+  }
+  const w: World = {
+    dir, files, world: parse(files, 'world.json'), state: parse(files, 'state.json'),
+    actions, hooks: files['hooks.json'] ? parse(files, 'hooks.json') : {}, ais, characterIds, roles, scripts: {},
+  }
+  for (const p of scriptPaths(w)) if (files[p] !== undefined) w.scripts[p] = compileRule(p, files[p]!)
+  return w
+}
+
+export function scriptPaths(w: World): string[] {
+  const out = new Set<string>()
+  for (const a of Object.values(w.actions)) if (a.script) out.add(a.script)
+  for (const list of Object.values(w.hooks)) for (const h of list as Json[]) if (h.script) out.add(h.script)
+  return [...out]
+}
+
+// ── 삶 ─────────────────────────────────────────────────
+function defaults(decl: Record<string, Json> = {}) {
+  const o: Json = {}
+  for (const [k, d] of Object.entries(decl)) o[k] = clone(d.default ?? null)
+  return o
+}
+
+export function newLife(w: World, seed = 1): Life {
+  const character: Record<string, Json> = {}
+  for (const id of w.characterIds) character[id] = defaults(w.state.character)
+  return {
+    state: { world: defaults(w.state.world), player: defaults(w.state.player), character, participant: {} },
+    status: 'alive', warden: 0, notified: [], memories: [], rejected: [], applied: [], seed,
+  }
+}
+
+// ── 값·경로 ─────────────────────────────────────────────
+type Ctx = { w: World; life: Life; args: Json; actor: Actor }
+
+const REF = /\$(args|world|player|participant|actor|character)((?:\.[A-Za-z0-9_-]+)+)/g
+
+function refValue(c: Ctx, scope: string, rest: string[]): Json {
+  let v: Json
+  if (scope === 'args') v = c.args
+  else if (scope === 'actor') v = c.actor
+  else if (scope === 'participant') v = c.life.state.participant[c.actor.name] ?? {}
+  else v = (c.life.state as Json)[scope]
+  for (const k of rest) v = v?.[k]
+  return v
+}
+
+/** "$args.x" 는 값 그대로, 문장 안의 "$world.x" 는 글자로 끼워 넣는다. */
+export function resolveValue(c: Ctx, v: Json): Json {
+  if (Array.isArray(v)) return v.map(x => resolveValue(c, x))
+  if (typeof v !== 'string' || !v.includes('$')) return v
+  const whole: Json = v.match(/^\$(args|world|player|participant|actor|character)((?:\.[A-Za-z0-9_-]+)+)$/)
+  if (whole) return refValue(c, whole[1], whole[2].slice(1).split('.'))
+  return v.replace(REF, (_, s, r) => String(refValue(c, s, r.slice(1).split('.')) ?? ''))
+}
+
+/** 'character.$args.who.trust' → ['character','seo-hayun','trust'] */
+function pathParts(c: Ctx, path: string): string[] {
+  const seg: Json[] = path.split('.')
+  const out: string[] = []
+  for (let i = 0; i < seg.length; i++) {
+    if (seg[i].startsWith('$')) { out.push(String(refValue(c, seg[i].slice(1), [seg[i + 1]]))); i++ }
+    else out.push(seg[i])
+  }
+  return out
+}
+
+/** 경로 → { 담는 객체, 마지막 키, 선언 } */
+function locate(c: Ctx, path: string) {
+  const p: Json[] = pathParts(c, path)
+  const scope = p[0]
+  const st = c.life.state as Json
+  let holder: Json, declName: Json, rest: Json[]
+  if (scope === 'character') {
+    if (!(p[1] in st.character)) throw new Rejected(`없는 주민: ${p[1]}`)
+    holder = st.character[p[1]]; declName = p[2]; rest = p.slice(3)
+  } else if (scope === 'participant') {
+    holder = st.participant[c.actor.name]
+    if (!holder) throw new Rejected(`참여자가 아님: ${c.actor.name}`)
+    declName = p[1]; rest = p.slice(2)
+  } else if (scope === 'world' || scope === 'player') {
+    holder = st[scope]; declName = p[1]; rest = p.slice(2)
+  } else throw new Rejected(`없는 범위: ${scope}`)
+  const decl = c.w.state[scope]?.[declName]
+  if (!decl) throw new Rejected(`선언 안 된 변수: ${path}`)
+  if (!rest.length) return { obj: holder, key: declName, decl }
+  let obj = holder[declName]
+  for (const k of rest.slice(0, -1)) obj = obj[k] ??= {}
+  return { obj, key: rest[rest.length - 1] as string, decl: null }
+}
+
+function read(c: Ctx, path: string) { const { obj, key } = locate(c, path); return obj[key] }
+
+export function test(c: Ctx, cond: Cond): boolean {
+  const a = read(c, cond.var)
+  const b = resolveValue(c, cond.value)
+  switch (cond.op) {
+    case '==': return same(a, b)
+    case '!=': return !same(a, b)
+    case '>': return a > b
+    case '>=': return a >= b
+    case '<': return a < b
+    case '<=': return a <= b
+    case 'in': return Array.isArray(b) && b.some(x => same(x, a))
+    case 'has': return Array.isArray(a) && a.some(x => same(x, b))
+    case '!has': return !(Array.isArray(a) && a.some(x => same(x, b)))
+  }
+  throw new Rejected(`없는 조건 연산: ${cond.op}`)
+}
+
+const condReason = (c: Ctx, cond: Cond) => `${cond.var} ${cond.op} ${JSON.stringify(resolveValue(c, cond.value)).replace(/^"|"$/g, '')}`
+
+function clamp(decl: Json, v: Json) {
+  if (typeof v !== 'number' || !decl) return v
+  if (decl.min != null && v < decl.min) return decl.min
+  if (decl.max != null && v > decl.max) return decl.max
+  return v
+}
+
+// ── 효과 ───────────────────────────────────────────────
+function applyEffect(c: Ctx, e: Effect) {
+  if (e.builtin) return builtin(c, e)
+  const { obj, key, decl } = locate(c, e.var!)
+  const val = resolveValue(c, e.value)
+  let next: Json
+  switch (e.op) {
+    case 'set': next = val; break
+    case '+': next = (obj[key] ?? 0) + val; break
+    case '-': next = (obj[key] ?? 0) - val; break
+    case 'push': next = [...(obj[key] ?? []), val]; break
+    case 'remove': { const i = (obj[key] ?? []).findIndex((x: Json) => same(x, val)); next = [...(obj[key] ?? [])]; if (i >= 0) next.splice(i, 1); break }
+    default: throw new Rejected(`없는 효과 연산: ${e.op}`)
+  }
+  if (decl?.enum && !decl.enum.includes(next)) throw new Rejected(`${e.var} 허용값 아님: ${next}`)
+  obj[key] = clamp(decl, next)
+  c.life.applied.push({ var: pathParts(c, e.var!).join('.'), op: e.op, value: val })
+}
+
+function builtin(c: Ctx, e: Effect) {
+  const v = (k: string) => resolveValue(c, e[k])
+  switch (e.builtin) {
+    case 'end_life':
+      if (c.life.status === 'alive') { c.life.status = 'ended'; c.life.endReason = v('reason') }
+      return
+    case 'notify':
+      c.life.notified.push({ to: v('to'), text: v('text'), channel: v('channel') ?? 'push', from: v('from') ?? null })
+      return
+    case 'share_memory':
+      // 미로 기억 엔진에 "A 가 아는 about 을 B 도 알게" 를 넘긴다. 엔진 코어는 기록만.
+      c.life.memories.push({ from: v('from'), to: v('to'), about: v('about') })
+      return
+    case 'show_asset':
+      c.life.notified.push({ asset: v('asset') })
+      return
+  }
+  throw new Rejected(`없는 내장 효과: ${e.builtin}`)
+}
+
+function runScript(c: Ctx, path: string, args: Json) {
+  const fn = c.w.scripts[path]
+  if (!fn) throw new Rejected(`규칙 파일 없음: ${path}`)
+  let s = c.life.seed
+  const random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+  const fx = fn(Object.freeze(clone(c.life.state)), args, { random })
+  c.life.seed = s
+  for (const e of fx ?? []) applyEffect(c, e)
+}
+
+// ── 인자 검증(AI 가 넘긴 값은 리터럴만) ───────────────────
+function checkArgs(action: Json, raw: Json = {}): Json {
+  const out: Json = {}
+  for (const [k, spec] of Object.entries<Json>(action.args ?? {})) {
+    const v = raw[k]
+    const bad = (why: string) => {
+      if ('default' in spec) return clone(spec.default)
+      throw new Rejected(`${action.id}.${k} ${why}`)
+    }
+    if (v === undefined) { out[k] = bad('없음'); continue }
+    const t = Array.isArray(v) ? 'list' : v !== null && typeof v === 'object' ? 'map' : typeof v
+    if (t !== spec.type) { out[k] = bad(`타입 ${t} ≠ ${spec.type}`); continue }
+    if (spec.enum && !spec.enum.includes(v)) { out[k] = bad(`허용값 아님 ${v}`); continue }
+    if (spec.min != null && v < spec.min) { out[k] = bad(`< min ${spec.min}`); continue }
+    if (spec.max != null && v > spec.max) { out[k] = bad(`> max ${spec.max}`); continue }
+    if (spec.maxLength != null && String(v).length > spec.maxLength) { out[k] = bad(`> maxLength ${spec.maxLength}`); continue }
+    out[k] = v
+  }
+  return out
+}
+
+// ── 행동 ───────────────────────────────────────────────
+const PLAYER: Actor = { kind: 'player', name: 'player' }
+const RULE: Actor = { kind: 'rule', name: 'rule' }
+const AI: Actor = { kind: 'ai', name: 'ai' }
+
+/** 행동 하나를 원자적으로 반영한다. 거부되면 상태는 그대로. */
+export function act(w: World, life: Life, id: string, rawArgs: Json, actor: Actor = PLAYER) {
+  if (life.status !== 'alive') throw new Rejected('끝난 삶')
+  const action = w.actions[id]
+  if (!action) throw new Rejected(`없는 행동: ${id}`)
+  if (!(action.by ?? []).includes(actor.kind)) throw new Rejected(`${id}: ${actor.kind} 는 할 수 없음`)
+  const args = checkArgs(action, rawArgs)
+  const backup = clone({ state: life.state, warden: life.warden, notified: life.notified, memories: life.memories, applied: life.applied, status: life.status, endReason: life.endReason })
+  const c: Ctx = { w, life, args, actor }
+  try {
+    for (const cond of action.require ?? []) if (!test(c, cond)) throw new Rejected(condReason(c, cond))
+    for (const e of action.effects ?? []) applyEffect(c, e)
+    if (action.script) runScript(c, action.script, args)
+    if (action.notify) builtin(c, { builtin: 'notify', ...action.notify })
+    life.warden += action.cost?.warden ?? 0 // 실제 차감은 서버가 행위자 지갑에서. 엔진은 합계만.
+  } catch (err) {
+    Object.assign(life, backup)
+    throw err
+  }
+}
+
+// ── hook ───────────────────────────────────────────────
+function runHooks(w: World, life: Life, name: string, args: Json = {}, actor: Actor = RULE) {
+  for (const h of w.hooks[name] ?? []) {
+    if (life.status !== 'alive') return
+    const c: Ctx = { w, life, args, actor }
+    if (h.if && !h.if.every((cond: Cond) => test(c, cond))) continue
+    try {
+      if (h.do) act(w, life, h.do, resolveValue(c, h.args ?? {}), RULE)
+      else if (h.script) runScript(c, h.script, args)
+      else if (h.builtin) builtin(c, h)
+    } catch (err) {
+      if (!(err instanceof Rejected)) throw err
+      life.rejected.push(`hook ${name}: ${err.message}`)
+    }
+  }
+}
+
+/** 상태가 바뀐 묶음 하나가 끝날 때. hook 이 만든 변화로 다시 돌지 않는다(재진입 없음). */
+const afterChange = (w: World, life: Life) => runHooks(w, life, 'after_change')
+
+export function startLife(w: World, seed = 1): Life {
+  const life = newLife(w, seed)
+  life.applied = []
+  runHooks(w, life, 'on_life_start')
+  afterChange(w, life)
+  return life
+}
+
+export function join_(w: World, life: Life, p: Actor) {
+  if (life.state.participant[p.name]) return
+  const role = w.roles[p.kind]
+  if (!role) throw new Rejected(`없는 참여자 종류: ${p.kind}`)
+  life.state.participant[p.name] = { ...defaults(w.state.participant), _kind: p.kind }
+  runHooks(w, life, 'on_join', {}, p)
+}
+
+/** 플레이어·참여자의 화면 조작(miro.act). */
+export function userAct(w: World, life: Life, id: string, args: Json, actor: Actor = PLAYER) {
+  life.rejected = []; life.applied = []
+  if (actor.kind !== 'player') join_(w, life, actor)
+  const role = w.roles[actor.kind]
+  if (role && !(role.can_do ?? []).includes(id)) throw new Rejected(`${id}: ${actor.kind} 화면에서 못 함`)
+  act(w, life, id, args, actor)
+  afterChange(w, life)
+}
+
+/** 이번 턴에 AI 가 부를 수 있는 행동 = 지금 등장한 AI 들의 can_call 합. */
+export function callableNow(w: World, life: Life): Set<string> {
+  const c: Ctx = { w, life, args: {}, actor: AI }
+  const ids = new Set<string>()
+  for (const ai of Object.values(w.ais)) {
+    if (ai._proxyFor) continue
+    if (ai.present_when && !ai.present_when.every((cond: Cond) => test(c, cond))) continue
+    for (const id of ai.can_call ?? []) ids.add(id)
+  }
+  return ids
+}
+
+/** AI 턴 결과(본문 + 행동 호출 목록)를 반영한다. 거부된 호출은 사유만 남기고 나머지는 진행. */
+export function applyAiTurn(w: World, life: Life, out: { text: string; calls?: { id: string; args?: Json }[] }) {
+  life.rejected = []; life.applied = []
+  const allowed = callableNow(w, life)
+  const applied: Json[] = []
+  for (const call of out.calls ?? []) {
+    try {
+      if (!allowed.has(call.id)) throw new Rejected(`${call.id}: 지금 부를 수 없음`)
+      act(w, life, call.id, call.args ?? {}, AI)
+      applied.push(call)
+    } catch (err) {
+      if (!(err instanceof Rejected)) throw err
+      life.rejected.push(err.message)
+    }
+  }
+  afterChange(w, life)
+  return { text: out.text, applied, rejected: [...life.rejected] }
+}
+
+/** 돌아왔을 때. hours 는 월드 시간. 요약 문장(AI)은 서버가 붙인다. */
+export function elapse(w: World, life: Life, worldHours: number) {
+  life.rejected = []; life.applied = []
+  const cap = (w.world.time?.max_catchup_hours ?? Infinity) * (w.world.time?.ratio ?? 1)
+  runHooks(w, life, 'on_elapsed', { hours: Math.min(worldHours, cap) })
+  afterChange(w, life)
+}
+
+/** 테스트 도구의 '변수 고치기'. 검사 없이 넣되 범위는 맞춘다. */
+export function forceSet(w: World, life: Life, path: string, value: Json) {
+  const { obj, key, decl } = locate({ w, life, args: {}, actor: PLAYER }, path)
+  obj[key] = clamp(decl, value)
+}
+
+export function readVar(w: World, life: Life, path: string, actor: Actor = PLAYER) {
+  return read({ w, life, args: {}, actor }, path)
+}
+
+/** 경로가 sees 목록(와일드카드 'world.*', 'character.x.*')에 걸리는가 */
+export function sees(list: string[], path: string): boolean {
+  return list.some(p => p === path || (p.endsWith('.*') && path.startsWith(p.slice(0, -1))) || path.startsWith(p + '.'))
+}
+
+/** 이 참여자 종류가 볼 수 있는 변수만 담은 상태(화면의 miro.state). participant 는 자기 것만. */
+export function viewState(w: World, life: Life, kind: string, actorName = 'player') {
+  const list: string[] = w.roles[kind]?.sees ?? []
+  const st = life.state
+  const pick = (scope: string, obj: Json, prefix: string) => {
+    const out: Json = {}
+    for (const [k, v] of Object.entries(obj ?? {})) if (!k.startsWith('_') && sees(list, `${prefix}.${k}`)) out[k] = v
+    return out
+  }
+  const character: Json = {}
+  for (const id of w.characterIds) { const c = pick('character', st.character[id], `character.${id}`); if (Object.keys(c).length) character[id] = c }
+  return { world: pick('world', st.world, 'world'), player: pick('player', st.player, 'player'), character, participant: pick('participant', st.participant[actorName], 'participant') }
+}
+
+/** 효과 기록 중 이 종류가 볼 수 있는 것만 */
+export const visibleEffects = (w: World, kind: string, fx: Effect[]) => fx.filter(e => e.var && sees(w.roles[kind]?.sees ?? [], e.var))
+
+/** 새 버전 적용: 새 변수는 기본값, 사라진 변수는 보관만(무시), 새 주민은 기본값으로. */
+export function migrateLife(w: World, life: Life): Life {
+  const fill = (obj: Json, decl: Record<string, Json> = {}) => { for (const [k, d] of Object.entries(decl)) if (!(k in obj)) obj[k] = clone(d.default ?? null) }
+  fill(life.state.world, w.state.world); fill(life.state.player, w.state.player)
+  for (const id of w.characterIds) fill(life.state.character[id] ??= {}, w.state.character)
+  for (const p of Object.values(life.state.participant)) fill(p, w.state.participant)
+  life.applied ??= []
+  return life
+}

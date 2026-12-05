@@ -1,0 +1,9 @@
+{
+  "id": "lose_item",
+  "description": "플레이어가 물건을 쓰거나 잃는다",
+  "by": ["player", "ai"],
+  "args": { "item": { "type": "string" } },
+  "require": [{ "var": "player.items", "op": "has", "value": "$args.item" }],
+  "effects": [{ "var": "player.items", "op": "remove", "value": "$args.item" }],
+  "inject": "always"
+}

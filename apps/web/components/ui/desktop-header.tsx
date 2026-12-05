@@ -16,12 +16,15 @@ export function DesktopHeader({ signedIn, wide = false }: { signedIn: boolean; w
   const t = useT()
   const askLogin = useLoginSheet()
   const activeIndex = activeNavIndex(pathname)
+  const worldchat = /^\/(worldchat|w)(\/|$)/.test(pathname)
   return <header className={styles.bar} data-desktop-header data-desktop-wide={wide || undefined}>
     <TransitionLink href="/home" className={styles.brand}><LogoMark size={26} /><span>MIRO</span></TransitionLink>
     <nav aria-label={t('주요')} className={styles.menu}>
       {NAV_ITEMS.map((it, i) => !signedIn && it.auth
         ? <button key={it.href} type="button" className={styles.item} onClick={() => askLogin(it.href)}>{t(it.label)}</button>
-        : <TransitionLink key={it.href} href={it.href} prefetch={true} className={styles.item} aria-current={i === activeIndex ? 'page' : undefined}>{t(it.label)}</TransitionLink>)}
+        : <TransitionLink key={it.href} href={it.href} prefetch={true} className={styles.item} aria-current={i === activeIndex && !worldchat ? 'page' : undefined}>{t(it.label)}</TransitionLink>)}
+      {/* 12/5 사용자: 헤더에 월드챗 섹션(하단 탭에는 아직 없음). */}
+      <TransitionLink href="/worldchat" prefetch={true} className={styles.item} aria-current={worldchat ? 'page' : undefined}>{t('월드챗')}</TransitionLink>
     </nav>
     {!signedIn && pathname !== '/home' && <button type="button" className={styles.login} onClick={() => askLogin(pathname)}>{t('로그인')}</button>}
   </header>
