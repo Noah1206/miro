@@ -18,5 +18,5 @@ export default async function WorldPage({ params }: { params: Promise<{ slug: st
   const [ver] = await db.select({ bundles: wcVersions.bundles }).from(wcVersions).where(eq(wcVersions.id, life!.versionId))
   const bundle = ver?.bundles.player
   if (!bundle) notFound()
-  return <WorldFrame title={view.world.title} lifeId={view.lifeId} initialState={view.state} ended={view.status === 'ended'} endReason={view.endReason} bundle={bundle} />
+  return <WorldFrame title={view.world.title} lifeId={view.lifeId} initialState={view.state} ended={view.status === 'ended'} endReason={view.endReason} bundle={bundle} assets={view.assets} />
 }

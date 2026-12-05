@@ -14,7 +14,7 @@ const Step = z.discriminatedUnion('op', [
   z.object({ op: z.literal('prompt'), input: z.string().max(1000), recent: z.array(z.object({ input: z.string().nullable(), text: z.string(), rejected: z.array(z.string()).optional() })).max(12) }),
 ])
 const Body = z.discriminatedUnion('op', [
-  z.object({ op: z.literal('upload'), files: z.record(z.string()) }),
+  z.object({ op: z.literal('upload'), files: z.record(z.string()).optional(), assets: z.record(z.string()).optional(), zip: z.string().max(80 * 1024 * 1024).optional() }),
   z.object({ op: z.literal('status'), slug: Slug, status: z.enum(['public', 'draft']) }),
   z.object({ op: z.literal('test'), slug: Slug, life: z.unknown().optional(), step: Step, view: z.string().max(40).optional() }),
 ])
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   if (b.op === 'upload') {
     // 검사·번들이 무겁다 — 업로드는 사람당 분당 6번, 하루 200번.
     if (!(await takeUserQuota(user.id, 'worldchat_upload', [{ ms: 60_000, max: 6 }, { ms: 86_400_000, max: 200 }]))) return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers })
-    return NextResponse.json(await uploadWorld(user.id, b.files), { headers })
+    return NextResponse.json(await uploadWorld(user.id, { files: b.files, assets: b.assets, zip: b.zip }), { headers })
   }
   if (b.op === 'status') return (await setWorldStatus(user.id, b.slug, b.status)) ? NextResponse.json({ ok: true }, { headers }) : NextResponse.json({ error: 'world' }, { status: 404, headers })
   if (!(await takeUserQuota(user.id, 'worldchat_test', [{ ms: 60_000, max: 120 }]))) return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers })

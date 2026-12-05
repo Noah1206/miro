@@ -11,7 +11,7 @@ const box: React.CSSProperties = { padding: 'var(--space-3)', borderRadius: 12, 
 const btn: React.CSSProperties = { padding: '6px 12px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text-primary)', font: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer' }
 const area: React.CSSProperties = { width: '100%', boxSizing: 'border-box', font: '12px/1.5 ui-monospace, monospace', padding: 8, borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text-primary)' }
 
-export function TestConsole({ slug, bundles, roles, actions }: { slug: string; bundles: Record<string, string>; roles: Role[]; actions: Action[] }) {
+export function TestConsole({ slug, bundles, assets, roles, actions }: { slug: string; bundles: Record<string, string>; assets: Record<string, string>; roles: Role[]; actions: Action[] }) {
   const t = useT()
   const frame = useRef<HTMLIFrameElement>(null)
   const [kind, setKind] = useState(roles.find(r => r.kind === 'player') ? 'player' : roles[0]?.kind ?? 'player')
@@ -30,7 +30,7 @@ export function TestConsole({ slug, bundles, roles, actions }: { slug: string; b
   const logRef = useRef<LogItem[]>([]); logRef.current = log
   const pendingRef = useRef(pending); pendingRef.current = pending
   const [docState, setDocState] = useState<Json>(null)
-  const doc = useMemo(() => (docState && bundles[kind] ? frameDoc(bundles[kind]!, docState) : ''), [docState, kind, bundles])
+  const doc = useMemo(() => (docState && bundles[kind] ? frameDoc(bundles[kind]!, docState, assets) : ''), [docState, kind, bundles, assets])
   const post = (m: object) => frame.current?.contentWindow?.postMessage({ miro: 1, ...m }, '*')
 
   const step = useCallback(async (s: Json, base = lifeRef.current) => {
@@ -39,7 +39,7 @@ export function TestConsole({ slug, bundles, roles, actions }: { slug: string; b
     if (j.ok && j.life) {
       setLife(j.life); setView(j.view); post({ event: 'state', value: j.view })
       const note = [j.rejected?.length ? `${t('거부')}: ${j.rejected.join(' / ')}` : '', j.notified?.length ? `${t('알림')}: ${j.notified.map((n: Json) => n.text ?? n.asset).join(' / ')}` : '', j.life.status === 'ended' ? `${t('삶 끝')}: ${j.life.endReason ?? ''}` : ''].filter(Boolean).join(' · ')
-      const item: LogItem = { id: crypto.randomUUID(), input: s.op === 'ai' ? pendingRef.current?.text ?? null : null, text: j.text ?? '', effects: j.applied ?? [], note: `${s.op}${s.id ? ` ${s.id}` : ''}${note ? ` — ${note}` : ''}` }
+      const item: LogItem = { id: crypto.randomUUID(), input: s.op === 'ai' ? pendingRef.current?.text ?? null : null, text: j.text ?? '', effects: (j.applied ?? []).map((e: Json) => e.builtin === 'show_asset' ? { ...e, url: assets[e.asset] ? window.location.origin + assets[e.asset] : null } : e), note: `${s.op}${s.id ? ` ${s.id}` : ''}${note ? ` — ${note}` : ''}` }
       setLog(l => [...l, item])
       if (j.text || (j.applied?.length ?? 0) > 0) post({ event: 'turn', value: item })
       setMsg('')

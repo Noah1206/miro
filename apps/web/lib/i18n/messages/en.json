@@ -2722,5 +2722,7 @@
  "프롬프트 미리보기": "Prompt preview",
  "플레이 {n}": "{n} plays",
  "행동 호출은 JSON 배열이어야 해요": "Action calls must be a JSON array",
- "화면에서 채팅을 보내면 여기에 떠요. 보내지 않아도 바로 넣어 볼 수 있어요.": "Chats sent from the screen show up here. You can also insert a reply without sending one."
+ "화면에서 채팅을 보내면 여기에 떠요. 보내지 않아도 바로 넣어 볼 수 있어요.": "Chats sent from the screen show up here. You can also insert a reply without sending one.",
+ "zip 올리기": "Upload zip",
+ "폴더나 zip 을 올려 주세요. 그림은 assets/ 에(png·jpg·webp·gif, 한 장 3MB). 같은 id 로 다시 올리면 새 버전이 되고, 플레이어 세이브는 그대로 이어져요.": "Upload a folder or a zip. Put images in assets/ (png·jpg·webp·gif, 3MB each). Uploading again with the same id creates a new version, and player saves carry over."
 }

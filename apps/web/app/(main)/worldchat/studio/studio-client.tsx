@@ -6,6 +6,8 @@ import { useT } from '@/lib/i18n/client'
 type World = { slug: string; title: string; status: string; version: string | null; players: number; warnings: number; updatedAt: string }
 type Report = { ok: boolean; errors: string[]; warnings: string[]; tests: { file: string; fails: string[] }[]; roles: string[] }
 const TEXT = /\.(json|js|jsx|md|txt|css)$/i
+const IMAGE = /(^|\/)assets\/.+\.(png|jpe?g|webp|gif)$/i
+const b64 = async (f: Blob) => { const bytes = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
 const box: React.CSSProperties = { padding: 'var(--space-4)', borderRadius: 14, background: 'var(--color-surface-2)' }
 const btn: React.CSSProperties = { padding: '8px 14px', borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text-primary)', font: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' }
 
@@ -13,23 +15,30 @@ export function StudioClient({ worlds }: { worlds: World[] }) {
   const t = useT()
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
+  const zipInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; slug?: string; version?: string; error?: string; report: Report | null } | null>(null)
 
-  async function upload(list: FileList | null) {
+  async function upload(list: FileList | null, asZip = false) {
     if (!list?.length) return
     setBusy(true); setResult(null)
     try {
-      const files: Record<string, string> = {}
-      for (const f of Array.from(list)) {
-        const path = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name
-        if (TEXT.test(path) && !path.split('/').some(s => s.startsWith('.'))) files[path] = await f.text()
+      const body: { op: 'upload'; files?: Record<string, string>; assets?: Record<string, string>; zip?: string } = { op: 'upload' }
+      if (asZip) body.zip = await b64(list[0]!)
+      else {
+        body.files = {}; body.assets = {}
+        for (const f of Array.from(list)) {
+          const path = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name
+          if (path.split('/').some(s => s.startsWith('.'))) continue
+          if (TEXT.test(path)) body.files[path] = await f.text()
+          else if (IMAGE.test(path)) body.assets[path] = await b64(f)
+        }
       }
-      const r = await fetch('/api/worldchat/studio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'upload', files }) })
+      const r = await fetch('/api/worldchat/studio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       const j = await r.json().catch(() => ({ ok: false, error: `http_${r.status}`, report: null }))
       setResult(j)
       if (j.ok) router.refresh()
-    } finally { setBusy(false); if (input.current) input.current.value = '' }
+    } finally { setBusy(false); if (input.current) input.current.value = ''; if (zipInput.current) zipInput.current.value = '' }
   }
 
   async function status(slug: string, next: 'public' | 'draft') {
@@ -50,8 +59,10 @@ export function StudioClient({ worlds }: { worlds: World[] }) {
         <button type="button" style={{ ...btn, background: 'var(--color-accent)', color: 'var(--color-accent-on)', border: 0 }} disabled={busy} onClick={() => input.current?.click()}>
           {busy ? t('검사 중…') : t('월드 폴더 올리기')}
         </button>
+        <button type="button" style={btn} disabled={busy} onClick={() => zipInput.current?.click()}>{t('zip 올리기')}</button>
         <input ref={input} type="file" hidden multiple {...{ webkitdirectory: '', directory: '' }} onChange={e => upload(e.target.files)} />
-        <span style={{ fontSize: 13, color: 'var(--color-text-tertiary)' }}>{t('압축을 푼 폴더를 골라 주세요. 같은 id 로 다시 올리면 새 버전이 되고, 플레이어 세이브는 그대로 이어져요.')}</span>
+        <input ref={zipInput} type="file" hidden accept=".zip,application/zip" onChange={e => upload(e.target.files, true)} />
+        <span style={{ fontSize: 13, color: 'var(--color-text-tertiary)' }}>{t('폴더나 zip 을 올려 주세요. 그림은 assets/ 에(png·jpg·webp·gif, 한 장 3MB). 같은 id 로 다시 올리면 새 버전이 되고, 플레이어 세이브는 그대로 이어져요.')}</span>
       </section>
 
       {result && (

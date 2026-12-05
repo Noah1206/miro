@@ -59,6 +59,10 @@ export function buildWorldPrompt(w: World, life: Life, input: string, recent: Lo
     ...ais.map(a => `## ${a._narrator ? '서술자' : '등장 인물'}: ${a.name ?? a.id} (id ${a.id})\n${a.system}`),
     `## 지금 변수 값 (사실. 이 값과 어긋나게 쓰지 않는다)\n${varLines(w, life, seen).join('\n') || '- (없음)'}`,
     `## 부를 수 있는 행동 (세계를 바꾸는 유일한 방법)\n${actions.map(actionGuide).join('\n') || '- (없음)'}`,
+    // 그림: 플랫폼 기본 도구. 태그만 보고 장면에 맞는 것을 고른다(미로는 태그의 뜻을 모른다).
+    Object.keys(w.assets).length && !w.actions.show_asset
+      ? `## 장면 그림 (장면이 바뀌거나 인물이 처음 나올 때만, 한 턴에 하나까지)\n- show_asset: 화면에 그림을 띄운다 — 인자 { asset: 아래 파일 이름 중 하나 }\n${Object.entries(w.assets).map(([f, tags]) => `  - ${f}: ${tags.join(', ')}`).join('\n')}`
+      : '',
     [
       '## 출력 규칙(플랫폼 고정)',
       '- JSON 하나로 답한다: { "text": 본문, "calls": [{ "id": 행동 id, "args_json": 인자 JSON 문자열 }] }',

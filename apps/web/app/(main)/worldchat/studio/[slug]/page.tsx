@@ -18,7 +18,7 @@ export default async function WorldTest({ params }: { params: Promise<{ slug: st
   return (
     <Page wide light style={{ paddingBottom: 'calc(var(--nav-h) + var(--space-5))' }}>
       <PageHeader back="/worldchat/studio" title={t('테스트: {slug}', { slug })} lead={t('AI 를 부르지 않아요. 채팅을 보내면 AI 대역 칸에 답을 직접 써서 넣어 주세요. 이 테스트 삶은 저장되지 않아요.')} />
-      <TestConsole slug={slug} bundles={data.bundles} roles={data.roles} actions={data.actions} />
+      <TestConsole slug={slug} bundles={data.bundles} assets={data.assets} roles={data.roles} actions={data.actions} />
     </Page>
   )
 }

@@ -1,14 +1,16 @@
 'use client'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { frameDoc } from '@/lib/worldchat/frame-doc'
 
 type Msg = { miro: 1; id: number; type: 'send' | 'act' | 'history'; payload: Record<string, unknown> }
 
-export function WorldFrame(p: { title: string; lifeId: string; initialState: unknown; ended: boolean; endReason: string | null; bundle: string }) {
+export function WorldFrame(p: { title: string; lifeId: string; initialState: unknown; ended: boolean; endReason: string | null; bundle: string; assets: Record<string, string> }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [ended, setEnded] = useState(p.ended ? p.endReason ?? '' : null)
-  const doc = useMemo(() => frameDoc(p.bundle, p.initialState), [p.bundle, p.initialState])
+  // 문서는 마운트 뒤에 만든다 — 그림 주소 CSP 에 이 사이트 출처(window.location)가 필요하다.
+  const [doc, setDoc] = useState('')
+  useEffect(() => setDoc(frameDoc(p.bundle, p.initialState, p.assets)), [p.bundle, p.initialState, p.assets])
 
   useEffect(() => {
     const post = (m: object) => frame.current?.contentWindow?.postMessage({ miro: 1, ...m }, '*')
@@ -19,12 +21,14 @@ export function WorldFrame(p: { title: string; lifeId: string; initialState: unk
       return j
     }
     let busy = false
+    // 그림 주소를 절대 주소로 — iframe 은 불투명 출처라 CSP 가 출처를 적어야 통과시킨다.
+    const abs = (t: { effects?: { url?: string | null }[] } | null) => t && ({ ...t, effects: (t.effects ?? []).map(e => (e.url && e.url.startsWith('/') ? { ...e, url: window.location.origin + e.url } : e)) })
     const onMessage = async (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
       const m = e.data as Msg
       if (!m || m.miro !== 1 || typeof m.id !== 'number') return
       try {
-        if (m.type === 'history') return post({ reply: m.id, value: (await api({ op: 'history', n: Number(m.payload?.n) || 30 })).turns })
+        if (m.type === 'history') return post({ reply: m.id, value: (await api({ op: 'history', n: Number(m.payload?.n) || 30 })).turns.map(abs) })
         // send·act 는 사용자 클릭·키 입력 직후에만(iframe 안 입력도 부모의 userActivation 을 켠다). 페이지가 몰래 턴을 돌려 워든을 쓰지 못하게.
         const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation
         if (activation && !activation.isActive) return post({ reply: m.id, error: 'no_user_gesture' })
@@ -37,9 +41,9 @@ export function WorldFrame(p: { title: string; lifeId: string; initialState: unk
             ? await api({ op: 'send', clientTurnId, text: String(m.payload?.text ?? '') })
             : await api({ op: 'act', clientTurnId, id: String(m.payload?.id ?? ''), args: m.payload?.args ?? {} })
           post({ event: 'state', value: out.state })
-          if (out.turn) post({ event: 'turn', value: out.turn })
+          if (out.turn) post({ event: 'turn', value: abs(out.turn) })
           if (out.life === 'ended') setEnded('')
-          post({ reply: m.id, value: { turn: out.turn, rejected: out.rejected } })
+          post({ reply: m.id, value: { turn: abs(out.turn), rejected: out.rejected } })
         } finally {
           busy = false
           if (m.type === 'send') post({ event: 'busy', value: false })
@@ -54,7 +58,7 @@ export function WorldFrame(p: { title: string; lifeId: string; initialState: unk
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#000' }}>
-      <iframe ref={frame} title={p.title} sandbox="allow-scripts" srcDoc={doc} style={{ border: 0, width: '100%', height: '100%' }} />
+      {doc && <iframe ref={frame} title={p.title} sandbox="allow-scripts" srcDoc={doc} style={{ border: 0, width: '100%', height: '100%' }} />}
       {ended !== null && (
         <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: 16, background: 'rgba(0,0,0,.85)', color: '#fff', textAlign: 'center' }}>
           이 삶은 끝났습니다{ended ? ` — ${ended}` : ''}. <a href="" style={{ color: '#c9b8ff' }}>새 삶 시작</a>

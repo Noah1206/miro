@@ -16,6 +16,8 @@ export type World = {
   ais: Record<string, Json> // 주민 + 내레이터(id 'narrator' 아님, 파일의 id)
   characterIds: string[]
   roles: Record<string, Json>
+  /** assets/tags.json 의 그림(assets/ 아래 경로 → 태그). 미로는 태그의 뜻을 모른다. */
+  assets: Record<string, string[]>
   scripts: Record<string, RuleFn>
 }
 export type Life = {
@@ -103,6 +105,7 @@ export function loadWorld(files: WorldFiles, dir = ''): World {
   const w: World = {
     dir, files, world: parse(files, 'world.json'), state: parse(files, 'state.json'),
     actions, hooks: files['hooks.json'] ? parse(files, 'hooks.json') : {}, ais, characterIds, roles, scripts: {},
+    assets: files['assets/tags.json'] ? Object.fromEntries(Object.entries<Json>(parse(files, 'assets/tags.json')).filter(([f]) => files[`assets/${f}`] !== undefined).map(([f, tags]) => [f, Array.isArray(tags) ? tags.map(String) : []])) : {},
   }
   for (const p of scriptPaths(w)) if (files[p] !== undefined) w.scripts[p] = compileRule(p, files[p]!)
   return w
@@ -250,9 +253,12 @@ function builtin(c: Ctx, e: Effect) {
       // 미로 기억 엔진에 "A 가 아는 about 을 B 도 알게" 를 넘긴다. 엔진 코어는 기록만.
       c.life.memories.push({ from: v('from'), to: v('to'), about: v('about') })
       return
-    case 'show_asset':
-      c.life.notified.push({ asset: v('asset') })
+    case 'show_asset': {
+      const asset = String(v('asset') ?? '')
+      if (!c.w.assets[asset]) throw new Rejected(`없는 그림: ${asset}`)
+      c.life.applied.push({ builtin: 'show_asset', asset })
       return
+    }
   }
   throw new Rejected(`없는 내장 효과: ${e.builtin}`)
 }
@@ -377,8 +383,10 @@ export function applyAiTurn(w: World, life: Life, out: { text: string; calls?: {
   const applied: Json[] = []
   for (const call of out.calls ?? []) {
     try {
-      if (!allowed.has(call.id)) throw new Rejected(`${call.id}: 지금 부를 수 없음`)
-      act(w, life, call.id, call.args ?? {}, AI)
+      // 그림 띄우기는 플랫폼 기본 도구 — 제작자가 같은 id 의 행동을 만들면 그쪽이 이긴다.
+      if (call.id === 'show_asset' && !w.actions.show_asset && Object.keys(w.assets).length) builtin({ w, life, args: call.args ?? {}, actor: AI }, { builtin: 'show_asset', asset: call.args?.asset })
+      else if (!allowed.has(call.id)) throw new Rejected(`${call.id}: 지금 부를 수 없음`)
+      else act(w, life, call.id, call.args ?? {}, AI)
       applied.push(call)
     } catch (err) {
       if (!(err instanceof Rejected)) throw err
@@ -427,7 +435,7 @@ export function viewState(w: World, life: Life, kind: string, actorName = 'playe
 }
 
 /** 효과 기록 중 이 종류가 볼 수 있는 것만 */
-export const visibleEffects = (w: World, kind: string, fx: Effect[]) => fx.filter(e => e.var && sees(w.roles[kind]?.sees ?? [], e.var))
+export const visibleEffects = (w: World, kind: string, fx: Effect[]) => fx.filter(e => e.builtin === 'show_asset' || (e.var && sees(w.roles[kind]?.sees ?? [], e.var)))
 
 /** 새 버전 적용: 새 변수는 기본값, 사라진 변수는 보관만(무시), 새 주민은 기본값으로. */
 export function migrateLife(w: World, life: Life): Life {
