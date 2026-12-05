@@ -8,6 +8,13 @@ export type Effect = { var?: string; op?: string; value?: Json; builtin?: string
 /** id: 참여자의 고정 키(닉네임은 바뀌거나 겹칠 수 있다). 없으면 name 이 키. */
 export type Actor = { kind: string; name: string; profile?: string; id?: string }
 const pkey = (a: Actor) => a.id ?? a.name
+/** player 범위의 칸: 개인 삶은 state.player, 공유 세계는 이번 묶음 멤버의 칸. */
+function playerHolder(life: Life): Json {
+  if (!life.shared) return life.state.player
+  const m = life._member && life.players?.[life._member]
+  if (!m) throw new Rejected('공유 세계: 이 묶음에 플레이어가 없음(player.* 를 쓸 수 없음)')
+  return m
+}
 export type World = {
   dir: string
   files: WorldFiles
@@ -31,6 +38,13 @@ export type Life = {
   memories: Json[]
   rejected: string[] // 이번 묶음에서 거부된 것(사유)
   applied: Effect[] // 이번 묶음에서 실제로 바뀐 것(화면 turn 이벤트로 나간다)
+  /** 공유 세계: 여러 플레이어가 함께 산다. player.* 는 멤버(자리 id)마다 state.players 에. */
+  shared?: boolean
+  players?: Record<string, Json>
+  /** 공유 세계에서 캐릭터가 끝난 멤버(end_life) — 서버가 그 자리를 닫는다. 세계는 계속된다. */
+  memberEnded?: { key: string; reason: string }[]
+  /** 이번 묶음의 '그 플레이어'(공유 세계) — 저장하지 않는다(묶음 함수가 끝나면 지운다). */
+  _member?: string
   seed: number
 }
 
@@ -127,12 +141,12 @@ function defaults(decl: Record<string, Json> = {}) {
   return o
 }
 
-export function newLife(w: World, seed = 1): Life {
+export function newLife(w: World, seed = 1, shared = false): Life {
   const character: Record<string, Json> = {}
   for (const id of w.characterIds) character[id] = defaults(w.state.character)
   return {
     state: { world: defaults(w.state.world), player: defaults(w.state.player), character, participant: {}, global: defaults(w.state.global) },
-    status: 'alive', warden: 0, notified: [], memories: [], rejected: [], applied: [], seed,
+    status: 'alive', warden: 0, notified: [], memories: [], rejected: [], applied: [], seed, ...(shared ? { shared: true, players: {}, memberEnded: [] } : {}),
   }
 }
 
@@ -146,6 +160,7 @@ function refValue(c: Ctx, scope: string, rest: string[]): Json {
   if (scope === 'args') v = c.args
   else if (scope === 'actor') v = c.actor
   else if (scope === 'participant') v = c.life.state.participant[pkey(c.actor)] ?? {}
+  else if (scope === 'player') v = c.life.shared ? (c.life._member ? c.life.players?.[c.life._member] : undefined) : c.life.state.player
   else v = (c.life.state as Json)[scope]
   for (const k of rest) v = v?.[k]
   return v
@@ -184,7 +199,9 @@ function locate(c: Ctx, path: string) {
     holder = st.participant[pkey(c.actor)]
     if (!holder) throw new Rejected(`참여자가 아님: ${c.actor.name}`)
     declName = p[1]; rest = p.slice(2)
-  } else if (scope === 'world' || scope === 'player' || scope === 'global') {
+  } else if (scope === 'player') {
+    holder = playerHolder(c.life); declName = p[1]; rest = p.slice(2)
+  } else if (scope === 'world' || scope === 'global') {
     holder = (st[scope] ??= {}); declName = p[1]; rest = p.slice(2)
   } else throw new Rejected(`없는 범위: ${scope}`)
   const decl = c.w.state[scope]?.[declName]
@@ -246,6 +263,14 @@ function builtin(c: Ctx, e: Effect) {
   const v = (k: string) => resolveValue(c, e[k])
   switch (e.builtin) {
     case 'end_life':
+      // 공유 세계: 그 플레이어의 캐릭터만 끝난다(세계는 계속). 개인 삶: 삶이 끝난다.
+      if (c.life.shared) {
+        if (c.life._member && c.life.players?.[c.life._member]) {
+          (c.life.memberEnded ??= []).push({ key: c.life._member, reason: String(v('reason') ?? '') })
+          delete c.life.players[c.life._member]
+        }
+        return
+      }
       if (c.life.status === 'alive') { c.life.status = 'ended'; c.life.endReason = v('reason') }
       return
     case 'notify':
@@ -268,7 +293,9 @@ function builtin(c: Ctx, e: Effect) {
 function runScript(c: Ctx, path: string, args: Json) {
   const fn = c.w.scripts[path]
   if (!fn) throw new Rejected(`규칙 파일 없음: ${path}`)
-  const { fx, seed } = fn(c.life.state, args, c.life.seed)
+  // 공유 세계: 규칙은 state.players(모두)와 state.player(이번 묶음의 그 플레이어, 없으면 null)를 본다.
+  const st = c.life.shared ? { ...c.life.state, players: c.life.players ?? {}, player: c.life._member ? c.life.players?.[c.life._member] ?? null : null } : c.life.state
+  const { fx, seed } = fn(st, args, c.life.seed)
   c.life.seed = seed
   for (const e of fx) applyEffect(c, e)
 }
@@ -325,7 +352,10 @@ function runHooks(w: World, life: Life, name: string, args: Json = {}, actor: Ac
   for (const h of w.hooks[name] ?? []) {
     if (life.status !== 'alive') return
     const c: Ctx = { w, life, args, actor }
-    if (h.if && !h.if.every((cond: Cond) => test(c, cond))) continue
+    // 조건을 볼 수 없으면(공유 세계에서 플레이어 없는 묶음의 player.* 등) 그 hook 은 건너뛴다.
+    let pass = true
+    try { pass = !h.if || h.if.every((cond: Cond) => test(c, cond)) } catch (err) { if (!(err instanceof Rejected)) throw err; pass = false }
+    if (!pass) continue
     try {
       if (h.do) act(w, life, h.do, resolveValue(c, h.args ?? {}), RULE)
       else if (h.script) runScript(c, h.script, args)
@@ -340,8 +370,8 @@ function runHooks(w: World, life: Life, name: string, args: Json = {}, actor: Ac
 /** 상태가 바뀐 묶음 하나가 끝날 때. hook 이 만든 변화로 다시 돌지 않는다(재진입 없음). */
 const afterChange = (w: World, life: Life) => runHooks(w, life, 'after_change')
 
-export function startLife(w: World, seed = 1): Life {
-  const life = newLife(w, seed)
+export function startLife(w: World, seed = 1, shared = false): Life {
+  const life = newLife(w, seed, shared)
   life.applied = []
   runHooks(w, life, 'on_life_start')
   afterChange(w, life)
@@ -349,6 +379,12 @@ export function startLife(w: World, seed = 1): Life {
 }
 
 export function join_(w: World, life: Life, p: Actor) {
+  // 공유 세계의 플레이어 = player 칸을 가진 멤버. 들어올 때 기본값부터(죽고 다시 오면 새 캐릭터).
+  if (life.shared && p.kind === 'player') {
+    if (life.players?.[pkey(p)]) return
+    ;(life.players ??= {})[pkey(p)] = { ...defaults(w.state.player), _name: p.name }
+    return asMember(life, pkey(p), () => runHooks(w, life, 'on_join', {}, p))
+  }
   if (life.state.participant[pkey(p)]) return
   const role = w.roles[p.kind]
   if (!role || p.kind === 'player') throw new Rejected(`없는 참여자 종류: ${p.kind}`)
@@ -356,14 +392,21 @@ export function join_(w: World, life: Life, p: Actor) {
   runHooks(w, life, 'on_join', {}, p)
 }
 
+/** 공유 세계에서 이 묶음의 '그 플레이어'를 정해 두고 돌린다(끝나면 지운다 — 저장되지 않게). */
+export function asMember<T>(life: Life, member: string | undefined, fn: () => T): T {
+  if (!life.shared) return fn()
+  const prev = life._member
+  life._member = member
+  try { return fn() } finally { if (prev === undefined) delete life._member; else life._member = prev }
+}
+
 /** 플레이어·참여자의 화면 조작(miro.act). */
 export function userAct(w: World, life: Life, id: string, args: Json, actor: Actor = PLAYER) {
   life.rejected = []; life.applied = []
-  if (actor.kind !== 'player') join_(w, life, actor)
+  if (actor.kind !== 'player' || life.shared) join_(w, life, actor)
   const role = w.roles[actor.kind]
   if (role && !(role.can_do ?? []).includes(id)) throw new Rejected(`${id}: ${actor.kind} 화면에서 못 함`)
-  act(w, life, id, args, actor)
-  afterChange(w, life)
+  asMember(life, actor.kind === 'player' ? pkey(actor) : undefined, () => { act(w, life, id, args, actor); afterChange(w, life) })
 }
 
 /** 이번 턴에 AI 가 부를 수 있는 행동 = 지금 등장한 AI 들의 can_call 합. */
@@ -379,7 +422,11 @@ export function callableNow(w: World, life: Life): Set<string> {
 }
 
 /** AI 턴 결과(본문 + 행동 호출 목록)를 반영한다. 거부된 호출은 사유만 남기고 나머지는 진행. */
-export function applyAiTurn(w: World, life: Life, out: { text: string; calls?: { id: string; args?: Json }[] }) {
+/** member: 공유 세계에서 이 턴을 보낸 플레이어(자리 id) — AI 가 부른 행동의 player.* 는 그 사람의 칸. */
+export function applyAiTurn(w: World, life: Life, out: { text: string; calls?: { id: string; args?: Json }[] }, member?: string) {
+  return asMember(life, member, () => applyAiTurnInner(w, life, out))
+}
+function applyAiTurnInner(w: World, life: Life, out: { text: string; calls?: { id: string; args?: Json }[] }) {
   life.rejected = []; life.applied = []
   const allowed = callableNow(w, life)
   const applied: Json[] = []
@@ -408,13 +455,12 @@ export function elapse(w: World, life: Life, worldHours: number) {
 }
 
 /** 테스트 도구의 '변수 고치기'. 검사 없이 넣되 범위는 맞춘다. */
-export function forceSet(w: World, life: Life, path: string, value: Json) {
-  const { obj, key, decl } = locate({ w, life, args: {}, actor: PLAYER }, path)
-  obj[key] = clamp(decl, value)
+export function forceSet(w: World, life: Life, path: string, value: Json, actor: Actor = PLAYER) {
+  asMember(life, pkey(actor), () => { const { obj, key, decl } = locate({ w, life, args: {}, actor }, path); obj[key] = clamp(decl, value) })
 }
 
 export function readVar(w: World, life: Life, path: string, actor: Actor = PLAYER) {
-  return read({ w, life, args: {}, actor }, path)
+  return asMember(life, pkey(actor), () => read({ w, life, args: {}, actor }, path))
 }
 
 /** 경로가 sees 목록(와일드카드 'world.*', 'character.x.*')에 걸리는가 */
@@ -433,7 +479,8 @@ export function viewState(w: World, life: Life, kind: string, actorName = 'playe
   }
   const character: Json = {}
   for (const id of w.characterIds) { const c = pick('character', st.character[id], `character.${id}`); if (Object.keys(c).length) character[id] = c }
-  return { world: pick('world', st.world, 'world'), player: pick('player', st.player, 'player'), character, participant: pick('participant', st.participant[actorName], 'participant'), global: pick('global', st.global, 'global') }
+  const me = life.shared ? (life.players?.[actorName] ?? {}) : st.player
+  return { world: pick('world', st.world, 'world'), player: pick('player', me, 'player'), character, participant: pick('participant', st.participant[actorName], 'participant'), global: pick('global', st.global, 'global') }
 }
 
 /** 효과 기록 중 이 종류가 볼 수 있는 것만 */
@@ -450,7 +497,7 @@ export function migrateLife(w: World, life: Life): Life {
 }
 
 /** 참여자가 떠나면 그 칸을 지운다(다시 들어오면 기본값부터). */
-export function leave(life: Life, p: Actor) { delete life.state.participant[pkey(p)] }
+export function leave(life: Life, p: Actor) { if (life.shared && p.kind === 'player') delete life.players?.[pkey(p)]; else delete life.state.participant[pkey(p)] }
 
 /** 부재 대역 AI 의 행동: 그 참여자 자격으로, 워든이 드는 행동은 대신 하지 않는다. */
 export function applyProxyCalls(w: World, life: Life, actor: Actor, calls: { id: string; args?: Json }[]) {

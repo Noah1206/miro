@@ -1681,7 +1681,12 @@ export const wcLives = pgTable('wc_lives', {
   autoAccept: boolean('auto_accept').notNull().default(false),
   /** 마지막으로 기억을 뽑은 시각 — 그 뒤 턴이 쌓이면 다시 뽑는다. */
   memoryAt: timestamp('memory_at', { withTimezone: true }),
-}, t => ({ alive: uniqueIndex('wc_lives_alive_uniq').on(t.userId, t.worldId).where(sql`${t.status} = 'alive'`) })).enableRLS()
+  /** 공유 세계 인스턴스(여러 플레이어가 함께 사는 삶). user_id 는 제작자. */
+  shared: boolean('shared').notNull().default(false),
+}, t => ({
+  alive: uniqueIndex('wc_lives_alive_uniq').on(t.userId, t.worldId).where(sql`${t.status} = 'alive' and not ${t.shared}`),
+  sharedAlive: index('wc_lives_shared_idx').on(t.worldId).where(sql`${t.status} = 'alive' and ${t.shared}`),
+})).enableRLS()
 
 /** 한 묶음(채팅 턴·화면 조작·돌아옴 계산). client_turn_id 로 재시도 중복을 막는다. */
 export const wcTurns = pgTable('wc_turns', {
@@ -1698,7 +1703,7 @@ export const wcTurns = pgTable('wc_turns', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => ({
   client: uniqueIndex('wc_turns_life_id_client_turn_id_key').on(t.lifeId, t.clientTurnId),
-  running: uniqueIndex('wc_turns_running_uniq').on(t.lifeId).where(sql`${t.status} = 'running'`),
+  running: uniqueIndex('wc_turns_running_uniq').on(t.lifeId, t.actor).where(sql`${t.status} = 'running'`),
   life: index('wc_turns_life_idx').on(t.lifeId, t.createdAt),
 })).enableRLS()
 
@@ -1710,8 +1715,8 @@ export const wcParticipants = pgTable('wc_participants', {
   kind: text('kind').notNull(),
   nickname: text('nickname').notNull(),
   profile: text('profile').notNull().default(''),
-  status: text('status', { enum: ['pending', 'active', 'declined', 'left', 'kicked'] }).notNull().default('pending'),
-  via: text('via', { enum: ['invite', 'apply', 'auto_match', 'creator_pick'] }).notNull(),
+  status: text('status', { enum: ['pending', 'active', 'declined', 'left', 'kicked', 'ended'] }).notNull().default('pending'),
+  via: text('via', { enum: ['invite', 'apply', 'auto_match', 'creator_pick', 'shared'] }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   joinedAt: timestamp('joined_at', { withTimezone: true }),
   lastActiveAt: timestamp('last_active_at', { withTimezone: true }).notNull().defaultNow(),

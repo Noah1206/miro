@@ -56,7 +56,7 @@ export function JoinForm(p: { mode: 'invite' | 'apply' | 'pick'; token?: string;
   )
 }
 
-export function SeatWaiting({ participantId, title, text, canLeave }: { participantId: string; title: string; text: string; canLeave: boolean }) {
+export function SeatWaiting({ participantId, title, text, canLeave, rejoinHref }: { participantId: string; title: string; text: string; canLeave: boolean; rejoinHref?: string }) {
   const t = useT()
   return (
     <div style={page}><div style={card}>
@@ -65,7 +65,41 @@ export function SeatWaiting({ participantId, title, text, canLeave }: { particip
         await fetch('/api/worldchat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'leave', participantId }) })
         window.location.href = '/worldchat'
       }}>{t('그만두기')}</button>}
+      {rejoinHref && <a href={rejoinHref} style={{ ...primary, textAlign: 'center', textDecoration: 'none' }}>{t('새 캐릭터로 다시 들어가기')}</a>}
       <a href="/worldchat" style={{ color: '#c9b8ff' }}>{t('월드챗으로')}</a>
     </div></div>
+  )
+}
+
+/** 공유 세계 입장 — 닉네임 하나. 같은 세계의 모두에게 보인다는 것을 알리고 동의를 받는다. */
+export function SharedJoin({ slug, title, subtitle, players, max }: { slug: string; title: string; subtitle: string; players: number; max: number }) {
+  const t = useT()
+  const [nickname, setNickname] = useState('')
+  const [agree, setAgree] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  return (
+    <div style={page}>
+      <form style={card} onSubmit={async e => {
+        e.preventDefault(); if (!agree || busy) return
+        setBusy(true); setError('')
+        const r = await fetch('/api/worldchat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'sharedJoin', slug, nickname }) })
+        const j = await r.json().catch(() => ({}))
+        setBusy(false)
+        if (j.ok) window.location.href = `/w/${slug}/p/${j.participantId}`
+        else setError(j.error === 'nickname' ? t('닉네임은 공백 없이 20자까지예요.') : j.error === 'busy' ? t('잠시 뒤에 다시 해 주세요.') : j.error ?? 'error')
+      }}>
+        <div style={{ fontSize: 12, color: '#999' }}>{t('함께하는 세계')} · {t('지금 {n}명', { n: players })} · {t('인스턴스당 최대 {n}명', { n: max })}</div>
+        <b style={{ fontSize: 20 }}>{title}</b>
+        {subtitle && <div style={{ fontSize: 14, color: '#bbb' }}>{subtitle}</div>}
+        <input required maxLength={20} placeholder={t('닉네임(다른 사람에게 보여요)')} value={nickname} onChange={e => setNickname(e.target.value)} style={input} />
+        <label style={{ display: 'flex', gap: 8, fontSize: 13, color: '#bbb', alignItems: 'flex-start' }}>
+          <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
+          <span>{t('여러 사람이 함께 사는 세계예요. 내 닉네임과 내가 한 말·행동이 같은 세계의 모두에게 보이고, 다른 사람의 행동도 세계를 바꿔요. 내 캐릭터가 끝나면 새 캐릭터로 다시 들어올 수 있어요.')}</span>
+        </label>
+        <button type="submit" disabled={!agree || busy} style={{ ...primary, opacity: agree ? 1 : .5 }}>{busy ? '…' : t('들어가기')}</button>
+        {error && <div style={{ color: '#f66', fontSize: 13 }}>{error}</div>}
+      </form>
+    </div>
   )
 }

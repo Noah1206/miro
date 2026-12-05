@@ -1,6 +1,6 @@
 // 월드챗 프롬프트 조립 — 제작자 프롬프트 + 지금 변수 + 투입 모드로 고른 주민·행동 안내문 + 안전층.
 // 장르 단어 없음. 안내문은 행동 선언(id·description·args)에서 자동으로 만든다(설계 3.4).
-import { callableNow, test, type Cond, type Life, type World } from './engine'
+import { asMember, callableNow, test, type Cond, type Life, type World } from './engine'
 
 type Json = any
 export type LogTurn = { input: string | null; text: string; rejected?: string[] }
@@ -31,8 +31,9 @@ function varLines(w: World, life: Life, list: string[]): string[] {
       for (const id of ids) for (const [k, d] of Object.entries<Json>(w.state.character ?? {}))
         if (!p[2] || p[2] === '*' || p[2] === k) add(`character.${id}.${k}`, st.character[id]?.[k], d)
     } else if (p[0] === 'world' || p[0] === 'player' || p[0] === 'global') {
+      const src = p[0] === 'player' && life.shared ? (life._member ? life.players?.[life._member] : undefined) : st[p[0]]
       for (const [k, d] of Object.entries<Json>(w.state[p[0]] ?? {}))
-        if (!p[1] || p[1] === '*' || p[1] === k) add(`${p[0]}.${k}`, st[p[0]]?.[k], d)
+        if (!p[1] || p[1] === '*' || p[1] === k) add(`${p[0]}.${k}`, src?.[k], d)
     }
   }
   return [...out.values()]
@@ -46,7 +47,10 @@ function actionGuide(a: Json): string {
   return `- ${a.id}: ${a.description ?? ''}${args.length ? ` — 인자 { ${args.join(' ; ')} }` : ' — 인자 없음'}`
 }
 
-export function buildWorldPrompt(w: World, life: Life, input: string, recent: LogTurn[], opts: { unveil?: boolean; memories?: { world: string[]; chars: Record<string, string[]> } } = {}) {
+export function buildWorldPrompt(w: World, life: Life, input: string, recent: LogTurn[], opts: { unveil?: boolean; memories?: { world: string[]; chars: Record<string, string[]> }; member?: string } = {}) {
+  return asMember(life, opts.member, () => buildInner(w, life, input, recent, opts))
+}
+function buildInner(w: World, life: Life, input: string, recent: LogTurn[], opts: { unveil?: boolean; memories?: { world: string[]; chars: Record<string, string[]> }; member?: string }) {
   const ais = Object.values(w.ais).filter(a => !a._proxyFor && present(w, life, a) && injected(a.inject, recent, input))
   const callable = callableNow(w, life)
   const actions = [...callable].map(id => w.actions[id]).filter(a => a && a.inject !== 'off' && injected(a.inject, recent, input))
@@ -58,6 +62,7 @@ export function buildWorldPrompt(w: World, life: Life, input: string, recent: Lo
     lore,
     ...ais.map(a => `## ${a._narrator ? '서술자' : '등장 인물'}: ${a.name ?? a.id} (id ${a.id})\n${a.system}${opts.memories?.chars[a.id]?.length ? `\n- 이 인물이 아는 것(이 인물은 이것만 안다): ${opts.memories.chars[a.id]!.join(' / ')}` : ''}`),
     opts.memories?.world.length ? `## 기억 (이 삶에서 이미 일어난 일 — 어긋나게 쓰지 않는다)\n${opts.memories.world.map(m => `- ${m}`).join('\n')}` : '',
+    life.shared ? `## 공유 세계\n여러 플레이어가 이 세계에 함께 있다: ${Object.values(life.players ?? {}).map(p => p._name).filter(Boolean).join(', ') || '(없음)'}. 이번 입력을 보낸 사람은 [닉네임] 으로 표시된다. 아래 player.* 값은 그 사람의 것이다. 다른 플레이어의 행동을 대신 정하지 않는다.` : '',
     `## 지금 변수 값 (사실. 이 값과 어긋나게 쓰지 않는다)\n${varLines(w, life, seen).join('\n') || '- (없음)'}`,
     `## 부를 수 있는 행동 (세계를 바꾸는 유일한 방법)\n${actions.map(actionGuide).join('\n') || '- (없음)'}`,
     // 그림: 플랫폼 기본 도구. 태그만 보고 장면에 맞는 것을 고른다(미로는 태그의 뜻을 모른다).

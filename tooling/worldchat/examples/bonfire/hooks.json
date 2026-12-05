@@ -1,0 +1,8 @@
+{
+  "after_change": [
+    { "if": [{ "var": "player.warmth", "op": "<=", "value": 0 }], "do": "freeze" }
+  ],
+  "on_elapsed": [
+    { "if": [{ "var": "world.fire", "op": ">", "value": 0 }], "builtin": "notify", "to": "all", "text": "모닥불이 약해지고 있어요. 누가 장작을 넣어 줘요!" }
+  ]
+}

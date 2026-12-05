@@ -6,7 +6,7 @@ import { db, users, wcLives, wcVersions, wcWorlds } from '@miro/db'
 import { checkWorld, type CheckReport } from './check'
 import { ASSET_LIMITS, assetUrls, isImage, saveAssets, unzip } from './assets'
 import {
-  Rejected, applyAiTurn, elapse, forceSet, loadWorld, ready, startLife, userAct, viewState,
+  Rejected, applyAiTurn, elapse, forceSet, join_, loadWorld, ready, startLife, userAct, viewState,
   type Actor, type Life, type World, type WorldFiles,
 } from './engine'
 import { buildWorldPrompt, type LogTurn } from './prompt'
@@ -170,23 +170,27 @@ export async function testStep(userId: string, slug: string, life: Json, step: T
   const m = await myWorld(userId, slug)
   if (!m) return { ok: false as const, error: 'world' }
   const { w } = m
+  // 공유 세계면 테스터 한 명('tester')이 들어온 인스턴스로 시험한다.
+  const shared = !!w.world.shared
+  const TESTER = { kind: 'player', name: '테스터', id: 'tester' }
+  const viewKey = viewKind === 'player' ? (shared ? 'tester' : 'player') : '테스트 참여자'
   try {
-    if (step.op === 'start') { const l = startLife(w, 1); return { ok: true as const, life: l, view: viewState(w, l, viewKind), applied: l.applied, rejected: l.rejected, notified: l.notified } }
+    if (step.op === 'start') { const l = startLife(w, 1, shared); if (shared) join_(w, l, TESTER); return { ok: true as const, life: l, view: viewState(w, l, viewKind, viewKey), applied: l.applied, rejected: l.rejected, notified: l.notified } }
     if (!life || typeof life !== 'object' || !life.state) return { ok: false as const, error: 'life' }
     const l = structuredClone(life) as Life
     const notifiedBefore = l.notified?.length ?? 0
     let text: string | null = null
     if (step.op === 'prompt') {
-      const p = buildWorldPrompt(w, l, step.input, step.recent ?? [])
+      const p = buildWorldPrompt(w, l, shared ? `[테스터] ${step.input}` : step.input, step.recent ?? [], { member: shared ? 'tester' : undefined })
       return { ok: true as const, prompt: { ...p, approxTokens: Math.ceil((p.system.length + p.prompt.length) / 1.8) } }
     }
     if (step.op === 'act') {
-      const actor: Actor = step.as && step.as.kind !== 'player' ? { kind: step.as.kind, name: step.as.name || '테스트 참여자' } : { kind: 'player', name: 'player' }
+      const actor: Actor = step.as && step.as.kind !== 'player' ? { kind: step.as.kind, name: step.as.name || '테스트 참여자' } : shared ? TESTER : { kind: 'player', name: 'player' }
       userAct(w, l, step.id, step.args ?? {}, actor)
-    } else if (step.op === 'ai') { applyAiTurn(w, l, { text: step.text, calls: step.calls ?? [] }); text = step.text }
+    } else if (step.op === 'ai') { applyAiTurn(w, l, { text: step.text, calls: step.calls ?? [] }, shared ? 'tester' : undefined); text = step.text }
     else if (step.op === 'elapse') elapse(w, l, Math.max(0, Math.min(Number(step.hours) || 0, 24 * 365)))
-    else if (step.op === 'set') { forceSet(w, l, step.path, step.value); l.applied = [{ var: step.path, op: 'set', value: step.value }]; l.rejected = [] }
-    return { ok: true as const, life: l, view: viewState(w, l, viewKind), text, applied: l.applied, rejected: l.rejected, notified: l.notified.slice(notifiedBefore), warden: l.warden }
+    else if (step.op === 'set') { forceSet(w, l, step.path, step.value, shared ? TESTER : undefined); l.applied = [{ var: step.path, op: 'set', value: step.value }]; l.rejected = [] }
+    return { ok: true as const, life: l, view: viewState(w, l, viewKind, viewKey), text, applied: l.applied, rejected: l.rejected, notified: l.notified.slice(notifiedBefore), warden: l.warden }
   } catch (e) {
     if (e instanceof Rejected) return { ok: false as const, error: 'rejected', reason: e.message }
     return { ok: false as const, error: 'failed', reason: (e as Error).message.slice(0, 300) }

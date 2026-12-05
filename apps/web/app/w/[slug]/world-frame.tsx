@@ -7,7 +7,7 @@ type Msg = { miro: 1; id: number; type: 'send' | 'act' | 'history'; payload: Rec
 type Turn = { id: string; effects?: { url?: string | null }[] }
 
 /** 제작자 화면을 띄우고 SDK 를 서버에 잇는다. 자리: 플레이어(lifeId) 또는 참여자(participantId). */
-export function WorldFrame(p: { title: string; lifeId?: string; participantId?: string; initialState: unknown; ended: boolean; endReason: string | null; bundle: string; assets: Record<string, string>; hasJoinKinds?: boolean }) {
+export function WorldFrame(p: { title: string; lifeId?: string; participantId?: string; initialState: unknown; ended: boolean; endReason: string | null; bundle: string; assets: Record<string, string>; hasJoinKinds?: boolean; restartHref?: string }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [ended, setEnded] = useState(p.ended ? p.endReason ?? '' : null)
   // 문서는 마운트 뒤에 만든다 — 그림 주소 CSP 에 이 사이트 출처(window.location)가 필요하다.
@@ -77,7 +77,7 @@ export function WorldFrame(p: { title: string; lifeId?: string; participantId?: 
       {(p.hasJoinKinds || p.participantId) && <ParticipantsPanel lifeId={p.lifeId} participantId={p.participantId} />}
       {ended !== null && (
         <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: 16, background: 'rgba(0,0,0,.85)', color: '#fff', textAlign: 'center' }}>
-          이 삶은 끝났습니다{ended ? ` — ${ended}` : ''}. {!p.participantId && <a href="" style={{ color: '#c9b8ff' }}>새 삶 시작</a>}
+          이 삶은 끝났습니다{ended ? ` — ${ended}` : ''}. {!p.participantId ? <a href="" style={{ color: '#c9b8ff' }}>새 삶 시작</a> : p.restartHref ? <a href={p.restartHref} style={{ color: '#c9b8ff' }}>새 캐릭터로 다시</a> : null}
         </div>
       )}
     </div>

@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import {
-  loadWorld, ready, startLife, userAct, applyAiTurn, elapse, forceSet, readVar, scriptPaths, Rejected, WorldFileError,
+  loadWorld, ready, startLife, userAct, join_, applyAiTurn, elapse, forceSet, readVar, scriptPaths, Rejected, WorldFileError,
   type World, type Actor, type WorldFiles,
 } from './engine'
 
@@ -119,7 +119,9 @@ export function runTest(w: World, file: string): string[] {
   if (!Array.isArray(t?.steps)) return ['steps 배열이 없음']
   const fails: string[] = []
   let life
-  try { life = startLife(w) } catch (e) { return [`삶 시작 실패 ${(e as Error).message}`] }
+  // 공유 세계면 기본 플레이어('player') 한 명이 들어온 인스턴스로 시험한다(as 로 다른 멤버를 쓸 수 있다).
+  const shared = !!w.world.shared
+  try { life = startLife(w, 1, shared); if (shared) join_(w, life, { kind: 'player', name: 'player', id: 'player' }) } catch (e) { return [`삶 시작 실패 ${(e as Error).message}`] }
   t.steps.forEach((s: Json, i: number) => {
     const at = `${i + 1}단계`
     const before = fails.length
@@ -127,9 +129,9 @@ export function runTest(w: World, file: string): string[] {
     let rejected: string | null = null
     let rejectedCalls: string[] = []
     try {
-      for (const [k, v] of Object.entries(s.set ?? {})) forceSet(w, life, k, v)
+      for (const [k, v] of Object.entries(s.set ?? {})) forceSet(w, life, k, v, actor)
       if (s.act) userAct(w, life, s.act.id, s.act.args ?? {}, actor)
-      if (s.input !== undefined) rejectedCalls = applyAiTurn(w, life, s.fake_ai ?? { text: '' }).rejected
+      if (s.input !== undefined) rejectedCalls = applyAiTurn(w, life, s.fake_ai ?? { text: '' }, shared ? (actor.kind === 'player' ? actor.name : 'player') : undefined).rejected
       if (s.elapse_hours) elapse(w, life, s.elapse_hours)
     } catch (err) {
       if (!(err instanceof Rejected)) { fails.push(`${at}: 실행 오류 ${(err as Error).message}`); return }

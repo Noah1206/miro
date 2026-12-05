@@ -2784,5 +2784,12 @@
  "제작자 배치 초대": "Creator placement invitation",
  "지금 버전": "Current version",
  "폴더나 zip 을 올려 주세요. 그림은 assets/ 에(png·jpg·webp·gif, 한 장 3MB), 성인 그림은 assets/unveil/ 에. 같은 id 로 다시 올리면 새 버전이 되고, 플레이어 세이브는 그대로 이어져요.": "Upload a folder or a zip. Put images in assets/ (png·jpg·webp·gif, 3MB each) and adult images in assets/unveil/. Uploading again with the same id creates a new version, and player saves carry over.",
- "내 월드에 다른 유저가 들어오지 않게(모든 삶에서 참여자 받지 않기)": "Keep other users out of my worlds (no participants in any of my lives)"
+ "내 월드에 다른 유저가 들어오지 않게(모든 삶에서 참여자 받지 않기)": "Keep other users out of my worlds (no participants in any of my lives)",
+ "내 캐릭터의 이야기가 끝났어요. 세계는 계속돼요.": "Your character's story has ended. The world goes on.",
+ "들어가기": "Enter",
+ "새 캐릭터로 다시 들어가기": "Re-enter with a new character",
+ "여러 사람이 함께 사는 세계예요. 내 닉네임과 내가 한 말·행동이 같은 세계의 모두에게 보이고, 다른 사람의 행동도 세계를 바꿔요. 내 캐릭터가 끝나면 새 캐릭터로 다시 들어올 수 있어요.": "This is a world many people live in together. Your nickname and what you say and do are visible to everyone in the same world, and others' actions change the world too. If your character's story ends, you can come back with a new character.",
+ "인스턴스당 최대 {n}명": "up to {n} per instance",
+ "지금 {n}명": "{n} now",
+ "함께하는 세계": "Shared world"
 }

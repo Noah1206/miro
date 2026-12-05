@@ -1,0 +1,2 @@
+{ "id": "freeze", "description": "체온이 다 떨어진 플레이어가 쓰러진다", "by": ["rule"], "args": {},
+  "effects": [{ "var": "world.log", "op": "push", "value": "누군가 추위에 쓰러졌다" }, { "builtin": "end_life", "reason": "추위에 쓰러졌다" }], "inject": "off" }

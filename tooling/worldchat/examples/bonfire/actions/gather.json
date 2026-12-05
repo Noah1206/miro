@@ -1,0 +1,2 @@
+{ "id": "gather", "description": "숲에서 장작을 줍는다", "by": ["player"], "args": {},
+  "effects": [{ "var": "player.wood", "op": "+", "value": 1 }, { "var": "player.warmth", "op": "-", "value": 5 }], "inject": "off" }

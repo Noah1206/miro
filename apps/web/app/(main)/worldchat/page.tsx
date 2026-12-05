@@ -40,11 +40,11 @@ export default async function WorldChat() {
             {list.map(w => (
               <div key={w.slug} style={{ display: 'grid', gap: 8 }}>
               <a href={`/w/${w.slug}`} style={{ display: 'block', padding: 'var(--space-4)', borderRadius: 14, background: 'var(--color-surface-2)', color: 'var(--color-text-primary)', textDecoration: 'none' }}>
-                <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>{w.adult ? '19 · ' : ''}{w.genre}{w.draft ? ` · ${t('비공개')}` : ''}</div>
+                <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>{w.adult ? '19 · ' : ''}{w.shared ? `${t('함께하는 세계')} · ` : ''}{w.genre}{w.draft ? ` · ${t('비공개')}` : ''}</div>
                 <div style={{ fontSize: 18, fontWeight: 800, margin: '4px 0 6px' }}>{w.title}</div>
                 <div style={{ fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>{w.subtitle}</div>
               </a>
-              {!w.draft && <a href={`/w/${w.slug}/apply`} style={{ fontSize: 13, color: 'var(--color-text-tertiary)', textDecoration: 'none', paddingLeft: 4 }}>{t('다른 플레이어의 세계에 참여자로 들어가기')} →</a>}
+              {!w.draft && !w.shared && <a href={`/w/${w.slug}/apply`} style={{ fontSize: 13, color: 'var(--color-text-tertiary)', textDecoration: 'none', paddingLeft: 4 }}>{t('다른 플레이어의 세계에 참여자로 들어가기')} →</a>}
               </div>
             ))}
           </div>}
