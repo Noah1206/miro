@@ -23,7 +23,7 @@ export type World = {
   scripts: Record<string, RuleFn>
 }
 export type Life = {
-  state: { world: Json; player: Json; character: Record<string, Json>; participant: Record<string, Json> }
+  state: { world: Json; player: Json; character: Record<string, Json>; participant: Record<string, Json>; global?: Json }
   status: 'alive' | 'ended'
   endReason?: string
   warden: number
@@ -131,7 +131,7 @@ export function newLife(w: World, seed = 1): Life {
   const character: Record<string, Json> = {}
   for (const id of w.characterIds) character[id] = defaults(w.state.character)
   return {
-    state: { world: defaults(w.state.world), player: defaults(w.state.player), character, participant: {} },
+    state: { world: defaults(w.state.world), player: defaults(w.state.player), character, participant: {}, global: defaults(w.state.global) },
     status: 'alive', warden: 0, notified: [], memories: [], rejected: [], applied: [], seed,
   }
 }
@@ -139,7 +139,7 @@ export function newLife(w: World, seed = 1): Life {
 // ── 값·경로 ─────────────────────────────────────────────
 type Ctx = { w: World; life: Life; args: Json; actor: Actor }
 
-const REF = /\$(args|world|player|participant|actor|character)((?:\.[A-Za-z0-9_-]+)+)/g
+const REF = /\$(args|world|player|participant|actor|character|global)((?:\.[A-Za-z0-9_-]+)+)/g
 
 function refValue(c: Ctx, scope: string, rest: string[]): Json {
   let v: Json
@@ -155,7 +155,7 @@ function refValue(c: Ctx, scope: string, rest: string[]): Json {
 export function resolveValue(c: Ctx, v: Json): Json {
   if (Array.isArray(v)) return v.map(x => resolveValue(c, x))
   if (typeof v !== 'string' || !v.includes('$')) return v
-  const whole: Json = v.match(/^\$(args|world|player|participant|actor|character)((?:\.[A-Za-z0-9_-]+)+)$/)
+  const whole: Json = v.match(/^\$(args|world|player|participant|actor|character|global)((?:\.[A-Za-z0-9_-]+)+)$/)
   if (whole) return refValue(c, whole[1], whole[2].slice(1).split('.'))
   return v.replace(REF, (_, s, r) => String(refValue(c, s, r.slice(1).split('.')) ?? ''))
 }
@@ -184,8 +184,8 @@ function locate(c: Ctx, path: string) {
     holder = st.participant[pkey(c.actor)]
     if (!holder) throw new Rejected(`참여자가 아님: ${c.actor.name}`)
     declName = p[1]; rest = p.slice(2)
-  } else if (scope === 'world' || scope === 'player') {
-    holder = st[scope]; declName = p[1]; rest = p.slice(2)
+  } else if (scope === 'world' || scope === 'player' || scope === 'global') {
+    holder = (st[scope] ??= {}); declName = p[1]; rest = p.slice(2)
   } else throw new Rejected(`없는 범위: ${scope}`)
   const decl = c.w.state[scope]?.[declName]
   if (!decl) throw new Rejected(`선언 안 된 변수: ${path}`)
@@ -433,7 +433,7 @@ export function viewState(w: World, life: Life, kind: string, actorName = 'playe
   }
   const character: Json = {}
   for (const id of w.characterIds) { const c = pick('character', st.character[id], `character.${id}`); if (Object.keys(c).length) character[id] = c }
-  return { world: pick('world', st.world, 'world'), player: pick('player', st.player, 'player'), character, participant: pick('participant', st.participant[actorName], 'participant') }
+  return { world: pick('world', st.world, 'world'), player: pick('player', st.player, 'player'), character, participant: pick('participant', st.participant[actorName], 'participant'), global: pick('global', st.global, 'global') }
 }
 
 /** 효과 기록 중 이 종류가 볼 수 있는 것만 */
@@ -442,7 +442,7 @@ export const visibleEffects = (w: World, kind: string, fx: Effect[]) => fx.filte
 /** 새 버전 적용: 새 변수는 기본값, 사라진 변수는 보관만(무시), 새 주민은 기본값으로. */
 export function migrateLife(w: World, life: Life): Life {
   const fill = (obj: Json, decl: Record<string, Json> = {}) => { for (const [k, d] of Object.entries(decl)) if (!(k in obj)) obj[k] = clone(d.default ?? null) }
-  fill(life.state.world, w.state.world); fill(life.state.player, w.state.player)
+  fill(life.state.world, w.state.world); fill(life.state.player, w.state.player); fill(life.state.global ??= {}, w.state.global)
   for (const id of w.characterIds) fill(life.state.character[id] ??= {}, w.state.character)
   for (const p of Object.values(life.state.participant)) fill(p, w.state.participant)
   life.applied ??= []
@@ -468,4 +468,27 @@ export function applyProxyCalls(w: World, life: Life, actor: Actor, calls: { id:
     }
   }
   afterChange(w, life)
+}
+
+/** 전역 변수 기본값을 채운 저장본. */
+export function globalDefaults(w: World, stored: Json): Json {
+  const g = clone(stored ?? {})
+  for (const [k, d] of Object.entries<Json>(w.state.global ?? {})) if (!(k in g)) g[k] = clone(d.default ?? null)
+  return g
+}
+
+/** 한 묶음에서 바뀐 전역 효과(이미 값이 정해진 것)를 최신 전역 값에 다시 적용한다 — 서버가 행 잠금 안에서 부른다(동시 플레이어끼리 덮어쓰지 않게). */
+export function replayGlobal(w: World, latest: Json, applied: Effect[]): Json {
+  const life = { state: { world: {}, player: {}, character: {}, participant: {}, global: globalDefaults(w, latest) }, applied: [] as Effect[] } as unknown as Life
+  const c: Ctx = { w, life, args: {}, actor: RULE }
+  for (const e of applied) if (e.var?.startsWith('global.')) {
+    try {
+      const { obj, key, decl } = locate(c, e.var)
+      const cur = obj[key]
+      const next = e.op === 'set' ? e.value : e.op === '+' ? (cur ?? 0) + e.value : e.op === '-' ? (cur ?? 0) - e.value
+        : e.op === 'push' ? [...(cur ?? []), e.value] : e.op === 'remove' ? ((arr: Json[]) => { const i = arr.findIndex(x => same(x, e.value)); return i < 0 ? arr : [...arr.slice(0, i), ...arr.slice(i + 1)] })(cur ?? []) : cur
+      obj[key] = clamp(decl, next)
+    } catch { /* 선언에서 빠진 전역 변수 — 버린다 */ }
+  }
+  return life.state.global
 }

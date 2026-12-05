@@ -30,9 +30,9 @@ function varLines(w: World, life: Life, list: string[]): string[] {
       const ids = p[1] === '*' ? w.characterIds : [p[1]!]
       for (const id of ids) for (const [k, d] of Object.entries<Json>(w.state.character ?? {}))
         if (!p[2] || p[2] === '*' || p[2] === k) add(`character.${id}.${k}`, st.character[id]?.[k], d)
-    } else if (p[0] === 'world' || p[0] === 'player') {
+    } else if (p[0] === 'world' || p[0] === 'player' || p[0] === 'global') {
       for (const [k, d] of Object.entries<Json>(w.state[p[0]] ?? {}))
-        if (!p[1] || p[1] === '*' || p[1] === k) add(`${p[0]}.${k}`, st[p[0]][k], d)
+        if (!p[1] || p[1] === '*' || p[1] === k) add(`${p[0]}.${k}`, st[p[0]]?.[k], d)
     }
   }
   return [...out.values()]

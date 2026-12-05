@@ -10,10 +10,11 @@ import { pushToUser } from '@/lib/push/to-user'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { accrueWorldReward } from '@/lib/usage/creator-reward'
 import { applyShares, maybeExtract, recall } from './memory'
+import { takeUserQuota } from '@/lib/usage/user-quota'
 import { resolveChatModel } from '@/lib/ai/chat-models'
 import { UsageExceededError, commit, reserve, rollback } from '@/lib/usage/guard'
 import {
-  Rejected, applyAiTurn, applyProxyCalls, elapse, loadWorld, ready, migrateLife, startLife, userAct, viewState, visibleEffects,
+  Rejected, applyAiTurn, applyProxyCalls, globalDefaults, replayGlobal, elapse, loadWorld, ready, migrateLife, startLife, userAct, viewState, visibleEffects,
   type Actor, type Life, type World,
 } from './engine'
 import { assetUrls } from './assets'
@@ -56,6 +57,30 @@ export async function worldBySlug(slug: string, userId: string | null) {
   return row
 }
 
+// ── 전역 변수·월드 전체 알림 ────────────────────────────
+/** 묶음을 돌리기 전에 최신 전역 값을 넣는다(삶에 남은 사본은 낡았을 수 있다). */
+export async function withGlobal(worldId: string, w: World, life: Life) {
+  if (!Object.keys(w.state.global ?? {}).length) return
+  const [row] = await db.select({ global: wcWorlds.global }).from(wcWorlds).where(eq(wcWorlds.id, worldId))
+  life.state.global = globalDefaults(w, row?.global)
+}
+/** 저장이 끝난 묶음의 전역 효과를 행 잠금 안에서 최신 값에 다시 적용하고, to:'all' 알림을 그 월드의 다른 플레이어에게 보낸다. */
+export async function afterBatch(world: { id: string; slug: string; title: string; adult: boolean }, w: World, applied: { var?: string }[], notified: { to?: unknown; text?: unknown }[], exceptUserId?: string) {
+  if (applied.some(e => e.var?.startsWith('global.'))) {
+    await db.transaction(async tx => {
+      const [row] = await tx.select({ global: wcWorlds.global }).from(wcWorlds).where(eq(wcWorlds.id, world.id)).for('update')
+      await tx.update(wcWorlds).set({ global: replayGlobal(w, row?.global, applied as never[]) }).where(eq(wcWorlds.id, world.id))
+    })
+  }
+  const all = notified.filter(n => n.to === 'all' && n.text).slice(0, 1)
+  // 월드 전체 알림은 월드마다 한 시간에 3번까지(제작자 규칙이 스팸이 되지 않게).
+  if (all.length && await takeUserQuota(world.id, 'worldchat_broadcast', [{ ms: 3_600_000, max: 3 }])) {
+    const owners = await db.selectDistinct({ userId: wcLives.userId }).from(wcLives).where(and(eq(wcLives.worldId, world.id), eq(wcLives.status, 'alive'))).limit(500)
+    const body = world.adult ? '새 소식이 있어요' : String(all[0]!.text).slice(0, 140)
+    void Promise.all(owners.filter(o => o.userId !== exceptUserId).map(o => pushToUser(o.userId, { title: world.title, body, url: `/w/${world.slug}`, tag: `world-all:${world.slug}` }).catch(() => {})))
+  }
+}
+
 const turnView = (t: typeof wcTurns.$inferSelect, w: World, kind = 'player'): TurnView => {
   const r = (t.result ?? {}) as { applied?: never[] }
   const urls = assetsOf(w)
@@ -85,6 +110,7 @@ export async function openLife(userId: string, world: typeof wcWorlds.$inferSele
   // 새 버전 적용 + 돌아옴 계산을 한 번에(낙관적 잠금).
   const life = migrateLife(w, row!.life as Life)
   const notifiedBefore = life.notified.length
+  await withGlobal(world.id, w, life)
   if (worldHours >= 1 && life.status === 'alive') elapse(w, life, worldHours)
   const consumedMs = ratio > 0 ? (worldHours / ratio) * 3_600_000 : 0
   const [next] = await db.update(wcLives).set({
@@ -92,6 +118,7 @@ export async function openLife(userId: string, world: typeof wcWorlds.$inferSele
     lastSeenAt: new Date(row!.lastSeenAt.getTime() + consumedMs), endedAt: life.status === 'ended' ? now : null,
   }).where(and(eq(wcLives.id, row!.id), eq(wcLives.version, row!.version))).returning()
   if (!next) return openLife(userId, world, now) // 다른 요청이 먼저 썼다 — 다시 읽는다
+  if (worldHours >= 1) await afterBatch(world, w, life.applied, life.notified.slice(notifiedBefore), userId)
   if (worldHours >= 1) await db.insert(wcTurns).values({ lifeId: row!.id, clientTurnId: `catchup-${randomUUID()}`, actor: 'catchup',
     aiText: null, result: { applied: life.applied, notified: life.notified.slice(notifiedBefore), hours: worldHours, pending: true }, status: 'done' })
   return { row: next, w }
@@ -237,6 +264,7 @@ export async function runWorldTurn(opts: { userId: string; clientTurnId: string;
     const recent: LogTurn[] = recentRows.reverse().filter(t => t.aiText || t.input)
       .map(t => ({ input: t.input, text: t.aiText ?? '', rejected: (t.result as { rejected?: string[] } | null)?.rejected }))
     const life = structuredClone(row.life) as Life
+    await withGlobal(seat.world.id, w, life)
     const present = Object.values(w.ais).filter(a => !a._proxyFor && !a._narrator).map(a => a.id as string)
     const memories = await recall(row.id, input, present).catch(() => undefined)
     const p = buildWorldPrompt(w, life, input, recent, { unveil: adult, memories })
@@ -250,6 +278,7 @@ export async function runWorldTurn(opts: { userId: string; clientTurnId: string;
       result: { applied: life.applied, rejected: res.rejected, calls, notified: life.notified.slice((row.life as Life).notified.length), included: p.included } }, now)
     if (!t) { if (reservationId) await rollback(reservationId); return { ok: false, status: 409, error: 'stale_state' } }
     if (reservationId) await settle(reservationId, seat.payerId, seat.world)
+    await afterBatch(seat.world, w, life.applied, life.notified.slice((row.life as Life).notified.length), seat.payerId)
     afterTurn(row.id, w, row.life as Life, life, adult)
     return done(w, life, t, seat)
   } catch (e) {
@@ -271,6 +300,7 @@ export async function runWorldAct(opts: { userId: string; clientTurnId: string; 
   if ('busy' in c) return { ok: false, status: 409, error: 'busy' }
   if ('done' in c) return done(w, row.life as Life, c.done, seat)
   const life = structuredClone(row.life) as Life
+  await withGlobal(seat.world.id, w, life)
   const before = life.warden
   const notifiedBefore = life.notified.length
   try {
@@ -292,6 +322,7 @@ export async function runWorldAct(opts: { userId: string; clientTurnId: string; 
     applied: life.applied, rejected: life.rejected, notified: life.notified.slice(notifiedBefore) } }, now)
   if (!t) { if (reservationId) await rollback(reservationId); return { ok: false, status: 409, error: 'stale_state' } }
   if (reservationId) await settle(reservationId, seat.payerId, seat.world)
+  await afterBatch(seat.world, w, life.applied, life.notified.slice(notifiedBefore), seat.payerId)
   const shares = life.memories.slice((row.life as Life).memories?.length ?? 0)
   if (shares.length) void applyShares(row.id, shares).catch(() => {})
   return done(w, life, t, seat)
@@ -387,6 +418,7 @@ export async function runProxyTurns(now = new Date(), limit = 20) {
       const recent = await db.select().from(wcTurns).where(and(eq(wcTurns.lifeId, life.id), eq(wcTurns.status, 'done'))).orderBy(desc(wcTurns.createdAt)).limit(8)
       const events = recent.reverse().flatMap(t => visibleEffects(w, p.kind, ((t.result as { applied?: never[] } | null)?.applied) ?? []).map(e => `${(e as { var?: string }).var ?? ''} ${(e as { op?: string }).op ?? ''} ${JSON.stringify((e as { value?: unknown }).value ?? '')}`))
       const cur = structuredClone(life.life) as Life
+      await withGlobal(life.worldId, w, cur)
       const pp = buildProxyPrompt(w, cur, ai, actor, events)
       installAIUsageSink()
       const [wrow] = await db.select({ adult: wcWorlds.adult }).from(wcWorlds).where(eq(wcWorlds.id, life.worldId))
@@ -405,7 +437,11 @@ export async function runProxyTurns(now = new Date(), limit = 20) {
           result: { proxy: true, by: { kind: p.kind, name: p.nickname }, calls, applied: cur.applied, rejected: cur.rejected, notified: cur.notified.slice(notifiedBefore) } })
         return true
       })
-      if (ok) ran++
+      if (ok) {
+        ran++
+        const [wrow2] = await db.select().from(wcWorlds).where(eq(wcWorlds.id, life.worldId))
+        if (wrow2) await afterBatch(wrow2, w, cur.applied, cur.notified.slice(notifiedBefore))
+      }
     } catch (e) { failed++; console.warn('[worldchat] proxy', p.id, (e as Error).message) }
   }
   return { proxyRan: ran, proxyFailed: failed }

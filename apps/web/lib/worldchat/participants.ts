@@ -7,6 +7,7 @@ import { homeUnveilEnabled } from '@/lib/home-mode'
 import { pushToUser } from '@/lib/push/to-user'
 import { join_, leave, loadWorld, ready, viewState, type Life, type World } from './engine'
 import { assetUrls } from './assets'
+import { afterBatch, withGlobal } from './server'
 
 const INVITE_DAYS = 7
 const NICK = /^[^\s<>]{1,20}$/u
@@ -36,10 +37,14 @@ async function enter(lifeId: string, participantId: string, attempt = 0): Promis
   const [p] = await db.select().from(wcParticipants).where(eq(wcParticipants.id, participantId))
   if (!ctx || !p || ctx.life.status !== 'alive') return false
   const life = structuredClone(ctx.life.life) as Life
+  await withGlobal(ctx.world.id, ctx.w, life)
+  const notifiedBefore = life.notified.length
+  life.applied = []
   join_(ctx.w, life, { kind: p.kind, name: p.nickname, id: p.id, profile: p.profile })
   const [upd] = await db.update(wcLives).set({ life, version: sql`${wcLives.version} + 1` }).where(and(eq(wcLives.id, lifeId), eq(wcLives.version, ctx.life.version))).returning({ id: wcLives.id })
   if (!upd) return attempt < 3 ? enter(lifeId, participantId, attempt + 1) : false
   await db.update(wcParticipants).set({ status: 'active', joinedAt: new Date(), lastActiveAt: new Date() }).where(eq(wcParticipants.id, participantId))
+  await afterBatch(ctx.world, ctx.w, life.applied, life.notified.slice(notifiedBefore), p.userId).catch(() => {})
   return true
 }
 
@@ -67,7 +72,7 @@ export async function setLifeOptions(ownerId: string, lifeId: string, o: { open?
 
 export async function createInvite(ownerId: string, lifeId: string, kind: string) {
   const ctx = await lifeWorld(lifeId)
-  if (!ctx || ctx.life.userId !== ownerId || ctx.life.status !== 'alive') return null
+  if (!ctx || ctx.life.userId !== ownerId || ctx.life.status !== 'alive' || await blocked(ownerId)) return null
   if (!joinKinds(ctx.w).some(k => k.kind === kind)) return null
   const token = randomBytes(12).toString('base64url')
   await db.insert(wcInvites).values({ token, lifeId, kind, expiresAt: new Date(Date.now() + INVITE_DAYS * 86_400_000) })
@@ -132,6 +137,7 @@ export async function acceptInvite(userId: string, token: string, nickname: stri
   const info = await inviteInfo(token)
   if (!info) return { ok: false, error: 'invite' }
   if (info.ownerId === userId) return { ok: false, error: 'self' }
+  if (await blocked(info.ownerId)) return { ok: false, error: 'invite' }
   // 성인 월드면 모든 참여자가 본인인증 성인(언베일을 켠 회원)이어야 한다.
   if (info.world.adult && !(await homeUnveilEnabled(userId))) return { ok: false, error: 'adult' }
   if (!NICK.test(nickname)) return { ok: false, error: 'nickname' }
@@ -261,6 +267,7 @@ export async function placeFromPool(userId: string, slug: string, kind: string):
   if (!k) return { ok: false, error: 'kind' }
   const [pick] = await db.select({ id: wcLives.id, ownerId: wcLives.userId }).from(wcLives)
     .where(and(eq(wcLives.worldId, world.id), eq(wcLives.status, 'alive'), eq(wcLives.participantsOpen, true), ne(wcLives.userId, userId),
+      sql`not exists (select 1 from ${wcInviteBlocks} b where b.user_id = ${wcLives.userId})`,
       sql`not exists (select 1 from ${wcParticipants} p where p.life_id = ${wcLives.id} and p.user_id = ${userId} and p.status in ('pending','active'))`,
       sql`(select count(*) from ${wcParticipants} p where p.life_id = ${wcLives.id} and p.kind = ${kind} and p.status in ('pending','active')) < ${k.max}`))
     .orderBy(sql`random()`).limit(1)
@@ -273,9 +280,14 @@ export async function placeFromPool(userId: string, slug: string, kind: string):
 }
 
 export async function myPools(userId: string) {
-  return db.select({ slug: wcWorlds.slug, title: wcWorlds.title, kind: wcPool.kind, nickname: wcPool.nickname })
-    .from(wcPool).innerJoin(wcWorlds, eq(wcWorlds.id, wcPool.worldId)).where(eq(wcPool.userId, userId))
+  const rows = await db.select({ slug: wcWorlds.slug, title: wcWorlds.title, kind: wcPool.kind, nickname: wcPool.nickname, files: wcVersions.files, versionId: wcVersions.id })
+    .from(wcPool).innerJoin(wcWorlds, eq(wcWorlds.id, wcPool.worldId)).innerJoin(wcVersions, eq(wcVersions.id, wcWorlds.currentVersionId)).where(eq(wcPool.userId, userId))
+  if (rows.length) await ready()
+  // 역할 표시 이름(role.json label) — 화면에 역할 id 대신
+  return rows.map(r => ({ slug: r.slug, title: r.title, kind: r.kind, nickname: r.nickname, label: (loadWorld(r.files, r.versionId).roles[r.kind]?.label ?? r.kind) as string }))
 }
+
+export async function isBlocked(userId: string) { return blocked(userId) }
 
 /** 제작소: 내 월드의 배치 인원(제작자가 빼기 가능). */
 export async function worldPool(creatorId: string, slug: string) {

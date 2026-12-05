@@ -7,6 +7,7 @@ import { retrieveMemories, type MemoryType } from '@miro/domain'
 import { createAI } from '@miro/providers'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import type { World } from './engine'
+import { cosine, embeddable, embedTexts } from '@/lib/ai/embeddings'
 
 const TYPES = ['user_fact', 'promise', 'shared_event', 'relationship_change', 'preference', 'conflict', 'world_fact'] as const
 const EXTRACT_EVERY = 4            // AI 턴 4번마다 한 번 뽑는다
@@ -18,7 +19,9 @@ export type Recalled = { world: string[]; chars: Record<string, string[]> }
 export async function recall(lifeId: string, input: string, presentChars: string[]): Promise<Recalled> {
   const rows = await db.select().from(wcMemories).where(eq(wcMemories.lifeId, lifeId)).orderBy(asc(wcMemories.createdAt)).limit(PER_LIFE_MAX)
   if (!rows.length) return { world: [], chars: {} }
-  const items = rows.map(r => ({ sessionId: r.owner, importance: r.importance, persistence: r.persistence, content: r.content, type: r.type as MemoryType, tags: r.tags, createdAt: r.createdAt }))
+  const items = rows.map(r => ({ id: r.id, sessionId: r.owner, importance: r.importance, persistence: r.persistence, content: r.content, type: r.type as MemoryType, tags: r.tags, createdAt: r.createdAt,
+    embedding: r.embedding, similarity: undefined as number | undefined }))
+  await attachSimilarity(items, input).catch(() => undefined)
   const out: Recalled = { world: retrieveMemories(items, 'world', 12, input).map(m => m.content), chars: {} }
   for (const id of presentChars) { const got = retrieveMemories(items, id, 6, input).map(m => m.content); if (got.length) out.chars[id] = got }
   return out
@@ -79,4 +82,19 @@ export async function applyShares(lifeId: string, entries: { from?: unknown; to?
       : [{ lifeId, owner: to, type: 'shared_event', content: `(${from}에게 들음) ${about}`, importance: 0.5, persistence: 0.5, tags: [] as string[] }]
     await db.insert(wcMemories).values(rows)
   }
+}
+
+/** 의미 검색 — 캐릭터챗 기억과 같은 임베딩(embedTexts)·코사인. 기억이 적으면(다 실리는 양) 건너뛴다. 없는 벡터는 만들어 저장한다(다음엔 다시 안 만든다). */
+async function attachSimilarity(items: { id: string; content: string; embedding: number[] | null; similarity?: number }[], query: string) {
+  const text = query.trim()
+  if (items.length <= 18 || !text || !embeddable(text)) return
+  const missing = items.filter(m => !m.embedding?.length && embeddable(m.content)).slice(0, 40)
+  const [q, docs] = await Promise.all([embedTexts([text], 'RETRIEVAL_QUERY'), missing.length ? embedTexts(missing.map(m => m.content), 'RETRIEVAL_DOCUMENT') : Promise.resolve([])])
+  if (docs?.length) {
+    missing.forEach((m, i) => { m.embedding = docs[i] ?? null })
+    void Promise.all(missing.map((m, i) => docs[i] ? db.update(wcMemories).set({ embedding: docs[i] }).where(eq(wcMemories.id, m.id)) : null)).catch(() => undefined)
+  }
+  const qv = q?.[0]
+  if (!qv) return
+  for (const m of items) if (m.embedding?.length) m.similarity = cosine(qv, m.embedding)
 }

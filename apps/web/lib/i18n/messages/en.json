@@ -2783,5 +2783,6 @@
  "제작자 배치": "Creator placement",
  "제작자 배치 초대": "Creator placement invitation",
  "지금 버전": "Current version",
- "폴더나 zip 을 올려 주세요. 그림은 assets/ 에(png·jpg·webp·gif, 한 장 3MB), 성인 그림은 assets/unveil/ 에. 같은 id 로 다시 올리면 새 버전이 되고, 플레이어 세이브는 그대로 이어져요.": "Upload a folder or a zip. Put images in assets/ (png·jpg·webp·gif, 3MB each) and adult images in assets/unveil/. Uploading again with the same id creates a new version, and player saves carry over."
+ "폴더나 zip 을 올려 주세요. 그림은 assets/ 에(png·jpg·webp·gif, 한 장 3MB), 성인 그림은 assets/unveil/ 에. 같은 id 로 다시 올리면 새 버전이 되고, 플레이어 세이브는 그대로 이어져요.": "Upload a folder or a zip. Put images in assets/ (png·jpg·webp·gif, 3MB each) and adult images in assets/unveil/. Uploading again with the same id creates a new version, and player saves carry over.",
+ "내 월드에 다른 유저가 들어오지 않게(모든 삶에서 참여자 받지 않기)": "Keep other users out of my worlds (no participants in any of my lives)"
 }

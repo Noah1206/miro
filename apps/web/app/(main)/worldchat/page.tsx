@@ -2,7 +2,8 @@ import { getT } from '@/lib/i18n/server'
 import { Page, PageHeader } from '@/components/ui'
 import { currentUser } from '@/lib/auth'
 import { listWorlds } from '@/lib/worldchat/server'
-import { myPools, mySeats } from '@/lib/worldchat/participants'
+import { isBlocked, myPools, mySeats } from '@/lib/worldchat/participants'
+import { BlockToggle } from './block-toggle'
 import { PoolEnter } from './pool-enter'
 
 export const dynamic = 'force-dynamic'
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic'
 /** 12/5 월드챗 목록 — 제작자가 만든 세계에 들어가 대화와 버튼으로 플레이한다. 캐릭터챗과 별개 제품. */
 export default async function WorldChat() {
   const [t, user] = await Promise.all([getT(), currentUser()])
-  const [list, seats, pools] = await Promise.all([listWorlds(user?.id ?? null), user ? mySeats(user.id) : Promise.resolve([]), user ? myPools(user.id) : Promise.resolve([])])
+  const [list, seats, pools, blocked] = await Promise.all([listWorlds(user?.id ?? null), user ? mySeats(user.id) : Promise.resolve([]), user ? myPools(user.id) : Promise.resolve([]), user ? isBlocked(user.id) : Promise.resolve(false)])
   return (
     <Page wide light style={{ paddingBottom: 'calc(var(--nav-h) + var(--space-5))' }}>
       <PageHeader title={t('월드챗')} lead={t('말하면 세계가 변하고, 돌아오면 세계가 진행돼 있어요.')} />
@@ -19,7 +20,7 @@ export default async function WorldChat() {
         <section style={{ marginBottom: 'var(--space-5)' }}>
           <h2 style={{ fontSize: 16, margin: '0 0 8px' }}>{t('제작자 배치')}</h2>
           <div style={{ display: 'grid', gap: 8 }}>
-            {pools.map(p => <div key={p.slug + p.kind} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 14 }}><b>{p.title}</b><span>{p.nickname}</span><PoolEnter slug={p.slug} kind={p.kind} label={p.kind} /></div>)}
+            {pools.map(p => <div key={p.slug + p.kind} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 14 }}><b>{p.title}</b><span>{p.nickname}</span><PoolEnter slug={p.slug} kind={p.kind} label={p.label} /></div>)}
           </div>
         </section>
       )}
@@ -32,6 +33,7 @@ export default async function WorldChat() {
           </div>
         </section>
       )}
+      {user && <BlockToggle initial={blocked} />}
       {list.length === 0
         ? <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('아직 공개된 월드가 없어요.')}</p>
         : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 'var(--space-4)' }}>

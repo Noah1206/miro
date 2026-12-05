@@ -22,7 +22,7 @@ export function lint(w: World): { errors: string[]; warnings: string[] } {
   const varOk = (path: string) => {
     const p: Json[] = String(path ?? '').split('.')
     const scope = p[0]
-    if (!['world', 'player', 'participant', 'character'].includes(scope)) return false
+    if (!['world', 'player', 'participant', 'character', 'global'].includes(scope)) return false
     let name = p[1]
     if (scope === 'character') {
       if (p[1].startsWith('$')) name = p[3]

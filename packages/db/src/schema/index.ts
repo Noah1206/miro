@@ -1645,6 +1645,8 @@ export const wcWorlds = pgTable('wc_worlds', {
   adult: boolean('adult').notNull().default(false),
   status: text('status', { enum: ['draft', 'public', 'hidden'] }).notNull().default('draft'),
   currentVersionId: uuid('current_version_id'),
+  /** 전역 변수(state.json global 범위) — 이 월드의 모든 플레이어가 함께 쓴다. 쓸 때는 행 잠금 후 효과를 다시 적용한다. */
+  global: jsonb('global').$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS()
@@ -1742,6 +1744,7 @@ export const wcMemories = pgTable('wc_memories', {
   importance: real('importance').notNull().default(0.5),
   persistence: real('persistence').notNull().default(0.5),
   tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+  embedding: real('embedding').array(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => ({ life: index('wc_memories_life_idx').on(t.lifeId, t.owner, t.createdAt) })).enableRLS()
 
