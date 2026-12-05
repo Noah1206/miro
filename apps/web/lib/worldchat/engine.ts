@@ -5,7 +5,9 @@ import { getQuickJS, shouldInterruptAfterDeadline, type QuickJSWASMModule } from
 type Json = any
 export type Cond = { var: string; op: string; value: Json }
 export type Effect = { var?: string; op?: string; value?: Json; builtin?: string; [k: string]: Json }
-export type Actor = { kind: string; name: string; profile?: string }
+/** id: 참여자의 고정 키(닉네임은 바뀌거나 겹칠 수 있다). 없으면 name 이 키. */
+export type Actor = { kind: string; name: string; profile?: string; id?: string }
+const pkey = (a: Actor) => a.id ?? a.name
 export type World = {
   dir: string
   files: WorldFiles
@@ -143,7 +145,7 @@ function refValue(c: Ctx, scope: string, rest: string[]): Json {
   let v: Json
   if (scope === 'args') v = c.args
   else if (scope === 'actor') v = c.actor
-  else if (scope === 'participant') v = c.life.state.participant[c.actor.name] ?? {}
+  else if (scope === 'participant') v = c.life.state.participant[pkey(c.actor)] ?? {}
   else v = (c.life.state as Json)[scope]
   for (const k of rest) v = v?.[k]
   return v
@@ -179,7 +181,7 @@ function locate(c: Ctx, path: string) {
     if (!(p[1] in st.character)) throw new Rejected(`없는 주민: ${p[1]}`)
     holder = st.character[p[1]]; declName = p[2]; rest = p.slice(3)
   } else if (scope === 'participant') {
-    holder = st.participant[c.actor.name]
+    holder = st.participant[pkey(c.actor)]
     if (!holder) throw new Rejected(`참여자가 아님: ${c.actor.name}`)
     declName = p[1]; rest = p.slice(2)
   } else if (scope === 'world' || scope === 'player') {
@@ -347,10 +349,10 @@ export function startLife(w: World, seed = 1): Life {
 }
 
 export function join_(w: World, life: Life, p: Actor) {
-  if (life.state.participant[p.name]) return
+  if (life.state.participant[pkey(p)]) return
   const role = w.roles[p.kind]
-  if (!role) throw new Rejected(`없는 참여자 종류: ${p.kind}`)
-  life.state.participant[p.name] = { ...defaults(w.state.participant), _kind: p.kind }
+  if (!role || p.kind === 'player') throw new Rejected(`없는 참여자 종류: ${p.kind}`)
+  life.state.participant[pkey(p)] = { ...defaults(w.state.participant), _kind: p.kind, _name: p.name }
   runHooks(w, life, 'on_join', {}, p)
 }
 
@@ -445,4 +447,25 @@ export function migrateLife(w: World, life: Life): Life {
   for (const p of Object.values(life.state.participant)) fill(p, w.state.participant)
   life.applied ??= []
   return life
+}
+
+/** 참여자가 떠나면 그 칸을 지운다(다시 들어오면 기본값부터). */
+export function leave(life: Life, p: Actor) { delete life.state.participant[pkey(p)] }
+
+/** 부재 대역 AI 의 행동: 그 참여자 자격으로, 워든이 드는 행동은 대신 하지 않는다. */
+export function applyProxyCalls(w: World, life: Life, actor: Actor, calls: { id: string; args?: Json }[]) {
+  life.rejected = []; life.applied = []
+  const proxy = Object.values(w.ais).find(a => a._proxyFor === actor.kind)
+  const allowed = new Set<string>(proxy?.can_call ?? [])
+  for (const call of calls.slice(0, 3)) {
+    try {
+      if (!allowed.has(call.id)) throw new Rejected(`${call.id}: 대역이 부를 수 없음`)
+      if (w.actions[call.id]?.cost?.warden) throw new Rejected(`${call.id}: 워든이 드는 행동은 대신 하지 않음`)
+      act(w, life, call.id, call.args ?? {}, actor)
+    } catch (err) {
+      if (!(err instanceof Rejected)) throw err
+      life.rejected.push(err.message)
+    }
+  }
+  afterChange(w, life)
 }

@@ -3,18 +3,18 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { and, desc, eq, lt, sql } from 'drizzle-orm'
-import { db, wcLives, wcTurns, wcVersions, wcWorlds } from '@miro/db'
+import { db, wcLives, wcParticipants, wcTurns, wcVersions, wcWorlds } from '@miro/db'
 import { createAI } from '@miro/providers'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { pushToUser } from '@/lib/push/to-user'
 import { resolveChatModel } from '@/lib/ai/chat-models'
 import { UsageExceededError, commit, reserve, rollback } from '@/lib/usage/guard'
 import {
-  Rejected, applyAiTurn, elapse, loadWorld, ready, migrateLife, startLife, userAct, viewState, visibleEffects,
-  type Life, type World,
+  Rejected, applyAiTurn, applyProxyCalls, elapse, loadWorld, ready, migrateLife, startLife, userAct, viewState, visibleEffects,
+  type Actor, type Life, type World,
 } from './engine'
 import { assetUrls } from './assets'
-import { buildWorldPrompt, WORLD_PROMPT_VERSION, type LogTurn } from './prompt'
+import { buildProxyPrompt, buildWorldPrompt, WORLD_PROMPT_VERSION, type LogTurn } from './prompt'
 
 const STALE_MS = 3 * 60_000
 const LOG_TURNS = 12
@@ -52,11 +52,11 @@ export async function worldBySlug(slug: string, userId: string | null) {
   return row
 }
 
-const turnView = (t: typeof wcTurns.$inferSelect, w: World): TurnView => {
+const turnView = (t: typeof wcTurns.$inferSelect, w: World, kind = 'player'): TurnView => {
   const r = (t.result ?? {}) as { applied?: never[] }
   const urls = assetsOf(w)
   // show_asset 은 주소를 붙여 보낸다 — 화면은 e.url 을 그대로 <img> 에 쓰면 된다.
-  const effects = visibleEffects(w, 'player', r.applied ?? []).map(e => e.builtin === 'show_asset' ? { ...e, url: urls[e.asset as string] ?? null } : e)
+  const effects = visibleEffects(w, kind, r.applied ?? []).map(e => e.builtin === 'show_asset' ? { ...e, url: urls[e.asset as string] ?? null } : e)
   return { id: t.id, input: t.input, text: t.aiText ?? '', effects, actor: t.actor, createdAt: t.createdAt.toISOString() }
 }
 
@@ -99,24 +99,60 @@ export async function lifeView(userId: string, slug: string) {
   const { row, w } = await openLife(userId, world)
   await summarizeAway(row.id, w).catch(e => console.warn('[worldchat] summary failed', (e as Error).message))
   const life = row.life as Life
-  return { world: { slug: world.slug, title: world.title }, lifeId: row.id, status: row.status, state: viewState(w, life, 'player'), endReason: life.endReason ?? null, assets: assetsOf(w) }
+  return { world: { slug: world.slug, title: world.title }, lifeId: row.id, status: row.status, state: viewState(w, life, 'player'), endReason: life.endReason ?? null, assets: assetsOf(w), hasJoinKinds: Object.keys(w.roles).some(k => k !== 'player') }
 }
 
-export async function historyOf(userId: string, lifeId: string, n = 30): Promise<TurnView[] | null> {
-  const [row] = await db.select().from(wcLives).where(and(eq(wcLives.id, lifeId), eq(wcLives.userId, userId)))
-  if (!row) return null
-  const w = await worldOf(row.versionId)
-  const rows = await db.select().from(wcTurns).where(and(eq(wcTurns.lifeId, lifeId), eq(wcTurns.status, 'done')))
-    .orderBy(desc(wcTurns.createdAt)).limit(Math.min(Math.max(n, 1), 100))
-  return rows.reverse().filter(t => !(t.actor === 'catchup' && !t.aiText)).map(t => turnView(t, w)).filter(t => t.text || t.input || t.effects.length)
-}
+// ── 자리(seat): 이 요청을 누가 어떤 자격으로 하는가. 플레이어 = 삶의 주인, 참여자 = wc_participants 의 active 자리. ──
+export type SeatRef = { lifeId?: string; participantId?: string }
+type Seat = { world: typeof wcWorlds.$inferSelect; ownerId: string; lifeId: string; actor: Actor; kind: string; payerId: string; participantId: string | null }
 
-async function ownLife(userId: string, lifeId: string) {
-  const [row] = await db.select().from(wcLives).where(and(eq(wcLives.id, lifeId), eq(wcLives.userId, userId)))
+async function resolveSeat(userId: string, ref: SeatRef): Promise<Seat | null> {
+  if (ref.participantId) {
+    const [p] = await db.select().from(wcParticipants).where(and(eq(wcParticipants.id, ref.participantId), eq(wcParticipants.userId, userId), eq(wcParticipants.status, 'active')))
+    if (!p) return null
+    const [life] = await db.select({ userId: wcLives.userId, worldId: wcLives.worldId, status: wcLives.status }).from(wcLives).where(eq(wcLives.id, p.lifeId))
+    if (!life) return null
+    const [world] = await db.select().from(wcWorlds).where(eq(wcWorlds.id, life.worldId))
+    if (!world || world.adult || !world.currentVersionId) return null
+    await db.update(wcParticipants).set({ lastActiveAt: new Date() }).where(eq(wcParticipants.id, p.id))
+    return { world, ownerId: life.userId, lifeId: p.lifeId, actor: { kind: p.kind, name: p.nickname, id: p.id, profile: p.profile }, kind: p.kind, payerId: userId, participantId: p.id }
+  }
+  if (!ref.lifeId) return null
+  const [row] = await db.select({ worldId: wcLives.worldId }).from(wcLives).where(and(eq(wcLives.id, ref.lifeId), eq(wcLives.userId, userId)))
   if (!row) return null
   const [world] = await db.select().from(wcWorlds).where(eq(wcWorlds.id, row.worldId))
   if (!world || !(await worldBySlug(world.slug, userId))) return null
-  return world
+  return { world, ownerId: userId, lifeId: ref.lifeId, actor: { kind: 'player', name: 'player' }, kind: 'player', payerId: userId, participantId: null }
+}
+
+/** 참여자는 그 종류가 chat 이면 본문(대화 원문)도, 아니면 sees 가 허락한 변수 변화만 본다. */
+const seesText = (w: World, kind: string) => kind === 'player' || w.roles[kind]?.chat === true
+const viewFor = (t: typeof wcTurns.$inferSelect, w: World, kind: string): TurnView => {
+  const v = turnView(t, w, kind)
+  return seesText(w, kind) ? v : { ...v, input: null, text: '' }
+}
+const seatState = (w: World, life: Life, seat: Seat) => viewState(w, life, seat.kind, seat.participantId ?? 'player')
+
+export async function historyOf(userId: string, ref: SeatRef, n = 30, after?: string): Promise<TurnView[] | null> {
+  const seat = await resolveSeat(userId, ref)
+  if (!seat) return null
+  const [row] = await db.select({ versionId: wcLives.versionId }).from(wcLives).where(eq(wcLives.id, seat.lifeId))
+  const w = await worldOf(row!.versionId)
+  let since: Date | null = null
+  if (after) { const [t] = await db.select({ at: wcTurns.createdAt }).from(wcTurns).where(and(eq(wcTurns.id, after), eq(wcTurns.lifeId, seat.lifeId))); since = t?.at ?? null }
+  const rows = await db.select().from(wcTurns).where(and(eq(wcTurns.lifeId, seat.lifeId), eq(wcTurns.status, 'done'), since ? sql`${wcTurns.createdAt} > ${since}` : undefined))
+    .orderBy(desc(wcTurns.createdAt)).limit(Math.min(Math.max(n, 1), 100))
+  return rows.reverse().filter(t => !(t.actor === 'catchup' && !t.aiText)).map(t => viewFor(t, w, seat.kind)).filter(t => t.text || t.input || t.effects.length)
+}
+
+/** 참여자가 있는 동안 화면이 20초마다 묻는다 — 그 사이 다른 사람이 바꾼 상태와 새 턴. */
+export async function syncSeat(userId: string, ref: SeatRef, after?: string) {
+  const seat = await resolveSeat(userId, ref)
+  if (!seat) return null
+  const [row] = await db.select().from(wcLives).where(eq(wcLives.id, seat.lifeId))
+  if (!row) return null
+  const w = await worldOf(row.versionId)
+  return { state: seatState(w, row.life as Life, seat), life: row.status, turns: await historyOf(userId, ref, 30, after) ?? [] }
 }
 
 /** 같은 client_turn_id 는 한 번만. 진행 중 턴은 삶마다 하나. */
@@ -141,7 +177,7 @@ async function claim(lifeId: string, clientTurnId: string, actor: string, input:
 /** 삶 쓰기: 읽은 버전 그대로일 때만. */
 async function save(rowId: string, baseVersion: number, life: Life, turnId: string, patch: Partial<typeof wcTurns.$inferInsert>, now: Date) {
   return db.transaction(async tx => {
-    const [upd] = await tx.update(wcLives).set({ life, status: life.status, version: sql`${wcLives.version} + 1`, lastSeenAt: now, endedAt: life.status === 'ended' ? now : null })
+    const [upd] = await tx.update(wcLives).set({ life, status: life.status, version: sql`${wcLives.version} + 1`, endedAt: life.status === 'ended' ? now : null })
       .where(and(eq(wcLives.id, rowId), eq(wcLives.version, baseVersion))).returning({ id: wcLives.id })
     if (!upd) { await tx.update(wcTurns).set({ status: 'failed', error: 'stale_state' }).where(eq(wcTurns.id, turnId)); return null }
     const [t] = await tx.update(wcTurns).set({ ...patch, status: 'done' }).where(eq(wcTurns.id, turnId)).returning()
@@ -149,36 +185,40 @@ async function save(rowId: string, baseVersion: number, life: Life, turnId: stri
   })
 }
 
-async function done(w: World, life: Life, t: typeof wcTurns.$inferSelect): Promise<WorldOutcome> {
-  return { ok: true, turn: turnView(t, w), state: viewState(w, life, 'player'), life: life.status, rejected: ((t.result as { rejected?: string[] } | null)?.rejected) ?? [] }
+function done(w: World, life: Life, t: typeof wcTurns.$inferSelect, seat: Seat): WorldOutcome {
+  return { ok: true, turn: viewFor(t, w, seat.kind), state: seatState(w, life, seat), life: life.status, rejected: ((t.result as { rejected?: string[] } | null)?.rejected) ?? [] }
 }
+const actorTag = (seat: Seat) => (seat.participantId ? `participant:${seat.participantId}` : 'player')
 
-/** 채팅 한 턴(miro.send). 답은 스트리밍 없이 본문+효과 한 묶음. */
-export async function runWorldTurn(opts: { userId: string; lifeId: string; clientTurnId: string; text: string; chatModel?: string }, now = new Date()): Promise<WorldOutcome> {
+/** 채팅 한 턴(miro.send). 답은 스트리밍 없이 본문+효과 한 묶음. 참여자는 그 종류가 chat 일 때만, 워든은 보낸 사람이 낸다. */
+export async function runWorldTurn(opts: { userId: string; clientTurnId: string; text: string; chatModel?: string } & SeatRef, now = new Date()): Promise<WorldOutcome> {
   const text = opts.text.trim()
   if (!text || text.length > 1000) return { ok: false, status: 400, error: 'text_length' }
-  const world = await ownLife(opts.userId, opts.lifeId)
-  if (!world) return { ok: false, status: 404, error: 'life' }
-  const { row, w } = await openLife(opts.userId, world, now)
-  if (row.id !== opts.lifeId || row.status !== 'alive') return { ok: false, status: 409, error: 'life_ended' }
-  const c = await claim(row.id, opts.clientTurnId, 'player', text, now)
+  const seat = await resolveSeat(opts.userId, opts)
+  if (!seat) return { ok: false, status: 404, error: 'life' }
+  const { row, w } = await openLife(seat.ownerId, seat.world, now)
+  if (row.id !== seat.lifeId || row.status !== 'alive') return { ok: false, status: 409, error: 'life_ended' }
+  if (seat.kind !== 'player' && !seesText(w, seat.kind)) return { ok: false, status: 403, error: 'no_chat' }
+  // 참여자의 말은 누가 했는지 붙여서 AI·기록에 남긴다.
+  const input = seat.participantId ? `[${w.roles[seat.kind]?.label ?? seat.kind} ${seat.actor.name}] ${text}` : text
+  const c = await claim(row.id, opts.clientTurnId, actorTag(seat), input, now)
   if ('busy' in c) return { ok: false, status: 409, error: 'busy' }
-  if ('done' in c) return done(w, row.life as Life, c.done)
+  if ('done' in c) return done(w, row.life as Life, c.done, seat)
 
   let reservationId: string | null = null
   try {
-    const model = await resolveChatModel(opts.userId, opts.chatModel ?? 'miro', false)
+    const model = await resolveChatModel(seat.payerId, opts.chatModel ?? 'miro', false)
     const cost = Math.max(0, Math.round(model.floorTokens))
-    if (cost > 0) reservationId = (await reserve({ userId: opts.userId, kind: 'textRP', tokenAmount: cost, idempotencyKey: `world:${c.id}` })).reservationId
+    if (cost > 0) reservationId = (await reserve({ userId: seat.payerId, kind: 'textRP', tokenAmount: cost, idempotencyKey: `world:${c.id}` })).reservationId
 
     const recentRows = await db.select().from(wcTurns).where(and(eq(wcTurns.lifeId, row.id), eq(wcTurns.status, 'done')))
       .orderBy(desc(wcTurns.createdAt)).limit(LOG_TURNS)
     const recent: LogTurn[] = recentRows.reverse().filter(t => t.aiText || t.input)
       .map(t => ({ input: t.input, text: t.aiText ?? '', rejected: (t.result as { rejected?: string[] } | null)?.rejected }))
     const life = structuredClone(row.life) as Life
-    const p = buildWorldPrompt(w, life, text, recent)
+    const p = buildWorldPrompt(w, life, input, recent)
     installAIUsageSink()
-    const llm = createAI({ mock: () => ({ text: '(모의 응답)', calls: [] }), context: { userId: opts.userId, dialogueModelId: model.modelId, workload: 'interactive', origin: 'worldchat:turn', requestId: c.id } })
+    const llm = createAI({ mock: () => ({ text: '(모의 응답)', calls: [] }), context: { userId: seat.payerId, dialogueModelId: model.modelId, workload: 'interactive', origin: 'worldchat:turn', requestId: c.id } })
     const out = Out.parse(await llm.generateStructured({ task: 'dialogue', schema: Out, system: p.system, prompt: p.prompt, promptVersion: WORLD_PROMPT_VERSION, maxTokens: 2400 }))
     const calls = out.calls.map(k => { try { return { id: k.id, args: JSON.parse(k.args_json || '{}') } } catch { return { id: k.id, args: { __bad: k.args_json } } } })
     const res = applyAiTurn(w, life, { text: out.text, calls })
@@ -187,7 +227,7 @@ export async function runWorldTurn(opts: { userId: string; lifeId: string; clien
       result: { applied: life.applied, rejected: res.rejected, calls, notified: life.notified.slice((row.life as Life).notified.length), included: p.included } }, now)
     if (!t) { if (reservationId) await rollback(reservationId); return { ok: false, status: 409, error: 'stale_state' } }
     if (reservationId) await commit(reservationId)
-    return done(w, life, t)
+    return done(w, life, t, seat)
   } catch (e) {
     if (reservationId) await rollback(reservationId).catch(() => {})
     const error = e instanceof Error ? e.message.slice(0, 200) : 'unknown'
@@ -197,20 +237,20 @@ export async function runWorldTurn(opts: { userId: string; lifeId: string; clien
   }
 }
 
-/** 화면 조작(miro.act). AI 호출 없음. 행동의 cost.warden 은 이 사람이 낸다. */
-export async function runWorldAct(opts: { userId: string; lifeId: string; clientTurnId: string; actionId: string; args: unknown }, now = new Date()): Promise<WorldOutcome> {
-  const world = await ownLife(opts.userId, opts.lifeId)
-  if (!world) return { ok: false, status: 404, error: 'life' }
-  const { row, w } = await openLife(opts.userId, world, now)
-  if (row.id !== opts.lifeId || row.status !== 'alive') return { ok: false, status: 409, error: 'life_ended' }
-  const c = await claim(row.id, opts.clientTurnId, 'player', null, now)
+/** 화면 조작(miro.act). AI 호출 없음. 행동의 cost.warden 은 그 행동을 한 사람(플레이어·참여자)이 낸다. */
+export async function runWorldAct(opts: { userId: string; clientTurnId: string; actionId: string; args: unknown } & SeatRef, now = new Date()): Promise<WorldOutcome> {
+  const seat = await resolveSeat(opts.userId, opts)
+  if (!seat) return { ok: false, status: 404, error: 'life' }
+  const { row, w } = await openLife(seat.ownerId, seat.world, now)
+  if (row.id !== seat.lifeId || row.status !== 'alive') return { ok: false, status: 409, error: 'life_ended' }
+  const c = await claim(row.id, opts.clientTurnId, actorTag(seat), null, now)
   if ('busy' in c) return { ok: false, status: 409, error: 'busy' }
-  if ('done' in c) return done(w, row.life as Life, c.done)
+  if ('done' in c) return done(w, row.life as Life, c.done, seat)
   const life = structuredClone(row.life) as Life
   const before = life.warden
   const notifiedBefore = life.notified.length
   try {
-    userAct(w, life, opts.actionId, opts.args ?? {})
+    userAct(w, life, opts.actionId, opts.args ?? {}, seat.actor)
   } catch (e) {
     await db.delete(wcTurns).where(eq(wcTurns.id, c.id))
     if (e instanceof Rejected) return { ok: false, status: 422, error: e.message }
@@ -219,15 +259,16 @@ export async function runWorldAct(opts: { userId: string; lifeId: string; client
   const cost = life.warden - before
   let reservationId: string | null = null
   try {
-    if (cost > 0) reservationId = (await reserve({ userId: opts.userId, kind: 'textRP', tokenAmount: cost, idempotencyKey: `world-act:${c.id}` })).reservationId
+    if (cost > 0) reservationId = (await reserve({ userId: seat.payerId, kind: 'textRP', tokenAmount: cost, idempotencyKey: `world-act:${c.id}` })).reservationId
   } catch {
     await db.delete(wcTurns).where(eq(wcTurns.id, c.id))
     return { ok: false, status: 402, error: 'usage' }
   }
-  const t = await save(row.id, row.version, life, c.id, { warden: cost, result: { action: opts.actionId, args: opts.args, applied: life.applied, rejected: life.rejected, notified: life.notified.slice(notifiedBefore) } }, now)
+  const t = await save(row.id, row.version, life, c.id, { warden: cost, result: { action: opts.actionId, args: opts.args, by: seat.participantId ? { kind: seat.kind, name: seat.actor.name } : undefined,
+    applied: life.applied, rejected: life.rejected, notified: life.notified.slice(notifiedBefore) } }, now)
   if (!t) { if (reservationId) await rollback(reservationId); return { ok: false, status: 409, error: 'stale_state' } }
   if (reservationId) await commit(reservationId)
-  return done(w, life, t)
+  return done(w, life, t, seat)
 }
 
 /** 월드챗 목록: 공개 월드 + 내가 만든 월드(성인 월드는 게이트 전까지 뺀다). 최근 업데이트순. */
@@ -287,6 +328,9 @@ export async function runWorldTick(now = new Date(), limit = 100) {
       const { row } = await openLife(life.userId, world, now)
       if (row.version === life.version) continue // 아직 한 시간이 안 찼다(비율이 낮은 월드)
       advanced++
+      // 지금 플레이 중이면(30분 안에 직접 턴) 푸시하지 않는다 — 화면 동기화로 본다.
+      const [recent] = await db.select({ at: wcTurns.createdAt }).from(wcTurns).where(and(eq(wcTurns.lifeId, life.id), eq(wcTurns.actor, 'player'), sql`${wcTurns.createdAt} > ${new Date(now.getTime() - 30 * 60_000)}`)).limit(1)
+      if (recent) continue
       const fresh = (row.life as Life).notified.slice(before).filter(n => (n.to ?? 'player') === 'player' && n.text).slice(-2)
       for (const n of fresh) {
         await pushToUser(life.userId, { title: world.title, body: String(n.text).slice(0, 140), url: `/w/${world.slug}`, tag: `world:${world.slug}` }, now).catch(() => {})
@@ -294,5 +338,57 @@ export async function runWorldTick(now = new Date(), limit = 100) {
       }
     } catch (e) { failed++; console.warn('[worldchat] tick failed', life.id, (e as Error).message) }
   }
-  return { worldDue: due.length, worldAdvanced: advanced, worldPushed: pushed, worldFailed: failed }
+  const proxy = await runProxyTurns(now).catch(e => { console.warn('[worldchat] proxy failed', (e as Error).message); return { proxyRan: 0, proxyFailed: 1 } })
+  return { worldDue: due.length, worldAdvanced: advanced, worldPushed: pushed, worldFailed: failed, ...proxy }
+}
+
+const ProxyOut = z.object({ calls: z.array(z.object({ id: z.string().max(80), args_json: z.string().max(1000) })).max(3) })
+/** 6시간 넘게 안 들어온 참여자 — 그 종류에 offline.ai 가 있으면 하루 한 번 대신 움직인다(가장 싼 모델, 미로 부담, 워든 드는 행동 금지). */
+export async function runProxyTurns(now = new Date(), limit = 20) {
+  const due = await db.select({ p: wcParticipants, life: wcLives }).from(wcParticipants).innerJoin(wcLives, eq(wcLives.id, wcParticipants.lifeId))
+    .where(and(eq(wcParticipants.status, 'active'), eq(wcLives.status, 'alive'), lt(wcParticipants.lastActiveAt, new Date(now.getTime() - 6 * 3_600_000)),
+      sql`(${wcParticipants.lastProxyAt} is null or ${wcParticipants.lastProxyAt} < ${new Date(now.getTime() - 24 * 3_600_000)})`))
+    .limit(limit)
+  let ran = 0, failed = 0
+  for (const { p, life } of due) {
+    await db.update(wcParticipants).set({ lastProxyAt: now }).where(eq(wcParticipants.id, p.id))
+    try {
+      const w = await worldOf(life.versionId)
+      const ai = Object.values(w.ais).find(a => a._proxyFor === p.kind)
+      if (!ai) continue
+      const actor: Actor = { kind: p.kind, name: p.nickname, id: p.id, profile: p.profile }
+      const recent = await db.select().from(wcTurns).where(and(eq(wcTurns.lifeId, life.id), eq(wcTurns.status, 'done'))).orderBy(desc(wcTurns.createdAt)).limit(8)
+      const events = recent.reverse().flatMap(t => visibleEffects(w, p.kind, ((t.result as { applied?: never[] } | null)?.applied) ?? []).map(e => `${(e as { var?: string }).var ?? ''} ${(e as { op?: string }).op ?? ''} ${JSON.stringify((e as { value?: unknown }).value ?? '')}`))
+      const cur = structuredClone(life.life) as Life
+      const pp = buildProxyPrompt(w, cur, ai, actor, events)
+      installAIUsageSink()
+      const llm = createAI({ mock: () => ({ calls: [] }), context: { workload: 'background', origin: 'worldchat:proxy' } })
+      const out = ProxyOut.parse(await llm.generateStructured({ task: 'memory_summary', schema: ProxyOut, system: pp.system, prompt: pp.prompt, promptVersion: 'worldchat-proxy:v1', maxTokens: 300 }))
+      if (!out.calls.length) continue
+      const calls = out.calls.map(k => { try { return { id: k.id, args: JSON.parse(k.args_json || '{}') } } catch { return { id: k.id, args: {} } } })
+      const notifiedBefore = cur.notified.length
+      applyProxyCalls(w, cur, actor, calls)
+      if (!cur.applied.length) continue
+      const ok = await db.transaction(async tx => {
+        const [upd] = await tx.update(wcLives).set({ life: cur, status: cur.status, version: sql`${wcLives.version} + 1`, endedAt: cur.status === 'ended' ? now : null })
+          .where(and(eq(wcLives.id, life.id), eq(wcLives.version, life.version))).returning({ id: wcLives.id })
+        if (!upd) return false
+        await tx.insert(wcTurns).values({ lifeId: life.id, clientTurnId: `proxy-${randomUUID()}`, actor: `participant:${p.id}`, status: 'done',
+          result: { proxy: true, by: { kind: p.kind, name: p.nickname }, calls, applied: cur.applied, rejected: cur.rejected, notified: cur.notified.slice(notifiedBefore) } })
+        return true
+      })
+      if (ok) ran++
+    } catch (e) { failed++; console.warn('[worldchat] proxy', p.id, (e as Error).message) }
+  }
+  return { proxyRan: ran, proxyFailed: failed }
+}
+
+/** 지원 화면용: 공개 월드의 참여자 종류(지원·자동 매칭을 받는 것만). */
+export async function applyKinds(slug: string) {
+  const [world] = await db.select().from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.status, 'public'), eq(wcWorlds.adult, false)))
+  if (!world?.currentVersionId) return null
+  const w = await worldOf(world.currentVersionId)
+  return { world: { slug: world.slug, title: world.title, subtitle: String(w.world.subtitle ?? '') },
+    kinds: Object.values(w.roles).filter(r => r.kind !== 'player' && ((r.recruit ?? []) as string[]).some(x => x === 'apply' || x === 'auto_match'))
+      .map(r => ({ kind: r.kind as string, label: (r.label ?? r.kind) as string, profileField: (r.profile_field ?? '') as string, max: Number(r.max ?? 1) })) }
 }

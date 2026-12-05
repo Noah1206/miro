@@ -1673,6 +1673,10 @@ export const wcLives = pgTable('wc_lives', {
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   endedAt: timestamp('ended_at', { withTimezone: true }),
+  /** 다른 유저가 참여자로 들어오는 것을 허용(플레이어가 켠다). */
+  participantsOpen: boolean('participants_open').notNull().default(false),
+  /** 지원·자동 매칭을 묻지 않고 받는다. */
+  autoAccept: boolean('auto_accept').notNull().default(false),
 }, t => ({ alive: uniqueIndex('wc_lives_alive_uniq').on(t.userId, t.worldId).where(sql`${t.status} = 'alive'`) })).enableRLS()
 
 /** 한 묶음(채팅 턴·화면 조작·돌아옴 계산). client_turn_id 로 재시도 중복을 막는다. */
@@ -1693,3 +1697,35 @@ export const wcTurns = pgTable('wc_turns', {
   running: uniqueIndex('wc_turns_running_uniq').on(t.lifeId).where(sql`${t.status} = 'running'`),
   life: index('wc_turns_life_idx').on(t.lifeId, t.createdAt),
 })).enableRLS()
+
+/** 참여자 = 다른 유저가 그 월드의 참여자 종류로 플레이어의 삶에 들어온 자리. 들어오는 쪽·받는 쪽 모두 동의해야 active. */
+export const wcParticipants = pgTable('wc_participants', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  lifeId: uuid('life_id').notNull().references(() => wcLives.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  nickname: text('nickname').notNull(),
+  profile: text('profile').notNull().default(''),
+  status: text('status', { enum: ['pending', 'active', 'declined', 'left', 'kicked'] }).notNull().default('pending'),
+  via: text('via', { enum: ['invite', 'apply', 'auto_match'] }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  joinedAt: timestamp('joined_at', { withTimezone: true }),
+  lastActiveAt: timestamp('last_active_at', { withTimezone: true }).notNull().defaultNow(),
+  lastProxyAt: timestamp('last_proxy_at', { withTimezone: true }),
+}, t => ({
+  live: uniqueIndex('wc_participants_live_uniq').on(t.lifeId, t.userId).where(sql`${t.status} in ('pending', 'active')`),
+  user: index('wc_participants_user_idx').on(t.userId, t.status),
+})).enableRLS()
+
+export const wcInvites = pgTable('wc_invites', {
+  token: text('token').primaryKey(),
+  lifeId: uuid('life_id').notNull().references(() => wcLives.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}).enableRLS()
+
+export const wcInviteBlocks = pgTable('wc_invite_blocks', {
+  userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS()

@@ -82,3 +82,15 @@ export function buildWorldPrompt(w: World, life: Life, input: string, recent: Lo
   const prompt = `${log ? `## 지난 이야기\n${log}\n\n` : ''}## 이번 입력\n▶ 플레이어: ${input}`
   return { system, prompt, included: { ais: ais.map(a => a.id), actions: actions.map(a => a.id) } }
 }
+
+/** 부재 참여자 대역 AI 프롬프트 — 그 참여자의 한 줄 설정($actor.profile)대로, 대역 파일의 can_call 만. 하루 한 번, 미로 부담. */
+export function buildProxyPrompt(w: World, life: Life, ai: Json, actor: { name: string; profile?: string }, recentEvents: string[]) {
+  const actions = ((ai.can_call ?? []) as string[]).map(id => w.actions[id]).filter(a => a && !a.cost?.warden)
+  const system = [
+    String(ai.system ?? '').replaceAll('$actor.profile', actor.profile || '(설정 없음)').replaceAll('$actor.name', actor.name),
+    `## 지금 변수 값\n${varLines(w, life, ai.sees ?? []).join('\n') || '- (없음)'}`,
+    `## 부를 수 있는 행동\n${actions.map(actionGuide).join('\n') || '- (없음)'}`,
+    '## 출력 규칙\n- JSON 하나: { "calls": [{ "id": 행동 id, "args_json": 인자 JSON 문자열 }] }\n- 개입할 이유가 없으면 calls 를 비운다(비우는 게 기본). 한 번에 하나까지.',
+  ].join('\n\n')
+  return { system, prompt: `## 최근 일어난 일\n${recentEvents.slice(-12).join('\n') || '(없음)'}` }
+}
