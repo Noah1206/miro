@@ -39,10 +39,22 @@ export const CHEER_AMOUNTS = [1000, 3000, 5000, 10000] as const
 
 /** 턴 차감이 확정된 뒤 같은 트랜잭션에서 부른다. */
 export async function accrueCreatorReward(tx: UsageTransaction, opts: { reservationId: string; payerId: string; characterId: string }): Promise<void> {
+  const [c] = await tx.select({ ownerId: characters.ownerId, isOfficial: characters.isOfficial }).from(characters).where(eq(characters.id, opts.characterId)).limit(1)
+  if (!c?.ownerId || c.isOfficial) return
+  await accrueOwnerReward(tx, { reservationId: opts.reservationId, payerId: opts.payerId, ownerId: c.ownerId, key: opts.characterId })
+}
+
+/** 12/6 월드챗: 다른 사람이 내 월드에서 쓴 워든(턴·행동 비용)의 같은 비율을 월드 제작자에게. 기록 키는 'world:<월드 id>'. */
+export async function accrueWorldReward(tx: UsageTransaction, opts: { reservationId: string; payerId: string; worldId: string; creatorId: string }): Promise<void> {
+  await accrueOwnerReward(tx, { reservationId: opts.reservationId, payerId: opts.payerId, ownerId: opts.creatorId, key: `world:${opts.worldId}` })
+}
+
+/** 보상 계산 본체 — 작품·월드 공용. 같은 규칙(30%, 유료 몫만 수익, 새 계정·게스트 제외, 한 사람→같은 제작자 하루 상한, 예약당 한 번). */
+async function accrueOwnerReward(tx: UsageTransaction, opts: { reservationId: string; payerId: string; ownerId: string; key: string }): Promise<void> {
   const [l] = await tx.select({ amount: usageLedger.amount, status: usageLedger.status }).from(usageLedger).where(eq(usageLedger.id, opts.reservationId)).limit(1)
   if (!l || l.status !== 'committed') return
-  const [c] = await tx.select({ ownerId: characters.ownerId, isOfficial: characters.isOfficial }).from(characters).where(eq(characters.id, opts.characterId)).limit(1)
-  if (!c?.ownerId || c.isOfficial || c.ownerId === opts.payerId) return
+  const c = { ownerId: opts.ownerId }
+  if (c.ownerId === opts.payerId) return
   // 게스트·가입 직후 계정의 대화는 보상하지 않는다 — 계정을 새로 만들어 자기 작품을 돌리는 걸 막는다.
   const [payer] = await tx.select({ isGuest: users.isGuest, createdAt: users.createdAt }).from(users).where(eq(users.id, opts.payerId)).limit(1)
   if (!payer || payer.isGuest || Date.now() - payer.createdAt.getTime() < REWARD_NEW_ACCOUNT_DAYS * 86_400_000) return
@@ -59,7 +71,7 @@ export async function accrueCreatorReward(tx: UsageTransaction, opts: { reservat
   const earned = Math.min(amount, Math.floor((paid?.n ?? 0) * CREATOR_REWARD_RATE))
   // 11/14 사용자: 무료 토큰으로 한 대화는 보상 없음(베이비챗과 같은 방식) — 약관 개정(2026-12-14 시행, 30일 전 공지)부터. 그 전엔 일반 지갑으로.
   const free = revisionEffective('service', '2026-12-14') ? 0 : amount - earned
-  const ref = refOf(opts.reservationId, opts.characterId)
+  const ref = refOf(opts.reservationId, opts.key)
   for (const [provider, n] of [[CREATOR_REWARD_PROVIDER, earned], [CREATOR_REWARD_FREE_PROVIDER, free]] as const) {
     if (n > 0) await tx.insert(rechargeGrants).values({ userId: c.ownerId, amount: n, source: 'grant', provider, externalRef: ref }).onConflictDoNothing()
   }

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { currentUser } from '@/lib/auth'
 import { takeUserQuota } from '@/lib/usage/user-quota'
 import { historyOf, runWorldAct, runWorldTurn, syncSeat } from '@/lib/worldchat/server'
-import { acceptInvite, applyTo, createInvite, decide, leaveSeat, lifePanel, setInviteBlock, setLifeOptions } from '@/lib/worldchat/participants'
+import { acceptInvite, applyTo, createInvite, decide, joinPool, leaveSeat, lifePanel, placeFromPool, setInviteBlock, setLifeOptions } from '@/lib/worldchat/participants'
 
 const Id = z.string().regex(/^[\w-]{8,80}$/)
 const Uuid = z.string().uuid()
@@ -24,6 +24,8 @@ const Body = z.discriminatedUnion('op', [
   z.object({ op: z.literal('join'), token: z.string().regex(/^[\w-]{10,40}$/), nickname: Nick, profile: z.string().max(200).default('') }),
   z.object({ op: z.literal('apply'), slug: z.string().regex(/^[a-z0-9-]{3,40}$/), kind: z.string().max(40), nickname: Nick, profile: z.string().max(200).default('') }),
   z.object({ op: z.literal('leave'), participantId: Uuid }),
+  z.object({ op: z.literal('pickJoin'), token: z.string().regex(/^[\w-]{10,40}$/), nickname: Nick, profile: z.string().max(200).default('') }),
+  z.object({ op: z.literal('place'), slug: z.string().regex(/^[a-z0-9-]{3,40}$/), kind: z.string().max(40) }),
   z.object({ op: z.literal('block'), block: z.boolean() }),
 ])
 
@@ -61,5 +63,7 @@ export async function POST(req: Request) {
     }
     case 'leave': return (await leaveSeat(user.id, b.participantId)) ? json({ ok: true }) : json({ error: 'leave' }, 400)
     case 'block': await setInviteBlock(user.id, b.block); return json({ ok: true })
+    case 'pickJoin': { const r = await joinPool(user.id, b.token, b.nickname.trim(), b.profile); return json(r, r.ok ? 200 : 400) }
+    case 'place': { const r = await placeFromPool(user.id, b.slug, b.kind); return json(r, r.ok ? 200 : 400) }
   }
 }

@@ -1677,6 +1677,8 @@ export const wcLives = pgTable('wc_lives', {
   participantsOpen: boolean('participants_open').notNull().default(false),
   /** 지원·자동 매칭을 묻지 않고 받는다. */
   autoAccept: boolean('auto_accept').notNull().default(false),
+  /** 마지막으로 기억을 뽑은 시각 — 그 뒤 턴이 쌓이면 다시 뽑는다. */
+  memoryAt: timestamp('memory_at', { withTimezone: true }),
 }, t => ({ alive: uniqueIndex('wc_lives_alive_uniq').on(t.userId, t.worldId).where(sql`${t.status} = 'alive'`) })).enableRLS()
 
 /** 한 묶음(채팅 턴·화면 조작·돌아옴 계산). client_turn_id 로 재시도 중복을 막는다. */
@@ -1707,7 +1709,7 @@ export const wcParticipants = pgTable('wc_participants', {
   nickname: text('nickname').notNull(),
   profile: text('profile').notNull().default(''),
   status: text('status', { enum: ['pending', 'active', 'declined', 'left', 'kicked'] }).notNull().default('pending'),
-  via: text('via', { enum: ['invite', 'apply', 'auto_match'] }).notNull(),
+  via: text('via', { enum: ['invite', 'apply', 'auto_match', 'creator_pick'] }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   joinedAt: timestamp('joined_at', { withTimezone: true }),
   lastActiveAt: timestamp('last_active_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1729,3 +1731,33 @@ export const wcInviteBlocks = pgTable('wc_invite_blocks', {
   userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS()
+
+/** 월드챗 기억 — owner 'world' = 이 삶의 사실, 주민 id = 그 주민이 아는 것(소문은 share_memory 로 옮겨진다). */
+export const wcMemories = pgTable('wc_memories', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  lifeId: uuid('life_id').notNull().references(() => wcLives.id, { onDelete: 'cascade' }),
+  owner: text('owner').notNull(),
+  type: text('type').notNull(),
+  content: text('content').notNull(),
+  importance: real('importance').notNull().default(0.5),
+  persistence: real('persistence').notNull().default(0.5),
+  tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => ({ life: index('wc_memories_life_idx').on(t.lifeId, t.owner, t.createdAt) })).enableRLS()
+
+/** 제작자 배치(creator_pick) 링크와 배치 인원. */
+export const wcPoolLinks = pgTable('wc_pool_links', {
+  token: text('token').primaryKey(),
+  worldId: uuid('world_id').notNull().references(() => wcWorlds.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}).enableRLS()
+export const wcPool = pgTable('wc_pool', {
+  worldId: uuid('world_id').notNull().references(() => wcWorlds.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  nickname: text('nickname').notNull(),
+  profile: text('profile').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => ({ pk: primaryKey({ columns: [t.worldId, t.userId, t.kind] }) })).enableRLS()

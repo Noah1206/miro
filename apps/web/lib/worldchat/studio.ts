@@ -2,7 +2,7 @@
 // 테스트 삶은 브라우저가 들고 다닌다(서버는 한 번 계산만, 저장·워든 없음). 실제 세이브와 섞이지 않는다.
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { deflateRawSync, crc32 } from 'node:zlib'
-import { db, wcLives, wcVersions, wcWorlds } from '@miro/db'
+import { db, users, wcLives, wcVersions, wcWorlds } from '@miro/db'
 import { checkWorld, type CheckReport } from './check'
 import { ASSET_LIMITS, assetUrls, isImage, saveAssets, unzip } from './assets'
 import {
@@ -36,7 +36,7 @@ export function normalizeUpload(input: UploadInput): { files: WorldFiles; assets
   for (const [p0, v] of entries) {
     const p = strip ? p0.split('/').slice(1).join('/') : p0
     if (!p || p.split('/').some(x => x === '..')) continue
-    if (p.startsWith('assets/unveil/')) { adult = true; continue }
+    if (p.startsWith('assets/unveil/')) adult = true
     if (typeof v === 'string') {
       if (!TEXT.test(p)) continue
       const bytes = Buffer.byteLength(v)
@@ -66,15 +66,18 @@ export type UploadResult = { ok: boolean; slug?: string; version?: string; creat
 
 /** 업로드 한 번. 검사를 모두 통과해야 저장한다. 같은 slug 는 내 월드일 때만 새 버전으로(버전 문자열은 새로워야 한다). */
 export async function uploadWorld(userId: string, input: UploadInput): Promise<UploadResult> {
-  const { files, assets, errors, adult } = normalizeUpload(input)
+  const { files, assets, errors, adult: unveilAssets } = normalizeUpload(input)
   if (errors.length) return { ok: false, error: 'limits', report: { ok: false, errors, warnings: [], tests: [], roles: [] } }
-  if (adult) return { ok: false, error: 'adult_not_yet', report: null }
   const report = await checkWorld(files)
   const view = reportView(report)
   if (!report.ok) return { ok: false, error: 'check_failed', report: view }
   const meta = report.world ?? {}
-  // 성인 월드 = 본인인증·언베일 게이트(4단계) 전까지 받지 않는다.
-  if (meta.adult) return { ok: false, error: 'adult_not_yet', report: view }
+  // 성인 월드(world.json adult 또는 assets/unveil/ 그림) = 본인인증한 제작자만. 보는 쪽은 언베일 회원만(server.worldBySlug).
+  const adult = !!meta.adult || unveilAssets
+  if (adult) {
+    const [u] = await db.select({ verified: users.adultVerifiedAt }).from(users).where(eq(users.id, userId))
+    if (!u?.verified) return { ok: false, error: 'adult_verify', report: view }
+  }
   const slug = slugOf(meta.id)
   if (slug.length < 3) return { ok: false, error: 'slug', report: { ...view, ok: false, errors: ['world.json id 는 영문 소문자·숫자·- 로 3자 이상'] } }
   const version = String(meta.version ?? '').trim().slice(0, 40)
@@ -85,13 +88,13 @@ export async function uploadWorld(userId: string, input: UploadInput): Promise<U
     let [world] = await tx.select().from(wcWorlds).where(eq(wcWorlds.slug, slug)).for('update')
     let created = false
     if (world && world.creatorId !== userId) return { ok: false, error: 'slug_taken', report: { ...view, ok: false, errors: [`'${slug}' 은 다른 제작자가 쓰는 id — world.json id 를 바꿔 주세요`] } }
-    if (!world) { [world] = await tx.insert(wcWorlds).values({ creatorId: userId, slug, title }).returning(); created = true }
+    if (!world) { [world] = await tx.insert(wcWorlds).values({ creatorId: userId, slug, title, adult }).returning(); created = true }
     const [dup] = await tx.select({ id: wcVersions.id }).from(wcVersions).where(and(eq(wcVersions.worldId, world!.id), eq(wcVersions.version, version)))
     if (dup) return { ok: false, error: 'version_exists', report: { ...view, ok: false, errors: [`버전 ${version} 은 이미 올렸어요 — world.json version 을 올려 주세요`] } }
     const [ver] = await tx.insert(wcVersions).values({ worldId: world!.id, version, files, bundles: report.bundles,
       checkReport: { errors: report.errors, warnings: report.warnings, tests: report.tests } }).returning({ id: wcVersions.id })
     await saveAssets(world!.id, ver!.id, assets) // 실패하면 버전도 저장하지 않는다(트랜잭션 안)
-    await tx.update(wcWorlds).set({ currentVersionId: ver!.id, title, updatedAt: new Date() }).where(eq(wcWorlds.id, world!.id))
+    await tx.update(wcWorlds).set({ currentVersionId: ver!.id, title, adult, updatedAt: new Date() }).where(eq(wcWorlds.id, world!.id))
     return { ok: true, slug, version, created, report: view }
   })
 }
@@ -188,4 +191,25 @@ export async function testStep(userId: string, slug: string, life: Json, step: T
     if (e instanceof Rejected) return { ok: false as const, error: 'rejected', reason: e.message }
     return { ok: false as const, error: 'failed', reason: (e as Error).message.slice(0, 300) }
   }
+}
+
+// ── 버전 기록 ───────────────────────────────────────────
+export async function worldVersions(userId: string, slug: string) {
+  const [world] = await db.select({ id: wcWorlds.id, current: wcWorlds.currentVersionId }).from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.creatorId, userId)))
+  if (!world) return null
+  const rows = await db.select({ id: wcVersions.id, version: wcVersions.version, createdAt: wcVersions.createdAt, report: wcVersions.checkReport,
+    lives: sql<number>`(select count(*)::int from ${wcLives} where ${wcLives.versionId} = ${wcVersions.id} and ${wcLives.status} = 'alive')` })
+    .from(wcVersions).where(eq(wcVersions.worldId, world.id)).orderBy(desc(wcVersions.createdAt)).limit(50)
+  return rows.map(r => ({ id: r.id, version: r.version, createdAt: r.createdAt.toISOString(), current: r.id === world.current, lives: r.lives,
+    warnings: ((r.report as { warnings?: string[] } | null)?.warnings ?? []).length }))
+}
+
+/** 되돌리기 = 지금 버전을 예전 버전으로. 플레이어 세이브는 다음에 열 때 그 버전으로 옮겨 담긴다(없는 변수는 보관, 새 변수는 기본값). */
+export async function setCurrentVersion(userId: string, slug: string, versionId: string) {
+  const [world] = await db.select({ id: wcWorlds.id }).from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.creatorId, userId)))
+  if (!world) return false
+  const [v] = await db.select({ id: wcVersions.id }).from(wcVersions).where(and(eq(wcVersions.id, versionId), eq(wcVersions.worldId, world.id)))
+  if (!v) return false
+  await db.update(wcWorlds).set({ currentVersionId: v.id, updatedAt: new Date() }).where(eq(wcWorlds.id, world.id))
+  return true
 }

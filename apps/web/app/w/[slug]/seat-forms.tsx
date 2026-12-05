@@ -10,7 +10,7 @@ const primary: React.CSSProperties = { padding: 12, borderRadius: 10, border: 0,
 type Kind = { kind: string; label: string; profileField: string }
 
 /** 초대 수락·지원 공용 폼. 들어가기 전에 무엇을 보게 되고 무엇을 할 수 있는지 알리고 동의를 받는다. */
-export function JoinForm(p: { mode: 'invite' | 'apply'; token?: string; slug: string; title: string; subtitle: string; ownerName: string | null; kinds: Kind[] }) {
+export function JoinForm(p: { mode: 'invite' | 'apply' | 'pick'; token?: string; slug: string; title: string; subtitle: string; ownerName: string | null; kinds: Kind[] }) {
   const t = useT()
   const [kind, setKind] = useState(p.kinds[0]?.kind ?? '')
   const [nickname, setNickname] = useState('')
@@ -22,7 +22,7 @@ export function JoinForm(p: { mode: 'invite' | 'apply'; token?: string; slug: st
   const errors: Record<string, string> = {
     invite: t('초대 링크가 만료됐거나 없어요.'), self: t('내 삶에는 참여자로 들어갈 수 없어요.'), nickname: t('닉네임은 공백 없이 20자까지예요.'),
     full: t('이 역할의 자리가 다 찼어요.'), already: t('이미 이 삶에 들어가 있거나 대기 중이에요.'), no_life: t('지금 참여자를 받는 플레이어가 없어요. 잠시 뒤에 다시 해 주세요.'),
-    kind: t('이 역할은 지원을 받지 않아요.'), rate_limited: t('잠시 뒤에 다시 해 주세요.'),
+    kind: t('이 역할은 지원을 받지 않아요.'), rate_limited: t('잠시 뒤에 다시 해 주세요.'), adult: t('성인 월드는 본인인증 후 언베일을 켠 회원만 들어갈 수 있어요.'),
   }
   if (!p.kinds.length) return <div style={page}><div style={card}><b>{p.title}</b><div>{t('이 월드는 지금 참여자를 받지 않아요.')}</div><a href="/worldchat" style={{ color: '#c9b8ff' }}>{t('월드챗으로')}</a></div></div>
   return (
@@ -31,13 +31,13 @@ export function JoinForm(p: { mode: 'invite' | 'apply'; token?: string; slug: st
         e.preventDefault(); if (!agree || busy) return
         setBusy(true); setError('')
         const r = await fetch('/api/worldchat', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(p.mode === 'invite' ? { op: 'join', token: p.token, nickname, profile } : { op: 'apply', slug: p.slug, kind, nickname, profile }) })
+          body: JSON.stringify(p.mode === 'invite' ? { op: 'join', token: p.token, nickname, profile } : p.mode === 'pick' ? { op: 'pickJoin', token: p.token, nickname, profile } : { op: 'apply', slug: p.slug, kind, nickname, profile }) })
         const j = await r.json().catch(() => ({}))
         setBusy(false)
-        if (j.ok) window.location.href = `/w/${p.slug}/p/${j.participantId}`
+        if (j.ok) window.location.href = p.mode === 'pick' ? '/worldchat' : `/w/${p.slug}/p/${j.participantId}`
         else setError(errors[j.error] ?? j.error ?? 'error')
       }}>
-        <div style={{ fontSize: 12, color: '#999' }}>{p.mode === 'invite' ? t('{name} 님의 초대', { name: p.ownerName ?? t('플레이어') }) : t('참여자로 들어가기')}</div>
+        <div style={{ fontSize: 12, color: '#999' }}>{p.mode === 'invite' ? t('{name} 님의 초대', { name: p.ownerName ?? t('플레이어') }) : p.mode === 'pick' ? t('제작자 배치 초대') : t('참여자로 들어가기')}</div>
         <b style={{ fontSize: 20 }}>{p.title}</b>
         {p.subtitle && <div style={{ fontSize: 14, color: '#bbb' }}>{p.subtitle}</div>}
         {p.kinds.length > 1
@@ -49,7 +49,7 @@ export function JoinForm(p: { mode: 'invite' | 'apply'; token?: string; slug: st
           <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
           <span>{t('다른 유저의 삶에 들어가요. 닉네임과 내 행동이 그 플레이어에게 보이고, 워든이 드는 행동은 내 워든에서 빠져요. 플레이어는 언제든 나를 내보낼 수 있고, 나도 언제든 나갈 수 있어요.')}</span>
         </label>
-        <button type="submit" disabled={!agree || busy} style={{ ...primary, opacity: agree ? 1 : .5 }}>{busy ? '…' : p.mode === 'invite' ? t('수락하고 들어가기') : t('지원하기')}</button>
+        <button type="submit" disabled={!agree || busy} style={{ ...primary, opacity: agree ? 1 : .5 }}>{busy ? '…' : p.mode === 'invite' ? t('수락하고 들어가기') : p.mode === 'pick' ? t('배치 인원으로 등록') : t('지원하기')}</button>
         {error && <div style={{ color: '#f66', fontSize: 13 }}>{error}</div>}
       </form>
     </div>

@@ -1,4 +1,5 @@
 // 월드 그림 — 올릴 때 버전마다 서버 디스크(공개 미디어)에 쓰고, 화면·AI 는 assets/ 아래 이름으로 부른다.
+import { createHmac } from 'node:crypto'
 import { inflateRawSync } from 'node:zlib'
 import { PUBLIC_BUCKET, publicMediaUrl, writeMedia } from '@/lib/storage/media'
 
@@ -15,12 +16,21 @@ export function isImage(path: string, b: Uint8Array): boolean {
   return png || jpg || gif || webp
 }
 
-const mediaName = (worldId: string, versionId: string, path: string) => `worldchat/${worldId}/${versionId}/${path}`
+// assets/unveil/ 그림은 파일 이름을 unveil- 로 — 미디어 경로가 이 이름을 보고 언베일 회원에게만 내보낸다(lib/unveil-photo).
+const mediaName = (worldId: string, versionId: string, path: string) => {
+  const p = path.startsWith('assets/unveil/') ? path.replace(/^assets\/unveil\/(.*\/)?([^/]+)$/, (_, dir, f) => `assets/unveil/${dir ?? ''}unveil-${f}`) : path
+  return `worldchat/${worldId}/${versionId}/${p}`
+}
+/** 미디어 경로(app/media/character-images)가 받는 서버 열쇠 — 같은 식이어야 한다. iframe 은 불투명 출처라 쿠키가 안 가서, 허락된 사람에게 주는 주소에 열쇠를 붙인다. */
+const mediaKey = (name: string) => { const secret = process.env.CRON_SECRET || process.env.MIRO_PII_KEY; return secret ? createHmac('sha256', secret).update(`media:${name}`).digest('hex').slice(0, 32) : null }
 
 /** 버전의 그림 주소표: 'pharmacy.png' → '/media/character-images/worldchat/…/assets/pharmacy.png'. 내용 '' 인 assets/ 경로가 그림이다. */
 export function assetUrls(worldId: string, versionId: string, files: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const p of Object.keys(files)) if (p.startsWith('assets/') && IMAGE.test(p) && files[p] === '') out[p.slice('assets/'.length)] = publicMediaUrl(mediaName(worldId, versionId, p))
+  for (const p of Object.keys(files)) if (p.startsWith('assets/') && IMAGE.test(p) && files[p] === '') {
+    const name = mediaName(worldId, versionId, p), k = p.startsWith('assets/unveil/') ? mediaKey(name) : null
+    out[p.slice('assets/'.length)] = publicMediaUrl(name) + (k ? `?k=${k}` : '')
+  }
   return out
 }
 

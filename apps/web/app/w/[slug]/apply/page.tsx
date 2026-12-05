@@ -10,7 +10,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params
   const user = await currentUser()
   if (!user) redirect(`/login?next=${encodeURIComponent(`/w/${slug}/apply`)}`)
-  const data = await applyKinds(slug)
+  const data = await applyKinds(slug, user.id)
   if (!data) notFound()
   return <JoinForm mode="apply" slug={data.world.slug} title={data.world.title} subtitle={data.world.subtitle} ownerName={null} kinds={data.kinds} />
 }

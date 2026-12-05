@@ -46,7 +46,7 @@ function actionGuide(a: Json): string {
   return `- ${a.id}: ${a.description ?? ''}${args.length ? ` — 인자 { ${args.join(' ; ')} }` : ' — 인자 없음'}`
 }
 
-export function buildWorldPrompt(w: World, life: Life, input: string, recent: LogTurn[], opts: { unveil?: boolean } = {}) {
+export function buildWorldPrompt(w: World, life: Life, input: string, recent: LogTurn[], opts: { unveil?: boolean; memories?: { world: string[]; chars: Record<string, string[]> } } = {}) {
   const ais = Object.values(w.ais).filter(a => !a._proxyFor && present(w, life, a) && injected(a.inject, recent, input))
   const callable = callableNow(w, life)
   const actions = [...callable].map(id => w.actions[id]).filter(a => a && a.inject !== 'off' && injected(a.inject, recent, input))
@@ -56,7 +56,8 @@ export function buildWorldPrompt(w: World, life: Life, input: string, recent: Lo
   const system = [
     `# 세계: ${w.world.title ?? ''}`,
     lore,
-    ...ais.map(a => `## ${a._narrator ? '서술자' : '등장 인물'}: ${a.name ?? a.id} (id ${a.id})\n${a.system}`),
+    ...ais.map(a => `## ${a._narrator ? '서술자' : '등장 인물'}: ${a.name ?? a.id} (id ${a.id})\n${a.system}${opts.memories?.chars[a.id]?.length ? `\n- 이 인물이 아는 것(이 인물은 이것만 안다): ${opts.memories.chars[a.id]!.join(' / ')}` : ''}`),
+    opts.memories?.world.length ? `## 기억 (이 삶에서 이미 일어난 일 — 어긋나게 쓰지 않는다)\n${opts.memories.world.map(m => `- ${m}`).join('\n')}` : '',
     `## 지금 변수 값 (사실. 이 값과 어긋나게 쓰지 않는다)\n${varLines(w, life, seen).join('\n') || '- (없음)'}`,
     `## 부를 수 있는 행동 (세계를 바꾸는 유일한 방법)\n${actions.map(actionGuide).join('\n') || '- (없음)'}`,
     // 그림: 플랫폼 기본 도구. 태그만 보고 장면에 맞는 것을 고른다(미로는 태그의 뜻을 모른다).

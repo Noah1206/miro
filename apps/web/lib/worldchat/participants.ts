@@ -2,7 +2,8 @@
 // 동의: 초대(플레이어가 링크를 만든다 → 받는 사람이 수락) · 지원(받는 사람이 지원 → 플레이어가 수락) · 자동 매칭(플레이어가 '자동 수락'을 켠 삶에만).
 import { randomBytes } from 'node:crypto'
 import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm'
-import { db, users, wcInviteBlocks, wcInvites, wcLives, wcParticipants, wcVersions, wcWorlds } from '@miro/db'
+import { db, users, wcInviteBlocks, wcInvites, wcLives, wcParticipants, wcPool, wcPoolLinks, wcVersions, wcWorlds } from '@miro/db'
+import { homeUnveilEnabled } from '@/lib/home-mode'
 import { pushToUser } from '@/lib/push/to-user'
 import { join_, leave, loadWorld, ready, viewState, type Life, type World } from './engine'
 import { assetUrls } from './assets'
@@ -108,16 +109,16 @@ export async function inviteInfo(token: string) {
   const [inv] = await db.select().from(wcInvites).where(and(eq(wcInvites.token, token), gt(wcInvites.expiresAt, new Date())))
   if (!inv) return null
   const ctx = await lifeWorld(inv.lifeId)
-  if (!ctx || ctx.life.status !== 'alive' || ctx.world.adult) return null
+  if (!ctx || ctx.life.status !== 'alive') return null
   const kind = joinKinds(ctx.w).find(k => k.kind === inv.kind)
   if (!kind) return null
   const [owner] = await db.select({ name: users.displayName }).from(users).where(eq(users.id, ctx.life.userId))
-  return { world: { slug: ctx.world.slug, title: ctx.world.title, subtitle: String(ctx.w.world.subtitle ?? '') }, kind, ownerName: owner?.name ?? null, ownerId: ctx.life.userId, lifeId: inv.lifeId }
+  return { world: { slug: ctx.world.slug, title: ctx.world.title, subtitle: String(ctx.w.world.subtitle ?? ''), adult: ctx.world.adult }, kind, ownerName: owner?.name ?? null, ownerId: ctx.life.userId, lifeId: inv.lifeId }
 }
 
 export type JoinResult = { ok: true; participantId: string; status: 'active' | 'pending' } | { ok: false; error: string }
 
-async function insertSeat(userId: string, lifeId: string, kind: string, nickname: string, profile: string, via: 'invite' | 'apply' | 'auto_match'): Promise<string | null> {
+async function insertSeat(userId: string, lifeId: string, kind: string, nickname: string, profile: string, via: 'invite' | 'apply' | 'auto_match' | 'creator_pick'): Promise<string | null> {
   try {
     const [p] = await db.insert(wcParticipants).values({ lifeId, userId, kind, nickname, profile, via }).returning({ id: wcParticipants.id })
     return p!.id
@@ -131,6 +132,8 @@ export async function acceptInvite(userId: string, token: string, nickname: stri
   const info = await inviteInfo(token)
   if (!info) return { ok: false, error: 'invite' }
   if (info.ownerId === userId) return { ok: false, error: 'self' }
+  // 성인 월드면 모든 참여자가 본인인증 성인(언베일을 켠 회원)이어야 한다.
+  if (info.world.adult && !(await homeUnveilEnabled(userId))) return { ok: false, error: 'adult' }
   if (!NICK.test(nickname)) return { ok: false, error: 'nickname' }
   if ((await activeCount(info.lifeId, info.kind.kind)) >= info.kind.max) return { ok: false, error: 'full' }
   const id = await insertSeat(userId, info.lifeId, info.kind.kind, nickname, cleanProfile(profile), 'invite')
@@ -143,8 +146,9 @@ export async function acceptInvite(userId: string, token: string, nickname: stri
 /** 지원·자동 매칭 — 참여자를 허용한 남의 삶 하나를 고른다. 자동 수락을 켠 삶이고 그 종류가 auto_match 면 바로, 아니면 플레이어 수락 대기. */
 export async function applyTo(userId: string, slug: string, kind: string, nickname: string, profile: string): Promise<JoinResult> {
   if (!NICK.test(nickname)) return { ok: false, error: 'nickname' }
-  const [world] = await db.select().from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.status, 'public'), eq(wcWorlds.adult, false)))
+  const [world] = await db.select().from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.status, 'public')))
   if (!world?.currentVersionId) return { ok: false, error: 'world' }
+  if (world.adult && !(await homeUnveilEnabled(userId))) return { ok: false, error: 'adult' }
   const [ver] = await db.select({ files: wcVersions.files }).from(wcVersions).where(eq(wcVersions.id, world.currentVersionId))
   await ready()
   const w = loadWorld(ver!.files, world.currentVersionId)
@@ -196,7 +200,7 @@ export async function seatView(userId: string, participantId: string) {
   const [p] = await db.select().from(wcParticipants).where(and(eq(wcParticipants.id, participantId), eq(wcParticipants.userId, userId)))
   if (!p) return null
   const ctx = await lifeWorld(p.lifeId)
-  if (!ctx || ctx.world.adult) return null
+  if (!ctx || (ctx.world.adult && !(await homeUnveilEnabled(userId)))) return null
   const [ver] = await db.select({ bundles: wcVersions.bundles, files: wcVersions.files }).from(wcVersions).where(eq(wcVersions.id, ctx.life.versionId))
   const role = joinKinds(ctx.w).find(k => k.kind === p.kind)
   return {
@@ -204,4 +208,84 @@ export async function seatView(userId: string, participantId: string) {
     bundle: ver?.bundles[p.kind] ?? null, state: p.status === 'active' ? viewState(ctx.w, ctx.life.life as Life, p.kind, p.id) : null,
     assets: assetUrls(ctx.world.id, ctx.life.versionId, ver?.files ?? {}),
   }
+}
+
+// ── 제작자 배치(creator_pick) ───────────────────────────
+// 제작자가 링크를 만든다 → 받은 사람이 수락하면 그 월드·종류의 배치 인원이 된다 → 배치 인원은 참여자를 허용한 삶에 바로 들어간다
+// (플레이어의 동의 = '참여 허용'을 켠 것. 제작자가 고른 사람이라 수락 대기 없이).
+export async function createPoolLink(creatorId: string, slug: string, kind: string) {
+  const [world] = await db.select().from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.creatorId, creatorId)))
+  if (!world?.currentVersionId) return null
+  const [ver] = await db.select({ files: wcVersions.files }).from(wcVersions).where(eq(wcVersions.id, world.currentVersionId))
+  await ready()
+  const k = joinKinds(loadWorld(ver!.files, world.currentVersionId)).find(x => x.kind === kind)
+  if (!k || !k.recruit.includes('creator_pick')) return null
+  const token = randomBytes(12).toString('base64url')
+  await db.insert(wcPoolLinks).values({ token, worldId: world.id, kind, expiresAt: new Date(Date.now() + 30 * 86_400_000) })
+  return { token, url: `/w/${slug}/pick/${token}` }
+}
+
+export async function poolLinkInfo(token: string) {
+  const [l] = await db.select().from(wcPoolLinks).where(and(eq(wcPoolLinks.token, token), gt(wcPoolLinks.expiresAt, new Date())))
+  if (!l) return null
+  const [world] = await db.select().from(wcWorlds).where(eq(wcWorlds.id, l.worldId))
+  if (!world?.currentVersionId) return null
+  const [ver] = await db.select({ files: wcVersions.files }).from(wcVersions).where(eq(wcVersions.id, world.currentVersionId))
+  await ready()
+  const w = loadWorld(ver!.files, world.currentVersionId)
+  const kind = joinKinds(w).find(k => k.kind === l.kind)
+  if (!kind) return null
+  return { world: { id: world.id, slug: world.slug, title: world.title, subtitle: String(w.world.subtitle ?? ''), adult: world.adult, creatorId: world.creatorId }, kind }
+}
+
+export async function joinPool(userId: string, token: string, nickname: string, profile: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const info = await poolLinkInfo(token)
+  if (!info) return { ok: false, error: 'invite' }
+  if (info.world.adult && !(await homeUnveilEnabled(userId))) return { ok: false, error: 'adult' }
+  if (!NICK.test(nickname)) return { ok: false, error: 'nickname' }
+  await db.insert(wcPool).values({ worldId: info.world.id, userId, kind: info.kind.kind, nickname, profile: cleanProfile(profile) })
+    .onConflictDoUpdate({ target: [wcPool.worldId, wcPool.userId, wcPool.kind], set: { nickname, profile: cleanProfile(profile) } })
+  return { ok: true }
+}
+
+/** 배치 인원이 '들어가기' — 참여를 허용한 삶 중 자리가 빈 곳에 바로. */
+export async function placeFromPool(userId: string, slug: string, kind: string): Promise<JoinResult> {
+  const [world] = await db.select().from(wcWorlds).where(eq(wcWorlds.slug, slug))
+  if (!world?.currentVersionId) return { ok: false, error: 'world' }
+  const [mine] = await db.select().from(wcPool).where(and(eq(wcPool.worldId, world.id), eq(wcPool.userId, userId), eq(wcPool.kind, kind)))
+  if (!mine) return { ok: false, error: 'kind' }
+  if (world.adult && !(await homeUnveilEnabled(userId))) return { ok: false, error: 'adult' }
+  const [ver] = await db.select({ files: wcVersions.files }).from(wcVersions).where(eq(wcVersions.id, world.currentVersionId))
+  await ready()
+  const k = joinKinds(loadWorld(ver!.files, world.currentVersionId)).find(x => x.kind === kind)
+  if (!k) return { ok: false, error: 'kind' }
+  const [pick] = await db.select({ id: wcLives.id, ownerId: wcLives.userId }).from(wcLives)
+    .where(and(eq(wcLives.worldId, world.id), eq(wcLives.status, 'alive'), eq(wcLives.participantsOpen, true), ne(wcLives.userId, userId),
+      sql`not exists (select 1 from ${wcParticipants} p where p.life_id = ${wcLives.id} and p.user_id = ${userId} and p.status in ('pending','active'))`,
+      sql`(select count(*) from ${wcParticipants} p where p.life_id = ${wcLives.id} and p.kind = ${kind} and p.status in ('pending','active')) < ${k.max}`))
+    .orderBy(sql`random()`).limit(1)
+  if (!pick) return { ok: false, error: 'no_life' }
+  const id = await insertSeat(userId, pick.id, kind, mine.nickname, mine.profile, 'creator_pick')
+  if (!id) return { ok: false, error: 'already' }
+  if (!(await enter(pick.id, id))) { await db.update(wcParticipants).set({ status: 'left' }).where(eq(wcParticipants.id, id)); return { ok: false, error: 'life' } }
+  void pushToUser(pick.ownerId, { title: world.title, body: `${mine.nickname} 님이 ${k.label}(으)로 들어왔어요.`, url: `/w/${world.slug}`, tag: `world-join:${id}` }).catch(() => {})
+  return { ok: true, participantId: id, status: 'active' }
+}
+
+export async function myPools(userId: string) {
+  return db.select({ slug: wcWorlds.slug, title: wcWorlds.title, kind: wcPool.kind, nickname: wcPool.nickname })
+    .from(wcPool).innerJoin(wcWorlds, eq(wcWorlds.id, wcPool.worldId)).where(eq(wcPool.userId, userId))
+}
+
+/** 제작소: 내 월드의 배치 인원(제작자가 빼기 가능). */
+export async function worldPool(creatorId: string, slug: string) {
+  const [world] = await db.select({ id: wcWorlds.id }).from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.creatorId, creatorId)))
+  if (!world) return null
+  return db.select({ userId: wcPool.userId, kind: wcPool.kind, nickname: wcPool.nickname, profile: wcPool.profile }).from(wcPool).where(eq(wcPool.worldId, world.id))
+}
+export async function removeFromPool(creatorId: string, slug: string, userId: string, kind: string) {
+  const [world] = await db.select({ id: wcWorlds.id }).from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.creatorId, creatorId)))
+  if (!world) return false
+  await db.delete(wcPool).where(and(eq(wcPool.worldId, world.id), eq(wcPool.userId, userId), eq(wcPool.kind, kind)))
+  return true
 }

@@ -7,6 +7,9 @@ import { db, wcLives, wcParticipants, wcTurns, wcVersions, wcWorlds } from '@mir
 import { createAI } from '@miro/providers'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { pushToUser } from '@/lib/push/to-user'
+import { homeUnveilEnabled } from '@/lib/home-mode'
+import { accrueWorldReward } from '@/lib/usage/creator-reward'
+import { applyShares, maybeExtract, recall } from './memory'
 import { resolveChatModel } from '@/lib/ai/chat-models'
 import { UsageExceededError, commit, reserve, rollback } from '@/lib/usage/guard'
 import {
@@ -48,7 +51,8 @@ export async function worldBySlug(slug: string, userId: string | null) {
   const [row] = await db.select().from(wcWorlds).where(eq(wcWorlds.slug, slug))
   if (!row || !row.currentVersionId) return null
   if (row.status !== 'public' && row.creatorId !== userId) return null
-  if (row.adult) return null // TODO(월드챗 4단계): 성인 월드 = 본인인증 + 언베일 회원만
+  // 성인 월드 = 본인인증·성인 정책 동의·언베일을 켠 회원만(제작자 본인도 같다).
+  if (row.adult && !(await homeUnveilEnabled(userId))) return null
   return row
 }
 
@@ -97,7 +101,7 @@ export async function lifeView(userId: string, slug: string) {
   const world = await worldBySlug(slug, userId)
   if (!world) return null
   const { row, w } = await openLife(userId, world)
-  await summarizeAway(row.id, w).catch(e => console.warn('[worldchat] summary failed', (e as Error).message))
+  await summarizeAway(row.id, w, world.adult).catch(e => console.warn('[worldchat] summary failed', (e as Error).message))
   const life = row.life as Life
   return { world: { slug: world.slug, title: world.title }, lifeId: row.id, status: row.status, state: viewState(w, life, 'player'), endReason: life.endReason ?? null, assets: assetsOf(w), hasJoinKinds: Object.keys(w.roles).some(k => k !== 'player') }
 }
@@ -113,7 +117,7 @@ async function resolveSeat(userId: string, ref: SeatRef): Promise<Seat | null> {
     const [life] = await db.select({ userId: wcLives.userId, worldId: wcLives.worldId, status: wcLives.status }).from(wcLives).where(eq(wcLives.id, p.lifeId))
     if (!life) return null
     const [world] = await db.select().from(wcWorlds).where(eq(wcWorlds.id, life.worldId))
-    if (!world || world.adult || !world.currentVersionId) return null
+    if (!world || !world.currentVersionId || (world.adult && !(await homeUnveilEnabled(userId)))) return null
     await db.update(wcParticipants).set({ lastActiveAt: new Date() }).where(eq(wcParticipants.id, p.id))
     return { world, ownerId: life.userId, lifeId: p.lifeId, actor: { kind: p.kind, name: p.nickname, id: p.id, profile: p.profile }, kind: p.kind, payerId: userId, participantId: p.id }
   }
@@ -190,6 +194,22 @@ function done(w: World, life: Life, t: typeof wcTurns.$inferSelect, seat: Seat):
 }
 const actorTag = (seat: Seat) => (seat.participantId ? `participant:${seat.participantId}` : 'player')
 
+/** 차감 확정 + 창작 보상(다른 사람이 내 월드에서 쓴 몫, 같은 트랜잭션). */
+async function settle(reservationId: string, payerId: string, world: typeof wcWorlds.$inferSelect) {
+  await db.transaction(async tx => {
+    await commit(reservationId, undefined, tx)
+    await accrueWorldReward(tx, { reservationId, payerId, worldId: world.id, creatorId: world.creatorId })
+  })
+}
+/** 턴 뒤 기억 일(소문 옮기기·기억 뽑기) — 답을 늦추지 않게 뒤에서. */
+function afterTurn(lifeId: string, w: World, before: Life, after: Life, adult: boolean) {
+  const shares = after.memories.slice(before.memories?.length ?? 0)
+  void (async () => {
+    if (shares.length) await applyShares(lifeId, shares)
+    await maybeExtract(lifeId, w, adult)
+  })().catch(e => console.warn('[worldchat] memory', (e as Error).message))
+}
+
 /** 채팅 한 턴(miro.send). 답은 스트리밍 없이 본문+효과 한 묶음. 참여자는 그 종류가 chat 일 때만, 워든은 보낸 사람이 낸다. */
 export async function runWorldTurn(opts: { userId: string; clientTurnId: string; text: string; chatModel?: string } & SeatRef, now = new Date()): Promise<WorldOutcome> {
   const text = opts.text.trim()
@@ -207,7 +227,8 @@ export async function runWorldTurn(opts: { userId: string; clientTurnId: string;
 
   let reservationId: string | null = null
   try {
-    const model = await resolveChatModel(seat.payerId, opts.chatModel ?? 'miro', false)
+    const adult = seat.world.adult
+    const model = await resolveChatModel(seat.payerId, opts.chatModel ?? 'miro', adult)
     const cost = Math.max(0, Math.round(model.floorTokens))
     if (cost > 0) reservationId = (await reserve({ userId: seat.payerId, kind: 'textRP', tokenAmount: cost, idempotencyKey: `world:${c.id}` })).reservationId
 
@@ -216,9 +237,11 @@ export async function runWorldTurn(opts: { userId: string; clientTurnId: string;
     const recent: LogTurn[] = recentRows.reverse().filter(t => t.aiText || t.input)
       .map(t => ({ input: t.input, text: t.aiText ?? '', rejected: (t.result as { rejected?: string[] } | null)?.rejected }))
     const life = structuredClone(row.life) as Life
-    const p = buildWorldPrompt(w, life, input, recent)
+    const present = Object.values(w.ais).filter(a => !a._proxyFor && !a._narrator).map(a => a.id as string)
+    const memories = await recall(row.id, input, present).catch(() => undefined)
+    const p = buildWorldPrompt(w, life, input, recent, { unveil: adult, memories })
     installAIUsageSink()
-    const llm = createAI({ mock: () => ({ text: '(모의 응답)', calls: [] }), context: { userId: seat.payerId, dialogueModelId: model.modelId, workload: 'interactive', origin: 'worldchat:turn', requestId: c.id } })
+    const llm = createAI({ mock: () => ({ text: '(모의 응답)', calls: [] }), context: { userId: seat.payerId, dialogueModelId: model.modelId, workload: 'interactive', origin: 'worldchat:turn', requestId: c.id, adult } })
     const out = Out.parse(await llm.generateStructured({ task: 'dialogue', schema: Out, system: p.system, prompt: p.prompt, promptVersion: WORLD_PROMPT_VERSION, maxTokens: 2400 }))
     const calls = out.calls.map(k => { try { return { id: k.id, args: JSON.parse(k.args_json || '{}') } } catch { return { id: k.id, args: { __bad: k.args_json } } } })
     const res = applyAiTurn(w, life, { text: out.text, calls })
@@ -226,7 +249,8 @@ export async function runWorldTurn(opts: { userId: string; clientTurnId: string;
     const t = await save(row.id, row.version, life, c.id, { aiText: out.text, warden: cost,
       result: { applied: life.applied, rejected: res.rejected, calls, notified: life.notified.slice((row.life as Life).notified.length), included: p.included } }, now)
     if (!t) { if (reservationId) await rollback(reservationId); return { ok: false, status: 409, error: 'stale_state' } }
-    if (reservationId) await commit(reservationId)
+    if (reservationId) await settle(reservationId, seat.payerId, seat.world)
+    afterTurn(row.id, w, row.life as Life, life, adult)
     return done(w, life, t, seat)
   } catch (e) {
     if (reservationId) await rollback(reservationId).catch(() => {})
@@ -267,28 +291,31 @@ export async function runWorldAct(opts: { userId: string; clientTurnId: string; 
   const t = await save(row.id, row.version, life, c.id, { warden: cost, result: { action: opts.actionId, args: opts.args, by: seat.participantId ? { kind: seat.kind, name: seat.actor.name } : undefined,
     applied: life.applied, rejected: life.rejected, notified: life.notified.slice(notifiedBefore) } }, now)
   if (!t) { if (reservationId) await rollback(reservationId); return { ok: false, status: 409, error: 'stale_state' } }
-  if (reservationId) await commit(reservationId)
+  if (reservationId) await settle(reservationId, seat.payerId, seat.world)
+  const shares = life.memories.slice((row.life as Life).memories?.length ?? 0)
+  if (shares.length) void applyShares(row.id, shares).catch(() => {})
   return done(w, life, t, seat)
 }
 
 /** 월드챗 목록: 공개 월드 + 내가 만든 월드(성인 월드는 게이트 전까지 뺀다). 최근 업데이트순. */
 export async function listWorlds(userId: string | null) {
+  const unveil = await homeUnveilEnabled(userId)
   const rows = await db.select({ slug: wcWorlds.slug, title: wcWorlds.title, status: wcWorlds.status, creatorId: wcWorlds.creatorId, updatedAt: wcWorlds.updatedAt,
-    world: sql<string | null>`${wcVersions.files}->>'world.json'` })
+    adult: wcWorlds.adult, world: sql<string | null>`${wcVersions.files}->>'world.json'` })
     .from(wcWorlds).innerJoin(wcVersions, eq(wcVersions.id, wcWorlds.currentVersionId))
-    .where(and(eq(wcWorlds.adult, false), userId ? sql`(${wcWorlds.status} = 'public' or ${wcWorlds.creatorId} = ${userId})` : eq(wcWorlds.status, 'public')))
+    .where(and(unveil ? undefined : eq(wcWorlds.adult, false), userId ? sql`(${wcWorlds.status} = 'public' or ${wcWorlds.creatorId} = ${userId})` : eq(wcWorlds.status, 'public')))
     .orderBy(desc(wcWorlds.updatedAt)).limit(60)
   return rows.map(r => {
     let meta: { subtitle?: string; genre?: string } = {}
     try { meta = JSON.parse(r.world ?? '{}') } catch {}
-    return { slug: r.slug, title: r.title, subtitle: meta.subtitle ?? '', genre: meta.genre ?? '', mine: r.creatorId === userId, draft: r.status !== 'public' }
+    return { slug: r.slug, title: r.title, subtitle: meta.subtitle ?? '', genre: meta.genre ?? '', mine: r.creatorId === userId, draft: r.status !== 'public', adult: r.adult }
   })
 }
 
 // ── 돌아왔을 때 '그동안 일어난 일' 요약(미로 부담, 가장 싼 모델) ─────────────
 const Summary = z.object({ text: z.string().min(1).max(600) })
 /** 아직 요약 안 된 돌아옴 계산(pending)을 한 문단으로. 일어난 일이 없으면 시간만 적는다. */
-export async function summarizeAway(lifeId: string, w: World) {
+export async function summarizeAway(lifeId: string, w: World, adult = false) {
   const pending = (await db.select().from(wcTurns).where(and(eq(wcTurns.lifeId, lifeId), eq(wcTurns.actor, 'catchup'), sql`${wcTurns.result}->>'pending' = 'true'`))
     .orderBy(wcTurns.createdAt)).slice(0, 200)
   if (!pending.length) return
@@ -301,7 +328,7 @@ export async function summarizeAway(lifeId: string, w: World) {
   let text = `(자리를 비운 사이 ${hours}시간이 흘렀다)`
   if (events.length) {
     installAIUsageSink()
-    const llm = createAI({ mock: () => ({ text }), context: { workload: 'background', origin: 'worldchat:away' } })
+    const llm = createAI({ mock: () => ({ text }), context: { workload: 'background', origin: 'worldchat:away', adult } })
     const lore = (w.world.system && w.files[w.world.system]) ? w.files[w.world.system]!.slice(0, 1500) : ''
     const out = Summary.parse(await llm.generateStructured({ task: 'memory_summary', schema: Summary, maxTokens: 400, promptVersion: 'worldchat-away:v1',
       system: `너는 '${w.world.title ?? ''}' 세계의 서술자다. 플레이어가 자리를 비운 동안 바뀐 일을 2~4문장으로 담담하게 알려 준다. 변수 이름·숫자 기호를 그대로 쓰지 말고 이야기로 풀되, 없는 사건을 지어내지 않는다.\n\n${lore}`,
@@ -318,7 +345,7 @@ export async function summarizeAway(lifeId: string, w: World) {
 /** 15분마다. 비운 지 30분 넘은 삶을 규칙으로 진행시킨다(AI 없음 — 요약은 돌아올 때 한 번). */
 export async function runWorldTick(now = new Date(), limit = 100) {
   const due = await db.select({ life: wcLives, world: wcWorlds }).from(wcLives).innerJoin(wcWorlds, eq(wcWorlds.id, wcLives.worldId))
-    .where(and(eq(wcLives.status, 'alive'), lt(wcLives.lastSeenAt, new Date(now.getTime() - 30 * 60_000)), eq(wcWorlds.adult, false)))
+    .where(and(eq(wcLives.status, 'alive'), lt(wcLives.lastSeenAt, new Date(now.getTime() - 30 * 60_000))))
     .orderBy(wcLives.lastSeenAt).limit(limit)
   let advanced = 0, pushed = 0, failed = 0
   for (const { life, world } of due) {
@@ -333,7 +360,7 @@ export async function runWorldTick(now = new Date(), limit = 100) {
       if (recent) continue
       const fresh = (row.life as Life).notified.slice(before).filter(n => (n.to ?? 'player') === 'player' && n.text).slice(-2)
       for (const n of fresh) {
-        await pushToUser(life.userId, { title: world.title, body: String(n.text).slice(0, 140), url: `/w/${world.slug}`, tag: `world:${world.slug}` }, now).catch(() => {})
+        await pushToUser(life.userId, { title: world.title, body: world.adult ? '새 소식이 있어요' : String(n.text).slice(0, 140), url: `/w/${world.slug}`, tag: `world:${world.slug}` }, now).catch(() => {})
         pushed++
       }
     } catch (e) { failed++; console.warn('[worldchat] tick failed', life.id, (e as Error).message) }
@@ -362,7 +389,8 @@ export async function runProxyTurns(now = new Date(), limit = 20) {
       const cur = structuredClone(life.life) as Life
       const pp = buildProxyPrompt(w, cur, ai, actor, events)
       installAIUsageSink()
-      const llm = createAI({ mock: () => ({ calls: [] }), context: { workload: 'background', origin: 'worldchat:proxy' } })
+      const [wrow] = await db.select({ adult: wcWorlds.adult }).from(wcWorlds).where(eq(wcWorlds.id, life.worldId))
+      const llm = createAI({ mock: () => ({ calls: [] }), context: { workload: 'background', origin: 'worldchat:proxy', adult: !!wrow?.adult } })
       const out = ProxyOut.parse(await llm.generateStructured({ task: 'memory_summary', schema: ProxyOut, system: pp.system, prompt: pp.prompt, promptVersion: 'worldchat-proxy:v1', maxTokens: 300 }))
       if (!out.calls.length) continue
       const calls = out.calls.map(k => { try { return { id: k.id, args: JSON.parse(k.args_json || '{}') } } catch { return { id: k.id, args: {} } } })
@@ -384,9 +412,9 @@ export async function runProxyTurns(now = new Date(), limit = 20) {
 }
 
 /** 지원 화면용: 공개 월드의 참여자 종류(지원·자동 매칭을 받는 것만). */
-export async function applyKinds(slug: string) {
-  const [world] = await db.select().from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.status, 'public'), eq(wcWorlds.adult, false)))
-  if (!world?.currentVersionId) return null
+export async function applyKinds(slug: string, userId: string) {
+  const [world] = await db.select().from(wcWorlds).where(and(eq(wcWorlds.slug, slug), eq(wcWorlds.status, 'public')))
+  if (!world?.currentVersionId || (world.adult && !(await homeUnveilEnabled(userId)))) return null
   const w = await worldOf(world.currentVersionId)
   return { world: { slug: world.slug, title: world.title, subtitle: String(w.world.subtitle ?? '') },
     kinds: Object.values(w.roles).filter(r => r.kind !== 'player' && ((r.recruit ?? []) as string[]).some(x => x === 'apply' || x === 'auto_match'))

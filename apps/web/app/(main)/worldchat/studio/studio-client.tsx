@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n/client'
 type World = { slug: string; title: string; status: string; version: string | null; players: number; warnings: number; updatedAt: string }
 type Report = { ok: boolean; errors: string[]; warnings: string[]; tests: { file: string; fails: string[] }[]; roles: string[] }
 const TEXT = /\.(json|js|jsx|md|txt|css)$/i
-const IMAGE = /(^|\/)assets\/.+\.(png|jpe?g|webp|gif)$/i
+const IMAGE = /(^|\/)assets\/.+\.(png|jpe?g|webp|gif)$/i  // assets/unveil/ 포함
 const b64 = async (f: Blob) => { const bytes = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
 const box: React.CSSProperties = { padding: 'var(--space-4)', borderRadius: 14, background: 'var(--color-surface-2)' }
 const btn: React.CSSProperties = { padding: '8px 14px', borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text-primary)', font: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' }
@@ -48,7 +48,7 @@ export function StudioClient({ worlds }: { worlds: World[] }) {
 
   const errorText: Record<string, string> = {
     check_failed: t('자동 검사를 통과하지 못했어요. 아래 오류를 고쳐서 다시 올려 주세요.'), limits: t('파일 크기·개수 제한을 넘었어요.'),
-    adult_not_yet: t('성인 월드는 아직 받지 않아요.'), slug_taken: t('다른 제작자가 쓰는 id 예요.'), version_exists: t('이미 올린 버전이에요. world.json 의 version 을 올려 주세요.'),
+    adult_verify: t('성인 월드는 본인인증한 제작자만 올릴 수 있어요.'), slug_taken: t('다른 제작자가 쓰는 id 예요.'), version_exists: t('이미 올린 버전이에요. world.json 의 version 을 올려 주세요.'),
     rate_limited: t('잠시 뒤에 다시 올려 주세요.'),
   }
 
@@ -62,7 +62,7 @@ export function StudioClient({ worlds }: { worlds: World[] }) {
         <button type="button" style={btn} disabled={busy} onClick={() => zipInput.current?.click()}>{t('zip 올리기')}</button>
         <input ref={input} type="file" hidden multiple {...{ webkitdirectory: '', directory: '' }} onChange={e => upload(e.target.files)} />
         <input ref={zipInput} type="file" hidden accept=".zip,application/zip" onChange={e => upload(e.target.files, true)} />
-        <span style={{ fontSize: 13, color: 'var(--color-text-tertiary)' }}>{t('폴더나 zip 을 올려 주세요. 그림은 assets/ 에(png·jpg·webp·gif, 한 장 3MB). 같은 id 로 다시 올리면 새 버전이 되고, 플레이어 세이브는 그대로 이어져요.')}</span>
+        <span style={{ fontSize: 13, color: 'var(--color-text-tertiary)' }}>{t('폴더나 zip 을 올려 주세요. 그림은 assets/ 에(png·jpg·webp·gif, 한 장 3MB), 성인 그림은 assets/unveil/ 에. 같은 id 로 다시 올리면 새 버전이 되고, 플레이어 세이브는 그대로 이어져요.')}</span>
       </section>
 
       {result && (
@@ -90,6 +90,7 @@ export function StudioClient({ worlds }: { worlds: World[] }) {
               </div>
             </div>
             <a href={`/worldchat/studio/${w.slug}`} style={btn}>{t('테스트')}</a>
+            <a href={`/worldchat/studio/${w.slug}/manage`} style={btn}>{t('관리')}</a>
             <a href={`/w/${w.slug}`} style={btn}>{t('플레이')}</a>
             <button type="button" style={btn} onClick={() => status(w.slug, w.status === 'public' ? 'draft' : 'public')}>{w.status === 'public' ? t('비공개로') : t('공개하기')}</button>
           </div>
