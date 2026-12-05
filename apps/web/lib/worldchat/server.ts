@@ -2,7 +2,7 @@
 // 엔진(engine.ts)이 규칙을 정하고, 여기서는 저장·워든·모델 호출만 한다.
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { and, desc, eq, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
 import { db, wcLives, wcParticipants, wcTurns, wcVersions, wcWorlds } from '@miro/db'
 import { createAI } from '@miro/providers'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
@@ -140,7 +140,7 @@ export async function historyOf(userId: string, ref: SeatRef, n = 30, after?: st
   const w = await worldOf(row!.versionId)
   let since: Date | null = null
   if (after) { const [t] = await db.select({ at: wcTurns.createdAt }).from(wcTurns).where(and(eq(wcTurns.id, after), eq(wcTurns.lifeId, seat.lifeId))); since = t?.at ?? null }
-  const rows = await db.select().from(wcTurns).where(and(eq(wcTurns.lifeId, seat.lifeId), eq(wcTurns.status, 'done'), since ? sql`${wcTurns.createdAt} > ${since}` : undefined))
+  const rows = await db.select().from(wcTurns).where(and(eq(wcTurns.lifeId, seat.lifeId), eq(wcTurns.status, 'done'), since ? gt(wcTurns.createdAt, since) : undefined))
     .orderBy(desc(wcTurns.createdAt)).limit(Math.min(Math.max(n, 1), 100))
   return rows.reverse().filter(t => !(t.actor === 'catchup' && !t.aiText)).map(t => viewFor(t, w, seat.kind)).filter(t => t.text || t.input || t.effects.length)
 }
@@ -329,7 +329,7 @@ export async function runWorldTick(now = new Date(), limit = 100) {
       if (row.version === life.version) continue // 아직 한 시간이 안 찼다(비율이 낮은 월드)
       advanced++
       // 지금 플레이 중이면(30분 안에 직접 턴) 푸시하지 않는다 — 화면 동기화로 본다.
-      const [recent] = await db.select({ at: wcTurns.createdAt }).from(wcTurns).where(and(eq(wcTurns.lifeId, life.id), eq(wcTurns.actor, 'player'), sql`${wcTurns.createdAt} > ${new Date(now.getTime() - 30 * 60_000)}`)).limit(1)
+      const [recent] = await db.select({ at: wcTurns.createdAt }).from(wcTurns).where(and(eq(wcTurns.lifeId, life.id), eq(wcTurns.actor, 'player'), gt(wcTurns.createdAt, new Date(now.getTime() - 30 * 60_000)))).limit(1)
       if (recent) continue
       const fresh = (row.life as Life).notified.slice(before).filter(n => (n.to ?? 'player') === 'player' && n.text).slice(-2)
       for (const n of fresh) {
@@ -347,7 +347,7 @@ const ProxyOut = z.object({ calls: z.array(z.object({ id: z.string().max(80), ar
 export async function runProxyTurns(now = new Date(), limit = 20) {
   const due = await db.select({ p: wcParticipants, life: wcLives }).from(wcParticipants).innerJoin(wcLives, eq(wcLives.id, wcParticipants.lifeId))
     .where(and(eq(wcParticipants.status, 'active'), eq(wcLives.status, 'alive'), lt(wcParticipants.lastActiveAt, new Date(now.getTime() - 6 * 3_600_000)),
-      sql`(${wcParticipants.lastProxyAt} is null or ${wcParticipants.lastProxyAt} < ${new Date(now.getTime() - 24 * 3_600_000)})`))
+      or(isNull(wcParticipants.lastProxyAt), lt(wcParticipants.lastProxyAt, new Date(now.getTime() - 24 * 3_600_000)))))
     .limit(limit)
   let ran = 0, failed = 0
   for (const { p, life } of due) {
