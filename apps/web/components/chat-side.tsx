@@ -17,10 +17,8 @@ export async function ChatSide({ userId, current, children }: { userId: string; 
       {children && <ChatSideTop />}
       {children}
       {items.length > 0 && <>
-        <div className={styles.head}>
-          <span>{t('채팅 목록')}</span>
-          <TransitionLink href="/archive" className={styles.all}>{t('전체')}</TransitionLink>
-        </div>
+        {/* 12/8 사용자: 제목은 위 메뉴(홈·탐색)와 같은 굵은 글씨로 더 크게, '전체' 글자는 삭제. */}
+        <h2 className={styles.head}>{t('채팅 목록')}</h2>
         <ul className={styles.list}>
           {items.map(c => (
             <li key={c.id}>
