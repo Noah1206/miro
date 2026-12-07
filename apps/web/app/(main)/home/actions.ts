@@ -2,7 +2,17 @@
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/auth'
-import { setHomeUnveilFor } from '@/lib/home-mode'
+import { setHomeUnveilFor, setUnveilLevelFor, unveilLevelFor, type UnveilLevel } from '@/lib/home-mode'
+
+export async function getUnveilLevel() {
+  const user = await requireUser()
+  return unveilLevelFor(user.id)
+}
+
+export async function setUnveilLevel(level: UnveilLevel) {
+  const user = await requireUser()
+  return setUnveilLevelFor(user.id, level)
+}
 
 export async function setHomeUnveil(enabled: boolean, agreed = false) {
   const user = await requireUser()
