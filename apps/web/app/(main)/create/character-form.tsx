@@ -26,6 +26,7 @@ import { ArchiveEditor } from './archive-editor'
 import { UiComponentsEditor } from './ui-components-editor'
 import { PerModelLengths } from './per-model-lengths'
 import { TranslateButton } from './translate-button'
+import { WebsiteBlock } from './website-block'
 import type { ArchiveDoc, SceneExtra, UiComponent } from '@miro/db'
 import { ExtraScenesEditor } from './extra-scenes-editor'
 import type { UserPersona } from '@miro/domain'
@@ -95,6 +96,7 @@ export type FormInitial = {
   uiComponents?: UiComponent[]
   promptStyle?: string
   promptTemplate?: string
+  archiveLink?: string
   profileDetails?: string
   audienceAll?: boolean
   recommendedPerModel?: Record<string, string>
@@ -206,6 +208,11 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   // 작품 형식(11/10 사용자): 1:1 = 캐릭터 한 명, 다인 = 여러 인물이 나오고 인물마다 목소리를 고정한다.
   // 11/11 인물마다 사진·소개·성향·고급 설정까지(ensembleCast) — 예전 작품은 이름·목소리·사진만 있다.
   const [cast, setCast] = useState<CastMember[]>(() => Object.entries(i.ensembleVoices ?? {}).map(([name, voice]) => ({ ...i.ensembleCast?.find(p => p.name === name), name, voice, ...(i.ensemblePhotos?.[name] ? { photo: i.ensemblePhotos[name] } : {}) })))
+  // 12/8 인트로 '+ 추가' 버튼 — 적힌 값이 있는 칸은 처음부터 펼친다.
+  const [adds, setAdds] = useState<Set<string>>(() => new Set([
+    ...(introScenes(i.sampleDialogue).length > 1 ? ['scenes'] : []), ...(i.presetPersonas?.length ? ['persona'] : []), ...(i.playGuide?.trim() ? ['guide'] : []),
+    ...(i.firstReplies?.some(r => r.trim()) ? ['replies'] : []), ...(i.sceneExtras?.['']?.prompt ? ['prompt'] : []), ...(i.archiveSite || i.archiveLink ? ['site'] : []),
+  ]))
   const [castMode, setCastMode] = useState<'single' | 'multi'>(cast.length ? 'multi' : 'single')
   const [advanced, setAdvanced] = useState(false)
   // 11/21 사용자: 탭은 6개(프로필·시작·설정·사진·음악·등록·고급) — 명령어·먼저 연락하기·엔딩은 '고급' 탭에, 상태창은 '설정' 탭에(header.tsx TABS).
@@ -518,6 +525,12 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             </Card>
           </Section>
           <input type="hidden" name="startingTime" value={gen.startingTime ?? i.startingTime} />
+          {/* 12/8 사용자: 인트로에 더할 것은 버튼 한 번으로 — 누른 칸만 펼친다(적힌 값이 있으면 처음부터 펼침). */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 8px' }}>
+            {INTRO_ADDS.map(([k, label]) => <button key={k} type="button" aria-pressed={adds.has(k)} onClick={() => setAdds(a => { const n = new Set(a); if (n.has(k)) n.delete(k); else n.add(k); return n })}
+              style={{ minHeight: 36, padding: '0 14px', borderRadius: 999, border: `1px solid ${adds.has(k) ? 'var(--color-accent)' : 'var(--color-border-strong)'}`, background: adds.has(k) ? 'color-mix(in srgb, var(--color-accent) 16%, transparent)' : 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', fontSize: 14 }}>
+              {adds.has(k) ? '✓ ' : '+ '}{t(label)}</button>)}
+          </div>
         </Panel>
         {/* 인트로 대화(10/28) — 화자를 고르고 한 마디씩 쌓는 채팅식 편집기. 데스크톱에선 인트로 탭일 때 미리보기 자리(오른쪽)에 뜬다. */}
         {/* 준비된 페르소나(11/3) — 대화 시작 화면에서 사용자가 골라 쓰는 '나'. 비워 두면 사용자가 직접 적는다. */}
@@ -529,23 +542,30 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             <CountedTextArea name="personaGuide" ariaLabel={t('페르소나 작성 안내')} max={300} rows={3} defaultValue={i.personaGuide ?? ''}
               placeholder={t('예) 당신은 어떤 헌터인가요? 이름, 원래 등급, 능력, 지금 처지를 적어 주세요.')} />
           </Section></div>
-          <Section title={t('준비된 페르소나 · 선택')} subtitle={t('대화를 시작할 때 사용자가 고를 수 있는 \'나\'예요. 고른 뒤에 고쳐 쓸 수도 있어요.')}>
+          <div hidden={!adds.has('scenes')}><Section title={t('시작 상황 추가')}>
+            <ExtraScenesEditor characterName={name} castNames={cast.map(m => m.name).filter(Boolean)} defaultValue={introScenes(i.sampleDialogue).slice(1).map(scene => ({ scene, lines: introDialogue(i.sampleDialogue, scene), ...sceneMeta(i.sampleDialogue, scene), ...(i.sceneExtras?.[scene] ?? {}) }))} />
+          </Section></div>
+          <div hidden={!adds.has('persona')}><Section title={t('준비된 페르소나')}>
             <PresetPersonasEditor defaultValue={i.presetPersonas ?? []} />
-          </Section>
-          <More label={t('첫 화면 안내 (플레이 가이드·추천 답변)')}>
+          </Section></div>
           {/* 플레이 가이드(11/10) — 11/20 사용자: 다시 보이게, 선택. 적으면 대화방 인트로 바로 밑에 나온다. */}
-          <Section title={t('플레이 가이드 · 선택')}>
+          <div hidden={!adds.has('guide')}><Section title={t('플레이 가이드')}>
             <CountedTextArea name="playGuide" ariaLabel={t('플레이 가이드')} max={500} rows={3} defaultValue={i.playGuide ?? ''}
               placeholder={t('예) 매일 해 질 녘에 습격이 와요. 죽으면 같은 날 아침으로 돌아가니, 무엇이 달라졌는지 살펴보세요.')} />
-          </Section>
+          </Section></div>
           {/* 추천 첫 답변(11/10) — 11/20 사용자: 화면에서 뺐다. 저장된 값은 숨은 칸으로 그대로 보낸다. */}
-          <div><Section title={t('추천 첫 답변 · 선택')} subtitle={t('첫 대화에서 입력창 위에 미리 떠 있는 답이에요. 최대 3개, 행동은 *별표* 로 감싸요.')}>
+          <div hidden={!adds.has('replies')}><Section title={t('추천 답변')}>
             <div className="stack" style={{ gap: 8 }}>
               {[0, 1, 2].map(n => <CountedInput key={n} name="firstReplies" ariaLabel={t('추천 첫 답변 {n}', { n: n + 1 })} max={200}
                 placeholder={[t('예) *주위를 둘러본다* 여기가… 어디지?'), t('예) 오늘은 정말 일찍 퇴근할 거예요.'), t('예) 처음 뵙겠습니다.')][n]} defaultValue={i.firstReplies?.[n] ?? ''} />)}
             </div>
           </Section></div>
-          </More>
+          <div hidden={!adds.has('prompt')}><Section title={t('보조 프롬프트')}>
+            <CountedTextArea name="scenePrompt" ariaLabel={t('보조 프롬프트')} max={1000} rows={3} defaultValue={i.sceneExtras?.['']?.prompt ?? ''} placeholder={t('기본 시작으로 연 방에서만 AI에 붙는 지시 — 예) 유저는 이미 정체를 들킨 상태')} />
+          </Section></div>
+          <div hidden={!adds.has('site')}><Section title={t('웹사이트')}>
+            <WebsiteBlock defaultLink={i.archiveLink ?? ''} defaultSite={i.archiveSite ?? null} />
+          </Section></div>
         </Panel>
         <Panel id="intro-dialogue" show={tab === 'intro'}>
           <Section title={t('인트로 대화')}>
@@ -555,14 +575,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section>
           {/* 시작 설정 추가(11/10, 크랙) — 첫 장면 말고 다른 시작 상황. 사용자는 소개 페이지에서 고른다. */}
           {/* 11/21 사용자(단계 줄이기): 접기를 빼고 늘 펼쳐 둔다. */}
-          <More label={t('보조 프롬프트')}>
-          <Section title={t('보조 프롬프트 · 선택')}>
-            <CountedTextArea name="scenePrompt" ariaLabel={t('보조 프롬프트')} max={1000} rows={3} defaultValue={i.sceneExtras?.['']?.prompt ?? ''} placeholder={t('예) 이 시작에서는 유저가 이미 정체를 들킨 상태로 진행한다.')} />
-          </Section>
-          </More>
-          <Section title={t('시작 설정 추가 · 선택')}>
-            <ExtraScenesEditor characterName={name} castNames={cast.map(m => m.name).filter(Boolean)} defaultValue={introScenes(i.sampleDialogue).slice(1).map(scene => ({ scene, lines: introDialogue(i.sampleDialogue, scene), ...sceneMeta(i.sampleDialogue, scene), ...(i.sceneExtras?.[scene] ?? {}) }))} />
-          </Section>
+
+          {/* 12/8 시작 설정 추가·보조 프롬프트는 가운데 '+ 추가' 버튼 칸으로 옮겼다. */}
         </Panel>
 
         {/* ── 상태창·스탯(11/10, 크랙 INFO 블록) — 비워 두면 상태창 없이 지금처럼 대화한다. ── */}
@@ -588,7 +602,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         {/* ── 작품 기록관(12/8) — 세계관 자료·지도·인물 기록을 작품 페이지의 '작품 기록관'에 공개한다. 대화(AI)에는 안 실린다. ── */}
         <Panel id="archive" show={tab === 'advanced'}>
           <Section title={t('작품 기록관 · 선택')}>
-            <ArchiveEditor defaultValue={i.archive ?? []} defaultSite={i.archiveSite ?? null} />
+            <ArchiveEditor defaultValue={i.archive ?? []} />
           </Section>
         </Panel>
 
@@ -889,3 +903,5 @@ function More({ label, children }: { label: string; children: React.ReactNode })
     {children}
   </details>
 }
+
+const INTRO_ADDS: Array<[string, string]> = [['scenes', '시작 상황'], ['persona', '페르소나'], ['guide', '플레이 가이드'], ['replies', '추천 답변'], ['prompt', '보조 프롬프트'], ['site', '웹사이트']]

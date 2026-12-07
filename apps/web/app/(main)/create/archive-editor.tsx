@@ -51,20 +51,7 @@ export function ArchiveEditor({ defaultValue, defaultSite }: { defaultValue: Arc
   return (
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name="archive" value={JSON.stringify(value)} />
-      <input type="hidden" name="archiveSite" value={site?.id ?? ''} />
-      <div className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
-        <strong style={{ fontSize: 14 }}>{t('내가 만든 사이트 올리기 (zip)')}</strong>
-        <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>{t('세계관·인물·지도·OST를 담아 직접 만든 사이트가 있다면, index.html이 들어 있는 폴더를 zip으로 묶어 올려 주세요. 기록관에 그대로 보여요. (30MB까지, 화면 파일만 — 서버가 필요한 사이트는 안 돼요)')}</span>
-        {site && <a href={site.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: 'var(--color-accent-text)', wordBreak: 'break-all' }}>{t('올린 사이트 미리 보기')} ↗</a>}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <label htmlFor={`${uid}-site`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderRadius: 10, border: '1px solid var(--color-border-strong)', cursor: siteBusy ? 'wait' : 'pointer', fontSize: 14 }}>
-            {siteBusy ? t('올리는 중…') : site ? t('다른 zip으로 바꾸기') : t('zip 고르기')}
-          </label>
-          <input id={`${uid}-site`} type="file" hidden accept=".zip,application/zip" disabled={siteBusy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void pickSite(f) }} />
-          {site && <button type="button" onClick={() => setSite(null)} style={{ border: 0, background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>{t('사이트 빼기')}</button>}
-        </div>
-        {siteError && <span role="alert" style={{ fontSize: 13, color: 'var(--color-danger, #d33)' }}>{siteError}</span>}
-      </div>
+      {/* 12/8 사이트 연결·zip·자동 만들기는 '시작' 탭의 웹사이트 칸으로 옮겼다(website-block.tsx). */}
       {rows.map(r => (
         <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

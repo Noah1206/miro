@@ -179,6 +179,8 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     uiComponents: (() => { try { return normalizeUi(JSON.parse(s('uiComponents') || '[]')) } catch { return [] } })(),
     // 12/8 기록관 사이트 id — 형식만 여기서, 본인이 올린 것인지는 저장(actions)에서 ownedSite 로.
     archiveSite: /^[a-z0-9]{12}$/.test(s('archiveSite')) ? s('archiveSite') : null,
+    // 12/8 공식 사이트 링크 — https 만.
+    archiveLink: /^https:\/\/[^\s]{4,300}$/.test(s('archiveLink').trim()) ? s('archiveLink').trim() : null,
     playGuide: s('playGuide').slice(0, 500),
     firstReplies: form.getAll('firstReplies').map(v => String(v).trim().slice(0, 200)).filter(Boolean).slice(0, 3),
     tagline: orNull(s('title')),

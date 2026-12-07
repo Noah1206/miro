@@ -274,6 +274,8 @@ export const characters = pgTable('characters', {
   archive: jsonb('archive').$type<ArchiveDoc[]>().notNull().default([]),
   /** 12/8 제작자가 zip 으로 올린 기록관 사이트 id — w-<id>.miroapp.app 에서 그대로 띄운다(apps/web/lib/work-site). */
   archiveSite: text('archive_site'),
+  /** 12/8 작품 공식 사이트 링크(제작자가 따로 운영하는 사이트 주소, https). 작품 페이지·기록관에 버튼으로. */
+  archiveLink: text('archive_link'),
   /** 12/8 다른 플랫폼 이식 — AI 진행 규칙(매 턴 실리는 숨은 지시: 진행 방식·금지·출력 형식). */
   rules: text('rules').notNull().default(''),
   /** 12/8 크리에이터 코멘트 — 작품 페이지에 보이는 제작자 한마디(팁·주의). AI 에는 안 실린다. */
