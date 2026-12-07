@@ -53,8 +53,6 @@ const config: NextConfig = {
     localPatterns: [{ pathname: '/media/character-images/**' }] },
   // Vercel 함수는 요청 본문을 4.5MB 까지만 받는다 — 26mb 는 운영에서 의미가 없었다(10/6). 사진은 브라우저에서 줄여 보낸다(lib/shrink-image).
   experimental: { serverActions: { bodySizeLimit: '32mb' } },
-  // 12/5 월드챗 제작소: 제작자 JS 격리(QuickJS wasm)·화면 번들(esbuild 바이너리)은 묶지 않고 node_modules 에서 그대로 읽는다.
-  serverExternalPackages: ['quickjs-emscripten', 'esbuild'],
   async headers() { return [{ source: '/(.*)', headers: securityHeaders }] },
   // 없어진 페이지의 예전 주소 — 발견·검색은 홈의 장르 칩으로 합쳤다(2026-09-30).
   // 예전 주소 — 설정 페이지는 '나' 화면 아래 메뉴로 옮겼다(2026-10-01).

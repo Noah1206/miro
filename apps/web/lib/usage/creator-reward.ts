@@ -44,12 +44,7 @@ export async function accrueCreatorReward(tx: UsageTransaction, opts: { reservat
   await accrueOwnerReward(tx, { reservationId: opts.reservationId, payerId: opts.payerId, ownerId: c.ownerId, key: opts.characterId })
 }
 
-/** 12/6 월드챗: 다른 사람이 내 월드에서 쓴 워든(턴·행동 비용)의 같은 비율을 월드 제작자에게. 기록 키는 'world:<월드 id>'. */
-export async function accrueWorldReward(tx: UsageTransaction, opts: { reservationId: string; payerId: string; worldId: string; creatorId: string }): Promise<void> {
-  await accrueOwnerReward(tx, { reservationId: opts.reservationId, payerId: opts.payerId, ownerId: opts.creatorId, key: `world:${opts.worldId}` })
-}
-
-/** 보상 계산 본체 — 작품·월드 공용. 같은 규칙(30%, 유료 몫만 수익, 새 계정·게스트 제외, 한 사람→같은 제작자 하루 상한, 예약당 한 번). */
+/** 보상 계산 본체. 같은 규칙(30%, 유료 몫만 수익, 새 계정·게스트 제외, 한 사람→같은 제작자 하루 상한, 예약당 한 번). */
 async function accrueOwnerReward(tx: UsageTransaction, opts: { reservationId: string; payerId: string; ownerId: string; key: string }): Promise<void> {
   const [l] = await tx.select({ amount: usageLedger.amount, status: usageLedger.status }).from(usageLedger).where(eq(usageLedger.id, opts.reservationId)).limit(1)
   if (!l || l.status !== 'committed') return

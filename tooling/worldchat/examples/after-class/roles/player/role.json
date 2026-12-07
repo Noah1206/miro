@@ -1,6 +1,0 @@
-{
-  "kind": "player",
-  "pages": "roles/player/pages",
-  "can_do": ["go", "buy_gift"],
-  "sees": ["world.*", "player.*", "character.han-yuna.affection"]
-}

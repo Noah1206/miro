@@ -1,6 +1,0 @@
-{
-  "on_elapsed": [{ "script": "rules/days.js" }],
-  "after_change": [
-    { "if": [{ "var": "world.hour", "op": ">", "value": 22 }, { "var": "world.place", "op": "!=", "value": "하교길" }], "do": "go", "args": { "to": "하교길" } }
-  ]
-}

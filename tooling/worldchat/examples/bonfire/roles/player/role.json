@@ -1,1 +1,0 @@
-{ "kind": "player", "pages": "roles/player/pages", "can_do": ["gather", "feed"], "sees": ["world.*", "player.*", "global.*"] }

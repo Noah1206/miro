@@ -1,9 +1,0 @@
-{
-  "id": "send_omen",
-  "description": "관찰자가 짧은 메시지를 하늘에 띄운다",
-  "by": ["watcher"],
-  "args": { "text": { "type": "string", "maxLength": 60 } },
-  "effects": [{ "var": "world.events", "op": "push", "value": "관찰자 $actor.name: $args.text" }],
-  "notify": { "to": "player", "text": "하늘에 글자가 떠올랐습니다." },
-  "inject": "off"
-}
