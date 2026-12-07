@@ -1,5 +1,5 @@
 import { AIContentBlockedError, responseJsonSchema, type LLMProvider } from '@miro/providers'
-import type { ZodType, ZodTypeAny, ZodTypeDef } from 'zod'
+import type { ZodType, ZodTypeAny } from 'zod'
 import { UnsafeContentError } from '../safety'
 
 export type AgencyProviderTrace = {
@@ -31,7 +31,7 @@ export async function generateAgencyStructured<T>(llm: LLMProvider, opts: {
   /** 계획·검사·컴파일·자기 삶은 작업 이름이 따로다 — 역할마다 모델을 따로 줄 수 있게(10/2). */
   task: 'agency_plan' | 'agency_verify' | 'agency_compile' | 'agency_life'
   /** 받는 모양(Input)은 전처리로 넓을 수 있다 — 돌려주는 것은 검증된 T 다. */
-  schema: ZodType<T, ZodTypeDef, unknown>
+  schema: ZodType<T, unknown>
   system: string
   prompt: string
   promptVersion: string

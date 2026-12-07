@@ -1,51 +1,55 @@
-import type { ZodTypeAny } from 'zod'
+import type { z } from 'zod'
 
-type Check = { kind: string; value?: number; regex?: RegExp }
+type CheckDef = { check: string; format?: string; pattern?: RegExp; value?: number; minimum?: number; maximum?: number }
 
 /**
  * JSON Schema for decoding-time enforcement (Gemini responseJsonSchema), using only the keywords Gemini documents.
  * String lengths, patterns and array lengths become descriptions instead; zod still validates all of it.
+ * zod 4 내부 정의(_zod.def)를 읽는다 — 출력은 zod 3 판과 같게 유지(12/7 비교 확인).
  */
-export function responseJsonSchema(schema: ZodTypeAny): Record<string, unknown> {
-  const def = schema._def
-  const checks: Check[] = def.checks ?? []
-  const check = (kind: string) => checks.find(c => c.kind === kind)?.value
-  switch (def.typeName) {
-    case 'ZodObject': {
-      const shape: Record<string, ZodTypeAny> = def.shape()
+export function responseJsonSchema(schema: z.ZodType): Record<string, unknown> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const def = (schema as any)._zod.def
+  const checks: CheckDef[] = (def.checks ?? []).map((c: { _zod: { def: CheckDef } }) => c._zod.def)
+  const find = (kind: string) => checks.find(c => c.check === kind)
+  switch (def.type) {
+    case 'object': {
+      const shape: Record<string, z.ZodType> = def.shape
       return { type: 'object', properties: Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, responseJsonSchema(value)])),
         required: Object.keys(shape).filter(key => !shape[key]!.isOptional()),
-        ...(def.unknownKeys === 'strict' ? { additionalProperties: false } : {}) }
+        ...(def.catchall?._zod.def.type === 'never' ? { additionalProperties: false } : {}) }
     }
-    case 'ZodArray': {
+    case 'array': {
       // Measured 2026-09-24: gemini-3.8-flash rejects these schemas with nested bounded arrays (HTTP 400), so bounds are hints.
-      const min: number | undefined = def.minLength?.value, max: number | undefined = def.maxLength?.value
+      const min = find('min_length')?.minimum, max = find('max_length')?.maximum
       const hint = min && max ? `${min} to ${max} items` : max ? `at most ${max} items` : min ? `at least ${min} items` : null
-      return { type: 'array', items: responseJsonSchema(def.type), ...(hint ? { description: hint } : {}) }
+      return { type: 'array', items: responseJsonSchema(def.element), ...(hint ? { description: hint } : {}) }
     }
-    case 'ZodString': {
-      const hints = checks.flatMap(c => c.kind === 'max' ? [`at most ${c.value} characters`] : c.kind === 'regex' ? [`matches ${c.regex}`] : [])
-      return { type: 'string', ...(checks.some(c => c.kind === 'datetime') ? { format: 'date-time' } : {}),
+    case 'string': {
+      const hints = checks.flatMap(c => c.check === 'max_length' ? [`at most ${c.maximum} characters`]
+        : c.check === 'string_format' && c.format === 'regex' ? [`matches ${c.pattern}`] : [])
+      return { type: 'string', ...(checks.some(c => c.check === 'string_format' && c.format === 'datetime') ? { format: 'date-time' } : {}),
         ...(hints.length ? { description: hints.join('; ') } : {}) }
     }
-    case 'ZodNumber': return { type: checks.some(c => c.kind === 'int') ? 'integer' : 'number',
-      ...(check('min') === undefined ? {} : { minimum: check('min') }), ...(check('max') === undefined ? {} : { maximum: check('max') }) }
-    case 'ZodBoolean': return { type: 'boolean' }
-    case 'ZodEnum': return { type: 'string', enum: def.values }
-    case 'ZodLiteral': return { type: typeof def.value, enum: [def.value] }
-    case 'ZodOptional': return responseJsonSchema(def.innerType)
-    case 'ZodNullable': return { anyOf: [responseJsonSchema(def.innerType), { type: 'null' }] }
-    // 전처리·검사 래퍼는 받는 모양이 안쪽 스키마와 같다.
-    case 'ZodEffects': return responseJsonSchema(def.schema)
-    // 12/7 대사 전체 모양(SimulationProposal)도 바꾸려고 — 실패 시 기본값(catch·default)·파이프(받는 쪽 모양)는 안쪽 모양 그대로.
-    case 'ZodCatch': case 'ZodDefault': return responseJsonSchema(def.innerType)
-    case 'ZodPipeline': return responseJsonSchema(def.in)
-    case 'ZodRecord': return { type: 'object', additionalProperties: responseJsonSchema(def.valueType) }
-    case 'ZodUnion': return { anyOf: def.options.map((option: ZodTypeAny) => responseJsonSchema(option)) }
-    case 'ZodNull': return { type: 'null' }
+    case 'number': {
+      const min = find('greater_than')?.value, max = find('less_than')?.value
+      return { type: checks.some(c => c.check === 'number_format' && /int/.test(c.format ?? '')) ? 'integer' : 'number',
+        ...(min === undefined ? {} : { minimum: min }), ...(max === undefined ? {} : { maximum: max }) }
+    }
+    case 'boolean': return { type: 'boolean' }
+    case 'enum': return { type: 'string', enum: Object.values(def.entries) }
+    case 'literal': return { type: typeof def.values[0], enum: [def.values[0]] }
+    case 'optional': return responseJsonSchema(def.innerType)
+    case 'nullable': return { anyOf: [responseJsonSchema(def.innerType), { type: 'null' }] }
+    // 실패 시 기본값(catch·default)은 안쪽 모양 그대로.
+    case 'catch': case 'default': return responseJsonSchema(def.innerType)
+    // 파이프: 전처리(preprocess = 변환→스키마)는 뒤쪽 스키마, 나머지(.transform·.pipe)는 받는 쪽(앞) 모양.
+    case 'pipe': return responseJsonSchema(def.in._zod.def.type === 'transform' ? def.out : def.in)
+    case 'record': return { type: 'object', additionalProperties: responseJsonSchema(def.valueType) }
+    case 'union': return { anyOf: def.options.map((option: z.ZodType) => responseJsonSchema(option)) }
+    case 'null': return { type: 'null' }
     // 모양을 정하지 않은 칸(unknown·any)은 제약 없이 — zod 가 받은 뒤 검사한다.
-    case 'ZodUnknown': case 'ZodAny': return {}
-    case 'ZodDiscriminatedUnion': return { anyOf: def.options.map((option: ZodTypeAny) => responseJsonSchema(option)) }
-    default: throw new Error(`responseJsonSchema: unsupported ${def.typeName}`)
+    case 'unknown': case 'any': return {}
+    default: throw new Error(`responseJsonSchema: unsupported ${def.type}`)
   }
 }

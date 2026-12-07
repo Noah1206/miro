@@ -89,8 +89,9 @@ function clip(text: string, max = 300): string {
 }
 /** 태스크가 기대하는 타입을 알면 빠진 type 을 채울 수 있다 — 요약 요청의 답은 요약이다. */
 export function memoryResult(fallbackType?: (typeof MEMORY_TYPES)[number], requireQuote = false) {
-  const base = fallbackType === 'short_term_summary'
-    ? MemoryCandidateProposal.extend({ type: z.literal('short_term_summary'), content: z.string().min(2).max(1500) })
+  // zod 4: 두 갈래 객체의 합집합에는 .extend 를 부를 수 없어 넓은 타입으로 받는다(동작은 같다).
+  const base: typeof MemoryCandidateProposal = fallbackType === 'short_term_summary'
+    ? MemoryCandidateProposal.extend({ type: z.literal('short_term_summary'), content: z.string().min(2).max(1500) }) as unknown as typeof MemoryCandidateProposal
     : MemoryCandidateProposal
   // The dialogue proposal cannot nominate a source. Only the extraction task accepts this metadata.
   const sourced = base.extend({ sourceMessageId: z.string().uuid().optional(), sourceQuote: z.string().min(2).max(600).optional() })

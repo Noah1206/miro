@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { productionRuntime } from '@miro/config'
-import type { ZodType, ZodTypeDef } from 'zod'
+import type { ZodType } from 'zod'
 import type { LLMProvider, ProviderInfo } from '../types'
 import type { AIContext, AILeaseGuard, AIProvider, AIUsageRecord, BudgetGuard, GenerationRequest, GenerationResult } from './types'
 import { AIContentBlockedError } from './types'
@@ -17,6 +17,9 @@ export class AIBudgetDeniedError extends Error {
   constructor(readonly reason: string) { super('AI budget denied: ' + reason) }
 }
 type ProviderLoad = { active: number; background: number; retryAfter: number }
+// zod 4 는 invalid_type 오류에 받은 값의 종류 칸이 없다 — 기본 문구("…, received undefined")에서 읽는다.
+const received = (i: { message: string }) => /received (\w+)/.exec(i.message)?.[1]
+
 const providerLoad = new Map<string, ProviderLoad>()
 
 function providerConcurrency(): number {
@@ -112,7 +115,7 @@ export class AIOrchestrator implements LLMProvider {
     this.requestId = opts.context?.requestId ?? randomUUID()
     this.info = { ...opts.chain[0]!.info }
   }
-  async execute<Out, In = Out>(opts: GenerationRequest & { schema: ZodType<Out, ZodTypeDef, In>; maxRetries?: number; onAttempt?: () => void }): Promise<Out> {
+  async execute<Out, In = Out>(opts: GenerationRequest & { schema: ZodType<Out, In>; maxRetries?: number; onAttempt?: () => void }): Promise<Out> {
     const { onAttempt, ...request } = opts
     // 12/7 언베일 방의 보조 작업(분류·기억·요약 등)은 스키마 없이 보내면 Gemini 가 JSON 대신 거절 문장을 돌려줬다(추천 답변 실측 4/4).
     // 호출마다 고치지 않고 여기서 zod 모양을 스키마로 바꿔 Gemini 에만 붙인다. 바꿀 수 없는 모양이면 예전처럼 스키마 없이.
@@ -128,9 +131,9 @@ export class AIOrchestrator implements LLMProvider {
       // Schema paths and issue codes only, never output text: enough to see which field a model keeps breaking.
       if (!parsed.success) {
         // 11/24 뿌리의 필수 칸이 통째로 없을 때는 모델이 대신 쓴 뿌리 키 이름도 남긴다(영숫자 16자·8개까지, 값은 아님) — 어떤 모양으로 어긋나는지 알아야 받아 줄 수 있다.
-        const rootMissing = parsed.error.issues.some(i => i.path.length === 1 && i.code === 'invalid_type' && i.received === 'undefined')
+        const rootMissing = parsed.error.issues.some(i => i.path.length === 1 && i.code === 'invalid_type' && received(i) === 'undefined')
         const keys = rootMissing && value && typeof value === 'object' ? ` keys=${(Array.isArray(value) ? ['array'] : Object.keys(value)).slice(0, 8).map(k => k.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16)).join(',')}` : ''
-        throw new Error(`invalid_schema ${parsed.error.issues.slice(0, 4).map(i => `${i.path.join('.') || '$'}:${i.code}${i.code === 'invalid_type' ? `(${i.received})` : ''}`).join(' ')}${keys}`)
+        throw new Error(`invalid_schema ${parsed.error.issues.slice(0, 4).map(i => `${i.path.join('.') || '$'}:${i.code}${i.code === 'invalid_type' ? `(${received(i)})` : ''}`).join(' ')}${keys}`)
       }
       return parsed.data
     }, opts.maxRetries, onAttempt)
@@ -146,7 +149,7 @@ export class AIOrchestrator implements LLMProvider {
     return production
   }
   async generateStructured<Out, In = Out>(opts: {
-    schema: ZodType<Out, ZodTypeDef, In>; system: string; prompt: string; maxRetries?: number
+    schema: ZodType<Out, In>; system: string; prompt: string; maxRetries?: number
     task?: string; maxTokens?: number; temperature?: number; promptVersion?: string
     responseSchema?: GenerationRequest['responseSchema']; thinking?: GenerationRequest['thinking']; safety?: GenerationRequest['safety']
     onText?: GenerationRequest['onText']; onAttempt?: () => void; cacheSystemPrefix?: number; promptPrefix?: string[]

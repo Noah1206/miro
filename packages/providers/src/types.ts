@@ -1,4 +1,4 @@
-import type { ZodType, ZodTypeDef } from 'zod'
+import type { ZodType } from 'zod'
 
 /** Provider 가 미구성일 때 실제 AI 처럼 가장하지 않기 위한 표식. */
 export type ProviderMode = 'live' | 'mock'
@@ -18,7 +18,7 @@ export interface LLMProvider {
    */
   generateStructured<Out, In = Out>(opts: {
     /** 파싱 결과(Out)를 반환한다. .default() 가 있으면 In 과 Out 이 다르다. */
-    schema: ZodType<Out, ZodTypeDef, In>
+    schema: ZodType<Out, In>
     system: string
     prompt: string
     /** 11/10 system 의 처음 이 글자 수까지는 턴마다 같다 — 공급자 캐시(GenerationRequest.cacheSystemPrefix). */

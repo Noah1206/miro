@@ -12,7 +12,7 @@ const Seat = { lifeId: Uuid.optional(), participantId: Uuid.optional() }
 const Nick = z.string().min(1).max(20)
 const Body = z.discriminatedUnion('op', [
   z.object({ op: z.literal('send'), ...Seat, clientTurnId: Id, text: z.string().min(1).max(1000), chatModel: z.string().max(80).optional() }),
-  z.object({ op: z.literal('act'), ...Seat, clientTurnId: Id, id: z.string().min(1).max(80), args: z.record(z.unknown()).default({}) }),
+  z.object({ op: z.literal('act'), ...Seat, clientTurnId: Id, id: z.string().min(1).max(80), args: z.record(z.string(), z.unknown()).default({}) }),
   z.object({ op: z.literal('history'), ...Seat, n: z.number().int().min(1).max(100).default(30) }),
   z.object({ op: z.literal('sync'), ...Seat, after: Uuid.optional() }),
   // 참여자 관리(플레이어)

@@ -131,7 +131,7 @@ export const EventUpdateProposal = z.object({
   eventId: z.string(),
   status: z.enum(['active', 'escalated', 'resolved', 'cancelled']),
   /** 사건이 남긴 지속 상태. resolved 가 아니면 다음 턴에도 유지된다. */
-  continuationState: z.record(z.unknown()).optional(),
+  continuationState: z.record(z.string(), z.unknown()).optional(),
   consequence: z.string().max(200).optional(),
 })
 
@@ -199,7 +199,7 @@ export const SimulationProposal = z.preprocess(hoistFromRp, z.object({
   /** 대사만이 이 응답의 필수 부분이다. 블록 하나가 어긋나면 그 블록만 버리되, 남는 것이 없으면 실패다. */
   rp: z.object({
     // 11/11 12 → 30: 응답 형식은 '최대 30개'인데 서버가 앞 12개만 남겨 긴 장면의 뒷부분(마지막 대사)이 잘렸다 — 실측에서 블록 수가 늘 정확히 12였다.
-    blocks: lenientArray(RpBlock, 30).pipe(z.array(RpBlock).min(1)),
+    blocks: lenientArray(RpBlock, 30).pipe(z.array(RpBlock).min(1) as unknown as z.ZodType<RpBlock[], RpBlock[]>), // zod 4: 변환 있는 블록의 입력 타입이 파이프 앞 출력과 안 맞아 타입만 맞춘다(동작은 같다)
   }),
   /** 이 응답에서 캐릭터가 느끼는 감정 (표시·로그용, 상태를 바꾸지 않는다). 모르는 값은 없는 것으로. */
   emotion: z.enum(['neutral', 'happy', 'curious', 'hurt', 'jealous', 'angry', 'anxious']).optional().catch(undefined),
@@ -218,10 +218,10 @@ export const SimulationProposal = z.preprocess(hoistFromRp, z.object({
   /** 11/10 상태창 — 작품의 상태창 형식을 채운 글(형식이 없는 작품은 비운다). 화면엔 접히는 카드로만 나온다. */
   status: z.string().max(2000).optional().catch(undefined),
   /** 11/10 스탯 새 값 { 이름: 값 } — 서버가 작품 스탯 정의·범위로 자른다. */
-  statValues: z.record(z.number()).optional().catch(undefined),
+  statValues: z.record(z.string(), z.number()).optional().catch(undefined),
   // 11/18 바베챗식 사진 — 상황별 사진 코드(p1…), 답 중간에 넣을 땐 'p3:2'(2번째 블록 뒤).
   // 11/24 한 항목 12자·8개까지만 받아서, 태그가 길거나("여러 명+후배위:12") 개수가 넘으면 사진 선택 전체가 버려지고 서버가 엉뚱한 사진으로 대신 채웠다 — 넘는 항목만 빼고 받는다.
-  images: z.array(z.unknown()).optional().catch(undefined).transform(v => v?.filter((x): x is string => typeof x === 'string' && x.length <= 40).slice(0, 12)),
+  images: z.array(z.unknown()).optional().catch(undefined).transform(v => v?.filter((x): x is string => typeof x === 'string' && x.length <= 40).slice(0, 12)).optional(),
 }))
 
 export type SimulationProposal = z.infer<typeof SimulationProposal>

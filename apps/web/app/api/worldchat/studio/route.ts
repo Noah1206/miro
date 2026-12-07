@@ -8,14 +8,14 @@ import { createPoolLink, removeFromPool, worldPool } from '@/lib/worldchat/parti
 const Slug = z.string().regex(/^[a-z0-9-]{3,40}$/)
 const Step = z.discriminatedUnion('op', [
   z.object({ op: z.literal('start') }),
-  z.object({ op: z.literal('act'), id: z.string().max(80), args: z.record(z.unknown()).optional(), as: z.object({ kind: z.string().max(40), name: z.string().max(40) }).optional() }),
-  z.object({ op: z.literal('ai'), text: z.string().max(4000), calls: z.array(z.object({ id: z.string().max(80), args: z.record(z.unknown()).optional() })).max(12) }),
+  z.object({ op: z.literal('act'), id: z.string().max(80), args: z.record(z.string(), z.unknown()).optional(), as: z.object({ kind: z.string().max(40), name: z.string().max(40) }).optional() }),
+  z.object({ op: z.literal('ai'), text: z.string().max(4000), calls: z.array(z.object({ id: z.string().max(80), args: z.record(z.string(), z.unknown()).optional() })).max(12) }),
   z.object({ op: z.literal('elapse'), hours: z.number().min(0).max(8760) }),
   z.object({ op: z.literal('set'), path: z.string().max(120), value: z.unknown() }),
   z.object({ op: z.literal('prompt'), input: z.string().max(1000), recent: z.array(z.object({ input: z.string().nullable(), text: z.string(), rejected: z.array(z.string()).optional() })).max(12) }),
 ])
 const Body = z.discriminatedUnion('op', [
-  z.object({ op: z.literal('upload'), files: z.record(z.string()).optional(), assets: z.record(z.string()).optional(), zip: z.string().max(80 * 1024 * 1024).optional() }),
+  z.object({ op: z.literal('upload'), files: z.record(z.string(), z.string()).optional(), assets: z.record(z.string(), z.string()).optional(), zip: z.string().max(80 * 1024 * 1024).optional() }),
   z.object({ op: z.literal('status'), slug: Slug, status: z.enum(['public', 'draft']) }),
   z.object({ op: z.literal('versions'), slug: Slug }),
   z.object({ op: z.literal('rollback'), slug: Slug, versionId: z.string().uuid() }),
