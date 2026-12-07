@@ -63,6 +63,8 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   // 추천 답변(11/3) — 후보 3개와 실패 문구.
   const [suggest, setSuggest] = useState<SuggestState>(() => firstReplies?.length ? firstReplies.map(asSuggestion) : null)
   const [suggestError, setSuggestError] = useState('')
+  // 12/7 사용자: 추천 답변 실패 안내도 빨간 글 대신 오류 토스트로(4초 뒤 사라짐).
+  useEffect(() => { if (!suggestError) return; const id = setTimeout(() => setSuggestError(''), 4000); return () => clearTimeout(id) }, [suggestError])
   // 11/22 사용자: 추천 답변은 만들어진 자리(대화 맨 끝)에 그대로 — 위로 스크롤하면 대화와 함께 올라가 안 보인다. 대화 목록 끝 자리(#suggest-slot)로 옮겨 그린다.
   const [suggestSlot, setSuggestSlot] = useState<HTMLElement | null>(null)
   useEffect(() => { setSuggestSlot(document.getElementById('suggest-slot')) }, [])
@@ -385,13 +387,13 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
           </motion.div></div>
         )}
         {/* 11/24 사용자: 입력창 위에 빨간 글로 남던 오류 안내(연결 끊김·저장 실패 등)도 토스트로 — 왼쪽에 빨간 아이콘, 4초 뒤 아래로 내려가며 사라진다. */}
-        {errorToast && (
+        {(errorToast || suggestError) && (
           <div key="err" className={styles.blockedToastWrap}><motion.div role="alert" className={`${styles.blockedPoster} ${styles.errorPoster}`}
             initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}>
             <span className={styles.blockedSticker} aria-hidden>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 7v6M12 17h.01" /></svg>
             </span>
-            <span className={styles.blockedText}><span>{t(errorToast)}</span></span>
+            <span className={styles.blockedText}><span>{t(errorToast || suggestError)}</span></span>
           </motion.div></div>
         )}
       </AnimatePresence>
@@ -399,7 +401,6 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
         setDraft(text); setRequestId(crypto.randomUUID()); setSuggest(null)
         if (send) setTimeout(() => ref.current?.requestSubmit(), 0); else ta.current?.focus()
       }} />)}
-      {suggestError && <p role="alert" className="t-caption" style={{ marginBottom: 8, color: 'var(--color-danger)' }}>{t(suggestError)}</p>}
       <form ref={ref} autoComplete="off" onSubmit={event => { event.preventDefault(); if (!sending.current && ready && !calendarPending && (draft.trim() || command)) { if (lowBalance) lowBalanceToast(); else void action(new FormData(event.currentTarget)) } }} className={`${styles.composerForm} ${glass.surface}`}>
         <input type="hidden" name="requestId" value={requestId} />
         <input type="hidden" name="chatModel" value={model} />
