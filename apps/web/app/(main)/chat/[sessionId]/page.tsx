@@ -156,7 +156,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
       <section className={`chat-main ${styles.main}`}>
         <ChatSiteHeader unveil={unveilOn} profile={profile} />
         {/* 12/8 사용자(에덴처럼): PC 왼쪽에 방 메뉴 + 채팅 목록. */}
-        <ChatSide userId={user.id} current={sessionId}><RoomSide sessionId={sessionId} characterHref={`/character/${loaded.characterId}`} hasModels={modelOptions.choices.length > 0} /></ChatSide>
+        <ChatSide userId={user.id} current={sessionId}><RoomSide sessionId={sessionId} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} characterHref={`/character/${loaded.characterId}`} hasModels={modelOptions.choices.length > 0} /></ChatSide>
         <header className={styles.header}>
           <Back href="/archive" />
           <div className={styles.headerIdentity}><div className={styles.headerTitleRow}>{/* 11/12 사용자: 헤더에 작품·캐릭터 사진 없이 이름만 */}<h1 className={styles.title}>{coverTitle({ slug: loaded.characterSlug, name: loaded.characterName })}</h1></div></div>

@@ -28,10 +28,11 @@ import styles from './room-menu.module.css'
 import sheetStyles from './push-subscribe.module.css'
 
 type Panel = 'persona' | 'theme' | 'model' | 'memory' | 'note'
-export type IconName = Panel | 'length' | 'pace' | 'display' | 'fresh' | 'message' | 'archive' | 'character' | 'settings' | 'download' | 'exit'
+export type IconName = Panel | 'voice' | 'length' | 'pace' | 'display' | 'fresh' | 'message' | 'archive' | 'character' | 'settings' | 'download' | 'exit'
 export function MenuIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, ReactNode> = {
     persona: <><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></>,
+    voice: <><path d="M11 5 6.5 9H4v6h2.5L11 19V5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></>,
     theme: <><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z"/><path d="M7 10h.01M10 6.5h.01M15 7h.01M18 10h.01" strokeWidth="3"/></>,
     model: <><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12v3M16 12v3M1 12h3M20 12h3"/></>,
     memory: <><path d="M8 4h8l4 4v12H4V4h4M15 4v5h5M8 13h8M8 17h5"/></>,
@@ -53,8 +54,8 @@ export function MenuIcon({ name }: { name: IconName }) {
 function VoiceFace() { return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.2 11.6c2.7-.4 5-1.9 6.4-4.1 2 2.3 5.6 3.8 11.2 4.1A9 9 0 0 0 3.2 11.6Z" fill="currentColor"/><circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M9.8 17c1.4.9 3 .9 4.4 0"/></svg> }
 function Chevron() { return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="m9 5 7 7-7 7"/></svg> }
 
-type Screen = 'main' | 'persona' | 'model' | 'length' | 'pace' | 'display' | 'fresh'
-const SCREENS = new Set<string>(['main', 'persona', 'model', 'length', 'pace', 'display', 'fresh'])
+type Screen = 'main' | 'persona' | 'model' | 'length' | 'pace' | 'display' | 'fresh' | 'voice'
+const SCREENS = new Set<string>(['main', 'persona', 'model', 'length', 'pace', 'display', 'fresh', 'voice'])
 
 /**
  * 11/21 사용자: ☰ 를 누르면 서랍 대신 화면 전체가 '채팅방 설정' 페이지로 — 머리의 < 로 바로 채팅방으로 돌아온다.
@@ -194,6 +195,16 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
     }
     toggle()
   }
+  // 12/8 PC 사이드바의 '보이스 캐스팅'은 이 칸만 따로 된 화면(?menu=voice)으로 연다.
+  const voiceSection = <>
+      {(available || soon) && <section className={styles.section} aria-label={t('음성 모드')}>
+        <h3>{t('음성')}</h3>
+        {available && <button type="button" role="switch" aria-checked={on} className={styles.voiceRow} onClick={voiceToggle} data-coach="voice-pick"><VoiceFace/><span>{t('보이스 캐스팅')}</span><i aria-hidden /></button>}
+        {/* 11/12 음성 서버가 멈춘 동안: 켤 수 없는 줄로 '곧 열림' 만 알린다. */}
+        {!available && soon && <button type="button" disabled className={styles.voiceRow}><VoiceFace/><span>{t('보이스 캐스팅')}</span><em>{t('곧 열림')}</em></button>}
+        {available && on && roomVoice && <RoomVoicePanel sessionId={sessionId} voice={roomVoice}/>}
+      </section>}
+  </>
   return <>
     <Sheet open={voiceIntro} onClose={() => setVoiceIntro(false)} label={t('음성 모드가 켜졌어요')} compact>
       <div className={sheetStyles.stack}>
@@ -234,6 +245,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
     {screen === 'length' && <RoomPage title={t('출력량 설정')} onBack={back}><ReplyLengthPanel open onClose={back} choices={choices}/></RoomPage>}
     {screen === 'pace' && <RoomPage title={t('전개 설정')} onBack={back}><PacePanel onClose={back}/></RoomPage>}
     {screen === 'display' && <RoomPage title={t('화면 설정')} onBack={back}><DisplayPanel onClose={back}/></RoomPage>}
+    {screen === 'voice' && <RoomPage title={t('보이스 캐스팅')} onBack={back}>{voiceSection}{!available && !soon && <p className="t-caption" style={{ padding: '0 var(--gutter)', color: 'var(--color-text-tertiary)' }}>{t('이 작품은 아직 목소리를 쓸 수 없어요.')}</p>}</RoomPage>}
     {screen === 'fresh' && <RoomPage title={t('대화방')} onBack={back}><NewRoomPanel sessionId={sessionId}/></RoomPage>}
     {screen === 'main' && <RoomPage title={t('채팅방 설정')} onBack={back} footer={row(archiveHref, 'exit', t('대화방 나가기'))}>
       {/* 11/19 사용자: 채팅방 메뉴에서는 갤러리를 뺀다 — 문자방 메뉴에는 그대로. */}
@@ -247,13 +259,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
       </section>
       {avgCharge !== undefined && <p className="t-caption" style={{ margin: 0, padding: '0 var(--gutter)', color: 'var(--color-text-tertiary)' }}>{t('이 방 최근 {n}턴 평균 {avg} 워든/턴', { n: avgTurns, avg: avgCharge.toLocaleString(locale) })}</p>}
       {/* 11/21 사용자: 음성 모드는 따로 된 칸 — 켜면 바로 아래 캐릭터별 목소리 고르기. 이 탭이 아이폰 소리 잠금도 푼다. */}
-      {(available || soon) && <section className={styles.section} aria-label={t('음성 모드')}>
-        <h3>{t('음성')}</h3>
-        {available && <button type="button" role="switch" aria-checked={on} className={styles.voiceRow} onClick={voiceToggle} data-coach="voice-pick"><VoiceFace/><span>{t('보이스 캐스팅')}</span><i aria-hidden /></button>}
-        {/* 11/12 음성 서버가 멈춘 동안: 켤 수 없는 줄로 '곧 열림' 만 알린다. */}
-        {!available && soon && <button type="button" disabled className={styles.voiceRow}><VoiceFace/><span>{t('보이스 캐스팅')}</span><em>{t('곧 열림')}</em></button>}
-        {available && on && roomVoice && <RoomVoicePanel sessionId={sessionId} voice={roomVoice}/>}
-      </section>}
+      {voiceSection}
       {/* 11/21 사용자: 두 줄 칸(타일) 대신 모두 한 줄 — 페르소나·AI 모델·출력량은 따로 된 페이지, 기억 노트·유저노트는 각 페이지로. */}
       <section className={`${styles.section} ${styles.actions}`} aria-label={t('내 설정')}>
         <h3>{t('내 설정')}</h3>

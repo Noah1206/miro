@@ -240,3 +240,6 @@
     background: hsl(210 35% 93.9%)
 }
 /* @light-auto:end */
+
+/* 12/8 사용자: PC 대화방은 왼쪽 사이드바(room-side.tsx)가 메뉴를 맡는다 — ☰ 는 숨긴다(사이드바가 있을 때만). */
+@media (min-width: 1024px) { :global(body:has([data-room-side])) .trigger { display: none; } }
