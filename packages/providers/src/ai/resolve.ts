@@ -13,6 +13,8 @@ import type { AIContext, AIProvider, AIUsageRecord, GenerationRequest } from './
 
 /** 12/5 언베일 방 전용 구글 키. 12/7 사용자: 메인 키와 같은 값도 허용(정지 위험 감수) — 10/2 '메인 키로 안 보냄'을 뒤집음. 빼면 예전처럼 OpenRouter. */
 const adultGeminiKey = (): string | undefined => process.env.GEMINI_ADULT_API_KEY || undefined
+/** 12/7 사용자: 언베일 방 Claude 도 Anthropic 직결(메인 키 허용, 정지 위험 감수). 빼면 예전처럼 OpenRouter. */
+const adultAnthropicKey = (): string | undefined => process.env.ANTHROPIC_ADULT_API_KEY || undefined
 
 /**
  * Provider 는 환경변수 이름 하나로 고른다 — 코드는 어느 모델에도 묶이지 않는다.
@@ -25,6 +27,7 @@ const adultGeminiKey = (): string | undefined => process.env.GEMINI_ADULT_API_KE
  *   openai      OPENAI_API_KEY, OPENAI_MODEL, (OPENAI_BASE_URL — 로컬 서버도 여기로)
  *   openrouter  OPENROUTER_API_KEY, 모델은 레지스트리에서 (성인 모드 전용 — MIRO_ADULT_MODEL_REGISTRY)
  *   gemini-adult GEMINI_ADULT_API_KEY, 모델은 레지스트리에서 (언베일 방 전용 직결 — 메인 키와 다른 구글 프로젝트의 키)
+ *   anthropic-adult ANTHROPIC_ADULT_API_KEY, 모델은 레지스트리에서 (언베일 방 전용 Claude 직결)
  */
 export function providerFromEnv(name: string | undefined, model?: string): AIProvider | null {
   const e = process.env
@@ -39,6 +42,7 @@ export function providerFromEnv(name: string | undefined, model?: string): AIPro
     case 'openai': return e.OPENAI_API_KEY && (model || e.OPENAI_MODEL)
       ? new OpenAICompatibleProvider('openai', e.OPENAI_API_KEY, (model || e.OPENAI_MODEL)!, e.OPENAI_BASE_URL || 'https://api.openai.com/v1') : null
     case 'anthropic': return e.ANTHROPIC_API_KEY && (model || e.ANTHROPIC_MODEL) ? new AnthropicProvider(e.ANTHROPIC_API_KEY, (model || e.ANTHROPIC_MODEL)!) : null
+    case 'anthropic-adult': return adultAnthropicKey() && model ? new AnthropicProvider(adultAnthropicKey()!, model) : null
     // 저장·학습하지 않는 공급자에게만, 그리고 요청한 JSON 형식을 지키는 공급자에게만 보낸다(처리방침의 '학습에 쓰지 않음'·대사 계약).
     // 빠른 공급자부터(throughput) — 기본(가격순)은 느린 호스트에 걸려 대사가 40~60초 걸렸다(10/3 실측).
     case 'openrouter': return e.OPENROUTER_API_KEY && model
@@ -136,8 +140,8 @@ function sharedChatModels(into: 'main' | 'adult'): object[] {
     const model = prefix ? `${prefix}/${String(d.providerModelId).replace(/-(\d+)-(\d+)$/, '-$1.$2')}` : String(d.providerModelId)
     // 12/5 언베일 방이 빌리는 직결 Gemini 는 전용 키가 있으면 구글로 바로(같은 id — 고르는 목록·저장된 선택은 그대로). 시간 한도도 일반 방 값을 따른다(Gemini 4 는 45초).
     // ponytail: 전용 키가 막히면 그 턴은 다른 언베일 모델(DeepSeek·Grok)이 받는다 — OpenRouter Gemini 로 되돌리려면 GEMINI_ADULT_API_KEY 를 빼고 다시 켠다.
-    const direct = into === 'adult' && d.provider === 'gemini' && !!adultGeminiKey()
-    return [withCacheRate({ id: `shared-${String(d.id)}`, provider: direct ? 'gemini-adult' : 'openrouter', providerModelId: direct ? String(d.providerModelId) : model, tier: 'standard', capabilities: ['dialogue'],
+    const direct = into === 'adult' && ((d.provider === 'gemini' && !!adultGeminiKey()) || (d.provider === 'anthropic' && !!adultAnthropicKey()))
+    return [withCacheRate({ id: `shared-${String(d.id)}`, provider: direct ? `${String(d.provider)}-adult` : 'openrouter', providerModelId: direct ? String(d.providerModelId) : model, tier: 'standard', capabilities: ['dialogue'],
       ...(direct && d.timeoutMs !== undefined ? { timeoutMs: d.timeoutMs } : {}),
       inputCost: d.inputCost, outputCost: d.outputCost, maxContextTokens: d.maxContextTokens ?? 128_000, maxOutputTokens: d.maxOutputTokens ?? 16_384,
       // 11/16 캐시 단가·구간 단가도 같이 옮긴다 — 빠져 있어서 OpenRouter 로 보낸 같은 모델이 캐시로 읽고도 할인 없는 값으로 계산·차감됐다(언베일 Sonnet 턴이 일반 방의 두 배).
@@ -159,7 +163,7 @@ const OPENROUTER_CACHE_READ: Array<[RegExp, number]> = [[/^~?anthropic\//, 0.1],
 function withCacheRate<T extends object>(d: T): T {
   const m = d as { provider?: string; providerModelId?: string; inputCost?: number; cachedInputCost?: number }
   const rate = m.cachedInputCost !== undefined || typeof m.inputCost !== 'number' ? undefined
-    : m.provider === 'anthropic' ? 0.1
+    : m.provider === 'anthropic' || m.provider === 'anthropic-adult' ? 0.1
     : m.provider === 'openrouter' ? OPENROUTER_CACHE_READ.find(([family]) => family.test(m.providerModelId ?? ''))?.[1] : undefined
   return rate === undefined ? d : { ...d, cachedInputCost: m.inputCost! * rate }
 }
