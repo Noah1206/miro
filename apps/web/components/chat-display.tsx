@@ -13,12 +13,12 @@ const KEY = 'miro:chat-display', EVENT = 'miro:chat-display'
 const FONTS = ['small', 'normal', 'large', 'xlarge'] as const
 const PHOTOS = ['off', 'small', 'medium', 'full'] as const
 export type ChatDisplay = { font: typeof FONTS[number]; serif: boolean; photo: typeof PHOTOS[number]; wide: boolean }
-const DEFAULT: ChatDisplay = { font: 'normal', serif: true, photo: 'full', wide: false }
+const DEFAULT: ChatDisplay = { font: 'normal', serif: false, photo: 'full', wide: false }
 const read = () => { try { return localStorage.getItem(KEY) ?? '' } catch { return '' } }
 const parse = (raw: string): ChatDisplay => {
   try {
     const v = JSON.parse(raw || 'null')
-    return { font: FONTS.includes(v?.font) ? v.font : 'normal', serif: v?.sv === 2 ? v.serif === true : true /* 12/4: 명조가 기본 — 그 전에 저장된 설정(sv 없음)은 무시하고 켠다 */, photo: PHOTOS.includes(v?.photo) ? v.photo : 'full', wide: v?.wide === true }
+    return { font: FONTS.includes(v?.font) ? v.font : 'normal', serif: v?.sv === 2 ? false : v?.serif === true /* 12/7 사용자: 채팅 글꼴 원래대로(기본 = 일반 글꼴). 명조가 기본이던 12/4~12/7 저장값(sv 2)은 끈 것으로, 그 전·이후 직접 켠 것만 명조 */, photo: PHOTOS.includes(v?.photo) ? v.photo : 'full', wide: v?.wide === true }
   } catch { return DEFAULT }
 }
 const subscribe = (on: () => void) => { window.addEventListener(EVENT, on); window.addEventListener('storage', on); return () => { window.removeEventListener(EVENT, on); window.removeEventListener('storage', on) } }
@@ -26,7 +26,7 @@ const subscribe = (on: () => void) => { window.addEventListener(EVENT, on); wind
 export function useChatDisplay(): [ChatDisplay, (v: ChatDisplay) => void] {
   const raw = useSyncExternalStore(subscribe, read, () => '')
   const value = useMemo(() => parse(raw), [raw])
-  const set = (v: ChatDisplay) => { try { localStorage.setItem(KEY, JSON.stringify({ ...v, sv: 2 })) } catch { /* 이번 화면에서만 */ } window.dispatchEvent(new Event(EVENT)) }
+  const set = (v: ChatDisplay) => { try { localStorage.setItem(KEY, JSON.stringify({ ...v, sv: 3 })) } catch { /* 이번 화면에서만 */ } window.dispatchEvent(new Event(EVENT)) }
   return [value, set]
 }
 
