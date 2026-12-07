@@ -91,6 +91,7 @@ export type FormInitial = {
   commentsEnabled?: boolean
   sceneExtras?: Record<string, SceneExtra>
   uiComponents?: UiComponent[]
+  promptStyle?: string
   /** 12/8 기록관 사이트(zip) — id 와 미리 보기 주소. */
   archiveSite?: { id: string; url: string } | null
   recommendedModel: string; recommendedLength: 'short' | 'scene' | 'plus' | 'long' | 'saga'; recommendedThinking: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; adultOnly?: boolean
@@ -614,6 +615,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           {/* 12/8 다른 플랫폼 이식: 크리에이터 코멘트(작품 페이지에 공개)·댓글 받기. */}
           <Section title={t('크리에이터 코멘트 · 선택')} subtitle={t('작품 페이지에 보이는 한마디예요. 팁이나 주의할 점을 적어 주세요. AI에는 안 쓰여요.')}>
             <CountedTextArea name="creatorComment" ariaLabel={t('크리에이터 코멘트')} max={1000} rows={3} defaultValue={i.creatorComment ?? ''} placeholder={t('예) 처음엔 천천히 다가가 보세요. 서두르면 선을 그어요.')} />
+          </Section>
+          {/* 12/8 에덴 기본 프롬프트(V1·V1.5-Full)처럼 — 엄격하면 사칭 방지·분량 규칙을 더 세게. */}
+          <Section title={t('AI 규칙 강도')}>
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="promptStyle" value="standard" defaultChecked={i.promptStyle !== 'strict'} />{t('기본')}</label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="promptStyle" value="strict" defaultChecked={i.promptStyle === 'strict'} />{t('엄격 (유저 대사 대신 쓰기 금지·분량 엄수)')}</label>
+            </div>
           </Section>
           <Section title={t('댓글')}>
             <div style={{ display: 'flex', gap: 16 }}>

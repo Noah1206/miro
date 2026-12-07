@@ -8,14 +8,25 @@ import type { RelationshipProfile } from '../relationship/profile'
 
 /** 스탯 하나(11/10, 크랙 스탯 설정) — 범위 안에서만 움직인다. description 은 AI 가 언제 얼마나 바꿀지 판단하는 설명. */
 /** 엔딩 하나(11/10, 크랙 엔딩 설정) — 최소 턴이 지난 뒤 조건이 장면에서 충족되면 AI 가 결말 표식(— ENDING · 이름 —)을 남긴다. */
-export type CharacterEnding = { name: string; grade: 'N' | 'R' | 'SR' | 'SSR'; minTurns: number; condition: string; epilogue?: string; hint?: string; image?: string }
+/** statRules·statLogic(12/8 크랙 엔딩 조건): 스탯 조건을 모두(and)/하나라도(or) 만족해야 이 엔딩으로 끝난다. */
+export type EndingStatRule = { stat: string; op: '>=' | '<=' | '='; value: number }
+export type CharacterEnding = { name: string; grade: 'N' | 'R' | 'SR' | 'SSR'; minTurns: number; condition: string; epilogue?: string; hint?: string; image?: string; statRules?: EndingStatRule[]; statLogic?: 'and' | 'or' }
+/** 엔딩의 스탯 조건을 지금 값이 만족하는가(조건이 없으면 늘 참). 값이 없는 스탯은 정의의 기본값. */
+export function endingStatsOk(e: CharacterEnding, values: Record<string, number>, stats: CharacterStat[]): boolean {
+  const rules = e.statRules ?? []
+  if (!rules.length) return true
+  const val = (n: string) => values[n] ?? stats.find(s => s.name === n)?.default ?? 0
+  const ok = (r: EndingStatRule) => r.op === '>=' ? val(r.stat) >= r.value : r.op === '<=' ? val(r.stat) <= r.value : val(r.stat) === r.value
+  return e.statLogic === 'or' ? rules.some(ok) : rules.every(ok)
+}
 
 /**
  * 11/13 아카 설계탭(「너와 나의 봄」 이성 자각·집착 수치): hidden 이면 사용자 화면·상태창·서사 어디에도 이름·숫자가 나오지 않는 숨은 수치.
  * stages = 구간별로 보일 행동(from 이상부터 다음 구간 전까지). AI 는 숫자 대신 지금 구간의 행동만 보인다.
  */
 export type StatStage = { from: number; behavior: string }
-export type CharacterStat = { name: string; min: number; max: number; default: number; unit?: string; description: string; hidden?: true; stages?: StatStage[] }
+/** icon·color(12/8 크랙 스탯 아이콘·색) — 상태창 카드에 이모지와 색 막대로. */
+export type CharacterStat = { name: string; min: number; max: number; default: number; unit?: string; description: string; hidden?: true; stages?: StatStage[]; icon?: string; color?: string }
 
 /** 지금 값이 들어가는 구간(가장 큰 from ≤ 값). 구간이 없으면 null. */
 export function currentStage(stat: CharacterStat, value: number): StatStage | null {
@@ -98,6 +109,8 @@ export type CharacterCore = {
     rules?: string
     /** 12/8 이 방의 시작 상황 보조 프롬프트(매 턴). */
     scenePrompt?: string
+    /** 12/8 기본 프롬프트 강도(에덴 V1.5-Full): strict = 사칭 방지·분량 규칙을 더 세게. */
+    promptStyle?: 'standard' | 'strict'
   }
 
   visualIdentityId: string | null

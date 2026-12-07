@@ -370,8 +370,10 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .app-shell:has(.create-page) { --shell-w: 100%; }
   .app-shell:has(.create-page) > .nav, .app-shell:has(.create-page) [data-desktop-header] { display: none !important; }
   .app-shell:has(.create-page) > div:last-child { max-width: none; margin-inline: 0; }
-  .create-page { max-width: 1480px; margin-inline: auto; }
-  .create-page > form { grid-template-columns: 240px minmax(0, 1fr) 440px; }
+  /* 12/8 사용자: 더 전체 화면 — 가운데 기둥 폭 제한 없이 창 전체, 사이드바는 왼쪽 끝·미리보기는 오른쪽 끝. */
+  .create-page { max-width: none; margin-inline: 0; --gutter: 24px; padding-inline: 24px !important; }
+  .create-page > form { grid-template-columns: 260px minmax(0, 1fr) minmax(400px, 30vw); }
+  .create-page > form > [role=tabpanel]:not(#panel-preview):not(#panel-intro-dialogue) > * { max-width: 920px; }
   .create-page > form > * { grid-column: 2; }
   .create-page > form > :first-child { grid-column: 1 / -1; }
   .create-page > form > .create-sidebar { grid-column: 1; grid-row: 2 / span 40; position: sticky; top: 72px; display: flex; flex-direction: column; gap: 4px; padding: 8px 20px 0 0; border-right: 1px solid var(--color-border); min-height: calc(100dvh - 88px); }
@@ -740,3 +742,16 @@ html[data-theme='light']:has([data-light]) .character-detail-theme { --color-sur
     color: hsl(215 18% 10%)
 }
 /* @light-auto:end */
+
+/* 12/8 대화방 배경(제작자가 '배경으로 사용'한 사진)·화면 효과(설정집 항목 효과: 비·눈·낙엽·벚꽃). 글 뒤에 깔리고 누르기를 가로막지 않는다. */
+.chat-stage-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-size: cover; background-position: center; opacity: .28; filter: blur(2px) saturate(.9); transition: background-image .6s; }
+.chat-stage-bg ~ [role="log"] { position: relative; z-index: 1; }
+.chat-fx { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.chat-fx i { position: absolute; top: -10vh; display: block; animation-name: chat-fall; animation-timing-function: linear; animation-iteration-count: infinite; }
+.chat-fx--rain i { width: 1px; height: 16px; background: rgba(190, 210, 255, .55); }
+.chat-fx--snow i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .85); animation-name: chat-drift; }
+.chat-fx--leaves i { width: 10px; height: 7px; border-radius: 0 70% 0 70%; background: #c8742c; animation-name: chat-drift; }
+.chat-fx--sakura i { width: 9px; height: 7px; border-radius: 60% 0 60% 0; background: #f6b5c8; animation-name: chat-drift; }
+@keyframes chat-fall { to { transform: translateY(120vh); } }
+@keyframes chat-drift { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(30px, 60vh) rotate(180deg); } 100% { transform: translate(-20px, 120vh) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chat-fx { display: none; } }

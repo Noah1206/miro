@@ -1,4 +1,4 @@
-import { DEFAULT_CHARACTER_STATE, recalledFor, visibleStatValues } from '@miro/domain'
+import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
 import { freeChatTurn, resolveChatModel } from '@/lib/ai/chat-models'
 import { argonPassTurn } from '@/lib/usage/creator-reward'
@@ -352,9 +352,16 @@ async function executeTurn(opts: {
     // 예전엔 답 뒤에 분류 AI 를 한 번 더 불러 한 장만, 방에서 한 번 띄운 사진은 다시 안 썼다. 순번·허용(언베일 전용)은 엔진 검증기가 이미 걸렀다.
     const sceneImages = charSettings?.situationImages ?? []
     // 11/18 사용자: 답 중간, AI 가 고른 블록 바로 뒤에(after = 저장 블록의 1부터 센 번호, null 이면 답 끝).
-    const situationImages = [...(transition.images ?? []).flatMap((i, k) => { const url = sceneImages[i]?.image; return url ? [{ url, after: transition.imagesAfter?.[k] ?? null as number | null }] : [] }), ...codeImages]
+    const pickedImages = [...(transition.images ?? []).flatMap((i, k) => { const url = sceneImages[i]?.image; return url ? [{ url, after: transition.imagesAfter?.[k] ?? null as number | null }] : [] }), ...codeImages]
+    // 12/8 '배경으로 사용' 사진은 답 사이에 끼우지 않고 대화방 배경으로(stage 블록). 화면 효과(비·눈…)는 효과가 달린 설정집 항목이 이번 턴에 불렸을 때.
+    const bgSet = new Set(sceneImages.filter(e => e.background).map(e => e.image))
+    const situationImages = pickedImages.filter(p => !bgSet.has(p.url))
+    const background = pickedImages.filter(p => bgSet.has(p.url)).at(-1)?.url
+    const effectLore = (loaded.snapshot.character.worldRole.lore ?? []).filter(e => e.effect)
+    const effect = effectLore.length ? selectLore(effectLore, `${input}\n${responseText}`, 1)[0]?.effect : undefined
+    const stage = background || effect ? [{ type: 'stage', ...(background ? { background } : {}), ...(effect ? { effect } : {}) }] : []
     // 11/20 저장 전 마지막으로 확정 자리를 한 번 더 — 스트리밍 중 못 정한 사진(답 끝 등)도 저장본과 같은 자리에 미리 뜬다.
-    opts.stream?.onPhotos?.((transition.images ?? []).map((index, k) => ({ index, after: transition.imagesAfter?.[k] ?? null, url: sceneImages[index]?.image })).filter(p => p.url))
+    opts.stream?.onPhotos?.((transition.images ?? []).map((index, k) => ({ index, after: transition.imagesAfter?.[k] ?? null, url: sceneImages[index]?.image })).filter(p => p.url && !bgSet.has(p.url)))
     const outcome: Extract<ConversationOutcome, { ok: true }> = {
       ok: true, requestId: opts.requestId, traceId: opts.traceId, tokensCharged: actualTokens, turnIndex, blocks: transition.blocks, responseText,
       providerMode: result.providerMode, characterState: result.characterState, firedRules: result.firedRules,
@@ -365,7 +372,7 @@ async function executeTurn(opts: {
       const committed = await measured('chat.commit', () => commitTurn({
         reservationId: reservation?.reservationId ?? null, actualTokens, moments, requestId: opts.requestId, requestResult: outcome,
         sessionId, characterId: loaded.characterId, turnIndex,
-        userInput: input, userMessageId, explicit: loaded.adult.turn, responseText, blocks: withStatus(transition.blocks, status, transition.statValues ? visibleStatValues(loaded.snapshot.character.worldRole.stats ?? [], transition.statValues) : null) as typeof transition.blocks, transition, sceneMarker, channel: 'scene', situationImages,
+        userInput: input, userMessageId, explicit: loaded.adult.turn, responseText, blocks: withStatus([...transition.blocks, ...stage] as typeof transition.blocks, status, transition.statValues ? visibleStatValues(loaded.snapshot.character.worldRole.stats ?? [], transition.statValues) : null, loaded.snapshot.character.worldRole.stats ?? []) as typeof transition.blocks, transition, sceneMarker, channel: 'scene', situationImages,
         // 리롤(10/27) — 이 턴은 다시 받을 수 있다. 다시 보낼 때 같은 명령어를 붙인다.
         undo: { command: opts.command ?? null, commandId: opts.commandId ?? null, voice: voiceOn },
         ...(agency?.mode === 'live' && result.agency ? { agency: { version: agency.version, plan: result.agency.plan } } : {}),
@@ -417,7 +424,9 @@ async function executeTurn(opts: {
     const endingKey = (x: string) => x.replace(/[\s·.,!?~'"“”‘’\-—]/g, '').toLowerCase()
     const definedEndings = loaded.snapshot.character.worldRole.endings ?? []
     const matchedEnding = markedEnding ? definedEndings.find(e => endingKey(e.name) === endingKey(markedEnding)) : undefined
-    const ending = markedEnding && (definedEndings.length ? !!matchedEnding && turnIndex >= matchedEnding.minTurns : turnIndex >= 10) ? markedEnding : null
+    // 12/8 크랙식 엔딩 스탯 조건(AND/OR) — 이번 턴 스탯 값(없으면 기본값)이 조건을 만족해야 그 엔딩으로 끝난다.
+    const statsOk = !matchedEnding || endingStatsOk(matchedEnding, transition.statValues ?? {}, loaded.snapshot.character.worldRole.stats ?? [])
+    const ending = markedEnding && statsOk && (definedEndings.length ? !!matchedEnding && turnIndex >= matchedEnding.minTurns : turnIndex >= 10) ? markedEnding : null
     if (markedEnding && !ending) observe('turn.ending_rejected', { sessionId, turn: turnIndex })
     if (ending) await recordEnding(sessionId, userId, ending, turnIndex)
       .then(first => { if (first) void track(userId, 'story_ending', { sessionId, title: ending }) })
@@ -476,7 +485,9 @@ export async function runConversationTurn(opts: { userId: string; sessionId: str
  * 11/10 상태창 — 저장할 블록 끝에 상태 블록을 붙인다. 말풍선(reply-segments)·대화 기록(character-context)은 이 종류를 걸러 내고,
  * 대화 화면이 접히는 카드로 따로 그린다. 스트리밍 중엔 안 보이고 저장된 메시지가 오면 나타난다.
  */
-function withStatus<T extends Record<string, unknown>>(blocks: T[], status: string | null, stats: Record<string, number> | null): Array<T | { type: 'status'; text: string; stats?: Record<string, number> }> {
+function withStatus<T extends Record<string, unknown>>(blocks: T[], status: string | null, stats: Record<string, number> | null, defs: Array<{ name: string; min: number; max: number; icon?: string; color?: string }> = []): Array<T | { type: 'status'; text: string; stats?: Record<string, number>; statMeta?: Record<string, { icon?: string; color?: string; min: number; max: number }> }> {
   if (!status && !stats) return blocks
-  return [...blocks, { type: 'status' as const, text: status ?? '', ...(stats ? { stats } : {}) }]
+  // 12/8 스탯 아이콘·색·범위 — 상태창 카드가 이모지와 색 막대로 그린다.
+  const statMeta = stats ? Object.fromEntries(defs.filter(d => d.name in stats && (d.icon || d.color)).map(d => [d.name, { min: d.min, max: d.max, ...(d.icon ? { icon: d.icon } : {}), ...(d.color ? { color: d.color } : {}) }])) : {}
+  return [...blocks, { type: 'status' as const, text: status ?? '', ...(stats ? { stats } : {}), ...(Object.keys(statMeta).length ? { statMeta } : {}) }]
 }

@@ -11,7 +11,7 @@ import type { LLMProvider } from '@miro/providers'
 /** adult: 언베일(성인 모드)이 켜진 턴에만 후보가 된다(11/2) — 일반 대화에는 뜨지 않는다. */
 /** tags·outfit(11/23): 사진을 올리면 자동으로 붙는 태그(lib/photo-tags.ts)와 옷차림 단계 — 대화 AI 는 태그로 고르고, 서버가 그 태그의 사진 중 하나를 띄운다. */
 /** code·hidden(12/8 다른 플랫폼 이식): code = 글 속 이미지 코드({{img::code}}·img:[code]·{img:code})로 부르는 이름, hidden = 작품 페이지·기록관 에셋에 안 보임(대화엔 뜸). */
-export type SituationImage = { keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true }
+export type SituationImage = { keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true; background?: true }
 // 11/18 100→1000장 — 대화 지시문에는 지금 대화와 가까운 30장만 싣는다(engine relevantSituationImages).
 export const SITUATION_LIMITS = { entries: 1000, keywords: 5, keywordLength: 20, situationLength: 120 } as const
 
@@ -27,7 +27,7 @@ export const isStoredImageUrl = (u: unknown): u is string =>
 export function normalizeSituationImages(input: unknown): SituationImage[] {
   if (!Array.isArray(input)) return []
   return input.flatMap((raw) => {
-    const o = (raw ?? {}) as { keywords?: unknown; image?: unknown; situation?: unknown; adult?: unknown; tags?: unknown; outfit?: unknown; code?: unknown; hidden?: unknown }
+    const o = (raw ?? {}) as { keywords?: unknown; image?: unknown; situation?: unknown; adult?: unknown; tags?: unknown; outfit?: unknown; code?: unknown; hidden?: unknown; background?: unknown }
     const tags = normalizePhotoTags(o.tags)
     const image = isStoredImageUrl(o.image) ? o.image : ''
     const keywords = Array.isArray(o.keywords)
@@ -37,7 +37,7 @@ export function normalizeSituationImages(input: unknown): SituationImage[] {
     // 태그만 있어도 저장한다(11/23) — 자동 태그가 붙은 사진은 설명·키워드를 안 써도 대화에 뜬다.
     const code = typeof o.code === 'string' ? o.code.trim().slice(0, 40) : ''
     return image && (keywords.length || situation || tags.length || code) ? [{ keywords, image, ...(situation ? { situation } : {}), ...(o.adult === true ? { adult: true as const } : {}),
-      ...(tags.length ? { tags } : {}), ...(o.outfit === 'dressed' || o.outfit === 'bare' ? { outfit: o.outfit as 'dressed' | 'bare' } : {}), ...(code ? { code } : {}), ...(o.hidden === true ? { hidden: true as const } : {}) }] : []
+      ...(tags.length ? { tags } : {}), ...(o.outfit === 'dressed' || o.outfit === 'bare' ? { outfit: o.outfit as 'dressed' | 'bare' } : {}), ...(code ? { code } : {}), ...(o.hidden === true ? { hidden: true as const } : {}), ...(o.background === true ? { background: true as const } : {}) }] : []
   }).slice(0, SITUATION_LIMITS.entries)
 }
 

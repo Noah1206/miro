@@ -58,6 +58,11 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
     // 11/16 음성 모드: 오고 있는 답의 글은 보여 주지 않는다 — 소리가 시작될 때 같이 나온다(그동안은 입력창 위 점).
     ...(live.blocks.length && !voice.live ? [{ id: `${liveKey}:reply`, role: 'character', kind: 'text', content: '', blocks: live.blocks }] : [])] : []
   const merged = [...server, ...appended.filter((m) => !known.has(m.id))].filter((m) => !removed.has(m.id))
+  // 12/8 대화방 배경·화면 효과(stage 블록) — 배경은 가장 최근 것, 효과는 마지막 답에 있을 때만.
+  const stages = merged.flatMap(m => m.role === 'character' ? m.blocks.filter(b => b.type === 'stage').map(b => ({ id: m.id, ...(b as { background?: string; effect?: string }) })) : [])
+  const stageBg = stages.filter(x => x.background).at(-1)?.background
+  const stageReply = [...merged].reverse().find(m => m.role === 'character' && m.kind === 'text')
+  const stageFx = stages.find(x => x.id === stageReply?.id && x.effect)?.effect
   // 11/18 사용자: 상황별 사진은 답 중간 — 자리(anchor.after)가 적힌 사진 행은 목록에서 빼고, 바로 앞 답의 그 블록 뒤에 그린다.
   const inline = new Map<string, InlinePhoto[]>()
   const anchored = new Set<string>()
@@ -197,6 +202,8 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
 
   return (
     <>
+    {stageBg && <div aria-hidden className="chat-stage-bg" style={{ backgroundImage: `url("${stageBg}")` }} />}
+    {stageFx && <div aria-hidden className={`chat-fx chat-fx--${stageFx}`}>{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.37) % 6}s`, animationDuration: `${stageFx === 'rain' ? 0.8 + (i % 5) * 0.15 : 6 + (i % 7)}s` }} />)}</div>}
     <div ref={log} role="log" aria-live={opening.playing ? 'off' : 'polite'} aria-relevant="additions" aria-label={t('{name} 대화', { name: characterName })} className={styles.messages}
       data-opening-playing={opening.playing || undefined} onClick={opening.playing ? event => {
         if (!(event.target as Element).closest('button, a')) opening.finish()
@@ -327,7 +334,7 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
   const flow = theme === 'miro'
   // 11/22 사용자: 사진끼리 붙어 보이면 안 된다 — 한 덩어리 안에 사진 블록이 여럿이면 덩어리 끝에 몰려 붙었다. 사진이 붙는 블록이 끝나는 자리에서 덩어리를 나눠, 사진이 제 문단 바로 뒤에 온다.
   const photoBlocks = new Set(inline.map(x => x.block))
-  const segments = segmentReply(m.blocks, m.content, name, cast).flatMap(seg => {
+  const segments = segmentReply(m.blocks.filter(b => b.type !== 'stage'), m.content, name, cast).flatMap(seg => {
     const parts: (typeof seg)[] = []
     let cur: typeof seg.paragraphs = []
     seg.paragraphs.forEach((p, k) => {
@@ -480,10 +487,16 @@ function StatusCard({ blocks, open }: { blocks: Array<Record<string, unknown>>; 
   const text = typeof b.text === 'string' ? b.text.trim() : ''
   const stats = b.stats && typeof b.stats === 'object' ? Object.entries(b.stats as Record<string, number>) : []
   if (!text && !stats.length) return null
+  // 12/8 스탯 아이콘·색(제작자 지정) — 있으면 이모지 + 색 막대.
+  const meta = (b.statMeta && typeof b.statMeta === 'object' ? b.statMeta : {}) as Record<string, { icon?: string; color?: string; min: number; max: number }>
+  const decorated = stats.filter(([k]) => meta[k])
   return <details className={styles.statusCard} open={open}>
     <summary aria-label={t('상태창')}>INFO</summary>
-    {text ? <pre className={styles.statusText}>{text}</pre>
-      : <ul className={styles.statusStats}>{stats.map(([k, v]) => <li key={k}><span>{k}</span><b>{v}</b></li>)}</ul>}
+    {text && <pre className={styles.statusText}>{text}</pre>}
+    {(!text ? stats : decorated).length > 0 && <ul className={styles.statusStats}>{(!text ? stats : decorated).map(([k, v]) => { const m = meta[k]
+      const pct = m ? Math.max(0, Math.min(100, ((v - m.min) / Math.max(1, m.max - m.min)) * 100)) : null
+      return <li key={k} style={m ? { flexWrap: 'wrap' } : undefined}><span>{m?.icon ? `${m.icon} ` : ''}{k}</span><b>{v}</b>
+        {pct !== null && <i aria-hidden style={{ flexBasis: '100%', height: 4, borderRadius: 2, background: 'var(--color-surface-3)', overflow: 'hidden', display: 'block' }}><i style={{ display: 'block', width: `${pct}%`, height: '100%', background: m?.color ?? 'var(--color-accent)' }} /></i>}</li> })}</ul>}
   </details>
 }
 

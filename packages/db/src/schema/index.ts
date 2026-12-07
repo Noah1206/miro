@@ -284,7 +284,9 @@ export const characters = pgTable('characters', {
   sceneExtras: jsonb('scene_extras').$type<Record<string, SceneExtra>>().notNull().default({}),
   /** 12/8 커스텀 화면(최대 10개). */
   uiComponents: jsonb('ui_components').$type<UiComponent[]>().notNull().default([]),
-  situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true }>>().notNull().default([]),
+  /** 12/8 기본 프롬프트 강도(standard | strict). */
+  promptStyle: text('prompt_style').notNull().default('standard'),
+  situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true; background?: true }>>().notNull().default([]),
   /** 권장 대화 설정(10/28, 분류·설정 탭) — 새 채팅을 열 때 처음 골라져 있는 모델·출력량. 사용자는 채팅방에서 바꿀 수 있다. */
   /** 이용 대상(10/28) — true 면 언베일(성인 인증·켬)을 연 사람에게만 보인다. */
   adultOnly: boolean('adult_only').notNull().default(false),

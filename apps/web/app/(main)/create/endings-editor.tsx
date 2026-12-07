@@ -8,7 +8,8 @@ import { REQUIRED_MARK } from './command-editor'
 import { uploadSituationImage } from './actions'
 
 export const ENDING_LIMIT = 10
-type Row = { id: number; name: string; grade: CharacterEnding['grade']; minTurns: string; condition: string; epilogue: string; hint: string; image: string; uploading?: boolean; error?: string }
+type Rule = { stat: string; op: '>=' | '<=' | '='; value: string }
+type Row = { id: number; name: string; grade: CharacterEnding['grade']; minTurns: string; condition: string; epilogue: string; hint: string; image: string; rules: Rule[]; logic: 'and' | 'or'; uploading?: boolean; error?: string }
 
 /**
  * 엔딩(11/10, 크랙 엔딩 설정) — 최대 10개. 최소 턴이 지나고 조건이 장면에서 충족되면 AI 가 결말 표식을 남기고,
@@ -16,7 +17,7 @@ type Row = { id: number; name: string; grade: CharacterEnding['grade']; minTurns
  */
 export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[] }) {
   const t = useT()
-  const [rows, setRows] = useState<Row[]>(() => defaultValue.map((e, id) => ({ id, name: e.name, grade: e.grade, minTurns: String(e.minTurns), condition: e.condition, epilogue: e.epilogue ?? '', hint: e.hint ?? '', image: e.image ?? '' })))
+  const [rows, setRows] = useState<Row[]>(() => defaultValue.map((e, id) => ({ id, name: e.name, grade: e.grade, minTurns: String(e.minTurns), condition: e.condition, epilogue: e.epilogue ?? '', hint: e.hint ?? '', image: e.image ?? '', rules: (e.statRules ?? []).map(r => ({ stat: r.stat, op: r.op, value: String(r.value) })), logic: e.statLogic ?? 'and' })))
   const [nextId, setNextId] = useState(defaultValue.length)
   // 11/12 엔딩은 만드는 사람이 고른다 — '없음'이면 칸을 접고 빈 값으로 저장한다(적어 둔 내용은 화면에 남아 다시 켜면 돌아온다).
   const [on, setOn] = useState(defaultValue.length > 0)
@@ -36,6 +37,7 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
   const value = rows.filter(r => r.name.trim() && r.condition.trim()).map(r => ({
     name: r.name.trim(), grade: r.grade, minTurns: Math.max(10, Number(r.minTurns) || 10), condition: r.condition.trim(),
     ...(r.epilogue.trim() ? { epilogue: r.epilogue.trim() } : {}), ...(r.hint.trim() ? { hint: r.hint.trim() } : {}), ...(r.image ? { image: r.image } : {}),
+    ...(() => { const rules = r.rules.filter(x => x.stat.trim() && x.value.trim() !== '' && Number.isFinite(Number(x.value))).map(x => ({ stat: x.stat.trim(), op: x.op, value: Number(x.value) })); return rules.length ? { statRules: rules, statLogic: r.logic } : {} })(),
   }))
   const input = { ...box(false), minHeight: 40, padding: '0 10px', borderRadius: 8, fontSize: fieldFont, outline: 'none', minWidth: 0 } as const
   const area = { ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: fieldFont, resize: 'vertical', outline: 'none', fontFamily: 'inherit' } as const
@@ -72,6 +74,24 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
           </div>
           <textarea value={r.epilogue} maxLength={1000} rows={2} aria-label={t('에필로그')} placeholder={t('에필로그 분위기 (선택) — AI가 결말 장면을 이 느낌으로 맺어요.')}
             onChange={e => patch(r.id, { epilogue: e.target.value })} style={area} />
+          {/* 12/8 크랙식 스탯 조건 — 스탯 값이 맞아야 이 엔딩으로 끝난다(모두 / 하나라도). */}
+          <div className="stack" style={{ gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              {t('스탯 조건 (선택)')}
+              {r.rules.length > 1 && <select value={r.logic} onChange={e => patch(r.id, { logic: e.target.value === 'or' ? 'or' : 'and' })} aria-label={t('조건 묶기')} style={{ ...input, minHeight: 32 }}>
+                <option value="and">{t('모두 만족')}</option><option value="or">{t('하나라도')}</option>
+              </select>}
+            </div>
+            {r.rules.map((x, k) => <div key={k} style={{ display: 'flex', gap: 6 }}>
+              <input value={x.stat} maxLength={20} placeholder={t('스탯 이름')} aria-label={t('스탯 이름')} onChange={e => patch(r.id, { rules: r.rules.map((y, j) => j === k ? { ...y, stat: e.target.value } : y) })} style={{ ...input, flex: 1 }} />
+              <select value={x.op} onChange={e => patch(r.id, { rules: r.rules.map((y, j) => j === k ? { ...y, op: e.target.value as Rule['op'] } : y) })} aria-label={t('비교')} style={{ ...input, flex: 'none' }}>
+                <option value=">=">≥</option><option value="<=">≤</option><option value="=">=</option>
+              </select>
+              <input value={x.value} inputMode="numeric" placeholder={t('값')} aria-label={t('값')} onChange={e => patch(r.id, { rules: r.rules.map((y, j) => j === k ? { ...y, value: e.target.value } : y) })} style={{ ...input, width: 72, flex: 'none' }} />
+              <button type="button" aria-label={t('조건 빼기')} onClick={() => patch(r.id, { rules: r.rules.filter((_, j) => j !== k) })} style={{ width: 32, flex: 'none', border: 0, background: 'var(--color-surface-3)', borderRadius: 16, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+            </div>)}
+            {r.rules.length < 7 && <button type="button" onClick={() => patch(r.id, { rules: [...r.rules, { stat: '', op: '>=', value: '' }] })} style={{ alignSelf: 'flex-start', border: 0, background: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 13 }}>{t('+ 스탯 조건')}</button>}
+          </div>
           <input value={r.hint} maxLength={20} placeholder={t('엔딩 힌트 (선택, 사용자에게 보여요)')} aria-label={t('엔딩 힌트')} onChange={e => patch(r.id, { hint: e.target.value })} style={input} />
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <label htmlFor={`${uid}-${r.id}`} style={{ position: 'relative', display: 'grid', placeItems: 'center', width: 72, height: 96, flex: 'none', borderRadius: 8, overflow: 'hidden', cursor: 'pointer',
@@ -86,7 +106,7 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
           </div>
         </div>
       ))}
-      {on && rows.length < ENDING_LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', grade: 'N', minTurns: '10', condition: '', epilogue: '', hint: '', image: '' }]); setNextId(n => n + 1) }}
+      {on && rows.length < ENDING_LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', grade: 'N', minTurns: '10', condition: '', epilogue: '', hint: '', image: '', rules: [], logic: 'and' }]); setNextId(n => n + 1) }}
         style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 엔딩 추가')} ({rows.length}/{ENDING_LIMIT})</button>}
     </div>
   )

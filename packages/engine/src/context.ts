@@ -1346,6 +1346,7 @@ function buildPrompt(
   // 12/8 다른 플랫폼에서 옮겨 온 작품의 '진행 규칙'·시작 상황 보조 프롬프트 — 제작자가 쓴 그대로 매 턴.
   if (s.character.worldRole.rules?.trim()) parts.push("", "## 작가가 정한 진행 규칙 (지킬 것)", s.character.worldRole.rules.trim());
   if (s.character.worldRole.scenePrompt?.trim()) parts.push("", "## 이 시작 상황의 추가 지시", s.character.worldRole.scenePrompt.trim());
+  if (s.character.worldRole.promptStyle === "strict") parts.push("", "## 엄격 모드 (작가 선택)", "- 유저(나)의 대사·행동·속마음·결정은 한 글자도 대신 쓰지 않는다. 유저가 한 말 이후의 반응만 쓴다.", "- 정한 답변 분량을 지킨다. 장면을 혼자 여러 단계 앞으로 건너뛰지 않는다.", "- 설정에 없는 사실을 만들어 확정하지 않는다.");
   if (s.worldGenre) parts.push(`장르: ${s.worldGenre}`);
   if (s.scene) parts.push(`장면: ${s.scene.mood} / ${s.scene.weather}`);
 

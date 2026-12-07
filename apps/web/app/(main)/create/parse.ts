@@ -172,6 +172,7 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     creatorComment: s('creatorComment').slice(0, 1000),
     commentsEnabled: form.get('commentsEnabled') !== '0',
     sceneExtras: sceneExtras(form),
+    promptStyle: s('promptStyle') === 'strict' ? 'strict' : 'standard',
     uiComponents: (() => { try { return normalizeUi(JSON.parse(s('uiComponents') || '[]')) } catch { return [] } })(),
     // 12/8 기록관 사이트 id — 형식만 여기서, 본인이 올린 것인지는 저장(actions)에서 ownedSite 로.
     archiveSite: /^[a-z0-9]{12}$/.test(s('archiveSite')) ? s('archiveSite') : null,
@@ -298,8 +299,10 @@ export function normalizeStats(raw: unknown): CharacterStat[] {
       const behavior = typeof x.behavior === 'string' ? x.behavior.replace(/\s+/g, ' ').trim().slice(0, 200) : ''
       return behavior ? [{ from: Math.min(max, Math.max(min, n(x.from, min))), behavior }] : []
     }).filter((g, i, a) => a.findIndex(y => y.from === g.from) === i).sort((x, y) => x.from - y.from).slice(0, 6)
+    const icon = typeof o.icon === 'string' ? [...o.icon.trim()].slice(0, 2).join('') : ''
+    const color = typeof o.color === 'string' && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : ''
     out.push({ name, min, max, default: def, ...(unit ? { unit } : {}), description: typeof o.description === 'string' ? o.description.trim().slice(0, 500) : '',
-      ...(o.hidden === true ? { hidden: true as const } : {}), ...(stages.length ? { stages } : {}) })
+      ...(o.hidden === true ? { hidden: true as const } : {}), ...(stages.length ? { stages } : {}), ...(icon ? { icon } : {}), ...(color ? { color } : {}) })
     if (out.length === 7) break
   }
   return out
@@ -318,7 +321,13 @@ export function normalizeEndings(raw: unknown): CharacterEnding[] {
     const grade = (['N', 'R', 'SR', 'SSR'] as const).find(g => g === o.grade) ?? 'N'
     const minTurns = Math.max(10, Math.min(9999, Math.round(typeof o.minTurns === 'number' && Number.isFinite(o.minTurns) ? o.minTurns : 10)))
     const epilogue = str(o.epilogue, 1000), hint = str(o.hint, 20), image = str(o.image, 500)
-    out.push({ name, grade, minTurns, condition, ...(epilogue ? { epilogue } : {}), ...(hint ? { hint } : {}), ...(image && isOwnImageUrl(image) ? { image } : {}) })
+    const statRules = (Array.isArray(o.statRules) ? o.statRules : []).flatMap((x: unknown) => {
+      const r = (x ?? {}) as Record<string, unknown>
+      const stat = typeof r.stat === 'string' ? r.stat.trim().slice(0, 20) : '', op = (['>=', '<=', '='] as const).find(v => v === r.op)
+      return stat && op && typeof r.value === 'number' && Number.isFinite(r.value) ? [{ stat, op, value: r.value }] : []
+    }).slice(0, 7)
+    out.push({ name, grade, minTurns, condition, ...(epilogue ? { epilogue } : {}), ...(hint ? { hint } : {}), ...(image && isOwnImageUrl(image) ? { image } : {}),
+      ...(statRules.length ? { statRules, statLogic: o.statLogic === 'or' ? 'or' as const : 'and' as const } : {}) })
     if (out.length === 10) break
   }
   return out

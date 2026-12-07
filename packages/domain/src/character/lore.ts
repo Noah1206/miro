@@ -19,7 +19,11 @@ export type LoreEntry = {
   depth?: number
   /** 12/8 함께 부를 항목 이름(루나톡 상위 로어북·우마이 의존) — 이 항목이 실리면 그 항목도 같이. */
   parent?: string
+  /** 12/8 화면 효과(우마이): 이 항목이 불린 턴에 대화방에 비·눈·낙엽·벚꽃. */
+  effect?: LoreEffect
 }
+export const LORE_EFFECTS = ['rain', 'snow', 'leaves', 'sakura'] as const
+export type LoreEffect = (typeof LORE_EFFECTS)[number]
 
 // 11/12 크랙(400자·키워드 5개)·베이비챗(한 턴 5~15개)보다 넉넉하게: 40항목·600자·키워드 8개, 한 턴 기본 6개(만든 사람이 1~20 으로 고른다).
 // 12/8 다른 플랫폼 이식: 본문 600 → 3,000자(우마이 3,000·베이비 500·크랙 400), 검색 범위 최대 10턴.
@@ -72,7 +76,7 @@ export function normalizeLore(input: unknown): LoreEntry[] {
   return input
     .map((raw) => {
       if (!raw || typeof raw !== 'object') return null
-      const o = raw as { keywords?: unknown; content?: unknown; name?: unknown; scene?: unknown; exclude?: unknown; depth?: unknown; parent?: unknown }
+      const o = raw as { keywords?: unknown; content?: unknown; name?: unknown; scene?: unknown; exclude?: unknown; depth?: unknown; parent?: unknown; effect?: unknown }
       const content = typeof o.content === 'string' ? o.content.trim().slice(0, LORE_LIMITS.content) : ''
       if (!content) return null
       const keywords = Array.isArray(o.keywords)
@@ -86,7 +90,7 @@ export function normalizeLore(input: unknown): LoreEntry[] {
         : []
       const depth = typeof o.depth === 'number' && Number.isFinite(o.depth) ? Math.max(0, Math.min(LORE_LIMITS.depth, Math.round(o.depth))) : undefined
       const parent = typeof o.parent === 'string' ? o.parent.trim().slice(0, LORE_LIMITS.name) : ''
-      return { keywords, content, ...(name ? { name } : {}), ...(scene ? { scene } : {}), ...(exclude.length ? { exclude } : {}), ...(depth !== undefined ? { depth } : {}), ...(parent && parent !== name ? { parent } : {}) }
+      return { keywords, content, ...(name ? { name } : {}), ...(scene ? { scene } : {}), ...(exclude.length ? { exclude } : {}), ...(depth !== undefined ? { depth } : {}), ...(parent && parent !== name ? { parent } : {}), ...((LORE_EFFECTS as readonly unknown[]).includes(o.effect) ? { effect: o.effect as LoreEffect } : {}) }
     })
     .filter((e): e is LoreEntry => e !== null)
     .slice(0, LORE_LIMITS.entries)
