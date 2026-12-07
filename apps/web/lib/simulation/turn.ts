@@ -138,6 +138,8 @@ async function executeTurn(opts: {
     const argonPass = !voiceOn && await argonPassTurn(userId, model.modelId, now.getTime())
     if (argonPass && /:(long|saga)$/.test(opts.chatModel ?? '')) model = await resolveChatModel(userId, opts.chatModel!.replace(/:(long|saga)$/, ':plus'), loaded.adult.turn).catch(() => model!)
     const dialogueModelId = model.modelId
+    // 12/7 언베일 방 Claude 전용 지시(context CLAUDE_ADULT_RULE) — 고른 대사 모델 이름으로 판단한다.
+    loaded.snapshot.claudeDialogue = /claude/.test(dialogueModelId)
     // 캐릭터의 권장 생각·상황별 사진(10/28). 생각을 높이면 그 깊이만큼 이 턴의 출력 한도·예약을 늘린다 — 생각이 답 자리를 먹거나 예약을 넘어 턴이 실패하지 않게.
     const [charSettings] = await db.select({ rec: characters.recommendedChat, situationImages: characters.situationImages }).from(characters).where(eq(characters.id, loaded.characterId)).limit(1)
     // 11/18 사진이 30장을 넘는 작품 — 최근 대화와 뜻이 가까운 순서를 미리 계산해 둔다(모델 준비와 겹쳐 돌고, 실패하면 엔진이 글자 겹침으로).
