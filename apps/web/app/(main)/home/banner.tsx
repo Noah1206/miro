@@ -5,18 +5,17 @@ import { getT } from '@/lib/i18n/server'
 import styles from './welcome-banner.module.css'
 
 const display = Black_Han_Sans({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
+const HEROINE = '/media/character-images/f5a0dfcb-0e4c-443e-be17-c982234926c1/official/official-m-only-me/01.jpg?v=1794166074182'
 
 /** Public welcome offer. Copy and the actual one-time grant share WELCOME_GRANT. */
 export async function HomeBanner({ signedIn }: { signedIn: boolean }) {
   const t = await getT()
   const tokens = WELCOME_GRANT.units.toLocaleString('en-US')
   return <section className={styles.banner} aria-label={t('첫 만남 선물')}>
-    <picture>
-      <source media="(min-width: 1024px)" srcSet="/banners/welcome-baek-v1-2172.webp" />
-      {/* eslint-disable-next-line @next/next/no-img-element -- decorative, already optimized responsive artwork */}
-      <img src="/banners/welcome-baek-v1-1080.webp" width={1080} height={360} alt="" aria-hidden
-        fetchPriority="high" decoding="async" className={styles.art} />
-    </picture>
+    {/* 11/9 남성향 전용 홈 — 남자 그림(welcome-baek) 대신 히로인(나만 보는 그녀 대표 사진 윗부분). */}
+    {/* eslint-disable-next-line @next/next/no-img-element -- decorative */}
+    <img src={HEROINE} width={1248} height={1824} alt="" aria-hidden
+      fetchPriority="high" decoding="async" className={styles.art} />
     <div className={styles.copy}>
       <p className={styles.eyebrow}>MIRO <span>· {t('첫 만남 선물')}</span></p>
       <p className={styles.title} style={{ fontFamily: display.style.fontFamily }}>
