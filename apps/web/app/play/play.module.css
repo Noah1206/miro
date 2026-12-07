@@ -21,7 +21,7 @@
 .on .back { transform: rotateY(-180deg); }
 .on .face { transform: rotateY(0); }
 .face > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
-.badge { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.65); font-size: 13px; font-weight: 800; }
+.badge { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.65); color: var(--color-white, #fff); font-size: 13px; font-weight: 800; }
 .N { box-shadow: 0 0 0 2px #8a8a8a; }
 .R { box-shadow: 0 0 0 2px #5aa9ff, 0 0 18px rgba(90,169,255,.35); }
 .SR { box-shadow: 0 0 0 2px #c58bff, 0 0 24px rgba(197,139,255,.5); }
