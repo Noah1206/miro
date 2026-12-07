@@ -121,7 +121,7 @@ function ImportButton() {
 }
 
 /** 일상·연락 탭은 관계 탭에 합쳤고, 외형도 관계 탭으로 옮기고 그 자리에 명령어 탭을 뒀다(10/19). */
-export type CreateTab = 'profile' | 'personality' | 'commands' | 'lore' | 'relationship' | 'intro' | 'status' | 'endings' | 'situations' | 'voice' | 'settings' | 'advanced' | 'preview'
+export type CreateTab = 'profile' | 'personality' | 'commands' | 'lore' | 'relationship' | 'intro' | 'status' | 'endings' | 'situations' | 'voice' | 'settings' | 'advanced' | 'preview' | 'archive' | 'screens'
 
 /**
  * 11/21 사용자(베이비챗식 깊이): 탭 6개 — 필수 칸이 있는 프로필·시작이 앞. 상태창은 '설정'(lore) 탭에,
@@ -132,6 +132,9 @@ export const TABS: Array<{ key: CreateTab; label: string }> = [
   { key: 'intro', label: msg('시작') },
   { key: 'lore', label: msg('설정') },
   { key: 'situations', label: msg('사진·음악') },
+  // 12/8 사용자: 기록관·대화방 화면은 고급에서 빼서 따로.
+  { key: 'archive', label: msg('기록관') },
+  { key: 'screens', label: msg('대화방 화면') },
   { key: 'settings', label: msg('등록') },
   { key: 'advanced', label: msg('고급') },
   { key: 'preview', label: msg('미리보기') },
@@ -253,7 +256,7 @@ export function StepNav({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t
  */
 const SIDEBAR_HINT: Partial<Record<CreateTab, string>> = {
   profile: msg('이름·사진·캐릭터 설정'), intro: msg('인트로·시작 상황·페르소나'), lore: msg('세계관·설정집·상태창'),
-  situations: msg('상황 사진·BGM'), settings: msg('태그·공개·기본값'), advanced: msg('명령어·엔딩·기록관'),
+  situations: msg('상황 사진·BGM'), archive: msg('세계관 자료·웹사이트'), screens: msg('버튼으로 여는 선택지·지도'), settings: msg('태그·공개·기본값'), advanced: msg('명령어·엔딩'),
 }
 export function CreateSidebar({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[] }) {
   const t = useT()

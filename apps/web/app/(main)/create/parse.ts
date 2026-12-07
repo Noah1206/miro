@@ -363,7 +363,10 @@ export function normalizeUi(raw: unknown): UiComponent[] {
   return raw.flatMap(r => {
     const o = (r ?? {}) as Record<string, unknown>
     const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '', code = typeof o.code === 'string' ? o.code.slice(0, 100_000) : ''
-    return name && code.trim() ? [{ name, kind: o.kind === 'jsx' ? 'jsx' as const : 'html' as const, code }] : []
+    const t = (o.tpl ?? null) as { type?: unknown; lines?: unknown; image?: unknown } | null
+    const tpl: UiComponent['tpl'] | null = t && (t.type === 'choices' || t.type === 'card') && Array.isArray(t.lines) ? { type: t.type as 'choices' | 'card', lines: t.lines.filter((x): x is string => typeof x === 'string').map(x => x.slice(0, 200)).slice(0, 30) }
+      : t && t.type === 'image' && typeof t.image === 'string' && isOwnImageUrl(t.image) ? { type: 'image' as const, image: t.image } : null
+    return name && code.trim() ? [{ name, kind: o.kind === 'jsx' ? 'jsx' as const : 'html' as const, code, ...(tpl ? { tpl } : {}) }] : []
   }).slice(0, 10)
 }
 

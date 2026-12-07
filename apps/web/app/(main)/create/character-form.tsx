@@ -527,9 +527,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <input type="hidden" name="startingTime" value={gen.startingTime ?? i.startingTime} />
           {/* 12/8 사용자: 인트로에 더할 것은 버튼 한 번으로 — 누른 칸만 펼친다(적힌 값이 있으면 처음부터 펼침). */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 8px' }}>
-            {INTRO_ADDS.map(([k, label]) => <button key={k} type="button" aria-pressed={adds.has(k)} onClick={() => setAdds(a => { const n = new Set(a); if (n.has(k)) n.delete(k); else n.add(k); return n })}
+            {INTRO_ADDS.map(([k, label]) => <button key={k} type="button" aria-pressed={adds.has(k)} onClick={() => k === 'site' ? openTab('archive') : setAdds(a => { const n = new Set(a); if (n.has(k)) n.delete(k); else n.add(k); return n })}
               style={{ minHeight: 36, padding: '0 14px', borderRadius: 999, border: `1px solid ${adds.has(k) ? 'var(--color-accent)' : 'var(--color-border-strong)'}`, background: adds.has(k) ? 'color-mix(in srgb, var(--color-accent) 16%, transparent)' : 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', fontSize: 14 }}>
-              {adds.has(k) ? '✓ ' : '+ '}{t(label)}</button>)}
+              {k === 'site' ? '→ ' : adds.has(k) ? '✓ ' : '+ '}{t(label)}</button>)}
           </div>
         </Panel>
         {/* 인트로 대화(10/28) — 화자를 고르고 한 마디씩 쌓는 채팅식 편집기. 데스크톱에선 인트로 탭일 때 미리보기 자리(오른쪽)에 뜬다. */}
@@ -563,9 +563,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <div hidden={!adds.has('prompt')}><Section title={t('보조 프롬프트')}>
             <CountedTextArea name="scenePrompt" ariaLabel={t('보조 프롬프트')} max={1000} rows={3} defaultValue={i.sceneExtras?.['']?.prompt ?? ''} placeholder={t('기본 시작으로 연 방에서만 AI에 붙는 지시 — 예) 유저는 이미 정체를 들킨 상태')} />
           </Section></div>
-          <div hidden={!adds.has('site')}><Section title={t('웹사이트')}>
-            <WebsiteBlock defaultLink={i.archiveLink ?? ''} defaultSite={i.archiveSite ?? null} />
-          </Section></div>
+
         </Panel>
         <Panel id="intro-dialogue" show={tab === 'intro'}>
           <Section title={t('인트로 대화')}>
@@ -593,15 +591,18 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         </Panel>
 
         {/* ── 커스텀 화면(12/8) — JSX·HTML 상태창·메뉴(다른 플랫폼 JSX 이식). 대화방 '화면' 버튼에서 열린다. ── */}
-        <Panel id="ui-components" show={tab === 'advanced'}>
-          <Section title={t('커스텀 화면 · 선택')}>
+        <Panel id="ui-components" show={tab === 'screens'}>
+          <Section title={t('대화방 화면')} subtitle={t('대화방에서 버튼을 누르면 열리는 화면이에요.')}>
             <UiComponentsEditor defaultValue={i.uiComponents ?? []} />
           </Section>
         </Panel>
 
         {/* ── 작품 기록관(12/8) — 세계관 자료·지도·인물 기록을 작품 페이지의 '작품 기록관'에 공개한다. 대화(AI)에는 안 실린다. ── */}
-        <Panel id="archive" show={tab === 'advanced'}>
-          <Section title={t('작품 기록관 · 선택')}>
+        <Panel id="archive-docs" show={tab === 'archive'}>
+          <Section title={t('웹사이트')}>
+            <WebsiteBlock defaultLink={i.archiveLink ?? ''} defaultSite={i.archiveSite ?? null} />
+          </Section>
+          <Section title={t('기록 문서')} subtitle={t('작품 페이지의 기록관에 보여요. 대화에는 안 쓰여요.')}>
             <ArchiveEditor defaultValue={i.archive ?? []} />
           </Section>
         </Panel>
