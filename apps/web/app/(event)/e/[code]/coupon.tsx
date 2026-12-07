@@ -36,16 +36,16 @@ export function EventCoupon({ code, myCode, invited, coupon, referral }: Props) 
 
   const closed = !coupon || !coupon.open
   return (
-    <main style={{ minHeight: '100dvh', background: '#16141f', color: '#fff', display: 'flex', justifyContent: 'center', padding: '24px 16px 48px', fontFamily: 'inherit' }}>
+    <main style={{ minHeight: '100dvh', background: 'var(--color-bg)', color: 'var(--color-text-primary)', display: 'flex', justifyContent: 'center', padding: '24px 16px 48px', fontFamily: 'inherit' }}>
       <div style={{ width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/events/open-event.webp" alt="미로 오픈 이벤트 — 무료 워든 쿠폰과 친구 추천" width={1200} height={630}
           style={{ width: '100%', height: 'auto', borderRadius: 18, display: 'block' }} />
 
         <section style={card}>
-          {invited && <p style={{ ...small, color: '#c9b8ff', margin: 0 }}>친구 초대로 왔어요 — 가입하면 추천 선물 <span style={nowrap}>{n(referral.friend)} 워든</span>을 자동으로 받아요.</p>}
+          {invited && <p style={{ ...small, color: 'var(--color-accent-text)', margin: 0 }}>친구 초대로 왔어요 — 가입하면 추천 선물 <span style={nowrap}>{n(referral.friend)} 워든</span>을 자동으로 받아요.</p>}
           <h1 style={{ margin: 0, fontSize: 26, lineHeight: 1.3 }}>
-            {coupon ? <>무료 <span style={{ color: '#b9a4ff' }}>{n(coupon.units)} 워든</span> 쿠폰</> : '이벤트를 찾을 수 없어요'}
+            {coupon ? <>무료 <span style={{ color: 'var(--color-accent-text)' }}>{n(coupon.units)} 워든</span> 쿠폰</> : '이벤트를 찾을 수 없어요'}
           </h1>
           {coupon && <p style={{ ...small, margin: 0 }}>
             {closed ? '이벤트가 끝났어요.' : `${coupon.left !== null ? `선착순 · 남은 수량 ${n(coupon.left)} · ` : '한 사람당 한 번 · '}받은 뒤 ${coupon.validDays}일 동안 사용`}
@@ -54,9 +54,9 @@ export function EventCoupon({ code, myCode, invited, coupon, referral }: Props) 
           {!issued
             ? <button type="button" onClick={() => void issue()} disabled={closed} style={{ ...primary, opacity: closed ? 0.45 : 1 }}>쿠폰 발급받기</button>
             : <button type="button" onClick={() => void issue()} style={codeBox} aria-label="쿠폰 코드 다시 복사">
-                <span style={{ fontSize: 13, color: '#a9a3c2' }}>쿠폰 코드</span>
+                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>쿠폰 코드</span>
                 <strong style={{ fontSize: 24, letterSpacing: '.12em' }}>{code}</strong>
-                <span style={{ fontSize: 13, color: copied ? '#8ee6a8' : '#a9a3c2' }}>{copied ? '복사됐어요 ✓' : '눌러서 복사'}</span>
+                <span style={{ fontSize: 13, color: copied ? 'var(--color-success)' : 'var(--color-text-secondary)' }}>{copied ? '복사됐어요 ✓' : '눌러서 복사'}</span>
               </button>}
 
           {/* 11/18 사용자: 쓰러 가기·공유하기는 발급받기를 누른 뒤에만 — 밑으로 자연스럽게 펼쳐진다. */}
@@ -66,11 +66,11 @@ export function EventCoupon({ code, myCode, invited, coupon, referral }: Props) 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <a href={useHref} style={{ ...primary, flex: 1, textDecoration: 'none', textAlign: 'center' }}>미로에서 쓰러 가기</a>
-                  <button type="button" onClick={() => void share()} disabled={!shareUrl} style={{ ...primary, flex: '0 0 auto', padding: '0 18px', background: '#2a2638', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <button type="button" onClick={() => void share()} disabled={!shareUrl} style={{ ...primary, flex: '0 0 auto', padding: '0 18px', background: 'var(--color-surface-3)', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                     <ShareIcon /> 공유하기
                   </button>
                 </div>
-                {shared && <p role="status" style={{ ...small, margin: 0, color: '#8ee6a8' }}>{shared}</p>}
+                {shared && <p role="status" style={{ ...small, margin: 0, color: 'var(--color-success)' }}>{shared}</p>}
                 <p style={{ ...small, margin: 0 }}>미로에서 프로필 → 쿠폰·추천인 코드 칸에 붙여 넣으면 바로 들어와요.</p>
               </div>
             </motion.div>}
@@ -84,22 +84,22 @@ export function EventCoupon({ code, myCode, invited, coupon, referral }: Props) 
             친구가 그 링크로 가입하면 친구는 <span style={nowrap}>{n(referral.friend)} 워든</span>,<br />
             친구가 대화를 <span style={nowrap}>{referral.turns}턴</span> 하면 나는 <span style={nowrap}>{n(referral.me)} 워든</span>을 받아요.
           </p>
-          {myCode && <p style={{ ...small, margin: 0 }}>내 추천인 코드 <strong style={{ color: '#fff', letterSpacing: '.08em' }}>{myCode}</strong></p>}
+          {myCode && <p style={{ ...small, margin: 0 }}>내 추천인 코드 <strong style={{ color: 'var(--color-text-primary)', letterSpacing: '.08em' }}>{myCode}</strong></p>}
         </section>
 
-        <a href="/home" style={{ ...small, textAlign: 'center', color: '#a9a3c2' }}>miroapp.app 둘러보기</a>
+        <a href="/home" style={{ ...small, textAlign: 'center', color: 'var(--color-text-secondary)' }}>miroapp.app 둘러보기</a>
       </div>
     </main>
   )
 }
 
-const card: React.CSSProperties = { background: '#211d2e', borderRadius: 18, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }
+const card: React.CSSProperties = { background: 'var(--color-surface-2)', borderRadius: 18, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }
 // 11/18 한국어는 낱말 중간에서 끊지 않는다(keep-all), 숫자와 단위는 한 줄에(nowrap).
-const small: React.CSSProperties = { fontSize: 14, lineHeight: 1.55, color: '#a9a3c2', wordBreak: 'keep-all' }
+const small: React.CSSProperties = { fontSize: 14, lineHeight: 1.55, color: 'var(--color-text-secondary)', wordBreak: 'keep-all' }
 const nowrap: React.CSSProperties = { whiteSpace: 'nowrap' }
 const primary: React.CSSProperties = { height: 52, border: 0, borderRadius: 12, background: '#7b5cff', color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer',
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit' }
-const codeBox: React.CSSProperties = { border: '1.5px dashed #7b5cff', borderRadius: 12, background: '#1a1726', color: '#fff', padding: '14px 12px', cursor: 'pointer',
+const codeBox: React.CSSProperties = { border: '1.5px dashed #7b5cff', borderRadius: 12, background: 'var(--color-surface-1)', color: 'var(--color-text-primary)', padding: '14px 12px', cursor: 'pointer',
   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontFamily: 'inherit' }
 
 function ShareIcon() {

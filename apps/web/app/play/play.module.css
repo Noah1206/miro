@@ -48,3 +48,35 @@
 .primary { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .locked small { font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
 .tabs a:focus-visible, .primary:focus-visible, .row > *:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(:where(html[data-theme='light']:has([data-light]))) .tabs a[aria-current="page"] {
+    background: hsl(222 12% 10%);
+    color: hsl(215 18% 89.3%);
+    border-color: hsl(214 30% 60%)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .N {
+    box-shadow: 0 0 0 2px hsl(215 20% 60% / 0.25)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .R {
+    box-shadow: 0 0 0 2px hsl(215 20% 60% / 0.25), 0 0 18px hsl(215 20% 60% / 0.25)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .SR {
+    box-shadow: 0 0 0 2px hsl(215 20% 60% / 0.25), 0 0 24px hsl(215 20% 60% / 0.25)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .UR {
+    box-shadow: 0 0 0 3px hsl(215 20% 60% / 0.25), 0 0 32px hsl(215 20% 60% / 0.25)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .row > * {
+    color: hsl(215 18% 10%)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .done {
+    color: hsl(43 70% 42%)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .locked {
+    color: hsl(215 18% 10%)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .nineteen {
+    background: hsl(222 12% 10%)
+}
+/* @light-auto:end */

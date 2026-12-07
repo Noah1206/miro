@@ -665,6 +665,17 @@ html[data-theme='light']:has([data-light]) {
   /* 라이트에서만 쓰는 몇 가지: 화면 위 아이콘 글자색(다크에선 흰색), 사진 없는 칸의 옅은 띠. */
   --color-icon: #18181b; --color-band: #f7fafd;
 }
+/* 12/8 몰입 화면(통화·라이브)은 사진 위 흰 글자라 라이트 모드에서도 어둡게 둔다 — 영상 플레이어처럼. */
+html[data-theme='light'] .stay-dark {
+  color-scheme: dark; color: #fff;
+  --color-bg: #1c1c1c; --color-bg-rgb: 28, 28, 28; --color-bg-deep: #000000;
+  --color-surface-1: #191919; --color-surface-2: #222222; --color-surface-3: #2c2c2c;
+  --color-border: #3c3c3c; --color-border-strong: #515151; --color-border-hover: #626262; --color-border-input: #787878;
+  --color-text-primary: #ffffff; --color-text-secondary: #b3b3b3; --color-text-tertiary: #969696; --color-text-quaternary: #969696; --color-text-disabled: #626262;
+  --color-accent-bright: var(--color-lavender-200); --color-accent-text: var(--color-lavender-300); --color-accent-soft: var(--color-lavender-950); --color-accent-selected: var(--color-lavender-900);
+  --color-danger: #F18C9C; --color-success: #83E0CC; --color-warning: #E8C57C; --color-info: #89B4FF;
+  --color-icon: #FFFFFF; --color-band: transparent;
+}
 /* 흰 로고 마크(public/logo-mark.svg, fill #fff)는 라이트에서 검게. 상세 화면은 면 색을 따로 정해 두었으니(.character-detail-theme) 라이트 값으로 덮는다. */
 html[data-theme='light']:has([data-light]) img[src='/logo-mark.svg'] { filter: brightness(0); }
 /* 로그인 시트 가입 선물 카드(components/ui/login-sheet.tsx) — 라이트에선 옅은 라벤더 카드에 짙은 글자. */

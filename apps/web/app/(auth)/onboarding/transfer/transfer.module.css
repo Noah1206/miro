@@ -29,3 +29,19 @@
 
 .back { justify-self: center; display: inline-flex; align-items: center; gap: 4px; padding: 8px 4px; background: none; border: 0; font-size: 13px; color: var(--color-text-secondary); }
 .back:hover { color: var(--color-text-primary); text-decoration: underline; }
+
+/* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
+:global(:where(html[data-theme='light']:has([data-light]))) :global(body):has(.page) {
+    background: hsl(210 35% 100%)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .page:global(.page) {
+    background: hsl(210 35% 100%)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .topBack:hover {
+    background: hsl(210 35% 96.4%)
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .dock {
+    background: hsl(210 35% 100%);
+    border-top: 1px solid hsl(214 30% 94%)
+}
+/* @light-auto:end */
