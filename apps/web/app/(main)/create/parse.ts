@@ -6,7 +6,7 @@ import { normalizeCustomScenes } from '@/lib/photo-scenes'
 import { normalizePresetPersonas, type CharacterEnding, type CharacterStat } from '@miro/domain'
 import { CHARACTER_MEDIA, type CharacterMedia } from '@miro/config'
 import { BONDING_CURVES, loreLimit, normalizeLore, parseRelationshipProfile } from '@miro/domain'
-import type { ArchiveDoc, CharacterCommand, SceneExtra } from '@miro/db'
+import type { ArchiveDoc, CharacterCommand, SceneExtra, UiComponent } from '@miro/db'
 import { searchNeedle } from '@/lib/search-params'
 import { isOwnImageUrl } from '@/lib/storage/own-url'
 import { pullImageCodes } from '@/lib/image-codes'
@@ -172,6 +172,7 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     creatorComment: s('creatorComment').slice(0, 1000),
     commentsEnabled: form.get('commentsEnabled') !== '0',
     sceneExtras: sceneExtras(form),
+    uiComponents: (() => { try { return normalizeUi(JSON.parse(s('uiComponents') || '[]')) } catch { return [] } })(),
     // 12/8 기록관 사이트 id — 형식만 여기서, 본인이 올린 것인지는 저장(actions)에서 ownedSite 로.
     archiveSite: /^[a-z0-9]{12}$/.test(s('archiveSite')) ? s('archiveSite') : null,
     playGuide: s('playGuide').slice(0, 500),
@@ -338,6 +339,16 @@ export function normalizeArchive(raw: unknown): ArchiveDoc[] {
     if (out.length === ARCHIVE_LIMIT) break
   }
   return out
+}
+
+/** 12/8 커스텀 화면 — 이름·종류(html|jsx)·코드, 최대 10개, 코드는 100,000자까지. */
+export function normalizeUi(raw: unknown): UiComponent[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap(r => {
+    const o = (r ?? {}) as Record<string, unknown>
+    const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '', code = typeof o.code === 'string' ? o.code.slice(0, 100_000) : ''
+    return name && code.trim() ? [{ name, kind: o.kind === 'jsx' ? 'jsx' as const : 'html' as const, code }] : []
+  }).slice(0, 10)
 }
 
 /** 12/8 인트로 줄의 이미지 코드 → 그 줄의 사진(image). 줄에 이미 사진이 있으면 코드만 지운다. 코드만 있던 줄은 글을 비우지 않고 사진만 남긴다. */

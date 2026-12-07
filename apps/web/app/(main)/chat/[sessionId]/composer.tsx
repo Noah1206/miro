@@ -166,6 +166,13 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   }, [storageKey, sessionId])
   const [autoSend, setAutoSend] = useState(false)
   useEffect(() => { if (autoSend && ready && draft.trim()) { setAutoSend(false); ref.current?.requestSubmit() } }, [autoSend, ready, draft])
+  // 12/8 제작자 커스텀 화면(ui-panel)이 sendMessage 로 보낸 말 — 입력창에 넣고 바로 보낸다.
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent<{ text?: string; send?: boolean }>).detail; if (!d?.text) return
+      setDraft(d.text.slice(0, 2000)); setRequestId(crypto.randomUUID()); if (d.send) setTimeout(() => ref.current?.requestSubmit(), 0) }
+    window.addEventListener('miro:compose', on)
+    return () => window.removeEventListener('miro:compose', on)
+  }, [])
   useEffect(() => {
     if (!ready) return
     try {

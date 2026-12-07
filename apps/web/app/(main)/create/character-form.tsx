@@ -23,7 +23,8 @@ import { INTIMACY_LIMIT } from './parse'
 import { ExamplesEditor } from './examples-editor'
 import { EndingsEditor } from './endings-editor'
 import { ArchiveEditor } from './archive-editor'
-import type { ArchiveDoc, SceneExtra } from '@miro/db'
+import { UiComponentsEditor } from './ui-components-editor'
+import type { ArchiveDoc, SceneExtra, UiComponent } from '@miro/db'
 import { ExtraScenesEditor } from './extra-scenes-editor'
 import type { UserPersona } from '@miro/domain'
 import type { CustomPhotoScene } from '@/lib/photo-scenes'
@@ -89,6 +90,7 @@ export type FormInitial = {
   creatorComment?: string
   commentsEnabled?: boolean
   sceneExtras?: Record<string, SceneExtra>
+  uiComponents?: UiComponent[]
   /** 12/8 기록관 사이트(zip) — id 와 미리 보기 주소. */
   archiveSite?: { id: string; url: string } | null
   recommendedModel: string; recommendedLength: 'short' | 'scene' | 'plus' | 'long' | 'saga'; recommendedThinking: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; adultOnly?: boolean
@@ -554,6 +556,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <Panel id="endings" show={tab === 'advanced'}>
           <Section title={t('엔딩 · 선택')} subtitle={t('최소 턴이 지나고 조건이 이야기 속에서 이뤄지면 엔딩 카드가 떠요. 등급을 달고 힌트를 남기면 사용자가 다른 엔딩도 모으고 싶어져요.')}>
             <EndingsEditor defaultValue={i.endings ?? []} />
+          </Section>
+        </Panel>
+
+        {/* ── 커스텀 화면(12/8) — JSX·HTML 상태창·메뉴(다른 플랫폼 JSX 이식). 대화방 '화면' 버튼에서 열린다. ── */}
+        <Panel id="ui-components" show={tab === 'advanced'}>
+          <Section title={t('커스텀 화면 · 선택')} subtitle={t('상태창·지도·인벤토리 같은 화면을 JSX나 HTML로 만들어요. 대화방에서 버튼으로 열려요.')}>
+            <UiComponentsEditor defaultValue={i.uiComponents ?? []} />
           </Section>
         </Panel>
 
