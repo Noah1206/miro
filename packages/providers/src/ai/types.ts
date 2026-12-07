@@ -17,6 +17,8 @@ export type GenerationRequest = {
   json?: boolean
   /** JSON Schema the provider may enforce while decoding (Gemini responseJsonSchema). Others ignore it; the caller still validates. */
   responseSchema?: Record<string, unknown>
+  /** 12/7 오케스트레이터가 zod 모양에서 만든 스키마 — Gemini 만, responseSchema 가 없을 때 쓴다(다른 공급자 동작은 그대로). */
+  geminiResponseSchema?: Record<string, unknown>
   maxTokens?: number
   /** Server billing ceiling includes reasoning tokens; adapters must not expand it. */
   hardTokenCap?: boolean

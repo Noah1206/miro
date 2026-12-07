@@ -18,6 +18,7 @@ export { RealityContent, REALITY_CONTENT_VERSION, generateRealityContent, buildM
 export * from './ai/types'
 export { TurnMeter, generationInputCeiling } from './ai/turn-meter'
 export { AIOrchestrator, AIUnavailableError, AIBudgetDeniedError, extractJson } from './ai/orchestrator'
+export { responseJsonSchema } from './ai/json-schema'
 export { createAI, resolveAIChain, providerFromEnv, setAIUsageSink, setAIBudgetGuard, setAILeaseGuard, registryFromEnv, adultModelReady, adultRegistry } from './ai/resolve'
 export { MockAIProvider } from './ai/mock'
 export { GeminiProvider } from './ai/gemini'

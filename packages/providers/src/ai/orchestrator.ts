@@ -5,7 +5,8 @@ import type { ZodType, ZodTypeDef } from 'zod'
 import type { LLMProvider, ProviderInfo } from '../types'
 import type { AIContext, AILeaseGuard, AIProvider, AIUsageRecord, BudgetGuard, GenerationRequest, GenerationResult } from './types'
 import { AIContentBlockedError } from './types'
-import { AI_TASKS, taskOf, type AITask } from './tasks'
+import { AI_TASKS, STRONG_TASKS, taskOf, type AITask } from './tasks'
+import { responseJsonSchema } from './json-schema'
 import { ModelRegistry, modelCost, routeModels, serves, type ModelDefinition, type RolloutPolicy } from './model-registry'
 import { generationInputCeiling } from './turn-meter'
 
@@ -113,7 +114,12 @@ export class AIOrchestrator implements LLMProvider {
   }
   async execute<Out, In = Out>(opts: GenerationRequest & { schema: ZodType<Out, ZodTypeDef, In>; maxRetries?: number; onAttempt?: () => void }): Promise<Out> {
     const { onAttempt, ...request } = opts
-    const production = this.run({ ...request, task: taskOf(opts.task), json: true }, (text, truncated) => {
+    // 12/7 언베일 방의 보조 작업(분류·기억·요약 등)은 스키마 없이 보내면 Gemini 가 JSON 대신 거절 문장을 돌려줬다(추천 답변 실측 4/4).
+    // 호출마다 고치지 않고 여기서 zod 모양을 스키마로 바꿔 Gemini 에만 붙인다. 바꿀 수 없는 모양이면 예전처럼 스키마 없이.
+    const task = taskOf(opts.task)
+    const geminiResponseSchema = !request.responseSchema && this.opts.context?.adult && !STRONG_TASKS.includes(task)
+      ? (() => { try { return responseJsonSchema(opts.schema as never) } catch { return undefined } })() : undefined
+    const production = this.run({ ...request, task, json: true, ...(geminiResponseSchema ? { geminiResponseSchema } : {}) }, (text, truncated) => {
       // 잘린 답은 닫는 괄호를 채워 완성하지 않는다 — 없는 끝을 지어내는 것이다. 공급자가 다 썼다고 알린 답의 빠진 괄호만 채운다
       // (끝을 알리지 않는 공급자의 답은 채우지 않는다).
       const value = extractJson(text, { closeUnclosed: truncated === false })
