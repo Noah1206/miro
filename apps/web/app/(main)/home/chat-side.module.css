@@ -1,0 +1,19 @@
+/* 12/8 PC 홈 왼쪽 채팅 목록(크랙식). 1024px 아래는 숨긴다. */
+.side { display: none; }
+@media (min-width: 1024px) {
+  .side { display: flex; flex-direction: column; position: fixed; top: var(--top-h, 64px); left: 0; bottom: 0; width: 280px; z-index: 20;
+    border-right: 1px solid var(--color-border); background: var(--color-bg); overflow-y: auto; padding: 16px 12px 24px; }
+  :global(.app-shell):has(.side) { --shell-w: 100%; }
+  :global(.app-shell):has(.side) > :global(div:last-child) { margin-left: 280px; max-width: none; }
+}
+.head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 10px; font-size: 14px; color: var(--color-text-secondary); }
+.all { font-size: 13px; color: var(--color-text-tertiary); text-decoration: none; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; text-decoration: none; color: var(--color-text-primary); }
+.item:hover { background: var(--color-surface-2); }
+.avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: var(--color-surface-3); display: grid; place-items: center; font-weight: 700; color: var(--color-text-secondary); }
+.copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.name, .last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name { font-size: 15px; font-weight: 600; }
+.last { font-size: 13px; color: var(--color-text-tertiary); }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--color-accent); }
