@@ -376,7 +376,7 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .create-page > form > [role=tabpanel]:not(#panel-preview):not(#panel-intro-dialogue) > * { max-width: 920px; }
   .create-page > form > * { grid-column: 2; }
   .create-page > form > :first-child { grid-column: 1 / -1; }
-  .create-page > form > .create-sidebar { grid-column: 1; grid-row: 2 / span 40; position: sticky; top: 72px; display: flex; flex-direction: column; gap: 4px; padding: 8px 20px 0 0; border-right: 1px solid var(--color-border); min-height: calc(100dvh - 88px); }
+  .create-page > form > .create-sidebar { grid-column: 1; grid-row: 2 / span 40; position: sticky; top: 44px; /* 12/8 머리 줄 높이와 같게 — 72 면 긴 탭에선 내려가고 짧은 탭에선 44 그대로라 탭마다 높이가 달랐다 */ display: flex; flex-direction: column; gap: 4px; padding: 8px 20px 0 0; border-right: 1px solid var(--color-border); min-height: calc(100dvh - 88px); }
   .create-page > form > #panel-preview, .create-page > form > #panel-intro-dialogue { grid-column: 3; }
   .create-page > form > [role=tabpanel]:not(#panel-preview):not(#panel-intro-dialogue) { padding-left: 32px; }
   .create-page .create-tabs { display: none !important; }
