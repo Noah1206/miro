@@ -32,7 +32,8 @@ const nudge = (providerModelId: string) => TURN_TOKEN_NUDGE.find(([re]) => re.te
 const SCENE_TURN_TOKENS: Record<string, number> = {
   'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Hydrogen': 95, 'Gemini 4 Neon': 184,
   'Gemini 3.8 Flash': 68, 'Gemini 3.7 Flash': 67, 'Gemini 3 Flash': 31, 'Gemini 3.1 Pro': 111,
-  'Claude Opus 5.5': 196, 'Claude Fable 5.2': 392, 'Claude Sonnet 5.5': 120,
+  // 12/7 사용자: Claude 는 원가 아래였다(30일: Sonnet 턴당 원가 약 140원·차감 63, Fable 첫 턴 1,262원·차감 372) — 최저가 충전(1워든 ≈ 0.66원)에서도 남게 올림(옛 값 196·392·120).
+  'Claude Opus 5.5': 700, 'Claude Fable 5.2': 2100, 'Claude Sonnet 5.5': 300,
   'GPT 6.1 Sol': 214, 'GPT 6.1 Terra': 70, 'GPT 6 Astra': 330,
 }
 /**
