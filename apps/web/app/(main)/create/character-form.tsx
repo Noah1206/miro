@@ -23,7 +23,7 @@ import { INTIMACY_LIMIT } from './parse'
 import { ExamplesEditor } from './examples-editor'
 import { EndingsEditor } from './endings-editor'
 import { ArchiveEditor } from './archive-editor'
-import type { ArchiveDoc } from '@miro/db'
+import type { ArchiveDoc, SceneExtra } from '@miro/db'
 import { ExtraScenesEditor } from './extra-scenes-editor'
 import type { UserPersona } from '@miro/domain'
 import type { CustomPhotoScene } from '@/lib/photo-scenes'
@@ -84,6 +84,11 @@ export type FormInitial = {
   endings?: CharacterEnding[]
   /** 12/8 작품 기록관 문서. */
   archive?: ArchiveDoc[]
+  /** 12/8 다른 플랫폼 이식 칸. */
+  rules?: string
+  creatorComment?: string
+  commentsEnabled?: boolean
+  sceneExtras?: Record<string, SceneExtra>
   /** 12/8 기록관 사이트(zip) — id 와 미리 보기 주소. */
   archiveSite?: { id: string; url: string } | null
   recommendedModel: string; recommendedLength: 'short' | 'scene' | 'plus' | 'long' | 'saga'; recommendedThinking: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; adultOnly?: boolean
@@ -413,10 +418,15 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <Section title={t('세계관')}>
             <Card>
               <LabeledField label="" hint={experienceType === 'chat' ? t('대화에 반영되며 공개 소개에는 표시되지 않아요.') : t('캐릭터가 살아가는 시대, 장소, 배경을 적어 주세요.')}>
-                <CountedTextArea name="worldSetting" ariaLabel={t('세계관 설명')} max={600} rows={4} {...g('worldSetting')}
+                <CountedTextArea name="worldSetting" ariaLabel={t('세계관 설명')} max={4000} rows={4} {...g('worldSetting')}
                   placeholder={t('예) 현대 서울. 도심의 경호업체를 중심으로 다양한 사건이 벌어진다.')} />
               </LabeledField>
             </Card>
+          </Section>
+          {/* 12/8 다른 플랫폼 이식 — 루나톡 'AI 주의내용 및 로직'·에덴 보조 프롬프트처럼 매 턴 실리는 진행 규칙. */}
+          <Section title={t('AI 진행 규칙 · 선택')} subtitle={t('진행 방식·금지할 것·출력 형식처럼 AI가 매 턴 지켜야 할 규칙이에요. 사용자에겐 안 보여요.')}>
+            <CountedTextArea name="rules" ariaLabel={t('AI 진행 규칙')} max={5000} rows={5} defaultValue={i.rules ?? ''}
+              placeholder={t('예) 유저의 대사·행동은 대신 쓰지 않는다. 매 답변 끝에 [날짜 | 장소] 줄을 붙인다.')} />
           </Section>
           {/* 전개 예시(11/10, 크랙 스토리 설정) — 10/28 사용자 요청으로 화면에서 뺐던 상황 예시를 고급 설정 안에 접어서 되살렸다. 이미 적힌 예시는 그대로 이어받는다. */}
           {/* 11/21 사용자(단계 줄이기): '고급 설정' 접기를 빼고 늘 펼쳐 둔다. */}
@@ -510,7 +520,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               placeholder={t('예) 매일 해 질 녘에 습격이 와요. 죽으면 같은 날 아침으로 돌아가니, 무엇이 달라졌는지 살펴보세요.')} />
           </Section>
           {/* 추천 첫 답변(11/10) — 11/20 사용자: 화면에서 뺐다. 저장된 값은 숨은 칸으로 그대로 보낸다. */}
-          <div hidden><Section title={t('추천 첫 답변 · 선택')} subtitle={t('첫 대화에서 입력창 위에 미리 떠 있는 답이에요. 최대 3개, 행동은 *별표* 로 감싸요.')}>
+          <div><Section title={t('추천 첫 답변 · 선택')} subtitle={t('첫 대화에서 입력창 위에 미리 떠 있는 답이에요. 최대 3개, 행동은 *별표* 로 감싸요.')}>
             <div className="stack" style={{ gap: 8 }}>
               {[0, 1, 2].map(n => <CountedInput key={n} name="firstReplies" ariaLabel={t('추천 첫 답변 {n}', { n: n + 1 })} max={200}
                 placeholder={[t('예) *주위를 둘러본다* 여기가… 어디지?'), t('예) 오늘은 정말 일찍 퇴근할 거예요.'), t('예) 처음 뵙겠습니다.')][n]} defaultValue={i.firstReplies?.[n] ?? ''} />)}
@@ -525,8 +535,11 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section>
           {/* 시작 설정 추가(11/10, 크랙) — 첫 장면 말고 다른 시작 상황. 사용자는 소개 페이지에서 고른다. */}
           {/* 11/21 사용자(단계 줄이기): 접기를 빼고 늘 펼쳐 둔다. */}
+          <Section title={t('보조 프롬프트 · 선택')} subtitle={t('기본 시작으로 연 방에서 AI에 매 턴 붙는 지시예요. 사용자에겐 안 보여요.')}>
+            <CountedTextArea name="scenePrompt" ariaLabel={t('보조 프롬프트')} max={1000} rows={3} defaultValue={i.sceneExtras?.['']?.prompt ?? ''} placeholder={t('예) 이 시작에서는 유저가 이미 정체를 들킨 상태로 진행한다.')} />
+          </Section>
           <Section title={t('시작 설정 추가 · 선택')}>
-            <ExtraScenesEditor characterName={name} defaultValue={introScenes(i.sampleDialogue).slice(1).map(scene => ({ scene, lines: introDialogue(i.sampleDialogue, scene), ...sceneMeta(i.sampleDialogue, scene) }))} />
+            <ExtraScenesEditor characterName={name} defaultValue={introScenes(i.sampleDialogue).slice(1).map(scene => ({ scene, lines: introDialogue(i.sampleDialogue, scene), ...sceneMeta(i.sampleDialogue, scene), ...(i.sceneExtras?.[scene] ?? {}) }))} />
           </Section>
         </Panel>
 
@@ -587,6 +600,16 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             {/* 10/28: 접는 버튼 없이 바로 펼쳐 둔다(사용자 요청). */}
             <PresetTags name="hashtags" label={msg('해시태그')} max={10} defaultValue={initialHashtags} onChange={setHashtags}
               groups={DISCOVERY_GROUPS.map(g => ({ label: g.title, options: g.tags }))} />
+          </Section>
+          {/* 12/8 다른 플랫폼 이식: 크리에이터 코멘트(작품 페이지에 공개)·댓글 받기. */}
+          <Section title={t('크리에이터 코멘트 · 선택')} subtitle={t('작품 페이지에 보이는 한마디예요. 팁이나 주의할 점을 적어 주세요. AI에는 안 쓰여요.')}>
+            <CountedTextArea name="creatorComment" ariaLabel={t('크리에이터 코멘트')} max={1000} rows={3} defaultValue={i.creatorComment ?? ''} placeholder={t('예) 처음엔 천천히 다가가 보세요. 서두르면 선을 그어요.')} />
+          </Section>
+          <Section title={t('댓글')}>
+            <div style={{ display: 'flex', gap: 16 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="commentsEnabled" value="1" defaultChecked={i.commentsEnabled !== false} />{t('받기')}</label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="commentsEnabled" value="0" defaultChecked={i.commentsEnabled === false} />{t('닫기')}</label>
+            </div>
           </Section>
           {/* 이용 대상(10/28) — 언베일 전용이면 언베일을 켠 사람의 홈·탐색에만 나온다. */}
           <Section title={t('이용 대상')}>

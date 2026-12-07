@@ -1343,6 +1343,9 @@ function buildPrompt(
   }
   if (s.world.worldStatus) parts.push(`상황: ${s.world.worldStatus}`);
   if (s.worldSetting) parts.push(`세계관: ${s.worldSetting}`);
+  // 12/8 다른 플랫폼에서 옮겨 온 작품의 '진행 규칙'·시작 상황 보조 프롬프트 — 제작자가 쓴 그대로 매 턴.
+  if (s.character.worldRole.rules?.trim()) parts.push("", "## 작가가 정한 진행 규칙 (지킬 것)", s.character.worldRole.rules.trim());
+  if (s.character.worldRole.scenePrompt?.trim()) parts.push("", "## 이 시작 상황의 추가 지시", s.character.worldRole.scenePrompt.trim());
   if (s.worldGenre) parts.push(`장르: ${s.worldGenre}`);
   if (s.scene) parts.push(`장면: ${s.scene.mood} / ${s.scene.weather}`);
 

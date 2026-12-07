@@ -4,9 +4,9 @@ import { useT } from '@/lib/i18n/client'
 import { box, fieldFont, DialogueEditor } from './form-parts'
 
 type Turn = Parameters<typeof DialogueEditor>[0]['defaultValue'] extends (infer U)[] | undefined ? U : never
-type Meta = { context?: string; time?: string; location?: string; status?: string }
+type Meta = { context?: string; time?: string; location?: string; status?: string; prompt?: string; guide?: string; replies?: string[] }
 type Row = { id: number; scene: string; lines: Turn[] } & Meta
-export const EXTRA_SCENE_LIMIT = 4
+export const EXTRA_SCENE_LIMIT = 10   // 12/8 다른 플랫폼 이식: 4 → 10(시작 설정을 많이 쓰는 작품)
 
 /**
  * 시작 설정 추가(11/10, 크랙 시작 설정 여러 개) — 첫 장면 말고 다른 시작 상황. 장면 이름과 그 장면의 인트로를 쓴다.
@@ -45,6 +45,16 @@ export function ExtraScenesEditor({ defaultValue, characterName }: { defaultValu
           <textarea name="extraSceneStatus" defaultValue={r.status ?? ''} maxLength={2000} rows={4} aria-label={t('인트로 상태창')}
             placeholder={t('인트로 상태창 (선택) — 이 장면에 보일 상태창을 값까지 채워 적어 주세요')}
             style={{ ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: 13, lineHeight: 1.6, resize: 'vertical', outline: 'none', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }} />
+          {/* 12/8 다른 플랫폼 이식: 시작 상황마다 보조 프롬프트(숨김, 매 턴)·플레이 가이드(공개)·추천 첫 답변(한 줄에 하나, 최대 3개). */}
+          <textarea name="extraScenePrompt" defaultValue={r.prompt ?? ''} maxLength={1000} rows={2} aria-label={t('보조 프롬프트')}
+            placeholder={t('보조 프롬프트 (선택) — 이 시작 상황으로 연 방에서만 AI에 매 턴 붙는 지시예요. 사용자에겐 안 보여요.')}
+            style={{ ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: fieldFont, resize: 'vertical', outline: 'none', fontFamily: 'inherit' }} />
+          <textarea name="extraSceneGuide" defaultValue={r.guide ?? ''} maxLength={500} rows={2} aria-label={t('플레이 가이드')}
+            placeholder={t('플레이 가이드 (선택) — 이 시작 상황의 대화방 인트로 밑에 보여요.')}
+            style={{ ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: fieldFont, resize: 'vertical', outline: 'none', fontFamily: 'inherit' }} />
+          <textarea name="extraSceneReplies" defaultValue={(r.replies ?? []).join('\n')} rows={3} aria-label={t('추천 첫 답변')}
+            placeholder={t('추천 첫 답변 (선택) — 한 줄에 하나, 최대 3개')}
+            style={{ ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: fieldFont, resize: 'vertical', outline: 'none', fontFamily: 'inherit' }} />
         </div>
       ))}
       {rows.length < EXTRA_SCENE_LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, scene: '', lines: [] }]); setNextId(n => n + 1) }}

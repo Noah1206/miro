@@ -26,6 +26,8 @@ import type { SimulationSnapshot } from '@miro/engine'
 
 export type LoadedSession = {
   entry?: CharacterEntry | null
+  /** 12/8 시작 설정 이름('' = 기본). */
+  openingScene?: string
   personaConfigured: boolean
   snapshot: SimulationSnapshot
   sessionId: string
@@ -152,6 +154,9 @@ export async function loadSession(
   if (opening) character.worldRole.startingContext = opening
   // 11/12 설정집 항목 중 다른 시작 설정 전용은 뺀다(시작 설정을 안 고른 방은 전용 항목 없이).
   if (character.worldRole.lore) character.worldRole.lore = character.worldRole.lore.filter(e => !e.scene || e.scene === row.session.openingScene)
+  // 12/8 시작 상황별 보조 프롬프트('' = 기본 시작).
+  const scenePrompt = c.sceneExtras?.[row.session.openingScene ?? '']?.prompt
+  if (scenePrompt?.trim()) character.worldRole.scenePrompt = scenePrompt
   // 11/19 상태창이 있는 작품: 직전 상태창을 AI 에 넘겨 값이 턴마다 이어지게(빠뜨린 턴엔 turn.ts 가 이걸 그대로 붙인다).
   if (character.worldRole.statusFormat?.trim() && !opts.view) { const last = await lastStatus(sessionId); if (last) character.worldRole.lastStatus = last }
   const snapshot: SimulationSnapshot = {
@@ -196,6 +201,8 @@ export async function loadSession(
   return {
     snapshot,
     entry: officialEntry(c, c.sampleDialogue, row.session.openingScene),
+    /** 12/8 이 방의 시작 설정 이름('' = 기본) — 시작 상황별 플레이 가이드·추천 답변을 고른다. */
+    openingScene: row.session.openingScene ?? '',
     personaConfigured: row.session.userPersona !== null,
     sessionId,
     characterId: c.id,

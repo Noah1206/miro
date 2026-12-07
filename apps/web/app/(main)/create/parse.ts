@@ -6,7 +6,7 @@ import { normalizeCustomScenes } from '@/lib/photo-scenes'
 import { normalizePresetPersonas, type CharacterEnding, type CharacterStat } from '@miro/domain'
 import { CHARACTER_MEDIA, type CharacterMedia } from '@miro/config'
 import { BONDING_CURVES, loreLimit, normalizeLore, parseRelationshipProfile } from '@miro/domain'
-import type { ArchiveDoc, CharacterCommand } from '@miro/db'
+import type { ArchiveDoc, CharacterCommand, SceneExtra } from '@miro/db'
 import { searchNeedle } from '@/lib/search-params'
 import { isOwnImageUrl } from '@/lib/storage/own-url'
 export { MOODS } from '@/lib/genres'
@@ -166,6 +166,11 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     stats,
     endings,
     archive,
+    // 12/8 다른 플랫폼 이식 칸.
+    rules: s('rules').slice(0, 5000),
+    creatorComment: s('creatorComment').slice(0, 1000),
+    commentsEnabled: form.get('commentsEnabled') !== '0',
+    sceneExtras: sceneExtras(form),
     // 12/8 기록관 사이트 id — 형식만 여기서, 본인이 올린 것인지는 저장(actions)에서 ownedSite 로.
     archiveSite: /^[a-z0-9]{12}$/.test(s('archiveSite')) ? s('archiveSite') : null,
     playGuide: s('playGuide').slice(0, 500),
@@ -333,6 +338,22 @@ export function normalizeArchive(raw: unknown): ArchiveDoc[] {
   return out
 }
 
+/** 12/8 시작 상황별 보조 프롬프트·플레이 가이드·추천 첫 답변 — 기본 시작('')은 scenePrompt 칸, 추가 시작 설정은 extraScene* 칸 순서대로. 빈 값은 싣지 않는다. */
+function sceneExtras(form: FormData): Record<string, SceneExtra> {
+  const one = (prompt: string, guide: string, replies: string): SceneExtra | null => {
+    const r = replies.split('\n').map(x => x.trim().slice(0, 200)).filter(Boolean).slice(0, 3)
+    const v = { ...(prompt.trim() ? { prompt: prompt.trim().slice(0, 1000) } : {}), ...(guide.trim() ? { guide: guide.trim().slice(0, 500) } : {}), ...(r.length ? { replies: r } : {}) }
+    return Object.keys(v).length ? v : null
+  }
+  const out: Record<string, SceneExtra> = {}
+  const main = one(String(form.get('scenePrompt') ?? ''), '', '')
+  if (main) out[''] = main
+  const names = form.getAll('extraScene').map(v => String(v).trim().slice(0, 12))
+  const at = (key: string, n: number) => String(form.getAll(key)[n] ?? '')
+  names.forEach((name, n) => { const v = name && one(at('extraScenePrompt', n), at('extraSceneGuide', n), at('extraSceneReplies', n)); if (v) out[name] = v })
+  return out
+}
+
 /** 시작 설정 추가(11/10) — 이름과 인트로가 둘 다 있는 장면만. 장면 이름이 그 줄들의 scene 이 된다(소개 페이지의 시작 장면 고르기가 읽는다). */
 function extraScenes(form: FormData) {
   const names = form.getAll('extraScene').map(v => String(v).trim().slice(0, 12))
@@ -345,7 +366,7 @@ function extraScenes(form: FormData) {
     const context = field('extraSceneContext', n, 600), location = field('extraSceneLocation', n, 60), time = field('extraSceneTime', n, 20), status = field('extraSceneStatus', n, 2000)
     const meta = { ...(context ? { context } : {}), ...(location ? { location } : {}), ...(time ? { time } : {}), ...(status ? { status } : {}) }
     return lines.map((l, k) => ({ ...l, scene, ...(k === 0 ? meta : {}) }))
-  }).slice(0, 80)
+  }).slice(0, 300)
 }
 
 /** 다인 작품 등장인물 칸(JSON) → { 이름: 목소리 id }. 모양이 틀리면 빈 값(1:1). */

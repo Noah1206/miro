@@ -84,7 +84,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
     sessionMedia(sessionId, user.id),
     accountProfile(user),
     // 권장 대화 설정(10/28) — 제작자가 고른 모델·출력량이 새 채팅의 처음 선택값.
-    session.then(l => l ? db.select({ rec: characters.recommendedChat, scenes: characters.photoScenes, audience: characters.audience, presets: characters.presetPersonas, guide: characters.personaGuide, playGuide: characters.playGuide, firstReplies: characters.firstReplies, endings: characters.endings, ensemblePhotos: characters.ensemblePhotos, ensembleVoices: characters.ensembleVoices, bgm: characters.bgm, coverUnveil: characters.coverUnveil, voiceId: characters.voiceId }).from(characters).where(eq(characters.id, l.characterId)).limit(1).then(r => r[0] ?? null) : null),
+    session.then(l => l ? db.select({ rec: characters.recommendedChat, scenes: characters.photoScenes, audience: characters.audience, presets: characters.presetPersonas, guide: characters.personaGuide, playGuide: characters.playGuide, firstReplies: characters.firstReplies, sceneExtras: characters.sceneExtras, endings: characters.endings, ensemblePhotos: characters.ensemblePhotos, ensembleVoices: characters.ensembleVoices, bgm: characters.bgm, coverUnveil: characters.coverUnveil, voiceId: characters.voiceId }).from(characters).where(eq(characters.id, l.characterId)).limit(1).then(r => r[0] ?? null) : null),
     // 페르소나 드롭다운(11/3) — 내 기본 페르소나도 고를 수 있게.
     getPersona(user.id),
   ])
@@ -113,6 +113,10 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   const history = sceneMessages(all)
 
   const s = loaded.snapshot
+  // 12/8 시작 상황별 플레이 가이드·추천 첫 답변 — 그 시작 설정에 적힌 게 있으면 그걸, 없으면 작품 공통 값.
+  const sceneExtra = rec?.sceneExtras?.[loaded.openingScene ?? '']
+  const playGuide = sceneExtra?.guide ?? rec?.playGuide
+  const firstReplies = sceneExtra?.replies?.length ? sceneExtra.replies : rec?.firstReplies
   // 11/6: 여러 인물 카드 — 인물 순서대로 갤러리 사진을 아바타로(이름 첫 글자 대신).
   // 11/7: 언베일 사진은 건너뛴다 — 갤러리가 일반→언베일 짝이어도 인물 순서가 어긋나지 않게.
   // 11/17 사용자: 만든 사람이 인물마다 올린 사진이 채팅 프로필로 — 공식 '[여러 인물]'뿐 아니라 만들기 화면의 '캐릭터 추가' 인물(ensemble_cast)도 인물 목록에 넣는다.
@@ -169,14 +173,14 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
             </aside>
           )}
           {/* 플레이 가이드(11/10) — 사용자에게만 보이는 안내, AI 에는 가지 않는다. 11/20 사용자: 인트로 바로 밑에, 대화가 이어져도 그 자리에 남는다. */}
-          <MessageList afterIntro={rec?.playGuide ? <aside className={styles.playGuide} aria-label={t('플레이 가이드')}><strong>{t('플레이 가이드')}</strong><p>{rec.playGuide}</p></aside> : undefined} endings={(rec?.endings ?? []).map(({ name, grade, hint, image }) => ({ name, grade, ...(hint ? { hint } : {}), ...(image ? { image } : {}) }))} sessionId={sessionId} hasStarted={s.turnCount > 0} items={items} characterName={loaded.characterName} portrait={loaded.characterPhoto} mood={s.characterState?.mood ?? 'neutral'} veilPhotos={veilPhotos} cast={cast} castPhotos={castPhotos} photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />
+          <MessageList afterIntro={playGuide ? <aside className={styles.playGuide} aria-label={t('플레이 가이드')}><strong>{t('플레이 가이드')}</strong><p>{playGuide}</p></aside> : undefined} endings={(rec?.endings ?? []).map(({ name, grade, hint, image }) => ({ name, grade, ...(hint ? { hint } : {}), ...(image ? { image } : {}) }))} sessionId={sessionId} hasStarted={s.turnCount > 0} items={items} characterName={loaded.characterName} portrait={loaded.characterPhoto} mood={s.characterState?.mood ?? 'neutral'} veilPhotos={veilPhotos} cast={cast} castPhotos={castPhotos} photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />
         </div>
 
         {/* 앱 밖 연락은 끌 수 없다 — 이 기기가 구독될 때까지 미로 캐릭터 대화방에서 알림 권한을 묻는다. */}
         {/* The room menu keeps the DM link; the model picker lives in the composer. */}
         {/* 11/21 사용자: 대화방마다 처음 들어왔을 때 무조건 한 번 — 방마다 따로 기억한다. */}
         <CoachMarks storageKey="miro:tour:chat:v2" steps={CHAT_COACH} />
-        {<ChatComposer adultAllowed={!(await minor)} sessionId={sessionId} characterName={loaded.characterName} firstReplies={s.turnCount === 0 ? rec?.firstReplies?.map(fill) : undefined} modelOptions={modelOptions} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} commands={loaded.commands.map(({ name, hint }) => ({ name, hint }))   /* 12/4 보안: 지시문(prompt)은 서버에만 */}
+        {<ChatComposer adultAllowed={!(await minor)} sessionId={sessionId} characterName={loaded.characterName} firstReplies={s.turnCount === 0 ? firstReplies?.map(fill) : undefined} modelOptions={modelOptions} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} commands={loaded.commands.map(({ name, hint }) => ({ name, hint }))   /* 12/4 보안: 지시문(prompt)은 서버에만 */}
           persona={{ sessionId, current: loaded.snapshot.userPersona ?? null, mine: myPersona, presets: rec?.presets ?? [] }}
           photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />}
       </section>

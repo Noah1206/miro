@@ -5,6 +5,8 @@ import {
 import type { BaseFace, BodyProfile, HairProfile, CharacterCore, CharacterStat, CharacterEnding, CastProfile, AuthoredDocument, CompiledCharacter, AgencyState, AgencyDecision, ContactBoundary, NarrativeCalendar, UserPersona } from '@miro/domain'
 
 /** 12/8 작품 기록관 문서 하나. spoiler = 눌러야 펼쳐진다. image = 올린 그림(우리 저장소 주소만). */
+/** 12/8 시작 상황별 추가값(키 = 시작 설정 이름, '' = 기본 시작). prompt = 그 방에서만 매 턴 붙는 보조 지시, guide = 플레이 가이드, replies = 추천 첫 답변. */
+export type SceneExtra = { prompt?: string; guide?: string; replies?: string[] }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
 
 export const users = pgTable('users', {
@@ -270,6 +272,14 @@ export const characters = pgTable('characters', {
   archive: jsonb('archive').$type<ArchiveDoc[]>().notNull().default([]),
   /** 12/8 제작자가 zip 으로 올린 기록관 사이트 id — w-<id>.miroapp.app 에서 그대로 띄운다(apps/web/lib/work-site). */
   archiveSite: text('archive_site'),
+  /** 12/8 다른 플랫폼 이식 — AI 진행 규칙(매 턴 실리는 숨은 지시: 진행 방식·금지·출력 형식). */
+  rules: text('rules').notNull().default(''),
+  /** 12/8 크리에이터 코멘트 — 작품 페이지에 보이는 제작자 한마디(팁·주의). AI 에는 안 실린다. */
+  creatorComment: text('creator_comment').notNull().default(''),
+  /** 12/8 댓글 받기(끄면 작품 페이지 댓글 칸과 쓰기가 닫힌다). */
+  commentsEnabled: boolean('comments_enabled').notNull().default(true),
+  /** 12/8 시작 상황별 보조 프롬프트·플레이 가이드·추천 첫 답변. */
+  sceneExtras: jsonb('scene_extras').$type<Record<string, SceneExtra>>().notNull().default({}),
   situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare' }>>().notNull().default([]),
   /** 권장 대화 설정(10/28, 분류·설정 탭) — 새 채팅을 열 때 처음 골라져 있는 모델·출력량. 사용자는 채팅방에서 바꿀 수 있다. */
   /** 이용 대상(10/28) — true 면 언베일(성인 인증·켬)을 연 사람에게만 보인다. */

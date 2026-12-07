@@ -195,6 +195,11 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
             {tags.map((tag) => <span key={tag} style={{ padding: '3px 8px', borderRadius: 8, fontSize: 12, lineHeight: 1.5, background: 'var(--color-surface-2)', color: 'var(--color-accent-text)' }}>#{tag}</span>)}
           </div>
         )}
+        {/* 12/8 크리에이터 코멘트(다른 플랫폼 이식 칸) — 제작자 한마디. */}
+        {c.creatorComment?.trim() && <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface-2)' }}>
+          <strong style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--color-text-secondary)' }}>{t('크리에이터 코멘트')}</strong>
+          <p style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 14 }}>{!unveil && explicitText(c.creatorComment) ? t(VEILED_LINE) : me(c.creatorComment)}</p>
+        </div>}
         {/* 12/8 작품 기록관 — 세계관·인물·문서·음악·에셋을 턴 없이 미리 본다(제작자들이 바깥 사이트로 하던 것). */}
         <TransitionLink href={`/character/${slug}/archive`} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 14px', marginBottom: 16, borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-primary)', textDecoration: 'none' }}>
           <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" /><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg>
@@ -291,12 +296,12 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
       )}
 
       {/* 11/5 사용자: 댓글은 '마음에 들었다면' 추천 아래, 맨 밑 */}
-      <div className="character-detail-copy" style={{ padding: '0 var(--gutter)' }}>
+      {c.commentsEnabled !== false && <div className="character-detail-copy" style={{ padding: '0 var(--gutter)' }}>
         <Rule label={t('댓글 {n}', { n: commentCount })}
           action={<TransitionLink href={`/character/${slug}/comments`} className="t-caption" style={{ color: 'var(--color-accent-text)', fontWeight: 'var(--weight-semibold)' }}>{t('전체보기')}</TransitionLink>}>
           <CommentsPreview slug={slug} items={comments} />
         </Rule>
-      </div>
+      </div>}
     </Page>
   )
 }

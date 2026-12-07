@@ -94,6 +94,10 @@ export type CharacterCore = {
     situationImages?: Array<{ situation: string; adult?: boolean; tags?: string[]; outfit?: 'dressed' | 'bare' }>
     /** 11/13 성적 설정 — 언베일 방에서만 지시문에 실린다. */
     intimacy?: string
+    /** 12/8 AI 진행 규칙(제작자 지정, 매 턴). */
+    rules?: string
+    /** 12/8 이 방의 시작 상황 보조 프롬프트(매 턴). */
+    scenePrompt?: string
   }
 
   visualIdentityId: string | null

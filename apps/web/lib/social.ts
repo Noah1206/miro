@@ -102,6 +102,9 @@ export async function countChatters(characterId: string): Promise<number> {
 export async function addComment(characterId: string, userId: string, body: string, parentId?: string | null): Promise<void> {
   const trimmed = body.trim()
   if (!trimmed) return
+  // 12/8 제작자가 댓글을 닫은 작품은 쓰지 않는다.
+  const [c] = await db.select({ on: characters.commentsEnabled }).from(characters).where(eq(characters.id, characterId)).limit(1)
+  if (!c?.on) return
   await db.insert(characterComments).values({ characterId, userId, parentId: parentId ?? null, body: trimmed.slice(0, 500) })
   await grantCommentReward(userId)
 }
