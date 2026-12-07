@@ -549,7 +549,7 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 /* 12/4 사용자(에덴챗처럼): 왼쪽 사이드바 → 위쪽 고정 헤더(desktop-header.tsx). 본문은 헤더 높이만큼 내려 화면 가운데. 예전 사이드바가 있던 화면은 넓게([data-desktop-wide]). */
 :root { --top-h: 0px; }
 @media (min-width: 1024px) {
-  :root:has([data-desktop-header]) { --top-h: 64px; }
+  :root:has([data-desktop-header]) { --top-h: 72px; } /* 12/8 사용자: 위아래 4px씩 더(64 → 72) */
   .app-shell:has(.nav), .app-shell:has(> [data-desktop-wide]) { max-width: none; padding-left: 0; }
   /* 채팅·문자·스토리 방(.chat-main)은 높이 100dvh 라 방이 스스로 헤더만큼 내려간다(chat·messages.module.css). */
   .app-shell:has(> [data-desktop-header]):not(:has(.chat-main)) > div:last-child { padding-top: var(--top-h); }
