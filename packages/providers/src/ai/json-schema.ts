@@ -37,6 +37,14 @@ export function responseJsonSchema(schema: ZodTypeAny): Record<string, unknown> 
     case 'ZodNullable': return { anyOf: [responseJsonSchema(def.innerType), { type: 'null' }] }
     // 전처리·검사 래퍼는 받는 모양이 안쪽 스키마와 같다.
     case 'ZodEffects': return responseJsonSchema(def.schema)
+    // 12/7 대사 전체 모양(SimulationProposal)도 바꾸려고 — 실패 시 기본값(catch·default)·파이프(받는 쪽 모양)는 안쪽 모양 그대로.
+    case 'ZodCatch': case 'ZodDefault': return responseJsonSchema(def.innerType)
+    case 'ZodPipeline': return responseJsonSchema(def.in)
+    case 'ZodRecord': return { type: 'object', additionalProperties: responseJsonSchema(def.valueType) }
+    case 'ZodUnion': return { anyOf: def.options.map((option: ZodTypeAny) => responseJsonSchema(option)) }
+    case 'ZodNull': return { type: 'null' }
+    // 모양을 정하지 않은 칸(unknown·any)은 제약 없이 — zod 가 받은 뒤 검사한다.
+    case 'ZodUnknown': case 'ZodAny': return {}
     case 'ZodDiscriminatedUnion': return { anyOf: def.options.map((option: ZodTypeAny) => responseJsonSchema(option)) }
     default: throw new Error(`responseJsonSchema: unsupported ${def.typeName}`)
   }

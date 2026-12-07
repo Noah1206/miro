@@ -4,7 +4,7 @@
  * ponytail: 서버 한 대(맥 운영) 기준 프로세스 메모리, 여러 대로 늘리면 Redis pub/sub 으로.
  */
 type Blocks = Array<Record<string, unknown>>
-type Live = { userId: string; mode: 'chat' | 'messenger'; input: string; blocks: Blocks; done: boolean; listeners: Set<() => void> }
+type Live = { userId: string; mode: 'chat' | 'messenger'; input: string; blocks: Blocks; done: boolean; error?: string; listeners: Set<() => void> }
 
 const rooms = new Map<string, Live>()
 
@@ -17,7 +17,8 @@ export function beginLive(sessionId: string, userId: string, mode: Live['mode'],
   return {
     blocks(blocks: Blocks) { live.blocks = blocks; notify() },
     reset() { live.blocks = []; notify() },
-    end() { live.done = true; notify(); if (rooms.get(sessionId) === live) rooms.delete(sessionId) },
+    // 12/7 실패로 끝났으면 그 안내를 남긴다 — 이어 받던 화면이 기다리는 표시만 조용히 지우지 않고 오류 토스트를 띄운다.
+    end(error?: string | null) { live.done = true; if (error) live.error = error; notify(); if (rooms.get(sessionId) === live) rooms.delete(sessionId) },
   }
 }
 

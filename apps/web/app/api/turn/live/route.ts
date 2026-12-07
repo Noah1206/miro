@@ -20,7 +20,7 @@ export async function GET(req: Request): Promise<Response> {
     start(controller) {
       const send = (event: unknown) => { try { controller.enqueue(encoder.encode(JSON.stringify(event) + '\n')) } catch { stop() } }
       const push = () => {
-        if (live.done) { send({ type: 'done' }); stop(); try { controller.close() } catch { /* 이미 닫혔다 */ } }
+        if (live.done) { send({ type: 'done', ...(live.error ? { error: live.error } : {}) }); stop(); try { controller.close() } catch { /* 이미 닫혔다 */ } }
         else send({ type: 'blocks', input: live.input, blocks: live.blocks })
       }
       live.listeners.add(push)

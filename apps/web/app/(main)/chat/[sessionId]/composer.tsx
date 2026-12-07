@@ -184,7 +184,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
       sending.current = true; setPending(true)
       const playbackId = `resume:${crypto.randomUUID()}`
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
-      let buffer = ''
+      let buffer = '', failed: string | null = null
       try {
         for (;;) {
           const { value, done } = await reader.read()
@@ -193,13 +193,16 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
           for (let nl = buffer.indexOf('\n'); nl >= 0; nl = buffer.indexOf('\n')) {
             const line = buffer.slice(0, nl); buffer = buffer.slice(nl + 1)
             if (!line.trim()) continue
-            const event = JSON.parse(line) as { type: 'blocks'; input: string; blocks: LiveTurn['blocks'] } | { type: 'done' }
+            const event = JSON.parse(line) as { type: 'blocks'; input: string; blocks: LiveTurn['blocks'] } | { type: 'done'; error?: string }
             if (event.type === 'blocks') setLive({ input: event.input, blocks: event.blocks, playbackId })
+            else if (event.error) failed = event.error
           }
         }
       } catch { /* 끊기면 저장본을 다시 불러오는 것으로 끝낸다 */ }
       if (!alive) return
       sending.current = false; setPending(false); setLive(null)
+      // 12/7 이어 받던 턴이 실패했으면 조용히 사라지지 않게 오류 토스트(4초).
+      if (failed) { setErrorToast(failed); setTimeout(() => setErrorToast(null), 4000) }
       void refreshBalance(true)
       startRefresh(() => router.refresh())
     })()

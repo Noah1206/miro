@@ -45,7 +45,7 @@ export async function POST(req: Request): Promise<Response> {
       } catch {
         state = { error: msg('연결이 끊겼어요. 입력한 내용은 보관했어요. 다시 전송하면 처리 결과를 확인해요.'), notice: null, limit: null, retryWithSameId: true }
       }
-      live?.end()
+      live?.end(state.error)
       send({ type: 'done', state })
       try { controller.close() } catch { /* 이미 닫혔다 */ }
     },

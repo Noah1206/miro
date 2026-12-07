@@ -117,7 +117,8 @@ export class AIOrchestrator implements LLMProvider {
     // 12/7 언베일 방의 보조 작업(분류·기억·요약 등)은 스키마 없이 보내면 Gemini 가 JSON 대신 거절 문장을 돌려줬다(추천 답변 실측 4/4).
     // 호출마다 고치지 않고 여기서 zod 모양을 스키마로 바꿔 Gemini 에만 붙인다. 바꿀 수 없는 모양이면 예전처럼 스키마 없이.
     const task = taskOf(opts.task)
-    const geminiResponseSchema = !request.responseSchema && this.opts.context?.adult && !STRONG_TASKS.includes(task)
+    // 12/7 대사도(언베일 방 일반 경로 — 자율성 경로는 자체 스키마가 있다): 스키마 없이 보내면 Gemini 가 거절 문장 21토큰으로 답해 턴이 실패했다.
+    const geminiResponseSchema = !request.responseSchema && this.opts.context?.adult && (task === 'dialogue' || !STRONG_TASKS.includes(task))
       ? (() => { try { return responseJsonSchema(opts.schema as never) } catch { return undefined } })() : undefined
     const production = this.run({ ...request, task, json: true, ...(geminiResponseSchema ? { geminiResponseSchema } : {}) }, (text, truncated) => {
       // 잘린 답은 닫는 괄호를 채워 완성하지 않는다 — 없는 끝을 지어내는 것이다. 공급자가 다 썼다고 알린 답의 빠진 괄호만 채운다
