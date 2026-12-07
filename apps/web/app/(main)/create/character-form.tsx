@@ -302,7 +302,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       // 11/10 사용자: 끝나면 토스트 — 임시 저장·편집은 '저장되었습니다.', 새로 만들면 '성공적으로 생성되었습니다.' (토스트는 앱 전체에 걸려 있어 이동해도 보인다)
       toast(mode === 'create' && form.get('intent') !== 'draft' ? msg('성공적으로 생성되었습니다.') : msg('저장되었습니다.'))
       // 12/4 창작자 이벤트: 새 작품·초안을 공개로 마치면, 무료 대상일 때 한 번 알린다.
-      if (form.get('intent') !== 'draft' && (mode === 'create' || draft)) void carbonPassNotice().then(on => { if (on) toast(msg('카본 무료! 오늘부터 7일간 (하루 150턴)'), 'relationship') }).catch(() => {})
+      if (form.get('intent') !== 'draft' && (mode === 'create' || draft)) void carbonPassNotice().then(on => { if (on) toast(msg('카본 무료! 오늘부터 7일간 무제한'), 'relationship') }).catch(() => {})
       if (mountedRef.current) router.push(destination)
     } catch {
       if (mountedRef.current) setSaveError(msg('저장하지 못했어요. 작성한 내용은 이 화면에 남아 있습니다. 다시 시도해 주세요.'))
