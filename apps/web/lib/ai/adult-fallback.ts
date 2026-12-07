@@ -57,7 +57,8 @@ export function withAdultDialogueFallback(main: AI, opts: Opts): AI {
   const structured: AI['generateStructured'] = async (req) => {
     try { return await main.generateStructured(req) } catch (e) {
       // 대화만 넘긴다 — 의미 분석·기억은 거절이 드물고, 넘겨도 사용자가 보는 장면이 아니다.
-      if (!(e instanceof AIContentBlockedError) || (req.task ?? 'dialogue') !== 'dialogue') throw e
+      // 12/7 사용자 결정: 사용자가 고른 모델이 거절해도 다른 모델로 바꾸지 않는다 — 실패로 알린다(고른 모델이 없을 때만 넘긴다).
+      if (!(e instanceof AIContentBlockedError) || (req.task ?? 'dialogue') !== 'dialogue' || opts.context?.dialogueModelId) throw e
       for (const modelId of adultDialogueFallbacks(opts.context?.dialogueModelId)) {
         const alt = createAI({ ...opts, context: { ...opts.context!, dialogueModelId: modelId } })
         // 11/24 속도: 다른 모델로 다시 받는 턴은 생각을 끈다 — 이미 한 번 기다린 뒤다(orchestrator 의 예비 시도와 같은 규칙).

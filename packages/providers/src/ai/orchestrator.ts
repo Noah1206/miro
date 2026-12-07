@@ -179,8 +179,9 @@ export class AIOrchestrator implements LLMProvider {
       if (req.task === 'dialogue' && this.opts.context?.dialogueModelId) {
         const model = registry.get(this.opts.context.dialogueModelId)
         if (!serves(model, 'dialogue') || !fits(model)) throw new Error('selected model cannot handle dialogue context')
-        // 고른 모델이 먼저, 그 모델이 공급자 장애로 실패할 때만 예비 — 전엔 고른 모델 하나뿐이라 10/2 Gemini 장애 때 대화가 그대로 실패했다.
-        models = [model, ...registry.models.filter(m => m.fallback && m.enabled && m.id !== model.id && serves(m, 'dialogue') && fits(m))]
+        // 12/7 사용자 결정: 고른 모델 하나만 — 실패(시간 초과·장애·잔액 부족)하면 다른 모델이 몰래 답하지 않고 그 턴은 실패로 알린다(차감은 되돌린다).
+        // 전엔 예비가 이어받아 Fable 을 고른 방에 Gemini 답이 표시 없이 나갔다(10/2 의 '예비 추가'를 뒤집음).
+        models = [model]
       } else models = routeModels(registry, taskOf(req.task), tokens, this.opts.context?.userId ?? this.traceId, this.opts.rollout, this.opts.context?.continuity)
       return models.map(model => ({ model, provider: this.opts.resolveModel!(model) }))
     }
