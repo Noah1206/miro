@@ -7,6 +7,8 @@ import { spring } from '@/lib/motion/tokens'
 import { msg } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 import { myDrafts } from './actions'
+import { importWork } from './import'
+import { useRouter } from 'next/navigation'
 
 /** 11/21 사용자: 임시저장 왼쪽 아이콘 — 내 임시저장 중 하나를 골라 불러온다(그 작품의 편집 화면으로). 목록은 열 때마다 새로 읽는다. */
 function DraftPicker() {
@@ -33,6 +35,48 @@ function DraftPicker() {
             <span className="t-caption" style={{ flex: 'none', color: 'var(--color-text-tertiary)' }}>{new Date(d.createdAt).toLocaleDateString(language, { month: 'short', day: 'numeric' })}</span>
           </TransitionLink>
         ))}
+      </div>
+    </Sheet>
+  </>
+}
+
+/** 12/8 다른 플랫폼에서 옮겨오기 — 작품 글을 붙여 넣거나 .txt·.md·.json 파일을 올리면 AI 가 칸을 나눠 임시저장으로 만들고 편집 화면을 연다. */
+function ImportButton() {
+  const t = useT()
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const readFiles = async (files: FileList | null) => {
+    if (!files?.length) return
+    const parts = await Promise.all(Array.from(files).slice(0, 20).map(f => f.text().then((x: string) => `### ${f.name}\n${x}`)))
+    setText(v => [v, ...parts].filter(Boolean).join('\n\n').slice(0, 60000))
+  }
+  const run = async () => {
+    setBusy(true); setError(null)
+    try { const r = await importWork(text); if ('href' in r) { setOpen(false); router.push(r.href) } else setError(r.error) }
+    catch { setError(t('옮기지 못했어요. 다시 해 주세요.')) }
+    finally { setBusy(false) }
+  }
+  return <>
+    <button type="button" onClick={() => setOpen(true)} style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 'var(--font-body-size)' }}>{t('옮겨오기')}</button>
+    <Sheet open={open} onClose={() => !busy && setOpen(false)} title={t('다른 플랫폼에서 옮겨오기')}>
+      <div className="stack" style={{ gap: 10, paddingBottom: 'var(--space-4)' }}>
+        <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>{t('다른 곳 작품의 설정·인트로·로어북을 통째로 붙여 넣으세요. AI가 칸을 나눠 임시저장으로 만들어요. 사진·음악은 나중에 올려요.')}</p>
+        <textarea value={text} onChange={e => setText(e.target.value.slice(0, 60000))} rows={10} placeholder={t('여기에 붙여 넣기')} aria-label={t('옮길 글')}
+          style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-surface-1)', color: 'var(--color-text-primary)', fontSize: 14, fontFamily: 'inherit', resize: 'vertical' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-strong)', cursor: 'pointer', fontSize: 14 }}>
+            {t('파일 올리기')}<input type="file" hidden multiple accept=".txt,.md,.json,text/plain,text/markdown,application/json" onChange={e => { void readFiles(e.target.files); e.target.value = '' }} />
+          </label>
+          <span className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{text.length.toLocaleString('en-US')}/60,000</span>
+        </div>
+        {error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{error}</p>}
+        <button type="button" onClick={run} disabled={busy || text.trim().length < 30}
+          style={{ minHeight: 48, borderRadius: 12, border: 0, background: busy || text.trim().length < 30 ? 'var(--color-surface-3)' : 'var(--color-accent)', color: busy || text.trim().length < 30 ? 'var(--color-text-disabled)' : 'var(--color-accent-on)', cursor: busy ? 'wait' : 'pointer', fontSize: 15, fontWeight: 600 }}>
+          {busy ? t('나누는 중… (30초쯤)') : t('칸 나눠서 만들기')}
+        </button>
       </div>
     </Sheet>
   </>
@@ -93,6 +137,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
         {/* 10/20: '아직 필요' 안내도 화면에서 지운다(사용자 요청) — 읽어 주는 기기에만 알리고, 자리는 버튼을 오른쪽으로 미는 빈칸. */}
         <span className="sr-only" aria-live="polite">{missingHint}</span>
         <span style={{ flex: 1 }} />
+        {buttons === 'create' && <ImportButton />}
         {buttons === 'create' && <DraftPicker />}
         {/* 11/21 사용자: 임시저장·게시 글자를 키웠다(caption → body). */}
         {buttons === 'create' && <button type="submit" name="intent" value="draft" disabled={!canDraft || pending}
