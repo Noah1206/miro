@@ -382,6 +382,8 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   :root:root:has(.create-page) { --top-h: 0px; }   /* :root:has([data-desktop-header]) 가 뒤에 있어 한 단계 세게 */
   .app-shell:has(.create-page) > div:last-child { padding-top: 0 !important; }
   .create-page > form > :first-child { position: relative; z-index: 21; }
+  /* 12/8 사용자: 뒤로(<) 줄을 더 위로 — 머리 줄 높이 56 → 44. */
+  .create-page > form > header > div:first-child { min-height: 44px !important; }
   .create-page > form > #panel-preview, .create-page > form > #panel-intro-dialogue { top: 64px; }
   .create-preview-tab { display: none !important; }
   /* 10/28: 탭은 왼쪽 폼 위에만(미리보기 위로 걸치지 않게), 왼쪽부터 붙여 놓는다. 미리보기는 탭 높이만큼 올려 탭과 위를 맞춘다. */
