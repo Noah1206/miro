@@ -13,7 +13,7 @@
 .avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: var(--color-surface-3); display: grid; place-items: center; font-weight: 700; color: var(--color-text-secondary); }
 .copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .name, .last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.name { font-size: 17px; font-weight: 600; }
+.name { font-size: 17px; font-weight: 400; } /* 12/8 사용자: 굵게보다 가볍게 */
 .last { font-size: 14px; color: var(--color-text-tertiary); }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--color-accent); }
 .item[aria-current="page"] { background: var(--color-surface-2); }
