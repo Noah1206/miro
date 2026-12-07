@@ -110,7 +110,9 @@ export type CharacterCore = {
     /** 12/8 이 방의 시작 상황 보조 프롬프트(매 턴). */
     scenePrompt?: string
     /** 12/8 기본 프롬프트 강도(에덴 V1.5-Full): strict = 사칭 방지·분량 규칙을 더 세게. */
-    promptStyle?: 'standard' | 'strict'
+    promptStyle?: 'standard' | 'strict' | 'core'
+    /** 12/8 프롬프트 템플릿(베이비·크랙): 1:1 롤플레잉 / 시뮬레이션 / 커스텀(작가 설정 최우선). */
+    promptTemplate?: 'roleplay' | 'simulation' | 'custom'
   }
 
   visualIdentityId: string | null

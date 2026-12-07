@@ -239,8 +239,10 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
           <summary style={{ cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-secondary)', fontSize: 15 }}>
             {t('상세 정보 더 보기')} <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
           </summary>
-          {(details || (!editedDescription && profile.length > 0)) && <div className="t-caption" style={{ display: 'grid', gap: 8, marginTop: 8, whiteSpace: 'pre-line', lineHeight: 1.6, color: 'var(--color-text-tertiary)' }}>
+          {(details || c.profileDetails?.trim() || (!editedDescription && profile.length > 0)) && <div className="t-caption" style={{ display: 'grid', gap: 8, marginTop: 8, whiteSpace: 'pre-line', lineHeight: 1.6, color: 'var(--color-text-tertiary)' }}>
             {details && <p>{details}</p>}
+            {/* 12/8 상세 정보(제작자가 적은 공개 프로필). */}
+            {c.profileDetails?.trim() && <p>{!unveil && explicitText(c.profileDetails) ? t(VEILED_LINE) : me(c.profileDetails)}</p>}
             {!editedDescription && profile.map((line) => <p key={line}>{line}</p>)}
           </div>}
           {c.experienceType === 'reality' && c.worldSetting && (

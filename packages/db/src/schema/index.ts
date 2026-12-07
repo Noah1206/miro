@@ -286,11 +286,17 @@ export const characters = pgTable('characters', {
   uiComponents: jsonb('ui_components').$type<UiComponent[]>().notNull().default([]),
   /** 12/8 기본 프롬프트 강도(standard | strict). */
   promptStyle: text('prompt_style').notNull().default('standard'),
+  /** 12/8 프롬프트 템플릿('' = 기본, roleplay | simulation | custom). */
+  promptTemplate: text('prompt_template').notNull().default(''),
+  /** 12/8 상세 정보(베이비챗) — 작품 페이지 '상세 정보 더 보기'에 보이는 공개 프로필(키·몸무게 등). AI 에는 안 실린다. */
+  profileDetails: text('profile_details').notNull().default(''),
+  /** 12/8 캐릭터 성향 '전체'(베이비챗) — 남성향·여성향 둘 다에 보인다(audience 는 대표 하나로 남는다). */
+  audienceAll: boolean('audience_all').notNull().default(false),
   situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true; background?: true }>>().notNull().default([]),
   /** 권장 대화 설정(10/28, 분류·설정 탭) — 새 채팅을 열 때 처음 골라져 있는 모델·출력량. 사용자는 채팅방에서 바꿀 수 있다. */
   /** 이용 대상(10/28) — true 면 언베일(성인 인증·켬)을 연 사람에게만 보인다. */
   adultOnly: boolean('adult_only').notNull().default(false),
-  recommendedChat: jsonb('recommended_chat').$type<{ model: string; length: 'short' | 'scene' | 'plus' | 'long' | 'saga'; thinking?: 'medium' | 'high' | 'xhigh' | 'max' }>(),
+  recommendedChat: jsonb('recommended_chat').$type<{ model: string; length: 'short' | 'scene' | 'plus' | 'long' | 'saga'; thinking?: 'medium' | 'high' | 'xhigh' | 'max'; perModel?: Record<string, 'short' | 'scene' | 'plus' | 'long' | 'saga'> }>(),
   /** 명령어(10/19) — 채팅에서 `/이름` 으로 부르는 한 턴 지시의 복사본. 라이브러리(command_book)에서 골랐거나 제작자가 적은 것. */
   commands: jsonb('commands').$type<Array<{ name: string; hint: string; prompt: string; sourceId?: string }>>().notNull().default([]),
   relationshipKeywords: jsonb('relationship_keywords').$type<string[]>().notNull().default([]),

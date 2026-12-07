@@ -1346,6 +1346,10 @@ function buildPrompt(
   // 12/8 다른 플랫폼에서 옮겨 온 작품의 '진행 규칙'·시작 상황 보조 프롬프트 — 제작자가 쓴 그대로 매 턴.
   if (s.character.worldRole.rules?.trim()) parts.push("", "## 작가가 정한 진행 규칙 (지킬 것)", s.character.worldRole.rules.trim());
   if (s.character.worldRole.scenePrompt?.trim()) parts.push("", "## 이 시작 상황의 추가 지시", s.character.worldRole.scenePrompt.trim());
+  const tpl = s.character.worldRole.promptTemplate;
+  if (tpl === "roleplay") parts.push("", "## 작품 형식: 1:1 롤플레잉", "- 이 캐릭터 한 명의 시점과 감정에 집중한다. 다른 인물은 배경으로만 짧게.");
+  if (tpl === "simulation") parts.push("", "## 작품 형식: 시뮬레이션", "- 세계와 여러 인물이 함께 움직인다. 유저의 선택 결과를 구체적으로 반영하고, 시간·장소·수치 같은 상태를 이어서 추적한다.");
+  if (tpl === "custom" || s.character.worldRole.promptStyle === "core") parts.push("", "## 작가 설정 우선", "- 위 작가 설정·진행 규칙이 기본 문체 지시와 다르면 작가 설정을 따른다.");
   if (s.character.worldRole.promptStyle === "strict") parts.push("", "## 엄격 모드 (작가 선택)", "- 유저(나)의 대사·행동·속마음·결정은 한 글자도 대신 쓰지 않는다. 유저가 한 말 이후의 반응만 쓴다.", "- 정한 답변 분량을 지킨다. 장면을 혼자 여러 단계 앞으로 건너뛰지 않는다.", "- 설정에 없는 사실을 만들어 확정하지 않는다.");
   if (s.worldGenre) parts.push(`장르: ${s.worldGenre}`);
   if (s.scene) parts.push(`장면: ${s.scene.mood} / ${s.scene.weather}`);

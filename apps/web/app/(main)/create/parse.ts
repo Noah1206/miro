@@ -172,7 +172,10 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     creatorComment: s('creatorComment').slice(0, 1000),
     commentsEnabled: form.get('commentsEnabled') !== '0',
     sceneExtras: sceneExtras(form),
-    promptStyle: s('promptStyle') === 'strict' ? 'strict' : 'standard',
+    promptStyle: s('promptStyle') === 'strict' || s('promptStyle') === 'core' ? s('promptStyle') : 'standard',
+    promptTemplate: ['roleplay', 'simulation', 'custom'].includes(s('promptTemplate')) ? s('promptTemplate') : '',
+    profileDetails: s('profileDetails').slice(0, 2000),
+    audienceAll: s('audienceAll') === '1',
     uiComponents: (() => { try { return normalizeUi(JSON.parse(s('uiComponents') || '[]')) } catch { return [] } })(),
     // 12/8 기록관 사이트 id — 형식만 여기서, 본인이 올린 것인지는 저장(actions)에서 ownedSite 로.
     archiveSite: /^[a-z0-9]{12}$/.test(s('archiveSite')) ? s('archiveSite') : null,
@@ -207,9 +210,11 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     intimacy: s('intimacy').trim().slice(0, INTIMACY_LIMIT),
     // 권장 대화 설정(10/28) — 모델을 비우면 저장하지 않는다(서버 기본).
     // 생각(10/28) — 낮음은 지금 기본과 같아서 싣지 않는다. 모델을 비워도 생각만 고를 수 있다.
-    recommendedChat: s('recommendedModel') || THINK.includes(s('recommendedThinking')) ? {
+    recommendedChat: s('recommendedModel') || THINK.includes(s('recommendedThinking')) || s('recommendedPerModel').length > 2 ? {
       model: s('recommendedModel').slice(0, 120), length: (['short', 'plus', 'long', 'saga'].includes(s('recommendedLength')) ? s('recommendedLength') : 'scene') as 'short' | 'scene' | 'plus' | 'long' | 'saga',
       ...(THINK.includes(s('recommendedThinking')) ? { thinking: s('recommendedThinking') as 'medium' | 'high' | 'xhigh' | 'max' } : {}),
+      // 12/8 모델별 권장 출력량(베이비챗 개별 설정) — { 모델: 길이 }.
+      ...(() => { try { const raw = JSON.parse(s('recommendedPerModel') || '{}') as Record<string, unknown>; const per = Object.fromEntries(Object.entries(raw).filter(([k, v]) => k.length <= 120 && typeof v === 'string' && ['short', 'scene', 'plus', 'long', 'saga'].includes(v)).slice(0, 30)) as Record<string, 'short' | 'scene' | 'plus' | 'long' | 'saga'>; return Object.keys(per).length ? { perModel: per } : {} } catch { return {} } })(),
     } : null,
     commands: parseCommands(s('commands')),
     // 홈 남성향/여성향(10/20). 기본 남성향(11/8).

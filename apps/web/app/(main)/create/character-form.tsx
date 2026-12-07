@@ -24,6 +24,7 @@ import { ExamplesEditor } from './examples-editor'
 import { EndingsEditor } from './endings-editor'
 import { ArchiveEditor } from './archive-editor'
 import { UiComponentsEditor } from './ui-components-editor'
+import { PerModelLengths } from './per-model-lengths'
 import type { ArchiveDoc, SceneExtra, UiComponent } from '@miro/db'
 import { ExtraScenesEditor } from './extra-scenes-editor'
 import type { UserPersona } from '@miro/domain'
@@ -92,6 +93,10 @@ export type FormInitial = {
   sceneExtras?: Record<string, SceneExtra>
   uiComponents?: UiComponent[]
   promptStyle?: string
+  promptTemplate?: string
+  profileDetails?: string
+  audienceAll?: boolean
+  recommendedPerModel?: Record<string, string>
   /** 12/8 기록관 사이트(zip) — id 와 미리 보기 주소. */
   archiveSite?: { id: string; url: string } | null
   recommendedModel: string; recommendedLength: 'short' | 'scene' | 'plus' | 'long' | 'saga'; recommendedThinking: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; adultOnly?: boolean
@@ -428,6 +433,12 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             </Card>
           </Section>
           {/* 12/8 다른 플랫폼 이식 — 루나톡 'AI 주의내용 및 로직'·에덴 보조 프롬프트처럼 매 턴 실리는 진행 규칙. */}
+          {/* 12/8 프롬프트 템플릿(베이비·크랙) — 작품 형식에 맞는 기본 지시가 붙는다. */}
+          <Section title={t('프롬프트 템플릿')}>
+            <select name="promptTemplate" defaultValue={i.promptTemplate ?? ''} aria-label={t('프롬프트 템플릿')} style={{ ...box(false), width: '100%', minHeight: 44, padding: '0 12px', borderRadius: 10, fontSize: fieldFont, outline: 'none' }}>
+              <option value="">{t('기본')}</option><option value="roleplay">{t('1:1 롤플레잉')}</option><option value="simulation">{t('시뮬레이션')}</option><option value="custom">{t('커스텀 (작가 설정 최우선)')}</option>
+            </select>
+          </Section>
           <Section title={t('AI 진행 규칙 · 선택')} subtitle={t('진행 방식·금지할 것·출력 형식처럼 AI가 매 턴 지켜야 할 규칙이에요. 사용자에겐 안 보여요.')}>
             <CountedTextArea name="rules" ariaLabel={t('AI 진행 규칙')} max={5000} rows={5} defaultValue={i.rules ?? ''}
               placeholder={t('예) 유저의 대사·행동은 대신 쓰지 않는다. 매 답변 끝에 [날짜 | 장소] 줄을 붙인다.')} />
@@ -613,6 +624,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               groups={DISCOVERY_GROUPS.map(g => ({ label: g.title, options: g.tags }))} />
           </Section>
           {/* 12/8 다른 플랫폼 이식: 크리에이터 코멘트(작품 페이지에 공개)·댓글 받기. */}
+          {/* 12/8 상세 정보(베이비챗) — 작품 페이지에 보이는 공개 프로필. AI 에는 안 쓰인다. */}
+          <Section title={t('상세 정보 · 선택')} subtitle={t('키·몸무게·생일처럼 작품 페이지에 보일 정보예요. AI 답변에는 영향을 주지 않아요.')}>
+            <CountedTextArea name="profileDetails" ariaLabel={t('상세 정보')} max={2000} rows={3} defaultValue={i.profileDetails ?? ''} placeholder={t('예) 163cm · 생일 3월 2일 · 좋아하는 것: 비 오는 날')} />
+          </Section>
+          <Section title={t('캐릭터 성향')}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><input type="checkbox" name="audienceAll" value="1" defaultChecked={!!i.audienceAll} />{t('전체 (남성향·여성향 둘 다에 보이기)')}</label>
+          </Section>
           <Section title={t('크리에이터 코멘트 · 선택')} subtitle={t('작품 페이지에 보이는 한마디예요. 팁이나 주의할 점을 적어 주세요. AI에는 안 쓰여요.')}>
             <CountedTextArea name="creatorComment" ariaLabel={t('크리에이터 코멘트')} max={1000} rows={3} defaultValue={i.creatorComment ?? ''} placeholder={t('예) 처음엔 천천히 다가가 보세요. 서두르면 선을 그어요.')} />
           </Section>
@@ -621,6 +639,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="promptStyle" value="standard" defaultChecked={i.promptStyle !== 'strict'} />{t('기본')}</label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="promptStyle" value="strict" defaultChecked={i.promptStyle === 'strict'} />{t('엄격 (유저 대사 대신 쓰기 금지·분량 엄수)')}</label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="promptStyle" value="core" defaultChecked={i.promptStyle === 'core'} />{t('최소 (작가 설정 우선)')}</label>
             </div>
           </Section>
           <Section title={t('댓글')}>
@@ -644,6 +663,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
                 <p className="t-body" style={{ fontWeight: 'var(--weight-medium)', marginBottom: 4 }}>{t('출력량')}</p>
                 <StepSlider name="recommendedLength" label={t('출력량')} value={recLength} onChange={v => setRecLength(v as 'short' | 'scene' | 'plus' | 'long' | 'saga')}
                   steps={[{ value: 'short', label: t('짧은 장면') }, { value: 'scene', label: t('보통 장면') }, { value: 'plus', label: t('조금 긴 장면') }, { value: 'long', label: t('긴 장면') }, { value: 'saga', label: t('아주 긴 장면') }]} />
+                {/* 12/8 모델별 권장 출력량(베이비챗 개별 설정) — 사용자가 그 모델로 바꾸면 이 출력량이 기본으로. */}
+                <PerModelLengths models={models} defaultValue={i.recommendedPerModel ?? {}} />
               </div>
               <div>
                 <p className="t-body" style={{ fontWeight: 'var(--weight-medium)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>

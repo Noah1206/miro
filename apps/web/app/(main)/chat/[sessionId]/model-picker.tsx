@@ -23,7 +23,7 @@ const brand = Outfit({ subsets: ['latin'], weight: ['500'], display: 'swap' })
 
 const Selection = createContext({ model: 'miro', setModel: (_model: string) => {} })
 /** initialWallet 은 선택 — 대화방·문자방은 렌더를 늦추지 않으려 넘기지 않고 레이아웃이 읽은 잔액을 쓴다(10/27). */
-export function ChatModelProvider({ children, initialWallet, initialModel = 'miro', storageKey, modelChoices }: { children: ReactNode; initialWallet?: WalletSnapshot; initialModel?: string; storageKey?: string; modelChoices?: string[] }) {
+export function ChatModelProvider({ children, initialWallet, initialModel = 'miro', storageKey, modelChoices, lengthFor }: { children: ReactNode; initialWallet?: WalletSnapshot; initialModel?: string; storageKey?: string; modelChoices?: string[]; /** 12/8 제작자가 정한 모델별 권장 출력량 { 모델 키: 길이 } */ lengthFor?: Record<string, string> }) {
   const { seed } = useWallet()
   useEffect(() => { if (initialWallet) seed(initialWallet) }, [initialWallet, seed])
   const [model, setModel] = useState(initialModel)
@@ -32,7 +32,11 @@ export function ChatModelProvider({ children, initialWallet, initialModel = 'mir
     try { const saved = localStorage.getItem(storageKey); if (saved && modelChoices?.includes(saved)) setModel(saved) }
     catch { /* The current selection still works if device storage is unavailable. */ }
   }, [storageKey, modelChoices])
-  const select = (value: string) => {
+  const select = (picked: string) => {
+    // 12/8 다른 모델로 바꾸면 그 모델의 권장 출력량으로(제작자가 정해 둔 경우).
+    const key = (id: string) => id.replace(/^model:/, '').replace(/:[a-z]+$/, '')
+    const want = lengthFor?.[decodeURIComponent(key(picked))]
+    const value = want && key(picked) !== key(model) && modelChoices?.includes(`model:${key(picked)}:${want}`) ? `model:${key(picked)}:${want}` : picked
     setModel(value)
     if (storageKey) try { localStorage.setItem(storageKey, value) } catch { /* Keep the in-memory choice. */ }
   }

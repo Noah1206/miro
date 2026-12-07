@@ -1,3 +1,4 @@
+import { expandRandomMacros } from '@miro/domain'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { adultModeGateFor } from '@/lib/ops/safety'
 import { officialIntro } from '@/lib/editorial/official-copy'
@@ -115,7 +116,8 @@ export async function createRoleplaySession(
     await tx.insert(relationships).values({ sessionId: id, ...DEFAULT_START, ...startingRelationship })
     // 캐릭터가 먼저 보낸 첫 마디 — 있으면 대화가 이미 시작된 상태로 들어간다.
     // 고른 도입부의 2인칭 시점을 유지한다.
-    const openingMessages = introMessages(id, starting.dialogue, opts.opening, { scene: opts.scene })
+    // 12/8 템플릿 변수({{random:}}·{{pick:}})는 대화를 열 때 한 번 뽑는다.
+    const openingMessages = introMessages(id, starting.dialogue.map(d => (d.text.includes('{{') ? { ...d, text: expandRandomMacros(d.text) } : d)), opts.opening, { scene: opts.scene })
     if (openingMessages.length) await tx.insert(messages).values(inWrittenOrder(openingMessages))
     const revision = starting.experienceType === 'reality'
       ? await captureAgencyRevision(tx, character.characterId, { sessionId: id, policyVersion }) : null

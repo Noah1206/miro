@@ -10,7 +10,7 @@ import {
   db, characters, characterVisualIdentities, events, memories, messages, npcs, realityContacts, relationships,
   callSessions, roleplaySessions, scenes, userSettings, worldStates, worlds,
 } from '@miro/db'
-import { DEFAULT_CHARACTER_STATE, describeRoutine, lifeLines, localClock, momentLines, type CharacterState, type ContactBoundary } from '@miro/domain'
+import { DEFAULT_CHARACTER_STATE, describeRoutine, lifeLines, localClock, momentLines, type CharacterState, type ContactBoundary, expandRandomMacros } from '@miro/domain'
 import { recentLife } from '@/lib/agency/life'
 import { activeMoments } from '@/lib/reality/moments'
 import { characterAvailability } from '@/lib/reality/routine'
@@ -157,12 +157,17 @@ export async function loadSession(
   // 12/8 시작 상황별 보조 프롬프트('' = 기본 시작).
   const scenePrompt = c.sceneExtras?.[row.session.openingScene ?? '']?.prompt
   if (scenePrompt?.trim()) character.worldRole.scenePrompt = scenePrompt
+  // 12/8 에덴 템플릿 변수({{random:1-100}}·{{pick:A|B}}) — 지시문에 들어가는 작가 글마다 매 턴 새로 뽑는다.
+  const wr = character.worldRole
+  character.personality.personality = expandRandomMacros(character.personality.personality)
+  for (const k of ['rules', 'scenePrompt', 'startingContext', 'statusFormat'] as const) if (wr[k]) wr[k] = expandRandomMacros(wr[k]!)
+  if (wr.lore) wr.lore = wr.lore.map(e => (e.content.includes('{{') ? { ...e, content: expandRandomMacros(e.content) } : e))
   // 11/19 상태창이 있는 작품: 직전 상태창을 AI 에 넘겨 값이 턴마다 이어지게(빠뜨린 턴엔 turn.ts 가 이걸 그대로 붙인다).
   if (character.worldRole.statusFormat?.trim() && !opts.view) { const last = await lastStatus(sessionId); if (last) character.worldRole.lastStatus = last }
   const snapshot: SimulationSnapshot = {
     character,
     world: row.world as never,
-    worldSetting: row.worldSetting,
+    worldSetting: row.worldSetting ? expandRandomMacros(row.worldSetting) : row.worldSetting,
     worldGenre: row.worldGenre,
     relationship: row.relationship as never,
     scene: (currentScene[0] ?? null) as never,

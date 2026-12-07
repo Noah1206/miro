@@ -165,7 +165,8 @@ async function cardPage(type: ExperienceType | null, userId: string | null, curs
       genreMatch(characters.id, filter.genres),
       relationMatch(filter.relations),
       discoveryMatch(filter.tags),
-      ...(filter.audience ? [eq(characters.audience, filter.audience)] : []),
+      // 12/8 성향 '전체' 작품은 남성향·여성향 둘 다에.
+      ...(filter.audience ? [or(eq(characters.audience, filter.audience), eq(characters.audienceAll, true))] : []),
       // 이용 대상(10/28): 성인(언베일)만 캐릭터는 언베일을 켠 사람에게만.
       ...(searchNeedle(filter.query ?? '') ? [containsAny(sql`concat_ws(' ', ${characters.name}, ${characters.role}, ${characters.tagline}, ${characters.relationshipKeywords}::text, ${selectedWorldGenre})`, [searchNeedle(filter.query ?? '')])] : []),
       ...(contactOnly ? [eq(contactProfiles.enabled, true)] : []),

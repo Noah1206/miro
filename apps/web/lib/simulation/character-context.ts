@@ -27,7 +27,8 @@ export function characterContext(
       ...(c.statusFormat ? { statusFormat: c.statusFormat } : {}), ...(c.stats.length ? { stats: c.stats } : {}), ...(c.endings.length ? { endings: c.endings } : {}), ...(c.ensembleCast?.length ? { cast: c.ensembleCast } : {}),
       ...(c.intimacy?.trim() ? { intimacy: c.intimacy } : {}),
       ...(c.rules?.trim() ? { rules: c.rules } : {}),
-      ...(c.promptStyle === 'strict' ? { promptStyle: 'strict' as const } : {}),
+      ...(c.promptStyle === 'strict' || c.promptStyle === 'core' ? { promptStyle: c.promptStyle } : {}),
+      ...(c.promptTemplate === 'roleplay' || c.promptTemplate === 'simulation' || c.promptTemplate === 'custom' ? { promptTemplate: c.promptTemplate } : {}),
       // 11/18 상황별 사진은 답을 쓰는 AI 가 직접 고른다(바베챗식) — 설명(없으면 키워드)과 언베일 전용 여부만, 주소는 싣지 않는다.
       ...(c.situationImages?.length ? { situationImages: c.situationImages.map(e => ({ situation: (e.situation || e.keywords.join(', ') || (e.tags ?? []).join(', ')).slice(0, 120), ...(e.adult ? { adult: true } : {}), ...(e.tags?.length ? { tags: e.tags } : {}), ...(e.outfit ? { outfit: e.outfit } : {}) })) } : {}),
     },
