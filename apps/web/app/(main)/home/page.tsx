@@ -17,7 +17,7 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { BannerSlider } from './banner-slider'
 import { HomeViewBeacon, HomeVoiceWake } from './view-beacon'
 import { VoiceSoonSheet } from './voice-soon-sheet'
-import { HomeChatSide } from './chat-side'
+import { ChatSide } from '@/components/chat-side'
 import { feature, voicePaused } from '@miro/config'
 
 const SITE = 'https://miroapp.app'
@@ -62,7 +62,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <Page immersive wide light style={{ paddingBottom: 'calc(var(--nav-h) + var(--space-3))', '--font-title-3': '16px' } as React.CSSProperties}>
-      {user && <HomeChatSide userId={user.id} />}
+      {user && <ChatSide userId={user.id} />}
       {/* 위 4px·아래 8px — 홈 화면에 추가한 앱의 상태 표시줄 여백은 유지한다. */}
       {/* 내용 높이 40 = 홈·미로 공통 — 탭을 옮겨도 마크가 같은 자리에 있다. */}
       <header className={`sticky-head ${styles.header}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, boxSizing: 'content-box', padding: 'calc(var(--space-1) + env(safe-area-inset-top)) var(--gutter) var(--space-2)' }}>

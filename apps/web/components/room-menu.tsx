@@ -28,8 +28,8 @@ import styles from './room-menu.module.css'
 import sheetStyles from './push-subscribe.module.css'
 
 type Panel = 'persona' | 'theme' | 'model' | 'memory' | 'note'
-type IconName = Panel | 'length' | 'pace' | 'display' | 'fresh' | 'message' | 'archive' | 'character' | 'settings' | 'download' | 'exit'
-function MenuIcon({ name }: { name: IconName }) {
+export type IconName = Panel | 'length' | 'pace' | 'display' | 'fresh' | 'message' | 'archive' | 'character' | 'settings' | 'download' | 'exit'
+export function MenuIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, ReactNode> = {
     persona: <><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></>,
     theme: <><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z"/><path d="M7 10h.01M10 6.5h.01M15 7h.01M18 10h.01" strokeWidth="3"/></>,

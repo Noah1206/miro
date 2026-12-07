@@ -33,6 +33,8 @@ import { ImmersiveProvider, VoiceStatus } from './immersive'
 import { ChatBgm } from './bgm'
 import { explicitText, VEILED_LINE } from '@/lib/explicit-text'
 import { RoomMenu } from '@/components/room-menu'
+import { ChatSide } from '@/components/chat-side'
+import { RoomSide } from './room-side'
 import { HomeUnveilToggle } from '@/app/(main)/home/unveil-toggle'
 import { feature, voicePaused } from '@miro/config'
 import { castNames } from '@miro/engine'
@@ -153,6 +155,8 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
     <ChatModelProvider key={`${sessionId}:${loaded.adult.since !== null}`} initialModel={middleLength(modelOptions.choices, recommendedChoice(modelOptions.choices, rec?.rec) ?? modelOptions.choices[0]?.id)} storageKey={`miro:chat-model:character:${loaded.characterId}`} modelChoices={modelOptions.choices.map(choice => choice.id)} lengthFor={rec?.rec?.perModel}><TurnsProvider><ImmersiveProvider sessionId={sessionId} media={media} enabled={feature('characterVoice')} soon={voicePaused()} portrait={loaded.characterPhoto} initialMessages={items} characterName={loaded.characterName} voiceSpeakers={Object.keys(rec?.ensembleVoices ?? {})} adult={loaded.adult.since !== null}><ChatTheme key={sessionId} sessionId={sessionId}><main id="main" tabIndex={-1} className={`chat-layout ${styles.page}`} style={{ outline: 'none' }}>
       <section className={`chat-main ${styles.main}`}>
         <ChatSiteHeader unveil={unveilOn} profile={profile} />
+        {/* 12/8 사용자(에덴처럼): PC 왼쪽에 방 메뉴 + 채팅 목록. */}
+        <ChatSide userId={user.id} current={sessionId}><RoomSide sessionId={sessionId} characterHref={`/character/${loaded.characterId}`} hasModels={modelOptions.choices.length > 0} /></ChatSide>
         <header className={styles.header}>
           <Back href="/archive" />
           <div className={styles.headerIdentity}><div className={styles.headerTitleRow}>{/* 11/12 사용자: 헤더에 작품·캐릭터 사진 없이 이름만 */}<h1 className={styles.title}>{coverTitle({ slug: loaded.characterSlug, name: loaded.characterName })}</h1></div></div>
