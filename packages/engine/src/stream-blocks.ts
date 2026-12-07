@@ -1,5 +1,5 @@
 import { RpBlock, type SimulationProposal } from './proposal.schema'
-import { allowedBlocks, blockPhotoCodes, sceneImages } from './validator'
+import { allowedBlocks, blockPhotoCodes, sceneImages, spacePhotos } from './validator'
 import type { SimulationSnapshot } from './context'
 
 export type StreamBlock = SimulationProposal['rp']['blocks'][number]
@@ -77,13 +77,16 @@ export function blockStream(snapshot: SimulationSnapshot, stream: TurnStream, op
     if (!picks || !stream.onPhotos) return
     const out: StreamPhoto[] = []
     for (const p of picks) {
-      // 11/23 사용자: 첫 장면 글이 나올 때 사진도 한 장 — 첫 사진은 첫 블록 뒤(검증기 firstPhotoEarly 와 같게).
-      if (p === picks[0] && parsed.length >= 1) { out.push({ index: p.index, after: 1 }); continue }
       if (p.fill || p.after === null) { out.push({ index: p.index, after: p.after }); continue }
       if (parsed.length < p.after) continue   // 아직 그 블록까지 안 왔다
       const kept = allowedBlocks(parsed.slice(0, p.after), snapshot).length
       out.push({ index: p.index, after: kept >= 1 ? kept : null })
     }
+    // 12/7 검증기와 같은 글 간격(spacePhotos) — 쓰는 중에는 그 간격만큼 글이 쌓인 뒤에야 사진이 뜬다.
+    const texts = allowedBlocks(parsed, snapshot).map(b => b.text ?? '')
+    const spaced = spacePhotos({ images: out.map(p => p.index), imagesAfter: out.map(p => p.after) }, texts, undefined, false)
+    const placed: StreamPhoto[] = texts.length >= 2 ? spaced.images.map((index, k) => ({ index, after: spaced.imagesAfter[k] ?? null })) : []
+    out.length = 0; out.push(...placed)
     const key = JSON.stringify(out)
     if (key !== sentPhotos) { sentPhotos = key; stream.onPhotos(out) }
   }

@@ -92,13 +92,14 @@ export function validateProposal(
     intent: proposal.intent,
     status: snapshot.character.worldRole.statusFormat?.trim() && proposal.status?.trim() ? proposal.status.trim() : null,
     statValues: snapshot.character.worldRole.stats?.length ? clampStatValues(snapshot.character.worldRole.stats, snapshot.statValues ?? {}, proposal.statValues) : null,
-    ...firstPhotoEarly(spreadPhotos(photos.map(p => p.index), blocks.length, photos.map((p) => {
+    // 12/7 사용자: 베이비챗처럼 글 한 덩어리(대사+서술 2~3문단) → 사진 → 글 — 한 줄마다 사진이 붙던 것(첫 사진 1번 블록 고정 포함)을 글 간격으로 바꿈.
+    ...spacePhotos(spreadPhotos(photos.map(p => p.index), blocks.length, photos.map((p) => {
       // 서버가 채운 사진은 정해 둔 자리(FILL_SLOTS, 저장 블록 기준) — 스트리밍 중에도 같은 자리에 먼저 보여 줄 수 있게. 답이 짧아 넘치면 답 끝.
       if (p.fill) return p.after !== null && p.after < blocks.length ? p.after : null
       if (p.after === null) return null
       const kept = allowedBlocks(proposal.rp.blocks.slice(0, p.after), snapshot).length
       return kept >= 1 && kept < blocks.length ? kept : null
-    }))),
+    })), blocks.map(b => b.text ?? '')),
     issues,
   }
 }
@@ -115,6 +116,27 @@ export function firstPhotoEarly(out: { images: number[]; imagesAfter: Array<numb
   out.imagesAfter.forEach((a, i) => { if ((a ?? Infinity) < (out.imagesAfter[k] ?? Infinity)) k = i })
   out.imagesAfter[k] = 1
   return out
+}
+
+/**
+ * 12/7 사용자: 사진 사이(첫 사진은 답 처음부터)에 글이 PHOTO_GAP_CHARS 자 이상 쌓여야 한다 — 대사 한 줄마다 사진이 붙지 않게.
+ * 자리가 가까우면 글이 충분히 쌓인 뒤 블록으로 밀고, 답 끝까지 밀 자리가 없으면 뺀다. 답이 짧아 한 장도 못 두면 첫 사진 한 장만 가운데.
+ */
+export const PHOTO_GAP_CHARS = 450
+export function spacePhotos(out: { images: number[]; imagesAfter: Array<number | null> }, texts: string[], gap = PHOTO_GAP_CHARS, fallback = true) {
+  const n = texts.length, cum = [0]
+  for (const t of texts) cum.push(cum[cum.length - 1]! + t.length)   // cum[p] = 블록 1..p 의 글자 수
+  const res = { images: [] as number[], imagesAfter: [] as Array<number | null> }
+  const order = out.images.map((index, k) => ({ index, after: out.imagesAfter[k] ?? n })).sort((a, b) => a.after - b.after)
+  let last = 0
+  for (const p of order) {
+    let at = Math.max(p.after, last + 1)
+    while (at <= n - 1 && cum[at]! - cum[last]! < gap) at++
+    if (at > n - 1) break
+    res.images.push(p.index); res.imagesAfter.push(at); last = at
+  }
+  if (fallback && !res.images.length && order.length) { res.images.push(order[0]!.index); res.imagesAfter.push(n >= 2 ? Math.max(1, Math.floor(n / 2)) : null) }
+  return res
 }
 
 export function spreadPhotos(images: number[], n: number, after: Array<number | null>): { images: number[]; imagesAfter: Array<number | null> } {
