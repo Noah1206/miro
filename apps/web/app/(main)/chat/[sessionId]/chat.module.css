@@ -316,6 +316,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='miro']) .header { background:#1e1e1e; border-bottom:1px solid #ffffff08; min-height:62px; padding:9px 16px; }
 :global([data-chat-theme='miro']) .title { font-size:17.5px; font-weight:600; letter-spacing:-.3px; }
 :global([data-chat-theme='miro']) .bubble, :global([data-chat-theme='miro']) .userBubble { padding:7px 13px; font-size:15.5px; line-height:1.65; letter-spacing:-.15px; border:0; box-shadow:none; }
+/* 12/7 사용자: 내 말풍선 글자의 위아래 여백을 크게(7→11px). */
+:global([data-chat-theme='miro']) .userBubble { padding-top:11px; padding-bottom:11px; }
 :global([data-chat-theme='miro']) .bubble { background:#383838; color:#ffffff; border-radius:4px 14px 14px; }
 :global([data-chat-theme='miro']) .userBubble { background:#b89aff; color:#241337; border-radius:14px 4px 14px 14px; max-width:80%; }
 :global([data-chat-theme='miro']) .avatar { width:30px; height:30px; border-radius:50%; background:#282828; color:#ffffff; overflow:hidden; }
