@@ -499,8 +499,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <div hidden><Section title={t('시작 관계')}>
             <RelationshipSettings initial={i} />
           </Section></div>
-          {/* 10/28: '일상·연락' 제목은 지웠다(사용자 요청). */}
-          <section aria-label={t('일상·연락')}>
+          {/* 10/28: '일상·연락' 제목은 지웠다(사용자 요청). 12/8 사용자 '먼저 연락하기는 삭제' — 칸을 화면에서 뺐다(먼저 연락 자체는 12/7 에 없앴다). 저장된 값은 숨은 칸으로 그대로 보낸다. */}
+          <section aria-label={t('일상·연락')} hidden>
             <ContactSettings initial={i} mode={mode} capabilities={capabilities} />
           </section>
           </>}

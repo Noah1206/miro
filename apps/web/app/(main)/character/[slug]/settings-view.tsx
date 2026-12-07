@@ -14,7 +14,8 @@ export function CharacterSettingsView({ visual, contact, name, can }: { name: st
   const t = useT()
   return <>
     {/* 11/4: 상세의 '외형' 칸은 뺐다(사용자 요청). 외형 설정은 사진 생성·프롬프트에만 쓴다. */}
-    {contact && <Rule label={t('연락')}>
+    {/* 12/8 사용자: 먼저 연락하기 삭제 — 작품 페이지·만들기 미리보기의 '연락' 칸을 그리지 않는다. */}
+    {false && contact && <Rule label={t('연락')}>
       <div className={styles.contactCard}>
         <div className={styles.summary}>
           <strong>{contact.enabled ? t('먼저 연락하기 · 켜짐') : t('먼저 연락하기 · 꺼짐')}</strong>
