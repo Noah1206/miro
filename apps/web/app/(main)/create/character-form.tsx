@@ -562,7 +562,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         {/* ── 상태창·스탯(11/10, 크랙 INFO 블록) — 비워 두면 상태창 없이 지금처럼 대화한다. ── */}
         <Panel id="status" show={tab === 'lore'}>
           <Section title={t('상태창 · 선택')}>
-            <StatusEditor scenes={introScenes(i.sampleDialogue).slice(1)} defaultFormat={i.statusFormat ?? ''} defaultStats={i.stats ?? []} defaultIntroStatus={(introDialogue(i.sampleDialogue) as Array<{ status?: string }>).find(e => e.status)?.status ?? ''} />
+            <StatusEditor showStats={false} scenes={introScenes(i.sampleDialogue).slice(1)} defaultFormat={i.statusFormat ?? ''} defaultStats={i.stats ?? []} defaultIntroStatus={(introDialogue(i.sampleDialogue) as Array<{ status?: string }>).find(e => e.status)?.status ?? ''} />
           </Section>
         </Panel>
         {/* ── 엔딩(11/10, 크랙 엔딩 설정) — 비워 두면 엔딩 없이 이어진다. ── */}

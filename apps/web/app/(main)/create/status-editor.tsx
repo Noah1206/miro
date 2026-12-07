@@ -30,7 +30,7 @@ const EXAMPLES: Array<[string, string]> = [
  * 상태창·스탯(11/10) — 매 답변 끝에 붙는 상태창의 틀과, 대화방마다 움직이는 수치(최대 7개).
  * AI 는 형식을 채우고 스탯 새 값을 내며, 서버가 범위로 자른다. 비워 두면 상태창이 없다.
  */
-/** 11/20 스탯 칸을 화면에서 뺐다가 12/8 사용자('다른 플랫폼 칸 싹 다')로 다시 보인다 — 크랙처럼 시작 설정별로도. */
+/** 11/20 사용자: 스탯 칸은 화면에서 뺐다(showStats=false) — 저장된 스탯은 숨은 값으로 그대로 보낸다. 12/8 잠깐 되살렸다가 사용자 '스탯 칸은 그냥 지우자'로 다시 뺐다. */
 export function StatusEditor({ defaultFormat, defaultStats, defaultIntroStatus = '', showStats = true, scenes = [] }: { defaultFormat: string; defaultStats: CharacterStat[]; defaultIntroStatus?: string; showStats?: boolean; scenes?: string[] }) {
   const t = useT()
   const [format, setFormat] = useState(defaultFormat)
