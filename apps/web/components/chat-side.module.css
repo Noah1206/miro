@@ -39,3 +39,13 @@
   :global(html[data-side-collapsed]) :is(.row, .item) { justify-content: center; padding-inline: 0; }
   :global(html[data-side-collapsed]) .menu { border-bottom: 0; }
 }
+
+/* 12/8 사용자: 홈(채팅 목록만)은 사이드바가 너무 크다 — 좁게(280 → 232), 사진·글자도 한 단계 작게. */
+@media (min-width: 1024px) {
+  .side.narrow { width: 232px; padding-inline: 8px; }
+  :global(.app-shell):has(.side.narrow) > :global(div:last-child) { margin-left: 232px; }
+  .narrow .avatar { width: 40px; height: 40px; }
+  .narrow .item { gap: 10px; padding: 8px 6px; }
+  .narrow .name { font-size: 15px; }
+  .narrow .last { font-size: 13px; }
+}

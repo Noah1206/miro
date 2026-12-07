@@ -13,7 +13,7 @@ export async function ChatSide({ userId, current, children }: { userId: string; 
   const [{ items }, t] = await Promise.all([listSessions(userId, { channel: 'chat' }), getT()])
   if (!items.length && !children) return null
   return (
-    <aside className={styles.side} aria-label={t('채팅 목록')}>
+    <aside className={`${styles.side} ${children ? '' : styles.narrow}`} aria-label={t('채팅 목록')}>
       {children && <ChatSideTop />}
       {children}
       {items.length > 0 && <>
