@@ -751,16 +751,18 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
   return (
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name={name} value={JSON.stringify(value)} />
-      {/* 11/20 창작자(종량제): 설정집이 얼마나 되는지·매 턴 얼마나 실리는지 한눈에 */}
-      <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-secondary)' }}>
-        {t('항목 {n}/{max}개 · 항목당 최대 {per}자 · 전체 {total}자', { n: rows.length, max: MAX_LORE, per: fmt(MAX_LORE_CONTENT), total: fmt(value.reduce((n, e) => n + e.content.length, 0)) })}
-        {always > 0 && <><br />{t('키워드 없는 항목은 매 턴 실려요 · {n}자', { n: fmt(always) })}</>}
-      </p>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-secondary)' }}>
-        {t('한 턴에 전달할 항목 수')}
-        <input name="loreLimit" type="number" min={1} max={20} value={limit} onChange={e => setLimit(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} aria-label={t('한 턴에 전달할 항목 수')}
-          style={{ ...box(false), width: 64, minHeight: 36, padding: '0 10px', borderRadius: 8, fontSize: 14, outline: 'none' }} />
-      </label>
+      {/* 12/8 사용자('UI 왜 이래'): 빈 설정집엔 숫자·설정 줄 없이 추가 버튼만. 항목이 생기면 한 줄 요약 + '한 턴에 N개'. */}
+      {rows.length === 0 ? <input type="hidden" name="loreLimit" value={limit} /> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 13, color: 'var(--color-text-secondary)' }}>
+        <span>{t('{n}개 · {total}자', { n: rows.length, total: fmt(value.reduce((n, e) => n + e.content.length, 0)) })}{always > 0 && <> · {t('매 턴 실리는 글 {n}자', { n: fmt(always) })}</>}</span>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {t('한 턴에')}
+          <select name="loreLimit" value={limit} onChange={e => setLimit(Number(e.target.value))} aria-label={t('한 턴에 전달할 항목 수')}
+            style={{ ...box(false), minHeight: 32, padding: '0 8px', borderRadius: 8, fontSize: 13, outline: 'none', color: 'var(--color-text-primary)' }}>
+            {Array.from({ length: 20 }, (_, k) => k + 1).map(n => <option key={n} value={n}>{n}</option>)}
+          </select>
+          {t('개씩')}
+        </label>
+      </div>}
       {/* 12/8 사용자: '다른 작품에서 불러오기'는 지웠다. */}
       {/* 12/8 에덴 로어북 폴더 — 폴더별로 골라 본다. */}
       {[...new Set(rows.map(r => r.folder.trim()).filter(Boolean))].length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -771,14 +773,11 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
         {rows.map((r, i) => folder && r.folder.trim() !== folder ? null : <LoreRow key={r.id} r={r} index={i} scenes={scenes} names={rows.filter(x => x.id !== r.id && x.name.trim()).map(x => x.name.trim())} patch={p => patch(r.id, p)} move={d => move(i, d)}
           remove={() => setRows(rs => rs.filter(x => x.id !== r.id))} />)}
       </Reorder.Group>
-      {/* 11/21 사용자: 등록 목록 아래 가는 줄 + 가운데 동그란 + '설정 추가'. */}
-      {rows.length < MAX_LORE && <div style={{ borderTop: rows.length ? '1px solid var(--color-border)' : undefined, paddingTop: rows.length ? 6 : 0, display: 'flex', justifyContent: 'center' }}>
-        <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', keywords: [], content: '', scene: '', exclude: [], depth: '', parent: '', effect: '', folder: '' }]); setNextId(n => n + 1) }}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 12px', background: 'none', border: 0, color: 'var(--color-text-primary)', cursor: 'pointer', font: 'inherit', fontSize: 15 }}>
-          <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: 16, background: 'var(--color-surface-3)', fontSize: 20, lineHeight: 1 }}>+</span>
-          {t('설정 추가')} <span style={{ color: 'var(--color-text-tertiary)', fontSize: 13 }}>{rows.length}/{MAX_LORE}</span>
-        </button>
-      </div>}
+      {/* 12/8 사용자: 다른 칸(문서 추가)처럼 폭 전체 점선 버튼 하나. */}
+      {rows.length < MAX_LORE && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', keywords: [], content: '', scene: '', exclude: [], depth: '', parent: '', effect: '', folder: '' }]); setNextId(n => n + 1) }}
+        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>
+        {t('+ 설정 추가')} ({rows.length}/{MAX_LORE})
+      </button>}
     </div>
   )
 }
