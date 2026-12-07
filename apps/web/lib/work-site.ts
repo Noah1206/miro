@@ -29,7 +29,13 @@ export const SITE_TYPES: Record<string, string> = {
 }
 
 /** zip 안 경로 → 사이트 안 경로. 숨김·맥 찌꺼기·바깥으로 나가는 이름은 null. */
-function clean(name: string): string | null {
+/** zip 이름이 UTF-8 인데 UTF-8 표시 없이 저장되면(맥 zip 등) 한 바이트씩 글자로 읽혀 깨진다 — 다시 UTF-8 로 읽는다. */
+function fixName(name: string): string {
+  if (!/[\u0080-\u00ff]/.test(name) || /[^\u0000-\u00ff]/.test(name)) return name
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(name, c => c.charCodeAt(0))) } catch { return name }
+}
+function clean(rawName: string): string | null {
+  const name = fixName(rawName)
   const parts = name.replace(/\\/g, '/').split('/').filter(Boolean)
   if (!parts.length || name.endsWith('/') || parts.some(p => p === '..' || p === '.' || p === '__MACOSX' || p.startsWith('.'))) return null
   return parts.join('/')
@@ -114,5 +120,6 @@ if (process.argv[1]?.endsWith('work-site.ts')) {
   console.assert('error' in readSiteZip(enc('not a zip')), 'bad zip')
   const evil = readSiteZip(zipSync({ 'index.html': enc('x'), '../evil.html': enc('x'), 'run.sh': enc('x') }))
   console.assert('files' in evil && evil.files.size === 1, 'drops traversal and unknown types')
+  console.assert(clean(String.fromCharCode(...new TextEncoder().encode('전투.jsx'))) === '전투.jsx', 'utf8 name')
   console.log('work-site ok')
 }
