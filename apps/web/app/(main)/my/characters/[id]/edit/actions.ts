@@ -47,6 +47,8 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   const ensembleVoices = await selectableEnsemble(p.ensembleVoices, user.id)
   // 12/8 기록관 사이트 — 이 사람이 올린 zip 사이트만(남의 사이트 id 를 붙여 넣지 못하게).
   const archiveSite = await ownedSite(p.character.archiveSite, user.id)
+  // 12/8 대화방 화면 중 zip 사이트는 내가 올린 것만.
+  p.character.uiComponents = (await Promise.all(p.character.uiComponents.map(async u => (u.kind !== 'site' || await ownedSite(u.code, user.id) ? u : null)))).filter((u): u is NonNullable<typeof u> => !!u)
 
   const result = await db.transaction(async (tx) => {
     await tx.update(characters).set({

@@ -592,7 +592,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
         {/* ── 커스텀 화면(12/8) — JSX·HTML 상태창·메뉴(다른 플랫폼 JSX 이식). 대화방 '화면' 버튼에서 열린다. ── */}
         <Panel id="ui-components" show={tab === 'screens'}>
-          <Section title={t('대화방 화면')} subtitle={t('대화방에서 버튼을 누르면 열리는 화면이에요.')}>
+          <Section title={t('대화방 화면')} subtitle={t('대화방에서 버튼을 누르면 열려요. 화면 안의 sendMessage("글")은 채팅으로 보내져요.')}>
             <UiComponentsEditor defaultValue={i.uiComponents ?? []} />
           </Section>
         </Panel>

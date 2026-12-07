@@ -1,6 +1,6 @@
 'use server'
 import { defaultSessionPolicy } from '@miro/config'
-import { SITE_ZIP_MAX, ownedSite, readSiteZip, siteUrl, writeSite } from '@/lib/work-site'
+import { SITE_ZIP_MAX, ownedSite, readScreensZip, readSiteZip, siteUrl, writeSite } from '@/lib/work-site'
 import { introMessages } from '@/lib/intro-dialogue'
 
 import { revalidatePath } from 'next/cache'
@@ -60,6 +60,8 @@ export async function saveCharacter(form: FormData): Promise<string> {
   const ensembleVoices = await selectableEnsemble(p.ensembleVoices, user.id)
   // 12/8 기록관 사이트 — 이 사람이 올린 zip 사이트만(남의 사이트 id 를 붙여 넣지 못하게).
   const archiveSite = await ownedSite(p.character.archiveSite, user.id)
+  // 12/8 대화방 화면 중 zip 사이트는 내가 올린 것만.
+  p.character.uiComponents = (await Promise.all(p.character.uiComponents.map(async u => (u.kind !== 'site' || await ownedSite(u.code, user.id) ? u : null)))).filter((u): u is NonNullable<typeof u> => !!u)
 
   const result = await db.transaction(async (tx) => {
     const [character] = await tx.insert(characters).values({
@@ -165,6 +167,19 @@ export async function describeSituationImage(url: string): Promise<PhotoTagging 
   if (!publicMediaName(url)?.startsWith(`${user.id}/`)) return { error: msg('내가 올린 사진만 설명을 만들 수 있어요.') }
   if (!(await takeUserQuota(user.id, 'photo_describe', [{ ms: 86_400_000, max: 300 }]))) return { error: msg('오늘은 더 만들 수 없어요.') }
   return (await tagPhoto(url).catch(() => null)) ?? { error: msg('설명을 만들지 못했어요.') }
+}
+
+/** 12/8 대화방 화면 zip 올리기 — index.html 사이트면 화면 하나(사이트), 아니면 .jsx·.html 파일마다 화면 하나. 하루 20번. */
+export async function uploadScreensZip(form: FormData): Promise<{ screens: Array<{ name: string; kind: 'html' | 'jsx' | 'site'; code: string }> } | { error: string }> {
+  const user = await requireUser()
+  const file = form.get('file')
+  if (!(file instanceof File) || file.size === 0) return { error: msg('zip 파일을 고르지 못했어요.') }
+  if (file.size > SITE_ZIP_MAX) return { error: msg('zip 파일은 30MB까지 올릴 수 있어요.') }
+  if (!(await takeUserQuota(user.id, 'archive_site', [{ ms: 86_400_000, max: 20 }]))) return { error: msg('오늘은 더 올릴 수 없어요. 내일 다시 해 주세요.') }
+  const r = readScreensZip(new Uint8Array(await file.arrayBuffer()))
+  if ('error' in r) return { error: msg(r.error) }
+  if ('site' in r) return { screens: [{ name: file.name.replace(/\.zip$/i, '').slice(0, 30) || '화면', kind: 'site', code: await writeSite(r.site, user.id) }] }
+  return { screens: r.files }
 }
 
 /** 11/19 상황별 BGM 파일 하나 올리기 — 사진과 같은 서버 디스크(공개 읽기). */

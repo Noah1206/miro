@@ -10,7 +10,8 @@ export type SceneExtra = { prompt?: string; guide?: string; replies?: string[]; 
 /** 12/8 커스텀 화면(JSX·HTML 상태창·메뉴) — 대화방 '화면' 버튼에서 연다. 샌드박스 iframe, sendMessage(text) 로 채팅에 말을 보낸다. */
 export type UiTemplate = { type: 'choices' | 'card'; lines: string[] } | { type: 'image'; image: string }
 /** tpl(12/8): 코드 없이 만든 화면의 원본(선택지·정보 카드·이미지) — 다시 고칠 때 쓴다. code 는 거기서 만든 HTML. */
-export type UiComponent = { name: string; kind: 'html' | 'jsx'; code: string; tpl?: UiTemplate }
+/** kind 'site'(12/8): zip 으로 올린 화면 사이트 — code = 사이트 id(w-<id>.miroapp.app). */
+export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site'; code: string; tpl?: UiTemplate }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
 
 export const users = pgTable('users', {

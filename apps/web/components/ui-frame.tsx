@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from 'react'
  * 화면 → 미로: sendMessage(text) / miro.send(text) 는 채팅 입력창에 넣고 보낸다, showNotification(msg) 은 알림.
  * 미로 → 화면: miro.state = { status }(지금 상태창 글). JSX 는 우리 도메인에 둔 React 18·Babel 로 그 자리에서 변환한다.
  */
-export type UiCode = { name: string; kind: 'html' | 'jsx'; code: string }
+export type UiCode = { name: string; kind: 'html' | 'jsx' | 'site'; code: string }
 
 const esc = (s: string) => s.replace(/<\/script/gi, '<\\/script')
 function jsxSource(code: string): string {
@@ -20,6 +20,7 @@ function jsxSource(code: string): string {
 }
 
 export function buildUiDoc(ui: UiCode, state: { status: string | null }): string {
+  if (ui.kind === 'site') return ''
   const bridge = `<script>window.miro={state:${esc(JSON.stringify(state))},send:function(t){parent.postMessage({miro:'send',text:String(t)},'*')},notify:function(m){parent.postMessage({miro:'toast',text:String(m)},'*')}};window.sendMessage=window.miro.send;window.showNotification=window.miro.notify;</script>`
   const base = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:dark}html,body{margin:0;background:#18181b;color:#eee;font-family:system-ui,sans-serif}</style>'
   return ui.kind === 'jsx'
@@ -41,6 +42,8 @@ export function UiFrame({ ui, status, onSend, onToast, height = 480 }: { ui: UiC
     window.addEventListener('message', on)
     return () => window.removeEventListener('message', on)
   }, [onSend, onToast])
-  return <iframe ref={frame} title={ui.name} srcDoc={doc} sandbox="allow-scripts allow-forms allow-modals"
+  // 12/8 zip 으로 올린 화면 사이트는 그 하위 주소를 그대로 연다(서버가 샌드박스 CSP 를 붙인다).
+  const src = ui.kind === 'site' ? (process.env.NODE_ENV === 'production' ? `https://w-${ui.code}.miroapp.app/` : `/work-site/${ui.code}/`) : undefined
+  return <iframe ref={frame} title={ui.name} {...(src ? { src } : { srcDoc: doc })} sandbox="allow-scripts allow-forms allow-modals allow-popups"
     style={{ display: 'block', width: '100%', height, border: 0, borderRadius: 12, background: 'var(--color-surface-1)' }} />
 }
