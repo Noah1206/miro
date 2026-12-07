@@ -107,7 +107,8 @@ export class OpenAICompatibleProvider implements AIProvider {
         ...(this.name === 'openrouter' && !modernGPT ? { reasoning: { effort: (req.thinking === 'xhigh' || req.thinking === 'max' ? 'high' : req.thinking) ?? ((anthropicViaRouter && !optionalReasoning) || requiresReasoning || /^google\/gemini-[34]/.test(this.model) ? 'low' : 'none'), exclude: true } } : {}), // 11/15: Gemini 3·gpt-6.1-sol 도 none 이면 400("Reasoning is mandatory")
         // 스키마는 디코딩 안내로만 준다(strict 아님) — strict 는 선택 필드가 있는 우리 스키마를 400 으로 거절한다. 검증은 오케스트레이터가 zod 로 한다.
         // ponytail: 예비가 스키마를 자주 어기면 선택 필드를 nullable 로 바꾼 strict 스키마로 올린다.
-        ...(req.json ? { response_format: req.responseSchema
+        // 12/7 Groq 는 스키마 모드에서 gpt-oss 가 따옴표 하나만 빠뜨려도 400(json_validate_failed)으로 통째로 거절한다(실측 0/4, json_object 4/4) — Groq 엔 JSON 모드만.
+        ...(req.json ? { response_format: req.responseSchema && this.name !== 'groq'
           ? { type: 'json_schema', json_schema: { name: 'output', schema: req.responseSchema, strict: false } }
           : { type: 'json_object' } } : {}),
         ...this.extra,
