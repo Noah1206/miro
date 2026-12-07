@@ -21,7 +21,7 @@ function jsxSource(code: string): string {
 
 export function buildUiDoc(ui: UiCode, state: { status: string | null }): string {
   const bridge = `<script>window.miro={state:${esc(JSON.stringify(state))},send:function(t){parent.postMessage({miro:'send',text:String(t)},'*')},notify:function(m){parent.postMessage({miro:'toast',text:String(m)},'*')}};window.sendMessage=window.miro.send;window.showNotification=window.miro.notify;</script>`
-  const base = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:transparent;color:#eee;font-family:system-ui,sans-serif}</style>'
+  const base = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:dark}html,body{margin:0;background:#18181b;color:#eee;font-family:system-ui,sans-serif}</style>'
   return ui.kind === 'jsx'
     ? `<!doctype html><html><head>${base}${bridge}<script src="/vendor/react.production.min.js"></script><script src="/vendor/react-dom.production.min.js"></script><script src="/vendor/babel.min.js"></script></head><body><div id="root"></div><script type="text/babel" data-presets="react">${esc(jsxSource(ui.code))}</script></body></html>`
     : `<!doctype html><html><head>${base}${bridge}</head><body>${ui.code}</body></html>`
