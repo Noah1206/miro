@@ -6,7 +6,7 @@ import { db, memories, messages } from '@miro/db'
 import { requireUser } from '@/lib/auth'
 import { loadSession } from '@/lib/simulation/snapshot'
 import { adultModeGateFor } from '@/lib/ops/safety'
-import { auxiliaryLLM } from '@/lib/simulation/mock-llm'
+import { suggestLLM } from '@/lib/simulation/mock-llm'
 import { msg } from '@/lib/i18n'
 import { takeUserQuota } from '@/lib/usage/user-quota'
 
@@ -45,7 +45,7 @@ export async function suggestReplies(sessionId: string): Promise<{ options: Sugg
   // 11/4: 최근 6줄만 보면 장면을 거꾸로 읽는다(괴롭힘 고백 → '좋아해요'). 시작 상황을 같이 준다.
   const start = loaded.snapshot.character.worldRole.startingContext
   const adult = (await adultModeGateFor(user.id, loaded.characterId, sessionId)).allowed
-  const llm = auxiliaryLLM(loaded.characterName, { userId: user.id, sessionId, requestId: randomUUID(), workload: 'interactive', origin: 'chat:suggest', adult })
+  const llm = suggestLLM(loaded.characterName, { userId: user.id, sessionId, requestId: randomUUID(), workload: 'interactive', origin: 'chat:suggest', adult })
   try {
     // 12/7 응답 모양(스키마)을 같이 보낸다 — 없으면 Gemini 가 언베일 방에서 JSON 대신 거절 문장을 돌려줘 형식 검사에서 null 이 됐다(실측 4/4, 스키마 있으면 6/6 정상).
     const { options } = await llm.generateStructured({ task: 'semantic_event', promptVersion: 'suggest-replies:v6', maxTokens: 650, schema: Out, responseSchema: responseJsonSchema(Out), system: SYSTEM,

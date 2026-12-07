@@ -208,3 +208,19 @@ export function createAI(opts: { mock: (req: GenerationRequest) => unknown; cont
     rollout: { shadowModel: process.env.MIRO_SHADOW_MODEL, canaryModel: process.env.MIRO_CANARY_MODEL, canaryPercent: Number(process.env.MIRO_CANARY_PERCENT ?? 0), approved: process.env.MIRO_CANARY_APPROVED === '1', rollback: process.env.MIRO_MODEL_ROLLBACK === '1' },
   })
 }
+
+/**
+ * 12/7 사용자: 추천 답변은 Groq(무료 요금제, GROQ_API_KEY) — 모델 MIRO_SUGGEST_MODEL(기본 openai/gpt-oss-120b, 실측 약 1초).
+ * 키가 없으면 null — 부르는 쪽이 예전 보조 모델로 간다. 무료라 원가는 0 으로 적는다(유료 요금제로 바꾸면 값을 넣는다).
+ */
+export function createSuggestAI(context?: AIContext): AIOrchestrator | null {
+  const key = process.env.GROQ_API_KEY
+  if (!key) return null
+  const model = process.env.MIRO_SUGGEST_MODEL || 'openai/gpt-oss-120b'
+  // gpt-oss 는 생각 기본값이 medium 이라 느리고 답 몫을 먹는다 — 추천 답변은 low 로 충분(실측 1초, 형식 통과).
+  const provider = new OpenAICompatibleProvider('groq', key, model, 'https://api.groq.com/openai/v1', { reasoning_effort: 'low' })
+  const definition: ModelDefinition = { id: 'suggest-groq', provider: 'groq', providerModelId: model, tier: 'small', capabilities: ['semantic_event'],
+    inputCost: 0, outputCost: 0, maxContextTokens: 131_072, maxOutputTokens: 1024, enabled: true, version: '2026-12-07', trainingAllowed: false }
+  return new AIOrchestrator({ chain: [provider], explicitModel: definition, timeoutMs: 20_000, maxRetries: 0,
+    onUsage: usageSink ?? undefined, budgetGuard: guard, leaseGuard, context })
+}
