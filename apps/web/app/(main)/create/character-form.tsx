@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
 import { GENDER_PRESETS, GENDER_TYPES } from '@miro/domain'
-import { CreateHeader, StepNav, type CreateTab } from './header'
+import { CreateHeader, CreateSidebar, StepNav, type CreateTab } from './header'
 import { CreateTour } from './tour'
 import { CreatePolicySheet } from './policy-sheet'
 import { DetailPreview, snapshot, type Snapshot } from './preview'
@@ -327,6 +327,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           onBlocked={() => toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') }))} canDraft={!!name.trim()} pending={pending}
           missingHint={canSubmit ? (isPublic ? t('공개 게시') : linkShared ? t('링크로만 공유') : t('나만 보기')) : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
           buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref} />
+        <CreateSidebar tab={tab} onTab={openTab} />
         {saveError && <p role="alert" className="t-caption" style={{ padding: '8px var(--gutter)', color: 'var(--color-danger)' }}>{t(saveError)}</p>}
         {mode === 'create' && experienceType === 'reality' && <CreateTour tab={tab} onTab={openTab} />}
         {mode === 'create' && <CreatePolicySheet />}

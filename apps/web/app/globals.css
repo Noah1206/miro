@@ -344,6 +344,7 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .detail-head { padding-inline: 24px !important; }
 }
 .create-page { max-width: 560px; }
+.create-sidebar { display: none; }
 /* 11/21 사용자: 버튼 글자는 흰색이거나 확실히 다른 색이어야 한다 — 흰색 같은데 흰색이 아닌 회색(#b3b3b3·#969696)은 금지.
    만들기 화면의 버튼 안에서는 회색 글자 변수를 흰색으로 돌린다(비활성 #545454 와 흰 바탕 위 짙은 글자는 그대로). */
 .create-page :is(button, [role="button"], [role="tab"]) { --color-text-secondary: var(--color-text-primary); --color-text-tertiary: var(--color-text-primary); --tab-inactive: var(--color-text-primary); }
@@ -365,6 +366,18 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .create-page > form > * { grid-column: 1; }
   .create-page > form > [role=tabpanel]:not(#panel-preview):not(#panel-intro-dialogue) { padding-right: 40px; }
   .create-page > form > #panel-preview, .create-page > form > #panel-intro-dialogue { grid-column: 2; grid-row: 2 / span 40; position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow-y: auto; padding-left: 40px; }
+  /* 12/8 사용자: 만들기는 따로 된 작업 화면 — 앱 내비·머리 없이, 왼쪽 사이드바(항목) · 가운데 편집 · 오른쪽 미리보기. 위쪽 탭 줄은 숨긴다. */
+  .app-shell:has(.create-page) { --shell-w: 100%; }
+  .app-shell:has(.create-page) > .nav, .app-shell:has(.create-page) [data-desktop-header] { display: none !important; }
+  .app-shell:has(.create-page) > div:last-child { max-width: none; margin-inline: 0; }
+  .create-page { max-width: 1480px; margin-inline: auto; }
+  .create-page > form { grid-template-columns: 240px minmax(0, 1fr) 440px; }
+  .create-page > form > * { grid-column: 2; }
+  .create-page > form > :first-child { grid-column: 1 / -1; }
+  .create-page > form > .create-sidebar { grid-column: 1; grid-row: 2 / span 40; position: sticky; top: 72px; display: flex; flex-direction: column; gap: 4px; padding: 8px 20px 0 0; border-right: 1px solid var(--color-border); min-height: calc(100dvh - 88px); }
+  .create-page > form > #panel-preview, .create-page > form > #panel-intro-dialogue { grid-column: 3; }
+  .create-page > form > [role=tabpanel]:not(#panel-preview):not(#panel-intro-dialogue) { padding-left: 32px; }
+  .create-page .create-tabs { display: none !important; }
   .create-preview-tab { display: none !important; }
   /* 10/28: 탭은 왼쪽 폼 위에만(미리보기 위로 걸치지 않게), 왼쪽부터 붙여 놓는다. 미리보기는 탭 높이만큼 올려 탭과 위를 맞춘다. */
   /* 10/28: 탭 밑줄은 미리보기 왼쪽 선과 십자로 겹쳐 지웠다. */

@@ -161,3 +161,34 @@ export function StepNav({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t
     </nav>
   )
 }
+
+/**
+ * 12/8 사용자: 만들기는 따로 된 작업 화면 — 데스크톱은 왼쪽 사이드바(항목 목록) · 가운데 편집 · 오른쪽 미리보기.
+ * 휴대폰은 위쪽 탭 그대로(이 사이드바는 CSS 로 1024px 이상에서만 보인다).
+ */
+const SIDEBAR_HINT: Partial<Record<CreateTab, string>> = {
+  profile: msg('이름·사진·캐릭터 설정'), intro: msg('인트로·시작 상황·페르소나'), lore: msg('세계관·설정집·상태창'),
+  situations: msg('상황 사진·BGM'), settings: msg('태그·공개·기본값'), advanced: msg('명령어·엔딩·기록관'),
+}
+export function CreateSidebar({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[] }) {
+  const t = useT()
+  return (
+    <nav className="create-sidebar" aria-label={t('만들기 항목')}>
+      {TABS.filter(x => x.key !== 'preview' && !hidden.includes(x.key)).map((x, i) => {
+        const active = x.key === tab
+        return (
+          <button key={x.key} type="button" aria-current={active ? 'step' : undefined} aria-controls={`panel-${x.key}`} onClick={() => onTab(x.key)}
+            style={{ display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%', padding: '10px 12px', borderRadius: 10, border: 0, textAlign: 'left', cursor: 'pointer',
+              background: active ? 'var(--color-surface-2)' : 'transparent', color: 'var(--color-text-primary)', font: 'inherit' }}>
+            <span aria-hidden style={{ flex: 'none', display: 'grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, fontSize: 12, fontWeight: 700,
+              background: active ? 'var(--color-accent)' : 'var(--color-surface-3)', color: active ? 'var(--color-accent-on)' : 'var(--color-text-primary)' }}>{i + 1}</span>
+            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <strong style={{ fontSize: 15, fontWeight: active ? 700 : 500 }}>{t(x.label)}</strong>
+              {SIDEBAR_HINT[x.key] && <span style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 2 }}>{t(SIDEBAR_HINT[x.key]!)}</span>}
+            </span>
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
