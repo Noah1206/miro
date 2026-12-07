@@ -694,7 +694,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .flow .photo { width: 100%; max-width: 100%; margin: 0; border-radius: 8px; }
 :global([data-chat-theme='miro']) .turnPhotoRow { padding-left: 0; }
 /* 11/19 사용자(스크린샷): 한 턴 덩어리에 옅은 회색 바탕 카드, 글씨 크기는 서술·대사·속마음·내 말 모두 14px/21px 로 통일, 문단 사이 8px. */
-.flow { padding: 14px 12px 16px; border-radius: 16px; background: #262728; gap: 12px; }
+.flow { padding: 14px 12px 16px; border-radius: 16px; background: #1e1e1e; gap: 12px; }
 .flowText, .flowText .flowLine, .flowText .thought { font-size: 15.5px; line-height: 21px; letter-spacing: -.2px; }
 .flowText p + p { margin-top: 8px; }
 :global([data-chat-theme='miro']) .userBubble { font-size: 15.5px; line-height: 21px; }
@@ -732,7 +732,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='miro']) .typingBubble::before { display: none; }
 /* 11/19 사용자: 답 한 턴 카드 — 옅은 회색 카드가 글·상태창·사진 아이콘을 함께 감싼다(사진 아이콘은 맨 아래, 글자 없이). */
 .turnPlain { display: contents; }
-.turnCard { display: grid; gap: 12px; padding: 14px 12px 8px; border-radius: 16px; background: #262728; }
+/* 12/7 사용자: 카드 바탕이 채팅방 바탕과 구분되지 않게 — #262728 → 방 바탕 #1e1e1e. */
+.turnCard { display: grid; gap: 12px; padding: 14px 12px 8px; border-radius: 16px; background: #1e1e1e; }
 .turnCard .flow { padding: 0; border-radius: 0; background: none; }
 .turnCard .statusCard { margin: 0; border: 0; border-radius: 10px; background: #1b1b1c; }
 .turnCard .turnPhotoRow { padding-left: 0; margin-top: -4px; }
