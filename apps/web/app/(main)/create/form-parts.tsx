@@ -8,7 +8,6 @@ import { Line } from '../character/[slug]/sections'
 import { msg } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/client'
 import { shrinkImage } from '@/lib/shrink-image'
-import { myLoreSources } from './actions'
 
 /**
  * 만들기 폼의 조각들 (레퍼런스 UI).
@@ -736,17 +735,6 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
   const [nextId, setNextId] = useState(defaultValue.length)
   const [limit, setLimit] = useState(defaultLimit)
   const [folder, setFolder] = useState('')
-  // 11/12 불러오기 — 내 다른 작품의 설정집을 이 작품 끝에 덧붙인다(같은 내용은 건너뛴다).
-  const [sources, setSources] = useState<Awaited<ReturnType<typeof myLoreSources>> | null>(null)
-  const openSources = async () => { if (sources) return setSources(null); try { setSources(await myLoreSources()) } catch { setSources([]) } }
-  const importFrom = (lore: LoreItem[]) => {
-    setRows(rs => {
-      const have = new Set(rs.map(r => r.content.trim()))
-      const add = lore.filter(e => !have.has(e.content.trim())).slice(0, MAX_LORE - rs.length)
-      return [...rs, ...add.map((e, n) => ({ id: nextId + n, name: e.name ?? '', keywords: e.keywords, content: e.content, scene: '', exclude: e.exclude ?? [], depth: e.depth === undefined ? '' : String(e.depth), parent: e.parent ?? '', effect: e.effect ?? '', folder: e.folder ?? '' }))]
-    })
-    setNextId(n => n + lore.length); setSources(null)
-  }
   const patch = (id: number, p: Partial<(typeof rows)[number]>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
   const move = (i: number, d: -1 | 1) => setRows(rs => { const j = i + d; if (j < 0 || j >= rs.length) return rs; const out = [...rs]; [out[i], out[j]] = [out[j]!, out[i]!]; return out })
   const value: LoreItem[] = rows.filter(r => r.content.trim()).map(r => ({
@@ -773,16 +761,7 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
         <input name="loreLimit" type="number" min={1} max={20} value={limit} onChange={e => setLimit(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} aria-label={t('한 턴에 전달할 항목 수')}
           style={{ ...box(false), width: 64, minHeight: 36, padding: '0 10px', borderRadius: 8, fontSize: 14, outline: 'none' }} />
       </label>
-      <div className="stack" style={{ gap: 8 }}>
-        <button type="button" onClick={openSources} aria-expanded={!!sources}
-          style={{ alignSelf: 'flex-start', minHeight: 36, padding: '0 14px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>{t('다른 작품에서 불러오기')}</button>
-        {sources && (sources.length === 0
-          ? <p className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{t('설정집이 있는 내 작품이 아직 없어요.')}</p>
-          : sources.map(src => <button key={src.id} type="button" onClick={() => importFrom(src.lore)}
-              style={{ display: 'flex', justifyContent: 'space-between', gap: 8, minHeight: 40, padding: '0 12px', alignItems: 'center', ...box(false), cursor: 'pointer', font: 'inherit', fontSize: 14, color: 'var(--color-text-primary)', textAlign: 'left' }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{src.name}</span><span style={{ flex: 'none', fontSize: 12, color: 'var(--color-text-tertiary)' }}>{src.lore.length}</span>
-            </button>))}
-      </div>
+      {/* 12/8 사용자: '다른 작품에서 불러오기'는 지웠다. */}
       {/* 12/8 에덴 로어북 폴더 — 폴더별로 골라 본다. */}
       {[...new Set(rows.map(r => r.folder.trim()).filter(Boolean))].length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {['', ...new Set(rows.map(r => r.folder.trim()).filter(Boolean))].map(f => <button key={f || 'all'} type="button" onClick={() => setFolder(f)} aria-pressed={folder === f}

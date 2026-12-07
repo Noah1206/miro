@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { CharacterCommand } from '@miro/db'
 import { Sheet, Switch } from '@/components/ui'
 import { useT } from '@/lib/i18n/client'
-import { markCommandUsed, removeCommand, saveCommand, searchCommands, type LibraryCommand } from './commands'
+import { saveCommand } from './commands'
 import { box, fieldFont } from './form-parts'
 import { COMMAND_LIMITS } from './parse'
 
@@ -14,7 +14,6 @@ import { COMMAND_LIMITS } from './parse'
 export function CommandEditor({ name, defaultValue = [], adultAllowed = false }: { name: string; defaultValue?: CharacterCommand[]; adultAllowed?: boolean }) {
   const t = useT()
   const [items, setItems] = useState<CharacterCommand[]>(defaultValue)
-  const [picking, setPicking] = useState(false)
   const [making, setMaking] = useState(false)
   const full = items.length >= COMMAND_LIMITS.count
   const add = (cmd: CharacterCommand) => {
@@ -42,12 +41,11 @@ export function CommandEditor({ name, defaultValue = [], adultAllowed = false }:
         </li>)}
       </ul>}
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" style={btn} disabled={full} onClick={() => setPicking(true)}>{t('라이브러리에서 고르기')}</button>
+        {/* 12/8 사용자: '라이브러리에서 고르기'(다른 제작자 명령어 붙이기)는 지웠다. */}
         <button type="button" style={btn} disabled={full} onClick={() => setMaking(v => !v)} aria-expanded={making}>{t('직접 만들기')}</button>
       </div>
       <p className="t-micro" style={{ textAlign: 'right', textTransform: 'none', letterSpacing: 0, color: full ? 'var(--color-danger)' : 'var(--color-text-tertiary)' }}>{items.length}/{COMMAND_LIMITS.count}</p>
       {making && <NewCommand adultAllowed={adultAllowed} onDone={cmd => { add(cmd); setMaking(false) }} />}
-      <LibrarySheet open={picking} onClose={() => setPicking(false)} attached={items.map(i => i.name)} onPick={cmd => { if (add(cmd) && cmd.sourceId) void markCommandUsed(cmd.sourceId) }} />
     </div>
   )
 }
@@ -100,44 +98,4 @@ export function NewCommand({ onDone, adultAllowed, initialName = '' }: { onDone:
       {pending ? t('저장 중') : t('추가')}
     </button>
   </div>
-}
-
-function LibrarySheet({ open, onClose, attached, onPick }: { open: boolean; onClose: () => void; attached: string[]; onPick: (cmd: LibraryCommand) => void }) {
-  const t = useT()
-  const [query, setQuery] = useState('')
-  const [rows, setRows] = useState<LibraryCommand[] | null>(null)
-  useEffect(() => {
-    if (!open) return
-    let live = true
-    const timer = setTimeout(() => { searchCommands(query).then(r => { if (live) setRows(r) }).catch(() => { if (live) setRows([]) }) }, 250)
-    return () => { live = false; clearTimeout(timer) }
-  }, [open, query])
-  return <Sheet open={open} onClose={onClose} title={t('명령어 라이브러리')}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', marginBottom: 12, ...box(false) }}>
-      <input value={query} onKeyDown={noSubmit} onChange={e => setQuery(e.target.value)} placeholder={t('이름이나 설명으로 찾기')} aria-label={t('명령어 찾기')} maxLength={40} style={field} />
-    </div>
-    {rows === null && <p className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{t('불러오는 중…')}</p>}
-    {rows?.length === 0 && <p className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{t('아직 공개된 명령어가 없어요. 직접 만들어 첫 번째로 올려 보세요.')}</p>}
-    <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
-      {rows?.map(cmd => {
-        const on = attached.includes(cmd.name)
-        return <li key={cmd.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 12px', ...box(false) }}>
-          <div className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
-            <span className="t-body" style={{ fontWeight: 'var(--weight-semibold)' }}>/{cmd.name}</span>
-            {cmd.hint && <span className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{cmd.hint}</span>}
-            <span className="t-micro" style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--color-text-tertiary)', whiteSpace: 'pre-wrap' }}>{cmd.prompt}</span>
-            <span className="t-micro" style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--color-text-tertiary)' }}>{cmd.mine ? t('내가 만듦') : cmd.owner ?? t('익명')} · {t('{n}번 사용', { n: cmd.uses })}</span>
-          </div>
-          <div className="stack" style={{ gap: 6, alignItems: 'flex-end' }}>
-            <button type="button" disabled={on} onClick={() => onPick(cmd)} className="hit"
-              style={{ padding: '6px 12px', borderRadius: 'var(--radius-sm)', border: 0, cursor: on ? 'default' : 'pointer', background: on ? 'var(--color-surface-3)' : 'var(--color-accent)', color: on ? 'var(--color-text-disabled)' : 'var(--color-accent-on)', fontSize: 13, fontWeight: 'var(--weight-semibold)' }}>
-              {on ? t('붙임') : t('붙이기')}
-            </button>
-            {cmd.mine && <button type="button" onClick={() => { void removeCommand(cmd.id); setRows(r => r?.filter(x => x.id !== cmd.id) ?? r) }} className="t-micro hit"
-              style={{ background: 'none', border: 0, padding: '2px 4px', color: 'var(--color-text-tertiary)', cursor: 'pointer', textTransform: 'none', letterSpacing: 0 }}>{t('내리기')}</button>}
-          </div>
-        </li>
-      })}
-    </ul>
-  </Sheet>
 }
