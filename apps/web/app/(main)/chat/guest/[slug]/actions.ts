@@ -44,7 +44,7 @@ export async function guestSuggest(slug: string, scene?: string): Promise<{ opti
     const intro = introMessages('guest', dialogue, undefined, { scene: picked }).filter(m => m.kind === 'text' && !explicitText(m.content))
       .map(m => `${m.role === 'character' ? c.name : '서술'}: ${m.content.replace(/\s+/g, ' ').slice(-600)}`).join('\n')
     made = resolveRpLLM(c.name, { userId: null, requestId: randomUUID(), workload: 'interactive', origin: 'chat:guest-suggest', usageUnits: 0 })
-      .generateStructured({ task: 'semantic_event', promptVersion: 'suggest-replies:v5', maxTokens: 450, schema: SUGGEST_OUT, responseSchema: responseJsonSchema(SUGGEST_OUT), system: SUGGEST_SYSTEM,
+      .generateStructured({ task: 'semantic_event', promptVersion: 'suggest-replies:v6', maxTokens: 650, schema: SUGGEST_OUT, responseSchema: responseJsonSchema(SUGGEST_OUT), system: SUGGEST_SYSTEM,
         prompt: `캐릭터: ${c.name}\n${c.startingContext ? `시작 상황(유저 시점): ${c.startingContext.slice(0, 500)}\n` : ''}\n최근 대화(맨 아래가 방금):\n${intro || '(아직 없음)'}` })
       .then(({ options }) => options.map(o => ({ say: o.say.replace(/^["“]|["”]$/g, '').trim(), act: o.act.trim() })).filter(o => o.say || o.act))
     cache.set(key, made)

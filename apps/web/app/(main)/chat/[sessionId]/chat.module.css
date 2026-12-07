@@ -758,8 +758,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .suggestCard { background: rgb(255 255 255 / .045); }
 .suggestCard:hover { background: rgb(255 255 255 / .08); }
 :global([data-chat-theme='dm-light']) .suggestCard, :global([data-chat-theme='talk']) .suggestCard { background: rgb(0 0 0 / .045); }
-/* 11/21 사용자: 추천 답변 카드는 전체 너비 말고 왼쪽을 조금 비워 오른쪽(내 말 쪽)으로. */
-.suggestRow { padding-left: 15%; }
+/* 11/21 사용자: 추천 답변 카드는 전체 너비 말고 왼쪽을 조금 비워 오른쪽(내 말 쪽)으로. 12/7 사용자: 더 넓게(15→6%). */
+.suggestRow { padding-left: 6%; }
 /* 11/21 사용자 스크린샷: 추천 답변 로딩 = 오른쪽에 점 세 개 말풍선 셋(내 말풍선처럼 오른쪽 위만 각지게). */
 .suggestDots { justify-self: end; display: inline-flex; align-items: center; gap: 6px; padding: 14px 18px; border-radius: 16px 0 16px 16px; background: rgb(255 255 255 / .08); animation: suggestIn 220ms ease-out both; }
 .suggestDots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / .75); animation: suggestDot 1.2s ease-in-out infinite; }
@@ -769,10 +769,10 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='dm-light']) .suggestDots, :global([data-chat-theme='talk']) .suggestDots { background: rgb(0 0 0 / .06); }
 :global([data-chat-theme='dm-light']) .suggestDots i, :global([data-chat-theme='talk']) .suggestDots i { background: rgb(0 0 0 / .55); }
 @media (prefers-reduced-motion: reduce) { .suggestDots, .suggestDots i { animation: none; } }
-/* 11/21 사용자: 추천 답변 글자를 조금 작게(15→13.5px). */
-.suggestCard { font-size: 15px; line-height: 1.55; }
-/* 11/21 사용자: 추천 답변 카드 높이만 조금 낮게(위아래 여백 12→8px). */
-.suggestCard { padding-top: 8px; padding-bottom: 8px; }
+/* 12/7 사용자: 추천 답변 글자가 작아 보인다 — 15→17px. */
+.suggestCard { font-size: 17px; line-height: 1.6; }
+/* 12/7 사용자: 카드를 더 크게 — 위아래 여백 8→14px, 좌우 16→20px. */
+.suggestCard { padding: 14px 20px; }
 
 /* 11/21 사용자: 추천 답변 카드 안 양옆 여백 줄이기(16px → 10px). */
 .suggestCard { padding-inline: 10px; }

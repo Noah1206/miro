@@ -48,7 +48,7 @@ export async function suggestReplies(sessionId: string): Promise<{ options: Sugg
   const llm = auxiliaryLLM(loaded.characterName, { userId: user.id, sessionId, requestId: randomUUID(), workload: 'interactive', origin: 'chat:suggest', adult })
   try {
     // 12/7 응답 모양(스키마)을 같이 보낸다 — 없으면 Gemini 가 언베일 방에서 JSON 대신 거절 문장을 돌려줘 형식 검사에서 null 이 됐다(실측 4/4, 스키마 있으면 6/6 정상).
-    const { options } = await llm.generateStructured({ task: 'semantic_event', promptVersion: 'suggest-replies:v5', maxTokens: 450, schema: Out, responseSchema: responseJsonSchema(Out), system: SYSTEM,
+    const { options } = await llm.generateStructured({ task: 'semantic_event', promptVersion: 'suggest-replies:v6', maxTokens: 650, schema: Out, responseSchema: responseJsonSchema(Out), system: SYSTEM,
       prompt: `캐릭터: ${loaded.characterName}\n${start ? `시작 상황(유저 시점): ${start.slice(0, 500)}\n` : ''}${persona ? `유저 페르소나: ${persona.name}${persona.description ? ` — ${persona.description}` : ''}\n` : ''}${place ? `지금 상황: ${place}\n` : ''}${history ? `지금까지:\n${history}\n` : ''}\n최근 대화(맨 아래가 방금):\n${recent || '(아직 없음)'}` })
     return { options: options.map(o => ({ say: o.say.replace(/^["“]|["”]$/g, '').trim(), act: o.act.trim() })).filter(o => o.say || o.act) }
   } catch {
