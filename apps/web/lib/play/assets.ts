@@ -8,7 +8,7 @@ import { isUnveilPhoto } from '@/lib/unveil-photo'
  */
 export type Rarity = 'N' | 'R' | 'SR' | 'UR'
 export type Asset = { id: string; img: string | null; rarity: Rarity }
-type Raw = { image: string; tags?: string[]; outfit?: 'dressed' | 'bare'; adult?: true }
+type Raw = { image: string; tags?: string[]; outfit?: 'dressed' | 'bare'; adult?: true; hidden?: true }
 
 const SAFE = new Set(['유혹 포즈', '달아오름', '미소', '부끄러움', '데이트', '요리', '웨딩', '당황', '셀카', '속옷 차림', '평소', '고민', '비웃음', '삐짐', '운동', '쓰다듬기', '포옹', '화남', '슬픔', '눈물', '통화 중', '휴대폰'])
 
@@ -24,7 +24,8 @@ export function rarityOf(p: Raw): Rarity {
 const idOf = (src: string) => createHash('sha1').update(src.split('?')[0]!).digest('hex').slice(0, 12)
 
 export function workAssets(raw: Raw[] | null | undefined, unveil: boolean): Asset[] {
-  return (raw ?? []).filter(p => p?.image).map(p => {
+  // 12/8 비공개 사진(hidden)은 작품 페이지·기록관 에셋에 안 보인다(대화엔 뜸).
+  return (raw ?? []).filter(p => p?.image && !p.hidden).map(p => {
     const rarity = rarityOf(p)
     return { id: idOf(p.image), img: rarity === 'UR' && !unveil ? null : p.image, rarity }
   })

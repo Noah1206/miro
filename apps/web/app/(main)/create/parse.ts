@@ -9,6 +9,7 @@ import { BONDING_CURVES, loreLimit, normalizeLore, parseRelationshipProfile } fr
 import type { ArchiveDoc, CharacterCommand, SceneExtra } from '@miro/db'
 import { searchNeedle } from '@/lib/search-params'
 import { isOwnImageUrl } from '@/lib/storage/own-url'
+import { pullImageCodes } from '@/lib/image-codes'
 export { MOODS } from '@/lib/genres'
 import { RELATIONS } from '@/lib/genres'
 /** 생각 5단계(10/28) 중 기본(low)보다 깊은 것만 저장한다. */
@@ -190,7 +191,8 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     startingContext: orNull(s('startingContext')),
     ...(startingTime ? { startingTime } : {}),
     // 11/12 인트로 상태창은 기본 도입부 첫 줄에 싣는다(새 칸 없이 같은 JSON).
-    sampleDialogue: [...sampleDialogue, ...parseIntroDialogue(s('introDialogue') || '[]').map((e, n) => (n === 0 && s('introStatus').trim() ? { ...e, status: s('introStatus').trim().slice(0, 2000) } : e)), ...extraScenes(form)],
+    // 12/8 옮겨 온 인트로 속 이미지 코드({{img::x}} 등)는 저장할 때 그 줄의 사진으로 바꾼다.
+    sampleDialogue: introImageCodes([...sampleDialogue, ...parseIntroDialogue(s('introDialogue') || '[]').map((e, n) => (n === 0 && s('introStatus').trim() ? { ...e, status: s('introStatus').trim().slice(0, 2000) } : e)), ...extraScenes(form)], situationImages),
     lore, loreLimit: loreLimit(Number(s('loreLimit') || NaN)),
     situationImages,
     bgm,
@@ -336,6 +338,15 @@ export function normalizeArchive(raw: unknown): ArchiveDoc[] {
     if (out.length === ARCHIVE_LIMIT) break
   }
   return out
+}
+
+/** 12/8 인트로 줄의 이미지 코드 → 그 줄의 사진(image). 줄에 이미 사진이 있으면 코드만 지운다. 코드만 있던 줄은 글을 비우지 않고 사진만 남긴다. */
+function introImageCodes<T extends { text: string; image?: string }>(lines: T[], images: Array<{ image: string; code?: string; keywords?: string[] }>): T[] {
+  return lines.map(l => {
+    const p = pullImageCodes(l.text, images)
+    if (p.text === l.text) return l
+    return { ...l, text: p.text || l.text.replace(/\S+/g, '').trim() || ' ', ...(!l.image && p.urls[0] ? { image: p.urls[0] } : {}) }
+  })
 }
 
 /** 12/8 시작 상황별 보조 프롬프트·플레이 가이드·추천 첫 답변 — 기본 시작('')은 scenePrompt 칸, 추가 시작 설정은 extraScene* 칸 순서대로. 빈 값은 싣지 않는다. */

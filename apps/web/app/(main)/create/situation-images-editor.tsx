@@ -8,7 +8,7 @@ import { tagSituationImage, uploadSituationImage } from './actions'
 
 const iconBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: 18, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer', background: 'rgba(var(--color-bg-rgb),0.75)', color: 'var(--color-white)' }
 
-type Row = { id: number; image: string; keywords: string; situation: string; adult?: true; uploading?: boolean; error?: string
+type Row = { id: number; image: string; keywords: string; situation: string; adult?: true; code?: string; hidden?: true; uploading?: boolean; error?: string
   /** 11/23 사진 태그(쉼표로 이어 쓴 글)·옷차림 단계 — 올리면 자동으로 붙는다(tagSituationImage). tagging = 붙이는 중. */
   tags: string; outfit?: 'dressed' | 'bare'; tagging?: boolean }
 
@@ -19,14 +19,14 @@ type Row = { id: number; image: string; keywords: string; situation: string; adu
 export function SituationImagesEditor({ defaultValue }: { defaultValue: SituationImage[] }) {
   const t = useT()
   const uid = useId()
-  const [rows, setRows] = useState<Row[]>(() => defaultValue.map((e, id) => ({ id, image: e.image, keywords: e.keywords.join(', '), situation: e.situation ?? '', adult: e.adult, tags: (e.tags ?? []).join(', '), outfit: e.outfit })))
+  const [rows, setRows] = useState<Row[]>(() => defaultValue.map((e, id) => ({ id, image: e.image, keywords: e.keywords.join(', '), situation: e.situation ?? '', adult: e.adult, code: e.code, hidden: e.hidden, tags: (e.tags ?? []).join(', '), outfit: e.outfit })))
   const [nextId, setNextId] = useState(defaultValue.length)
   const idRef = useRef(defaultValue.length)
   const patch = (id: number, p: Partial<Row>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
   // 앞 칸에 사진을 다 올려야 다음 칸을 연다(10/28) — 빈 칸만 쌓이지 않게.
   const canAdd = rows.every(r => r.image && !r.uploading)
   const value = rows.filter(r => r.image).map(r => ({ image: r.image, situation: r.situation.trim(), keywords: r.keywords.split(',').map(k => k.trim()).filter(Boolean), ...(r.adult ? { adult: true as const } : {}),
-    tags: r.tags.split(',').map(k => k.trim()).filter(Boolean), ...(r.outfit ? { outfit: r.outfit } : {}) }))
+    tags: r.tags.split(',').map(k => k.trim()).filter(Boolean), ...(r.outfit ? { outfit: r.outfit } : {}), ...(r.code?.trim() ? { code: r.code.trim() } : {}), ...(r.hidden ? { hidden: true as const } : {}) }))
 
   const pick = async (id: number, file: File | undefined, hint = '') => {
     if (!file) return
@@ -99,6 +99,15 @@ export function SituationImagesEditor({ defaultValue }: { defaultValue: Situatio
             <input value={r.tagging ? '' : r.tags} onChange={e => patch(r.id, { tags: e.target.value })} aria-label={t('사진 태그')} maxLength={60} disabled={r.tagging} className="small-placeholder"
               placeholder={r.tagging ? t('태그 붙이는 중…') : t('태그 (사진을 올리면 자동으로 붙어요, 쉼표로 고칠 수 있어요)')}
               style={{ ...box(false), padding: '10px 12px', fontSize: fieldFont, color: 'var(--color-text-primary)', outline: 'none', width: '100%' }} />
+            {/* 12/8 다른 플랫폼 이식 — 이미지 코드({{img::코드}}·img:[코드]·{img:번호})와 비공개(작품 페이지 에셋에 안 보임). */}
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input value={r.code ?? ''} onChange={e => patch(r.id, { code: e.target.value })} aria-label={t('이미지 코드')} maxLength={40} className="small-placeholder"
+                placeholder={t('이미지 코드 (선택) 예) smile — {{img::smile}} 로 불러요')}
+                style={{ ...box(false), flex: 1, minWidth: 0, padding: '10px 12px', fontSize: fieldFont, color: 'var(--color-text-primary)', outline: 'none' }} />
+              <label style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!r.hidden} onChange={e => patch(r.id, { hidden: e.target.checked ? true : undefined })} />{t('비공개')}
+              </label>
+            </div>
             {/* 11/14 언베일 전용 체크 — 11/20 사용자: 화면에서 뺐다. 이미 표시된 사진은 값(adult)을 그대로 보낸다. */}
             {r.error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{t(r.error)}</p>}
           </div>

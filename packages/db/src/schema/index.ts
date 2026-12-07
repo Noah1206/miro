@@ -280,7 +280,7 @@ export const characters = pgTable('characters', {
   commentsEnabled: boolean('comments_enabled').notNull().default(true),
   /** 12/8 시작 상황별 보조 프롬프트·플레이 가이드·추천 첫 답변. */
   sceneExtras: jsonb('scene_extras').$type<Record<string, SceneExtra>>().notNull().default({}),
-  situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare' }>>().notNull().default([]),
+  situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true }>>().notNull().default([]),
   /** 권장 대화 설정(10/28, 분류·설정 탭) — 새 채팅을 열 때 처음 골라져 있는 모델·출력량. 사용자는 채팅방에서 바꿀 수 있다. */
   /** 이용 대상(10/28) — true 면 언베일(성인 인증·켬)을 연 사람에게만 보인다. */
   adultOnly: boolean('adult_only').notNull().default(false),

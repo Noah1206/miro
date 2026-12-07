@@ -2,6 +2,7 @@ import { DEFAULT_CHARACTER_STATE, recalledFor, visibleStatValues } from '@miro/d
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
 import { freeChatTurn, resolveChatModel } from '@/lib/ai/chat-models'
 import { argonPassTurn } from '@/lib/usage/creator-reward'
+import { pullImageCodes } from '@/lib/image-codes'
 import { rankSituationImages } from '@/lib/situation-ranking'
 import { eq, and, desc, sql } from 'drizzle-orm'
 import { db, conversationRequests, characters, messages, memories, roleplaySessions } from '@miro/db'
@@ -333,6 +334,14 @@ async function executeTurn(opts: {
     const actualTokens = reservation ? Math.min(Math.min(Math.max(costTokens, model.floorTokens), (model.capTokens ?? Infinity) * thinkScale, maximumTokens) + (voiceOn ? voiceTokens(transition.blocks as Array<Record<string, unknown>>) : 0), reservation.cost) : free ? 0 : costTokens
     // 11/21 사용자: 1:1 공식 작품은 인물 이름 칸이 작품 제목이라 저장 글이 '작품 제목: 대사' 였다 — 작품 안 인물 이름(leadName)이 따로 있으면
     // 주인공 대사 앞의 제목을 뗀다(화면 말풍선은 블록으로 그려 원래 인물 이름, 이 글은 목록 미리보기·알림·기록용).
+    // 12/8 다른 플랫폼에서 옮겨 온 작품: AI 가 글 속에 쓴 이미지 코드({{img::x}}·img:[x]·{img:N}·<<이미지>> x)를 그 작품 상황 사진으로 — 코드는 글에서 지우고 그 블록 뒤에 띄운다.
+    const codeImages: Array<{ url: string; after: number }> = []
+    transition.blocks = transition.blocks.map((b, k) => {
+      if (typeof b.text !== 'string' || !b.text.includes('img') && !b.text.includes('<<')) return b
+      const pulled = pullImageCodes(b.text, charSettings?.situationImages ?? [])
+      pulled.urls.forEach(url => codeImages.push({ url, after: k + 1 }))
+      return pulled.text === b.text ? b : { ...b, text: pulled.text }
+    })
     const titleName = loaded.snapshot.character.identity.name
     const lead = leadName({ name: titleName, secret: loaded.snapshot.character.personality.secret, personality: loaded.snapshot.character.personality.personality, cast: loaded.snapshot.character.worldRole.cast })
     const rendered = renderBlocks(transition.blocks)
@@ -343,7 +352,7 @@ async function executeTurn(opts: {
     // 예전엔 답 뒤에 분류 AI 를 한 번 더 불러 한 장만, 방에서 한 번 띄운 사진은 다시 안 썼다. 순번·허용(언베일 전용)은 엔진 검증기가 이미 걸렀다.
     const sceneImages = charSettings?.situationImages ?? []
     // 11/18 사용자: 답 중간, AI 가 고른 블록 바로 뒤에(after = 저장 블록의 1부터 센 번호, null 이면 답 끝).
-    const situationImages = (transition.images ?? []).flatMap((i, k) => { const url = sceneImages[i]?.image; return url ? [{ url, after: transition.imagesAfter?.[k] ?? null }] : [] })
+    const situationImages = [...(transition.images ?? []).flatMap((i, k) => { const url = sceneImages[i]?.image; return url ? [{ url, after: transition.imagesAfter?.[k] ?? null as number | null }] : [] }), ...codeImages]
     // 11/20 저장 전 마지막으로 확정 자리를 한 번 더 — 스트리밍 중 못 정한 사진(답 끝 등)도 저장본과 같은 자리에 미리 뜬다.
     opts.stream?.onPhotos?.((transition.images ?? []).map((index, k) => ({ index, after: transition.imagesAfter?.[k] ?? null, url: sceneImages[index]?.image })).filter(p => p.url))
     const outcome: Extract<ConversationOutcome, { ok: true }> = {
