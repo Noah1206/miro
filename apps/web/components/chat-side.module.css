@@ -56,3 +56,8 @@
 
 /* 12/8 사용자: 채팅 목록 위쪽 선 삭제 — 홈은 위 메뉴 줄의 아래 선을 지운다(사이드바가 있을 때만). */
 @media (min-width: 1024px) { :global(.app-shell):has(.side.narrow) :global([data-desktop-header]) { border-bottom-color: transparent; } }
+
+/* 12/8 대화방 나가기 — 올리면 은은한 빨강 */
+.row.exit { transition: color .15s, background .15s; }
+.row.exit:hover { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
+.row.exit:hover > svg { color: var(--color-danger); }
