@@ -9,8 +9,8 @@ import styles from './chat-side.module.css'
  * 12/8 사용자: PC 왼쪽 사이드바 — 홈은 채팅 목록만(크랙식), 대화방은 위에 방 메뉴(children)를 두고 아래 채팅 목록(에덴식).
  * 휴대폰(1024px 아래)에선 CSS 로 숨긴다.
  */
-export async function ChatSide({ userId, current, children }: { userId: string; current?: string; children?: ReactNode }) {
-  const [{ items }, t] = await Promise.all([listSessions(userId, { channel: 'chat' }), getT()])
+export async function ChatSide({ userId, current, children, list = true }: { userId: string; current?: string; children?: ReactNode; /** 12/8 사용자: 대화방 사이드바엔 채팅 목록 없이 메뉴만. */ list?: boolean }) {
+  const [{ items }, t] = await Promise.all([list ? listSessions(userId, { channel: 'chat' }) : { items: [] }, getT()])
   if (!items.length && !children) return null
   return (
     <aside className={`${styles.side} ${children ? '' : styles.narrow}`} aria-label={t('채팅 목록')}>
