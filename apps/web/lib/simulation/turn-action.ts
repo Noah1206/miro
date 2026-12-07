@@ -98,8 +98,8 @@ async function turnState(userId: string, form: FormData, opts: TurnOpts, resend?
           .where(and(eq(conversationRequests.id, id), eq(conversationRequests.userId, userId), eq(conversationRequests.sessionId, sessionId))).limit(1) : []
         return { ...fail(COPY.error.saveConflict), retryWithSameId: request?.status !== 'failed' }
       }
-      // 답을 못 만든 것은 유저가 고칠 수 있는 일이 아니다. 오류 문구 대신 기다림을 이어 둔다.
-      case 'generation': return { error: null, notice: null, limit: null, keepWaiting: true }
+      // 12/7 사용자 결정: 고른 모델이 답하지 못하면 실패로 알린다(입력은 되살리고 차감은 되돌린 뒤) — 예전엔 점만 띄우고 조용히 거뒀다.
+      case 'generation': return fail(COPY.error.generation)
       case 'safety': return { ...fail(msg('이 내용으로는 대화를 이어갈 수 없어요. 다른 상황으로 이야기해 주세요.')), blocked: true }
       default: return { error: null, notice: null, limit: null }
     }
