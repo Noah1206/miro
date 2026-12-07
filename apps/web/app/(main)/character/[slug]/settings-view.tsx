@@ -10,12 +10,15 @@ import styles from './settings-view.module.css'
 const step = (value: number, options: readonly { value: number; label: string }[]) =>
   options.reduce((best, option) => Math.abs(option.value - value) < Math.abs(best.value - value) ? option : best).label
 
+/** 12/8 사용자: 먼저 연락하기 삭제 — '연락' 칸을 그리지 않는다. */
+const SHOW_CONTACT = false as boolean
+
 export function CharacterSettingsView({ visual, contact, name, can }: { name: string; can: ContactCapabilities; visual?: Pick<typeof characterVisualIdentities.$inferSelect, 'bodyProfile' | 'baseFace' | 'hair' | 'styleTags' | 'expressionTendency'>; contact?: Pick<typeof contactProfiles.$inferSelect, 'enabled' | 'presentation' | 'contactFrequency' | 'initiativeLevel' | 'preferredChannel' | 'photoProbability' | 'voiceMessageProbability' | 'callProbability' | 'videoCallProbability'> }) {
   const t = useT()
   return <>
     {/* 11/4: 상세의 '외형' 칸은 뺐다(사용자 요청). 외형 설정은 사진 생성·프롬프트에만 쓴다. */}
     {/* 12/8 사용자: 먼저 연락하기 삭제 — 작품 페이지·만들기 미리보기의 '연락' 칸을 그리지 않는다. */}
-    {false && contact && <Rule label={t('연락')}>
+    {SHOW_CONTACT && contact && <Rule label={t('연락')}>
       <div className={styles.contactCard}>
         <div className={styles.summary}>
           <strong>{contact.enabled ? t('먼저 연락하기 · 켜짐') : t('먼저 연락하기 · 꺼짐')}</strong>
