@@ -21,6 +21,8 @@ export type LoreEntry = {
   parent?: string
   /** 12/8 화면 효과(우마이): 이 항목이 불린 턴에 대화방에 비·눈·낙엽·벚꽃. */
   effect?: LoreEffect
+  /** 12/8 에덴 로어북 폴더 — 만드는 사람이 묶어 보는 이름(AI 와 무관). */
+  folder?: string
 }
 export const LORE_EFFECTS = ['rain', 'snow', 'leaves', 'sakura'] as const
 export type LoreEffect = (typeof LORE_EFFECTS)[number]
@@ -76,7 +78,7 @@ export function normalizeLore(input: unknown): LoreEntry[] {
   return input
     .map((raw) => {
       if (!raw || typeof raw !== 'object') return null
-      const o = raw as { keywords?: unknown; content?: unknown; name?: unknown; scene?: unknown; exclude?: unknown; depth?: unknown; parent?: unknown; effect?: unknown }
+      const o = raw as { keywords?: unknown; content?: unknown; name?: unknown; scene?: unknown; exclude?: unknown; depth?: unknown; parent?: unknown; effect?: unknown; folder?: unknown }
       const content = typeof o.content === 'string' ? o.content.trim().slice(0, LORE_LIMITS.content) : ''
       if (!content) return null
       const keywords = Array.isArray(o.keywords)
@@ -90,7 +92,7 @@ export function normalizeLore(input: unknown): LoreEntry[] {
         : []
       const depth = typeof o.depth === 'number' && Number.isFinite(o.depth) ? Math.max(0, Math.min(LORE_LIMITS.depth, Math.round(o.depth))) : undefined
       const parent = typeof o.parent === 'string' ? o.parent.trim().slice(0, LORE_LIMITS.name) : ''
-      return { keywords, content, ...(name ? { name } : {}), ...(scene ? { scene } : {}), ...(exclude.length ? { exclude } : {}), ...(depth !== undefined ? { depth } : {}), ...(parent && parent !== name ? { parent } : {}), ...((LORE_EFFECTS as readonly unknown[]).includes(o.effect) ? { effect: o.effect as LoreEffect } : {}) }
+      return { keywords, content, ...(name ? { name } : {}), ...(scene ? { scene } : {}), ...(exclude.length ? { exclude } : {}), ...(depth !== undefined ? { depth } : {}), ...(parent && parent !== name ? { parent } : {}), ...((LORE_EFFECTS as readonly unknown[]).includes(o.effect) ? { effect: o.effect as LoreEffect } : {}), ...(typeof o.folder === 'string' && o.folder.trim() ? { folder: o.folder.trim().slice(0, 20) } : {}) }
     })
     .filter((e): e is LoreEntry => e !== null)
     .slice(0, LORE_LIMITS.entries)

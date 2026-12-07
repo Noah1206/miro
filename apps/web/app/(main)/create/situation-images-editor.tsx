@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n/client'
 import { shrinkImage } from '@/lib/shrink-image'
 import { SITUATION_LIMITS, type SituationImage } from '@/lib/situation-images'
 import { box, fieldFont } from './form-parts'
-import { tagSituationImage, uploadSituationImage } from './actions'
+import { describeSituationImage, tagSituationImage, uploadSituationImage } from './actions'
 
 const iconBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: 18, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer', background: 'rgba(var(--color-bg-rgb),0.75)', color: 'var(--color-white)' }
 
@@ -46,6 +46,8 @@ export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultVa
 
   // 11/18 여러 장 한 번에(바베챗처럼) — 고른 파일마다 칸을 바로 만들고 3장씩 올린다. 파일 이름을 상황 설명에 미리 넣는다(IMG_1234·해시 같은 이름은 빈칸).
   const [notice, setNotice] = useState('')
+  const [sel, setSel] = useState<Set<number>>(new Set())
+  const [describing, setDescribing] = useState(false)
   const bulk = async (files: File[]) => {
     const take = files.slice(0, Math.max(0, SITUATION_LIMITS.entries - rows.length))
     // 11/18 한도를 넘친 사진은 말없이 버리지 않고 알린다.
@@ -69,6 +71,28 @@ export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultVa
   return (
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name="situationImages" value={JSON.stringify(value)} />
+      {/* 12/8 에덴 일괄 편집 — 사진을 골라 한꺼번에 공개/비공개·배경·시작 설정·AI 설명·빼기. */}
+      {rows.some(r => r.image) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', fontSize: 13 }}>
+        <button type="button" onClick={() => setSel(sel.size === rows.length ? new Set() : new Set(rows.map(r => r.id)))} style={bulkBtn}>{sel.size === rows.length ? t('선택 해제') : t('전체 선택')}</button>
+        {sel.size > 0 && <>
+          <span style={{ color: 'var(--color-text-secondary)' }}>{t('{n}장 선택', { n: sel.size })}</span>
+          <button type="button" style={bulkBtn} onClick={() => setRows(rs => rs.map(r => sel.has(r.id) ? { ...r, hidden: true } : r))}>{t('비공개')}</button>
+          <button type="button" style={bulkBtn} onClick={() => setRows(rs => rs.map(r => sel.has(r.id) ? { ...r, hidden: undefined } : r))}>{t('공개')}</button>
+          <button type="button" style={bulkBtn} onClick={() => setRows(rs => rs.map(r => sel.has(r.id) ? { ...r, background: r.background ? undefined : true } : r))}>{t('배경 켜기/끄기')}</button>
+          {scenes.length > 0 && <select defaultValue="" onChange={e => { const v = e.target.value; if (v === '#') return; setRows(rs => rs.map(r => sel.has(r.id) ? { ...r, scene: v || undefined } : r)); e.target.value = '#' }} style={{ ...bulkBtn, padding: '0 6px' }}>
+            <option value="#">{t('시작 설정 지정')}</option><option value="">{t('모든 시작')}</option>{scenes.map(sc => <option key={sc} value={sc}>{sc}</option>)}
+          </select>}
+          <button type="button" style={bulkBtn} disabled={describing} onClick={async () => {
+            setDescribing(true)
+            for (const r of rows.filter(x => sel.has(x.id) && x.image)) {
+              const d = await describeSituationImage(r.image).catch(() => null)
+              if (d && !('error' in d)) setRows(rs => rs.map(x => x.id === r.id ? { ...x, situation: d.situation || x.situation, tags: d.tags.join(', '), outfit: d.outfit, ...(d.adult ? { adult: true as const } : {}) } : x))
+            }
+            setDescribing(false)
+          }}>{describing ? t('설명 만드는 중…') : t('AI 설명 생성')}</button>
+          <button type="button" style={bulkBtn} onClick={() => { setRows(rs => rs.filter(r => !sel.has(r.id))); setSel(new Set()) }}>{t('선택 빼기')}</button>
+        </>}
+      </div>}
       {/* 12/8 크랙 배치표 — 코드가 '분류_상황'인 사진을 분류(줄) × 상황(칸)으로 한눈에. */}
       <PlacementTable rows={rows} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
@@ -76,6 +100,8 @@ export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultVa
           <div key={r.id} className="stack" style={{ gap: 8 }}>
             {/* 사진 칸(label)과 버튼을 형제로 둔다 — label 안의 버튼은 파일 고르기를 열지 못한다. */}
             <div style={{ position: 'relative' }}>
+              <input type="checkbox" aria-label={t('사진 선택')} checked={sel.has(r.id)} onChange={e => setSel(s => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n })}
+                style={{ position: 'absolute', top: 10, left: 10, zIndex: 2, width: 20, height: 20 }} />
               <label htmlFor={`${uid}-${r.id}`} style={{ position: 'relative', display: 'grid', placeItems: 'center', aspectRatio: '1 / 1', borderRadius: 'var(--radius-md)', overflow: 'hidden', cursor: 'pointer',
                 background: 'var(--color-surface-2)', border: r.image ? 0 : '1.5px dashed var(--color-border-strong)', color: 'var(--color-text-tertiary)' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -143,6 +169,8 @@ export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultVa
     </div>
   )
 }
+
+const bulkBtn = { minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', fontSize: 13 } as const
 
 /** 12/8 크랙 '이미지 배치표' — 코드 '분류_상황' 사진만 모아 분류 × 상황 표로. 2장 이상일 때만 펼칠 수 있다. */
 function PlacementTable({ rows }: { rows: Array<{ id: number; image: string; code?: string }> }) {

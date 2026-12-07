@@ -159,6 +159,14 @@ export async function uploadArchiveSite(form: FormData): Promise<{ id: string; u
   return { id, url: siteUrl(id) }
 }
 
+/** 12/8 에덴 'AI 설명 생성' — 만드는 사람이 누를 때만(자동 태그와 별개) 사진을 보고 상황 설명·태그를 채운다. 내가 올린 사진만, 하루 300장. */
+export async function describeSituationImage(url: string): Promise<PhotoTagging | { error: string }> {
+  const user = await requireUser()
+  if (!publicMediaName(url)?.startsWith(`${user.id}/`)) return { error: msg('내가 올린 사진만 설명을 만들 수 있어요.') }
+  if (!(await takeUserQuota(user.id, 'photo_describe', [{ ms: 86_400_000, max: 300 }]))) return { error: msg('오늘은 더 만들 수 없어요.') }
+  return (await tagPhoto(url).catch(() => null)) ?? { error: msg('설명을 만들지 못했어요.') }
+}
+
 /** 11/19 상황별 BGM 파일 하나 올리기 — 사진과 같은 서버 디스크(공개 읽기). */
 export async function uploadBgm(form: FormData): Promise<{ url: string } | { error: string }> {
   const user = await requireUser()

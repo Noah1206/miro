@@ -732,9 +732,10 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
   // 11/12 항목을 그 자리에서 고친다(전엔 지우고 다시 적어야 했다). 순서가 우선순위 — 11/21부터 손잡이(=)로 끌어서 바꾼다.
   // 11/21 사용자: 등록한 항목은 카드(손잡이·이름·수정·삭제) 아래 내용·키워드 칩 — 같은 날 '단계 줄이기'로 접기는 뺐다.
   const [rows, setRows] = useState<LoreRowState[]>(() =>
-    defaultValue.map((d, id) => ({ id, name: d.name ?? '', keywords: d.keywords, content: d.content, scene: d.scene ?? '', exclude: d.exclude ?? [], depth: d.depth === undefined ? '' : String(d.depth), parent: d.parent ?? '', effect: d.effect ?? '' })))
+    defaultValue.map((d, id) => ({ id, name: d.name ?? '', keywords: d.keywords, content: d.content, scene: d.scene ?? '', exclude: d.exclude ?? [], depth: d.depth === undefined ? '' : String(d.depth), parent: d.parent ?? '', effect: d.effect ?? '', folder: d.folder ?? '' })))
   const [nextId, setNextId] = useState(defaultValue.length)
   const [limit, setLimit] = useState(defaultLimit)
+  const [folder, setFolder] = useState('')
   // 11/12 불러오기 — 내 다른 작품의 설정집을 이 작품 끝에 덧붙인다(같은 내용은 건너뛴다).
   const [sources, setSources] = useState<Awaited<ReturnType<typeof myLoreSources>> | null>(null)
   const openSources = async () => { if (sources) return setSources(null); try { setSources(await myLoreSources()) } catch { setSources([]) } }
@@ -742,7 +743,7 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
     setRows(rs => {
       const have = new Set(rs.map(r => r.content.trim()))
       const add = lore.filter(e => !have.has(e.content.trim())).slice(0, MAX_LORE - rs.length)
-      return [...rs, ...add.map((e, n) => ({ id: nextId + n, name: e.name ?? '', keywords: e.keywords, content: e.content, scene: '', exclude: e.exclude ?? [], depth: e.depth === undefined ? '' : String(e.depth), parent: e.parent ?? '', effect: e.effect ?? '' }))]
+      return [...rs, ...add.map((e, n) => ({ id: nextId + n, name: e.name ?? '', keywords: e.keywords, content: e.content, scene: '', exclude: e.exclude ?? [], depth: e.depth === undefined ? '' : String(e.depth), parent: e.parent ?? '', effect: e.effect ?? '', folder: e.folder ?? '' }))]
     })
     setNextId(n => n + lore.length); setSources(null)
   }
@@ -755,6 +756,7 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
     ...(r.depth.trim() !== '' && Number.isFinite(Number(r.depth)) ? { depth: Math.max(0, Math.min(10, Math.round(Number(r.depth)))) } : {}),
     ...(r.parent && r.parent !== r.name.trim() ? { parent: r.parent } : {}),
     ...(['rain', 'snow', 'leaves', 'sakura'].includes(r.effect) ? { effect: r.effect as LoreItem['effect'] } : {}),
+    ...(r.folder.trim() ? { folder: r.folder.trim().slice(0, 20) } : {}),
   }))
   const fmt = (n: number) => n.toLocaleString('en-US')
   const always = value.filter(e => !e.keywords.length).reduce((n, e) => n + e.content.length, 0)
@@ -781,13 +783,18 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{src.name}</span><span style={{ flex: 'none', fontSize: 12, color: 'var(--color-text-tertiary)' }}>{src.lore.length}</span>
             </button>))}
       </div>
+      {/* 12/8 에덴 로어북 폴더 — 폴더별로 골라 본다. */}
+      {[...new Set(rows.map(r => r.folder.trim()).filter(Boolean))].length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {['', ...new Set(rows.map(r => r.folder.trim()).filter(Boolean))].map(f => <button key={f || 'all'} type="button" onClick={() => setFolder(f)} aria-pressed={folder === f}
+          style={{ padding: '5px 10px', borderRadius: 999, border: 0, fontSize: 13, cursor: 'pointer', background: folder === f ? 'var(--color-accent)' : 'var(--color-surface-3)', color: folder === f ? 'var(--color-accent-on)' : 'var(--color-text-primary)' }}>{f || t('전체')}</button>)}
+      </div>}
       <Reorder.Group as="div" axis="y" values={rows} onReorder={setRows} className="stack" style={{ gap: 10 }}>
-        {rows.map((r, i) => <LoreRow key={r.id} r={r} index={i} scenes={scenes} names={rows.filter(x => x.id !== r.id && x.name.trim()).map(x => x.name.trim())} patch={p => patch(r.id, p)} move={d => move(i, d)}
+        {rows.map((r, i) => folder && r.folder.trim() !== folder ? null : <LoreRow key={r.id} r={r} index={i} scenes={scenes} names={rows.filter(x => x.id !== r.id && x.name.trim()).map(x => x.name.trim())} patch={p => patch(r.id, p)} move={d => move(i, d)}
           remove={() => setRows(rs => rs.filter(x => x.id !== r.id))} />)}
       </Reorder.Group>
       {/* 11/21 사용자: 등록 목록 아래 가는 줄 + 가운데 동그란 + '설정 추가'. */}
       {rows.length < MAX_LORE && <div style={{ borderTop: rows.length ? '1px solid var(--color-border)' : undefined, paddingTop: rows.length ? 6 : 0, display: 'flex', justifyContent: 'center' }}>
-        <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', keywords: [], content: '', scene: '', exclude: [], depth: '', parent: '', effect: '' }]); setNextId(n => n + 1) }}
+        <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', keywords: [], content: '', scene: '', exclude: [], depth: '', parent: '', effect: '', folder: '' }]); setNextId(n => n + 1) }}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 12px', background: 'none', border: 0, color: 'var(--color-text-primary)', cursor: 'pointer', font: 'inherit', fontSize: 15 }}>
           <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: 16, background: 'var(--color-surface-3)', fontSize: 20, lineHeight: 1 }}>+</span>
           {t('설정 추가')} <span style={{ color: 'var(--color-text-tertiary)', fontSize: 13 }}>{rows.length}/{MAX_LORE}</span>
@@ -797,7 +804,7 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
   )
 }
 
-type LoreRowState = { id: number; name: string; keywords: string[]; content: string; scene: string; exclude: string[]; depth: string; parent: string; effect: string }
+type LoreRowState = { id: number; name: string; keywords: string[]; content: string; scene: string; exclude: string[]; depth: string; parent: string; effect: string; folder: string }
 
 /** 설정집 항목 카드 하나(11/21) — 머리: 손잡이(끌어서·위아래 화살표로 순서) · 이름 · 수정 · 삭제 · 펼치기. 몸: 내용 칸, 키워드 칩 + 입력·추가. */
 function LoreRow({ r, index, scenes, names = [], patch, move, remove }: {
@@ -877,7 +884,7 @@ function LoreRow({ r, index, scenes, names = [], patch, move, remove }: {
           {[...new Set([...scenes, ...(r.scene ? [r.scene] : [])])].map(sc => <option key={sc} value={sc}>{sc}</option>)}
         </select>}
         {/* 12/8 다른 플랫폼 이식 — 끄는 키워드·검색 범위·함께 부를 항목(에덴·루나톡·우마이 고급 로어북). */}
-        <details style={{ marginTop: 14 }} open={!!(r.exclude.length || r.depth || r.parent || r.effect)}>
+        <details style={{ marginTop: 14 }} open={!!(r.exclude.length || r.depth || r.parent || r.effect || r.folder)}>
           <summary style={{ cursor: 'pointer', fontSize: 14, color: 'var(--color-text-secondary)' }}>{t('고급')}</summary>
           <div className="stack" style={{ gap: 10, marginTop: 10 }}>
             <label className="stack" style={{ gap: 4, fontSize: 13, color: 'var(--color-text-secondary)' }}>
@@ -890,6 +897,10 @@ function LoreRow({ r, index, scenes, names = [], patch, move, remove }: {
               <input type="number" min={0} max={10} value={r.depth} placeholder="3" onChange={e => patch({ depth: e.target.value })}
                 style={{ ...box(false), width: 64, minHeight: 36, padding: '0 8px', borderRadius: 8, fontSize: 14, outline: 'none' }} />
               {t('턴 (0 = 이번 입력만)')}
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              {t('폴더')}
+              <input value={r.folder} maxLength={20} placeholder={t('예) 인물, 지역')} onChange={e => patch({ folder: e.target.value })} style={{ ...box(false), flex: 1, minHeight: 36, padding: '0 8px', borderRadius: 8, fontSize: 14, outline: 'none' }} />
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)' }}>
               {t('화면 효과')}
@@ -912,7 +923,7 @@ function LoreRow({ r, index, scenes, names = [], patch, move, remove }: {
   )
 }
 
-export type LoreItem = { keywords: string[]; content: string; name?: string; scene?: string; exclude?: string[]; depth?: number; parent?: string; effect?: 'rain' | 'snow' | 'leaves' | 'sakura' }
+export type LoreItem = { keywords: string[]; content: string; name?: string; scene?: string; exclude?: string[]; depth?: number; parent?: string; effect?: 'rain' | 'snow' | 'leaves' | 'sakura'; folder?: string }
 const MAX_LORE = 100   // 12/8 다른 플랫폼 이식: 40 → 100
 const MAX_LORE_KEYWORDS = 8
 const MAX_LORE_CONTENT = 3000   // 12/8 600 → 3,000자
