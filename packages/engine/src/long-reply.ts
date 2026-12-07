@@ -6,7 +6,8 @@ import { SimulationProposal } from './proposal.schema'
  * '길게'·'아주 길게' 답이 최소 글자 수보다 짧으면, 같은 지시문(캐시 그대로)에 앞부분을 붙여 바로 뒷부분을 이어 쓰게 한다.
  * ponytail: 이어 쓴 부분은 스트림으로 흘리지 않고 턴이 끝날 때 함께 보인다. 이어 쓰기가 실패하면 앞부분만으로 간다.
  */
-const MIN_CHARS: Partial<Record<string, { chars: number; calls: number }>> = { long: { chars: 3500, calls: 1 }, saga: { chars: 5000, calls: 2 } }
+// 12/7 사용자 '조금 길게인데 아주 적게 나와': 직결 Gemini 가 4000~4600자 지시에 752~1,649자만 썼다 — 조금 길게(plus, 화면 목표 약 2,500자)도 2,300자 미만이면 한 번 이어 쓴다.
+const MIN_CHARS: Partial<Record<string, { chars: number; calls: number }>> = { plus: { chars: 2300, calls: 1 }, long: { chars: 3500, calls: 1 }, saga: { chars: 5000, calls: 2 } }
 
 export async function extendLongReply(llm: LLMProvider, proposal: SimulationProposal, replyLength: string | undefined,
   request: Omit<Parameters<LLMProvider['generateStructured']>[0], 'schema' | 'prompt'> & { prompt: string }): Promise<SimulationProposal> {
