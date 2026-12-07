@@ -157,6 +157,12 @@ export async function loadSession(
   // 12/8 시작 상황별 보조 프롬프트('' = 기본 시작).
   const scenePrompt = c.sceneExtras?.[row.session.openingScene ?? '']?.prompt
   if (scenePrompt?.trim()) character.worldRole.scenePrompt = scenePrompt
+  // 12/8 크랙: 시작 설정 전용 스탯·사진 — 다른 시작 설정 것은 이 방에서 뺀다(사진은 코드 번호를 지키려고 off 표시만). 에덴 프리셋: 이 시작 설정의 인물만.
+  const sceneName = row.session.openingScene ?? ''
+  if (character.worldRole.stats) character.worldRole.stats = character.worldRole.stats.filter(st => !st.scene || st.scene === sceneName)
+  if (character.worldRole.situationImages) character.worldRole.situationImages = character.worldRole.situationImages.map((e, i) => { const sc = c.situationImages?.[i]?.scene; return sc && sc !== sceneName ? { ...e, off: true } : e })
+  const castOnly = c.sceneExtras?.[sceneName]?.cast
+  if (castOnly?.length && character.worldRole.cast) character.worldRole.cast = character.worldRole.cast.filter(p => castOnly.includes(p.name))
   // 12/8 에덴 템플릿 변수({{random:1-100}}·{{pick:A|B}}) — 지시문에 들어가는 작가 글마다 매 턴 새로 뽑는다.
   const wr = character.worldRole
   character.personality.personality = expandRandomMacros(character.personality.personality)

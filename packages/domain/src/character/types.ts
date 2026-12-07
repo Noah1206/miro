@@ -26,7 +26,7 @@ export function endingStatsOk(e: CharacterEnding, values: Record<string, number>
  */
 export type StatStage = { from: number; behavior: string }
 /** icon·color(12/8 크랙 스탯 아이콘·색) — 상태창 카드에 이모지와 색 막대로. */
-export type CharacterStat = { name: string; min: number; max: number; default: number; unit?: string; description: string; hidden?: true; stages?: StatStage[]; icon?: string; color?: string }
+export type CharacterStat = { name: string; min: number; max: number; default: number; unit?: string; description: string; hidden?: true; stages?: StatStage[]; icon?: string; color?: string; /** 12/8 크랙: 이 시작 설정 전용 스탯(없으면 모든 시작). */ scene?: string }
 
 /** 지금 값이 들어가는 구간(가장 큰 from ≤ 값). 구간이 없으면 null. */
 export function currentStage(stat: CharacterStat, value: number): StatStage | null {
@@ -102,7 +102,7 @@ export type CharacterCore = {
     cast?: CastProfile[]
     /** 11/18 상황별 사진 목록(바베챗식 멀티 이미지) — 순서가 곧 코드(p1, p2…). AI 가 답을 쓰며 지금 장면의 사진 코드를 images 칸에 낸다. */
     /** tags·outfit(11/23): 사진 태그(대화 AI 가 태그로 고른다)와 옷차림 단계 — 모든 사진에 태그가 있을 때만 태그로 고른다. */
-    situationImages?: Array<{ situation: string; adult?: boolean; tags?: string[]; outfit?: 'dressed' | 'bare' }>
+    situationImages?: Array<{ situation: string; adult?: boolean; tags?: string[]; outfit?: 'dressed' | 'bare'; off?: boolean }>
     /** 11/13 성적 설정 — 언베일 방에서만 지시문에 실린다. */
     intimacy?: string
     /** 12/8 AI 진행 규칙(제작자 지정, 매 턴). */

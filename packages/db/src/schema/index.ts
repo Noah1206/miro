@@ -6,7 +6,7 @@ import type { BaseFace, BodyProfile, HairProfile, CharacterCore, CharacterStat, 
 
 /** 12/8 작품 기록관 문서 하나. spoiler = 눌러야 펼쳐진다. image = 올린 그림(우리 저장소 주소만). */
 /** 12/8 시작 상황별 추가값(키 = 시작 설정 이름, '' = 기본 시작). prompt = 그 방에서만 매 턴 붙는 보조 지시, guide = 플레이 가이드, replies = 추천 첫 답변. */
-export type SceneExtra = { prompt?: string; guide?: string; replies?: string[] }
+export type SceneExtra = { prompt?: string; guide?: string; replies?: string[]; /** 12/8 에덴 프리셋: 이 시작 설정에 나오는 인물(함께 나오는 인물 이름). 없으면 전부. */ cast?: string[] }
 /** 12/8 커스텀 화면(JSX·HTML 상태창·메뉴) — 대화방 '화면' 버튼에서 연다. 샌드박스 iframe, sendMessage(text) 로 채팅에 말을 보낸다. */
 export type UiComponent = { name: string; kind: 'html' | 'jsx'; code: string }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
@@ -292,7 +292,7 @@ export const characters = pgTable('characters', {
   profileDetails: text('profile_details').notNull().default(''),
   /** 12/8 캐릭터 성향 '전체'(베이비챗) — 남성향·여성향 둘 다에 보인다(audience 는 대표 하나로 남는다). */
   audienceAll: boolean('audience_all').notNull().default(false),
-  situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true; background?: true }>>().notNull().default([]),
+  situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true; background?: true; scene?: string }>>().notNull().default([]),
   /** 권장 대화 설정(10/28, 분류·설정 탭) — 새 채팅을 열 때 처음 골라져 있는 모델·출력량. 사용자는 채팅방에서 바꿀 수 있다. */
   /** 이용 대상(10/28) — true 면 언베일(성인 인증·켬)을 연 사람에게만 보인다. */
   adultOnly: boolean('adult_only').notNull().default(false),

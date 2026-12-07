@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n/client'
 import { box, fieldFont, DialogueEditor } from './form-parts'
 
 type Turn = Parameters<typeof DialogueEditor>[0]['defaultValue'] extends (infer U)[] | undefined ? U : never
-type Meta = { context?: string; time?: string; location?: string; status?: string; prompt?: string; guide?: string; replies?: string[] }
+type Meta = { context?: string; time?: string; location?: string; status?: string; prompt?: string; guide?: string; replies?: string[]; cast?: string[] }
 type Row = { id: number; scene: string; lines: Turn[] } & Meta
 export const EXTRA_SCENE_LIMIT = 10   // 12/8 다른 플랫폼 이식: 4 → 10(시작 설정을 많이 쓰는 작품)
 
@@ -13,7 +13,7 @@ export const EXTRA_SCENE_LIMIT = 10   // 12/8 다른 플랫폼 이식: 4 → 10(
  * 사용자는 캐릭터 소개 페이지에서 시작할 장면을 고른다(이미 있는 기능, 10/5). 전에는 편집기가 첫 장면만 다뤄서 시드로만 넣을 수 있었다.
  * 칸 순서대로 extraScene(이름)·extraSceneDialogue(인트로 JSON)를 같은 개수로 싣는다.
  */
-export function ExtraScenesEditor({ defaultValue, characterName }: { defaultValue: Array<{ scene: string; lines: Turn[] } & Meta>; characterName: string }) {
+export function ExtraScenesEditor({ defaultValue, characterName, castNames = [] }: { defaultValue: Array<{ scene: string; lines: Turn[] } & Meta>; characterName: string; castNames?: string[] }) {
   const t = useT()
   const [rows, setRows] = useState<Row[]>(() => defaultValue.map((d, id) => ({ id, ...d })))
   const [nextId, setNextId] = useState(defaultValue.length)
@@ -52,6 +52,8 @@ export function ExtraScenesEditor({ defaultValue, characterName }: { defaultValu
           <textarea name="extraSceneGuide" defaultValue={r.guide ?? ''} maxLength={500} rows={2} aria-label={t('플레이 가이드')}
             placeholder={t('플레이 가이드 (선택) — 이 시작 상황의 대화방 인트로 밑에 보여요.')}
             style={{ ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: fieldFont, resize: 'vertical', outline: 'none', fontFamily: 'inherit' }} />
+          {/* 12/8 에덴 프리셋 — 이 시작 설정에 나오는 인물만 고른다(안 고르면 전부). */}
+          <SceneCast names={castNames} defaultValue={r.cast ?? []} />
           <textarea name="extraSceneReplies" defaultValue={(r.replies ?? []).join('\n')} rows={3} aria-label={t('추천 첫 답변')}
             placeholder={t('추천 첫 답변 (선택) — 한 줄에 하나, 최대 3개')}
             style={{ ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: fieldFont, resize: 'vertical', outline: 'none', fontFamily: 'inherit' }} />
@@ -61,4 +63,16 @@ export function ExtraScenesEditor({ defaultValue, characterName }: { defaultValu
         style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 시작 설정 추가')} ({rows.length}/{EXTRA_SCENE_LIMIT})</button>}
     </div>
   )
+}
+
+function SceneCast({ names, defaultValue }: { names: string[]; defaultValue: string[] }) {
+  const t = useT()
+  const [picked, setPicked] = useState<string[]>(defaultValue)
+  return <>
+    <input type="hidden" name="extraSceneCast" value={picked.filter(n => names.includes(n)).join(',')} />
+    {names.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 13, color: 'var(--color-text-secondary)' }}>
+      {t('나오는 인물 (안 고르면 전부):')}
+      {names.map(n => <label key={n} style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}><input type="checkbox" checked={picked.includes(n)} onChange={e => setPicked(p => e.target.checked ? [...p, n] : p.filter(x => x !== n))} />{n}</label>)}
+    </div>}
+  </>
 }

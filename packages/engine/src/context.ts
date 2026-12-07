@@ -862,7 +862,7 @@ const IMAGE_LIST_PICK = 60;
 const situationList = (c: SimulationSnapshot["character"], adult: boolean) =>
   (c.worldRole.situationImages ?? [])
     .map((e, i) => ({ code: `p${i + 1}`, i, ...e }))
-    .filter((e) => adult || !e.adult);
+    .filter((e) => (adult || !e.adult) && !e.off);   // 12/8 off = 이 방의 시작 설정 전용이 아닌 사진(코드 번호는 그대로)
 export const bigrams = (text: string) => {
   const t = text.toLowerCase().replace(/\s+/g, "");
   const out = new Set<string>();

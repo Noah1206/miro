@@ -307,7 +307,7 @@ export function normalizeStats(raw: unknown): CharacterStat[] {
     const icon = typeof o.icon === 'string' ? [...o.icon.trim()].slice(0, 2).join('') : ''
     const color = typeof o.color === 'string' && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : ''
     out.push({ name, min, max, default: def, ...(unit ? { unit } : {}), description: typeof o.description === 'string' ? o.description.trim().slice(0, 500) : '',
-      ...(o.hidden === true ? { hidden: true as const } : {}), ...(stages.length ? { stages } : {}), ...(icon ? { icon } : {}), ...(color ? { color } : {}) })
+      ...(o.hidden === true ? { hidden: true as const } : {}), ...(stages.length ? { stages } : {}), ...(icon ? { icon } : {}), ...(color ? { color } : {}), ...(typeof o.scene === 'string' && o.scene.trim() ? { scene: o.scene.trim().slice(0, 12) } : {}) })
     if (out.length === 7) break
   }
   return out
@@ -376,9 +376,10 @@ function introImageCodes<T extends { text: string; image?: string }>(lines: T[],
 
 /** 12/8 시작 상황별 보조 프롬프트·플레이 가이드·추천 첫 답변 — 기본 시작('')은 scenePrompt 칸, 추가 시작 설정은 extraScene* 칸 순서대로. 빈 값은 싣지 않는다. */
 function sceneExtras(form: FormData): Record<string, SceneExtra> {
-  const one = (prompt: string, guide: string, replies: string): SceneExtra | null => {
+  const one = (prompt: string, guide: string, replies: string, cast = ''): SceneExtra | null => {
     const r = replies.split('\n').map(x => x.trim().slice(0, 200)).filter(Boolean).slice(0, 3)
-    const v = { ...(prompt.trim() ? { prompt: prompt.trim().slice(0, 1000) } : {}), ...(guide.trim() ? { guide: guide.trim().slice(0, 500) } : {}), ...(r.length ? { replies: r } : {}) }
+    const people = cast.split(',').map(x => x.trim().slice(0, 20)).filter(Boolean).slice(0, 20)
+    const v = { ...(prompt.trim() ? { prompt: prompt.trim().slice(0, 1000) } : {}), ...(guide.trim() ? { guide: guide.trim().slice(0, 500) } : {}), ...(r.length ? { replies: r } : {}), ...(people.length ? { cast: people } : {}) }
     return Object.keys(v).length ? v : null
   }
   const out: Record<string, SceneExtra> = {}
@@ -386,7 +387,7 @@ function sceneExtras(form: FormData): Record<string, SceneExtra> {
   if (main) out[''] = main
   const names = form.getAll('extraScene').map(v => String(v).trim().slice(0, 12))
   const at = (key: string, n: number) => String(form.getAll(key)[n] ?? '')
-  names.forEach((name, n) => { const v = name && one(at('extraScenePrompt', n), at('extraSceneGuide', n), at('extraSceneReplies', n)); if (v) out[name] = v })
+  names.forEach((name, n) => { const v = name && one(at('extraScenePrompt', n), at('extraSceneGuide', n), at('extraSceneReplies', n), at('extraSceneCast', n)); if (v) out[name] = v })
   return out
 }
 

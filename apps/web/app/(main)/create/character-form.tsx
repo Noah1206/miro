@@ -554,14 +554,14 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             <CountedTextArea name="scenePrompt" ariaLabel={t('보조 프롬프트')} max={1000} rows={3} defaultValue={i.sceneExtras?.['']?.prompt ?? ''} placeholder={t('예) 이 시작에서는 유저가 이미 정체를 들킨 상태로 진행한다.')} />
           </Section>
           <Section title={t('시작 설정 추가 · 선택')}>
-            <ExtraScenesEditor characterName={name} defaultValue={introScenes(i.sampleDialogue).slice(1).map(scene => ({ scene, lines: introDialogue(i.sampleDialogue, scene), ...sceneMeta(i.sampleDialogue, scene), ...(i.sceneExtras?.[scene] ?? {}) }))} />
+            <ExtraScenesEditor characterName={name} castNames={cast.map(m => m.name).filter(Boolean)} defaultValue={introScenes(i.sampleDialogue).slice(1).map(scene => ({ scene, lines: introDialogue(i.sampleDialogue, scene), ...sceneMeta(i.sampleDialogue, scene), ...(i.sceneExtras?.[scene] ?? {}) }))} />
           </Section>
         </Panel>
 
         {/* ── 상태창·스탯(11/10, 크랙 INFO 블록) — 비워 두면 상태창 없이 지금처럼 대화한다. ── */}
         <Panel id="status" show={tab === 'lore'}>
           <Section title={t('상태창 · 선택')}>
-            <StatusEditor showStats={false} defaultFormat={i.statusFormat ?? ''} defaultStats={i.stats ?? []} defaultIntroStatus={(introDialogue(i.sampleDialogue) as Array<{ status?: string }>).find(e => e.status)?.status ?? ''} />
+            <StatusEditor scenes={introScenes(i.sampleDialogue).slice(1)} defaultFormat={i.statusFormat ?? ''} defaultStats={i.stats ?? []} defaultIntroStatus={(introDialogue(i.sampleDialogue) as Array<{ status?: string }>).find(e => e.status)?.status ?? ''} />
           </Section>
         </Panel>
         {/* ── 엔딩(11/10, 크랙 엔딩 설정) — 비워 두면 엔딩 없이 이어진다. ── */}
@@ -601,7 +601,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <Panel id="situations" show={tab === 'situations'}>
           {/* 상황별 사진(10/28, 위프·베이비챗식) — 사진마다 상황을 적어 두면 대화가 그 상황이 됐을 때 AI 가 골라 채팅에 띄운다(10/31). */}
           <Section title={t('상황별 사진 · 선택')} subtitle={t('사진마다 어떤 상황인지 적어 두면, 대화가 그 상황이 됐을 때 AI가 알아서 채팅에 띄워요.')}>
-            <SituationImagesEditor defaultValue={i.situationImages ?? []} />
+            <SituationImagesEditor defaultValue={i.situationImages ?? []} scenes={introScenes(i.sampleDialogue).slice(1)} />
           </Section>
           {/* 11/19 상황별 BGM — 곡마다 상황을 적어 두면 대화가 그 상황일 때 채팅방에서 반복 재생된다. */}
           <Section title={t('상황별 BGM · 선택')} subtitle={t('곡마다 어떤 상황인지 적어 두면, 대화가 그 상황이 됐을 때 채팅방에서 그 음악이 흘러요. 상황을 비운 곡은 기본 음악이에요.')}>

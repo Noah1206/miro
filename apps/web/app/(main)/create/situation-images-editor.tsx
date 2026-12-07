@@ -8,7 +8,7 @@ import { tagSituationImage, uploadSituationImage } from './actions'
 
 const iconBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: 18, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer', background: 'rgba(var(--color-bg-rgb),0.75)', color: 'var(--color-white)' }
 
-type Row = { id: number; image: string; keywords: string; situation: string; adult?: true; code?: string; hidden?: true; background?: true; uploading?: boolean; error?: string
+type Row = { id: number; image: string; keywords: string; situation: string; adult?: true; code?: string; hidden?: true; background?: true; scene?: string; uploading?: boolean; error?: string
   /** 11/23 사진 태그(쉼표로 이어 쓴 글)·옷차림 단계 — 올리면 자동으로 붙는다(tagSituationImage). tagging = 붙이는 중. */
   tags: string; outfit?: 'dressed' | 'bare'; tagging?: boolean }
 
@@ -16,17 +16,17 @@ type Row = { id: number; image: string; keywords: string; situation: string; adu
  * 상황별 사진(10/28, 위프·베이비챗식) — 사진 한 장 + 상황 설명(+ 선택 키워드). 대화가 그 상황이 되면 AI 가 골라 채팅에 한 번 띄운다(10/31).
  * 사진은 고르자마자 올리고(uploadSituationImage) 폼에는 URL 만 JSON 으로 싣는다.
  */
-export function SituationImagesEditor({ defaultValue }: { defaultValue: SituationImage[] }) {
+export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultValue: SituationImage[]; scenes?: string[] }) {
   const t = useT()
   const uid = useId()
-  const [rows, setRows] = useState<Row[]>(() => defaultValue.map((e, id) => ({ id, image: e.image, keywords: e.keywords.join(', '), situation: e.situation ?? '', adult: e.adult, code: e.code, hidden: e.hidden, background: e.background, tags: (e.tags ?? []).join(', '), outfit: e.outfit })))
+  const [rows, setRows] = useState<Row[]>(() => defaultValue.map((e, id) => ({ id, image: e.image, keywords: e.keywords.join(', '), situation: e.situation ?? '', adult: e.adult, code: e.code, hidden: e.hidden, background: e.background, scene: e.scene, tags: (e.tags ?? []).join(', '), outfit: e.outfit })))
   const [nextId, setNextId] = useState(defaultValue.length)
   const idRef = useRef(defaultValue.length)
   const patch = (id: number, p: Partial<Row>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
   // 앞 칸에 사진을 다 올려야 다음 칸을 연다(10/28) — 빈 칸만 쌓이지 않게.
   const canAdd = rows.every(r => r.image && !r.uploading)
   const value = rows.filter(r => r.image).map(r => ({ image: r.image, situation: r.situation.trim(), keywords: r.keywords.split(',').map(k => k.trim()).filter(Boolean), ...(r.adult ? { adult: true as const } : {}),
-    tags: r.tags.split(',').map(k => k.trim()).filter(Boolean), ...(r.outfit ? { outfit: r.outfit } : {}), ...(r.code?.trim() ? { code: r.code.trim() } : {}), ...(r.hidden ? { hidden: true as const } : {}), ...(r.background ? { background: true as const } : {}) }))
+    tags: r.tags.split(',').map(k => k.trim()).filter(Boolean), ...(r.outfit ? { outfit: r.outfit } : {}), ...(r.code?.trim() ? { code: r.code.trim() } : {}), ...(r.hidden ? { hidden: true as const } : {}), ...(r.background ? { background: true as const } : {}), ...(r.scene ? { scene: r.scene } : {}) }))
 
   const pick = async (id: number, file: File | undefined, hint = '') => {
     if (!file) return
@@ -58,7 +58,9 @@ export function SituationImagesEditor({ defaultValue }: { defaultValue: Situatio
       const base = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
       return /^(img|dsc|image|photo|screenshot|스크린샷|kakaotalk)\b|^[0-9a-f\s]{12,}$|^\d[\d\s]*$/i.test(base) ? '' : base.slice(0, SITUATION_LIMITS.situationLength)
     }
-    setRows(rs => [...rs, ...take.map((f, i) => ({ id: start + i, image: '', keywords: '', situation: label(f), uploading: true, tags: '' }))])
+    // 12/8 크랙식 파일 이름 '분류_상황'(예: 에리_기쁨.jpg) → 코드 에리_기쁨 · 키워드 [에리, 기쁨] · 상황 '에리 기쁨'.
+    const classify = (f: File) => { const m = /^([^_]+)_(.+)$/.exec(f.name.replace(/\.[^.]+$/, '').trim()); return m ? { code: `${m[1]!.trim()}_${m[2]!.trim()}`.slice(0, 40), keywords: `${m[1]!.trim()}, ${m[2]!.trim()}` } : null }
+    setRows(rs => [...rs, ...take.map((f, i) => { const c = classify(f); return { id: start + i, image: '', keywords: c?.keywords ?? '', situation: label(f), uploading: true, tags: '', ...(c ? { code: c.code } : {}) } })])
     let next = 0
     const worker = async () => { while (next < take.length) { const i = next++; await pick(start + i, take[i], label(take[i]!)) } }
     await Promise.all([worker(), worker(), worker()])
@@ -67,6 +69,8 @@ export function SituationImagesEditor({ defaultValue }: { defaultValue: Situatio
   return (
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name="situationImages" value={JSON.stringify(value)} />
+      {/* 12/8 크랙 배치표 — 코드가 '분류_상황'인 사진을 분류(줄) × 상황(칸)으로 한눈에. */}
+      <PlacementTable rows={rows} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
         {rows.map(r => (
           <div key={r.id} className="stack" style={{ gap: 8 }}>
@@ -107,6 +111,9 @@ export function SituationImagesEditor({ defaultValue }: { defaultValue: Situatio
               <label style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
                 <input type="checkbox" checked={!!r.hidden} onChange={e => patch(r.id, { hidden: e.target.checked ? true : undefined })} />{t('비공개')}
               </label>
+              {scenes.length > 0 && <select value={r.scene ?? ''} onChange={e => patch(r.id, { scene: e.target.value || undefined })} aria-label={t('적용할 시작 설정')} style={{ ...box(false), flex: 'none', maxWidth: 110, padding: '8px', fontSize: 12 }}>
+                <option value="">{t('모든 시작')}</option>{[...new Set([...scenes, ...(r.scene ? [r.scene] : [])])].map(sc => <option key={sc} value={sc}>{sc}</option>)}
+              </select>}
               <label style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
                 <input type="checkbox" checked={!!r.background} onChange={e => patch(r.id, { background: e.target.checked ? true : undefined })} />{t('배경')}
               </label>
@@ -134,5 +141,28 @@ export function SituationImagesEditor({ defaultValue }: { defaultValue: Situatio
       </>}
       {notice && <p role="status" className="t-caption" style={{ color: 'var(--color-danger)' }}>{notice}</p>}
     </div>
+  )
+}
+
+/** 12/8 크랙 '이미지 배치표' — 코드 '분류_상황' 사진만 모아 분류 × 상황 표로. 2장 이상일 때만 펼칠 수 있다. */
+function PlacementTable({ rows }: { rows: Array<{ id: number; image: string; code?: string }> }) {
+  const t = useT()
+  const cells = rows.flatMap(r => { const m = r.image && r.code ? /^([^_]+)_(.+)$/.exec(r.code) : null; return m ? [{ cat: m[1]!, sit: m[2]!, image: r.image, id: r.id }] : [] })
+  if (cells.length < 2) return null
+  const cats = [...new Set(cells.map(c => c.cat))], sits = [...new Set(cells.map(c => c.sit))]
+  return (
+    <details>
+      <summary style={{ cursor: 'pointer', fontSize: 14, color: 'var(--color-text-secondary)' }}>{t('이미지 배치표 (분류 {c} × 상황 {s})', { c: cats.length, s: sits.length })}</summary>
+      <div style={{ overflowX: 'auto', marginTop: 8 }}>
+        <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
+          <thead><tr><th />{sits.map(s => <th key={s} style={{ padding: 4, fontWeight: 600, whiteSpace: 'nowrap' }}>{s}</th>)}</tr></thead>
+          <tbody>{cats.map(c => <tr key={c}><th style={{ padding: 4, textAlign: 'left', whiteSpace: 'nowrap' }}>{c}</th>
+            {sits.map(s => { const hit = cells.find(x => x.cat === c && x.sit === s)
+              // eslint-disable-next-line @next/next/no-img-element
+              return <td key={s} style={{ padding: 2 }}>{hit ? <img src={hit.image} alt="" style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 6, display: 'block' }} /> : <span style={{ display: 'block', width: 56, height: 56, borderRadius: 6, background: 'var(--color-surface-2)' }} />}</td> })}
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </details>
   )
 }

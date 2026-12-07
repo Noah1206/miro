@@ -8,7 +8,7 @@ export const STAT_LIMIT = 7
 export const STATUS_FORMAT_LIMIT = 2000   // 11/11 베이비챗 INFO(여러 인물) 가 1000자를 넘는다
 
 type Stage = { from: string; behavior: string }
-type Row = { id: number; name: string; min: string; max: string; def: string; unit: string; description: string; hidden: boolean; stages: Stage[]; icon: string; color: string }
+type Row = { id: number; name: string; min: string; max: string; def: string; unit: string; description: string; hidden: boolean; stages: Stage[]; icon: string; color: string; scene: string }
 const STAGE_LIMIT = 6
 
 /** 상태창 예시 틀(11/10, 크랙 INFO 블록) — 빈 칸에서 시작하기 어려운 사람을 위해 장르별로 하나씩. */
@@ -30,17 +30,17 @@ const EXAMPLES: Array<[string, string]> = [
  * 상태창·스탯(11/10) — 매 답변 끝에 붙는 상태창의 틀과, 대화방마다 움직이는 수치(최대 7개).
  * AI 는 형식을 채우고 스탯 새 값을 내며, 서버가 범위로 자른다. 비워 두면 상태창이 없다.
  */
-/** 11/20 사용자: 스탯 칸은 화면에서 뺐다(showStats=false) — 저장된 스탯은 숨은 값으로 그대로 보낸다. */
-export function StatusEditor({ defaultFormat, defaultStats, defaultIntroStatus = '', showStats = true }: { defaultFormat: string; defaultStats: CharacterStat[]; defaultIntroStatus?: string; showStats?: boolean }) {
+/** 11/20 스탯 칸을 화면에서 뺐다가 12/8 사용자('다른 플랫폼 칸 싹 다')로 다시 보인다 — 크랙처럼 시작 설정별로도. */
+export function StatusEditor({ defaultFormat, defaultStats, defaultIntroStatus = '', showStats = true, scenes = [] }: { defaultFormat: string; defaultStats: CharacterStat[]; defaultIntroStatus?: string; showStats?: boolean; scenes?: string[] }) {
   const t = useT()
   const [format, setFormat] = useState(defaultFormat)
   const [rows, setRows] = useState<Row[]>(() => defaultStats.map((s, id) => ({ id, name: s.name, min: String(s.min), max: String(s.max), def: String(s.default), unit: s.unit ?? '', description: s.description,
-    hidden: !!s.hidden, stages: (s.stages ?? []).map(g => ({ from: String(g.from), behavior: g.behavior })), icon: s.icon ?? '', color: s.color ?? '' })))
+    hidden: !!s.hidden, stages: (s.stages ?? []).map(g => ({ from: String(g.from), behavior: g.behavior })), icon: s.icon ?? '', color: s.color ?? '', scene: s.scene ?? '' })))
   const [nextId, setNextId] = useState(defaultStats.length)
   const patch = (id: number, p: Partial<Row>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
   const num = (v: string, d: number) => (v.trim() === '' || Number.isNaN(Number(v)) ? d : Number(v))
   const value = rows.filter(r => r.name.trim()).map(r => ({ name: r.name.trim(), min: num(r.min, 0), max: num(r.max, 100), default: num(r.def, 0), unit: r.unit.trim() || undefined, description: r.description.trim(),
-    ...(r.hidden ? { hidden: true } : {}), stages: r.stages.filter(g => g.behavior.trim()).map(g => ({ from: num(g.from, 0), behavior: g.behavior.trim() })), ...(r.icon.trim() ? { icon: r.icon.trim() } : {}), ...(r.color ? { color: r.color } : {}) }))
+    ...(r.hidden ? { hidden: true } : {}), stages: r.stages.filter(g => g.behavior.trim()).map(g => ({ from: num(g.from, 0), behavior: g.behavior.trim() })), ...(r.icon.trim() ? { icon: r.icon.trim() } : {}), ...(r.color ? { color: r.color } : {}), ...(r.scene ? { scene: r.scene } : {}) }))
   const input = { ...box(false), minHeight: 40, padding: '0 10px', borderRadius: 8, fontSize: fieldFont, outline: 'none', minWidth: 0 } as const
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -81,6 +81,9 @@ export function StatusEditor({ defaultFormat, defaultStats, defaultIntroStatus =
             <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-text-secondary)' }}>{t('색')}
               <input type="color" value={r.color || '#8b7cf6'} onChange={e => patch(r.id, { color: e.target.value })} aria-label={t('스탯 색')} style={{ width: 40, height: 32, border: 0, background: 'none', padding: 0 }} />
             </label>
+            {scenes.length > 0 && <select value={r.scene} onChange={e => patch(r.id, { scene: e.target.value })} aria-label={t('적용할 시작 설정')} style={{ ...input, flex: 'none' }}>
+              <option value="">{t('모든 시작 설정')}</option>{[...new Set([...scenes, ...(r.scene ? [r.scene] : [])])].map(sc => <option key={sc} value={sc}>{sc}</option>)}
+            </select>}
             {r.color && <button type="button" onClick={() => patch(r.id, { color: '' })} style={{ border: 0, background: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 13 }}>{t('색 빼기')}</button>}
           </div>
           <textarea value={r.description} maxLength={500} rows={2} aria-label={t('스탯 설명')}
@@ -102,7 +105,7 @@ export function StatusEditor({ defaultFormat, defaultStats, defaultIntroStatus =
             style={{ alignSelf: 'flex-start', minHeight: 32, padding: '0 12px', borderRadius: 999, border: '1px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>{t('+ 구간 추가')}</button>}
         </div>
       ))}
-      {showStats && rows.length < STAT_LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', min: '0', max: '100', def: '0', unit: '', description: '', hidden: false, stages: [], icon: '', color: '' }]); setNextId(n => n + 1) }}
+      {showStats && rows.length < STAT_LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', min: '0', max: '100', def: '0', unit: '', description: '', hidden: false, stages: [], icon: '', color: '', scene: '' }]); setNextId(n => n + 1) }}
         style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 스탯 추가')} ({rows.length}/{STAT_LIMIT})</button>}
     </div>
   )
