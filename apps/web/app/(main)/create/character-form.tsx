@@ -22,6 +22,8 @@ import { StatusEditor } from './status-editor'
 import { INTIMACY_LIMIT } from './parse'
 import { ExamplesEditor } from './examples-editor'
 import { EndingsEditor } from './endings-editor'
+import { ArchiveEditor } from './archive-editor'
+import type { ArchiveDoc } from '@miro/db'
 import { ExtraScenesEditor } from './extra-scenes-editor'
 import type { UserPersona } from '@miro/domain'
 import type { CustomPhotoScene } from '@/lib/photo-scenes'
@@ -80,6 +82,8 @@ export type FormInitial = {
   playGuide?: string
   firstReplies?: string[]
   endings?: CharacterEnding[]
+  /** 12/8 작품 기록관 문서. */
+  archive?: ArchiveDoc[]
   recommendedModel: string; recommendedLength: 'short' | 'scene' | 'plus' | 'long' | 'saga'; recommendedThinking: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; adultOnly?: boolean
   /** 명령어(10/19) — 채팅에서 /이름 으로 부르는 한 턴 지시의 복사본. */
   commands: CharacterCommand[]
@@ -534,6 +538,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <Panel id="endings" show={tab === 'advanced'}>
           <Section title={t('엔딩 · 선택')} subtitle={t('최소 턴이 지나고 조건이 이야기 속에서 이뤄지면 엔딩 카드가 떠요. 등급을 달고 힌트를 남기면 사용자가 다른 엔딩도 모으고 싶어져요.')}>
             <EndingsEditor defaultValue={i.endings ?? []} />
+          </Section>
+        </Panel>
+
+        {/* ── 작품 기록관(12/8) — 세계관 자료·지도·인물 기록을 작품 페이지의 '작품 기록관'에 공개한다. 대화(AI)에는 안 실린다. ── */}
+        <Panel id="archive" show={tab === 'advanced'}>
+          <Section title={t('작품 기록관 · 선택')} subtitle={t('세계관 자료·지도·인물 소개처럼 사용자가 대화 전에 읽을 문서를 올려요. 보는 건 무료이고, 대화에는 쓰이지 않아요.')}>
+            <ArchiveEditor defaultValue={i.archive ?? []} />
           </Section>
         </Panel>
 

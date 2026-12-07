@@ -4,6 +4,9 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { BaseFace, BodyProfile, HairProfile, CharacterCore, CharacterStat, CharacterEnding, CastProfile, AuthoredDocument, CompiledCharacter, AgencyState, AgencyDecision, ContactBoundary, NarrativeCalendar, UserPersona } from '@miro/domain'
 
+/** 12/8 작품 기록관 문서 하나. spoiler = 눌러야 펼쳐진다. image = 올린 그림(우리 저장소 주소만). */
+export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
+
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   /** 소셜 제공자가 이메일을 주지 않을 수 있다 (카카오·네이버 선택 동의). 있으면 계정 연결 키로 쓴다. */
@@ -263,6 +266,8 @@ export const characters = pgTable('characters', {
   ensembleCast: jsonb('ensemble_cast').$type<CastProfile[]>().notNull().default([]),
   /** 11/19 상황별 BGM — 만든 사람이 곡마다 상황을 적어 두면 대화가 그 상황일 때 채팅방에서 반복 재생(lib/bgm). 상황이 빈 곡은 기본 곡. */
   bgm: jsonb('bgm').$type<Array<{ url: string; situation: string; name?: string }>>().notNull().default([]),
+  /** 12/8 작품 기록관 — 제작자가 쓰는 공개 문서(세계관 자료·지도·인물 기록 등). 보는 건 무료이고 대화(AI)에는 실리지 않는다. */
+  archive: jsonb('archive').$type<ArchiveDoc[]>().notNull().default([]),
   situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare' }>>().notNull().default([]),
   /** 권장 대화 설정(10/28, 분류·설정 탭) — 새 채팅을 열 때 처음 골라져 있는 모델·출력량. 사용자는 채팅방에서 바꿀 수 있다. */
   /** 이용 대상(10/28) — true 면 언베일(성인 인증·켬)을 연 사람에게만 보인다. */

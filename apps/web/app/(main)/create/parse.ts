@@ -6,7 +6,7 @@ import { normalizeCustomScenes } from '@/lib/photo-scenes'
 import { normalizePresetPersonas, type CharacterEnding, type CharacterStat } from '@miro/domain'
 import { CHARACTER_MEDIA, type CharacterMedia } from '@miro/config'
 import { BONDING_CURVES, loreLimit, normalizeLore, parseRelationshipProfile } from '@miro/domain'
-import type { CharacterCommand } from '@miro/db'
+import type { ArchiveDoc, CharacterCommand } from '@miro/db'
 import { searchNeedle } from '@/lib/search-params'
 import { isOwnImageUrl } from '@/lib/storage/own-url'
 export { MOODS } from '@/lib/genres'
@@ -135,6 +135,8 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
   // 상태창·스탯(11/10) — 스탯은 최대 7개, 이름 있는 것만, 최소 ≤ 기본 ≤ 최대로 맞춘다.
   let endings: CharacterEnding[] = []
   try { endings = normalizeEndings(JSON.parse(s('endings') || '[]')) } catch { /* 빈 배열 */ }
+  let archive: ArchiveDoc[] = []
+  try { archive = normalizeArchive(JSON.parse(s('archive') || '[]')) } catch { /* 빈 배열 */ }
   let stats: CharacterStat[] = []
   try { stats = normalizeStats(JSON.parse(s('stats') || '[]')) } catch { /* 빈 배열 */ }
 
@@ -163,6 +165,7 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     statusFormat: s('statusFormat').slice(0, 2000),
     stats,
     endings,
+    archive,
     playGuide: s('playGuide').slice(0, 500),
     firstReplies: form.getAll('firstReplies').map(v => String(v).trim().slice(0, 200)).filter(Boolean).slice(0, 3),
     tagline: orNull(s('title')),
@@ -307,6 +310,23 @@ export function normalizeEndings(raw: unknown): CharacterEnding[] {
     const epilogue = str(o.epilogue, 1000), hint = str(o.hint, 20), image = str(o.image, 500)
     out.push({ name, grade, minTurns, condition, ...(epilogue ? { epilogue } : {}), ...(hint ? { hint } : {}), ...(image && isOwnImageUrl(image) ? { image } : {}) })
     if (out.length === 10) break
+  }
+  return out
+}
+
+/** 12/8 작품 기록관 칸(JSON) → 저장할 문서. 제목·본문이 있는 것만, 최대 20개. 그림은 우리 저장소 주소만. */
+export const ARCHIVE_LIMIT = 20
+export function normalizeArchive(raw: unknown): ArchiveDoc[] {
+  if (!Array.isArray(raw)) return []
+  const out: ArchiveDoc[] = []
+  for (const r of raw) {
+    if (!r || typeof r !== 'object') continue
+    const o = r as Record<string, unknown>
+    const str = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
+    const title = str(o.title, 40), body = str(o.body, 4000), image = str(o.image, 500)
+    if (!title || !body) continue
+    out.push({ title, body, ...(image && isOwnImageUrl(image) ? { image } : {}), ...(o.spoiler === true ? { spoiler: true as const } : {}) })
+    if (out.length === ARCHIVE_LIMIT) break
   }
   return out
 }

@@ -1,0 +1,72 @@
+'use client'
+import { useId, useState } from 'react'
+import type { ArchiveDoc } from '@miro/db'
+import { useT } from '@/lib/i18n/client'
+import { shrinkImage } from '@/lib/shrink-image'
+import { box, fieldFont } from './form-parts'
+import { uploadSituationImage } from './actions'
+
+const LIMIT = 20
+type Row = { id: number; title: string; body: string; image: string; spoiler: boolean; uploading?: boolean; error?: string }
+
+/**
+ * 12/8 작품 기록관 — 제작자가 작품 밖 사이트를 따로 만들던 자료(세계관·지도·인물 기록·가이드)를 작품 안에 올린다.
+ * 문서 = 제목 + 본문 + 그림(선택) + 스포일러 가림(선택). 최대 20개. 저장 모양은 parse.ts normalizeArchive.
+ */
+export function ArchiveEditor({ defaultValue }: { defaultValue: ArchiveDoc[] }) {
+  const t = useT()
+  const uid = useId()
+  const [rows, setRows] = useState<Row[]>(() => defaultValue.map((d, id) => ({ id, title: d.title, body: d.body, image: d.image ?? '', spoiler: !!d.spoiler })))
+  const [nextId, setNextId] = useState(defaultValue.length)
+  const patch = (id: number, p: Partial<Row>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
+  // 그림은 상황 사진과 같은 업로드(고르자마자 올리고 주소만 싣는다).
+  const pick = async (id: number, file: File | undefined) => {
+    if (!file) return
+    patch(id, { uploading: true, error: undefined })
+    const fd = new FormData()
+    fd.set('file', await shrinkImage(file))
+    try {
+      const r = await uploadSituationImage(fd)
+      patch(id, 'url' in r ? { image: r.url, uploading: false } : { error: r.error, uploading: false })
+    } catch { patch(id, { error: t('사진을 올리지 못했어요.'), uploading: false }) }
+  }
+  const value = rows.filter(r => r.title.trim() && r.body.trim()).map(r => ({
+    title: r.title.trim(), body: r.body.trim(), ...(r.image ? { image: r.image } : {}), ...(r.spoiler ? { spoiler: true } : {}),
+  }))
+  const input = { ...box(false), minHeight: 40, padding: '0 10px', borderRadius: 8, fontSize: fieldFont, outline: 'none', minWidth: 0 } as const
+  const area = { ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: fieldFont, resize: 'vertical', outline: 'none', fontFamily: 'inherit' } as const
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      <input type="hidden" name="archive" value={JSON.stringify(value)} />
+      {rows.map(r => (
+        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input value={r.title} maxLength={40} placeholder={t('문서 제목 (예: 세계관, 지역 지도, 인물 기록)')} aria-label={t('문서 제목')}
+              onChange={e => patch(r.id, { title: e.target.value })} style={{ ...input, flex: 1 }} />
+            <button type="button" aria-label={t('문서 빼기')} onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))}
+              style={{ width: 36, height: 36, flex: 'none', borderRadius: 18, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+          </div>
+          <textarea value={r.body} maxLength={4000} rows={5} aria-label={t('문서 본문')} placeholder={t('사용자가 읽을 내용을 적어 주세요. 대화하는 AI에는 전달되지 않아요.')}
+            onChange={e => patch(r.id, { body: e.target.value })} style={area} />
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <label htmlFor={`${uid}-${r.id}`} style={{ position: 'relative', display: 'grid', placeItems: 'center', width: 96, height: 72, flex: 'none', borderRadius: 8, overflow: 'hidden', cursor: 'pointer',
+              background: 'var(--color-surface-2)', border: r.image ? 0 : '1.5px dashed var(--color-border-strong)', color: 'var(--color-text-tertiary)', fontSize: 12 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {r.image ? <img src={r.image} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : (r.uploading ? t('올리는 중…') : '+')}
+            </label>
+            <input id={`${uid}-${r.id}`} type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
+              onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void pick(r.id, f) }} />
+            <span style={{ flex: 1, fontSize: 13, color: r.error ? 'var(--color-danger, #d33)' : 'var(--color-text-secondary)' }}>{r.error ?? t('그림 (선택) — 지도·인물 사진·설정화 등')}</span>
+            {r.image && <button type="button" onClick={() => patch(r.id, { image: '' })} style={{ border: 0, background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>{t('빼기')}</button>}
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
+            <input type="checkbox" checked={r.spoiler} onChange={e => patch(r.id, { spoiler: e.target.checked })} />
+            {t('스포일러 — 눌러야 펼쳐져요')}
+          </label>
+        </div>
+      ))}
+      {rows.length < LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, title: '', body: '', image: '', spoiler: false }]); setNextId(n => n + 1) }}
+        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 문서 추가')} ({rows.length}/{LIMIT})</button>}
+    </div>
+  )
+}

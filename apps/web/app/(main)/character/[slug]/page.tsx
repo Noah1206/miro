@@ -195,6 +195,12 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
             {tags.map((tag) => <span key={tag} style={{ padding: '3px 8px', borderRadius: 8, fontSize: 12, lineHeight: 1.5, background: 'var(--color-surface-2)', color: 'var(--color-accent-text)' }}>#{tag}</span>)}
           </div>
         )}
+        {/* 12/8 작품 기록관 — 세계관·인물·문서·음악·에셋을 턴 없이 미리 본다(제작자들이 바깥 사이트로 하던 것). */}
+        <TransitionLink href={`/character/${slug}/archive`} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 14px', marginBottom: 16, borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-primary)', textDecoration: 'none' }}>
+          <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" /><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg>
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><strong style={{ fontSize: 15 }}>{t('작품 기록관')}</strong><span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{t('세계관 · 인물 · 에셋을 대화 전에 무료로')}</span></span>
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+        </TransitionLink>
         {/* 11/12: 만든 사람은 사진 위 크리에이터 줄(CreatorRow)로 옮겼다 — 여기 @이름은 겹쳐서 뺐다. */}
 
         {/* n18 — 문. 휴대폰은 고정 하단(내비 위, 2.5.8 / 2.4.11), 컴퓨터는 이 자리에 그대로 선다. */}
