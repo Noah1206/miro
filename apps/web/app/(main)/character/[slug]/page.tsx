@@ -21,7 +21,7 @@ import { LikeButton, Rule, Stat, SimilarRow, CommentsPreview } from './sections'
 import { subject, withParticle } from '@/lib/format'
 import { hotFirst } from '@/lib/character-card-copy'
 import { startRoleplay } from './actions'
-import { getT } from '@/lib/i18n/server'
+import { getLanguage, getT } from '@/lib/i18n/server'
 import { ResumeOrNew, StartWithLogin, StartWithUnveil, SubmitNavigates } from './start-button'
 import { CreatorRow } from '@/components/creator-row'
 import { creatorKeyOf, creatorOf } from '@/lib/creators'
@@ -42,7 +42,10 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   // 11/12 사용자: 로그인 전에도 상세를 본다 — '대화하기'를 누르면 로그인 시트(StartWithLogin).
   const { slug } = await params
   const stored = await getCharacterByKey(slug, user?.id ?? null)
-  const c = stored ? { ...stored, sampleDialogue: [...officialIntro(stored, stored.sampleDialogue).filter(d => d.purpose === 'intro'), ...officialSamples(stored, stored.sampleDialogue)] } : null
+  // 12/8 자동 번역 — 보는 사람 언어(영·일·중)의 번역이 있으면 제목·한 줄 소개·소개를 그걸로.
+  const lang = await getLanguage()
+  const tr = stored && lang !== 'ko' ? stored.translations?.[lang as 'en' | 'ja' | 'zh'] : undefined
+  const c = stored ? { ...stored, ...(tr ? { name: tr.title || stored.name, tagline: tr.tagline || stored.tagline, personality: tr.description || stored.personality } : {}), sampleDialogue: [...officialIntro(stored, stored.sampleDialogue).filter(d => d.purpose === 'intro'), ...officialSamples(stored, stored.sampleDialogue)] } : null
   if (!c) notFound()
   const unveil = await homeUnveilEnabled(user?.id ?? null)
   // 11/25: 언베일을 안 켠 사람에겐 표지·인트로의 언베일 사진 주소를 자리표시로 바꿔 보낸다(전엔 주소를 보내고 화면에서만 흐렸다).

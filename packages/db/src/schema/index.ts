@@ -292,6 +292,8 @@ export const characters = pgTable('characters', {
   profileDetails: text('profile_details').notNull().default(''),
   /** 12/8 캐릭터 성향 '전체'(베이비챗) — 남성향·여성향 둘 다에 보인다(audience 는 대표 하나로 남는다). */
   audienceAll: boolean('audience_all').notNull().default(false),
+  /** 12/8 자동 번역(에덴) — 언어별 제목·한 줄 소개·소개. 작품 페이지가 보는 사람 언어로 보여 준다. */
+  translations: jsonb('translations').$type<Partial<Record<'en' | 'ja' | 'zh', { title: string; tagline: string; description: string }>>>().notNull().default({}),
   situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare'; code?: string; hidden?: true; background?: true; scene?: string }>>().notNull().default([]),
   /** 권장 대화 설정(10/28, 분류·설정 탭) — 새 채팅을 열 때 처음 골라져 있는 모델·출력량. 사용자는 채팅방에서 바꿀 수 있다. */
   /** 이용 대상(10/28) — true 면 언베일(성인 인증·켬)을 연 사람에게만 보인다. */

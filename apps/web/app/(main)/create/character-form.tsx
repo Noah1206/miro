@@ -25,6 +25,7 @@ import { EndingsEditor } from './endings-editor'
 import { ArchiveEditor } from './archive-editor'
 import { UiComponentsEditor } from './ui-components-editor'
 import { PerModelLengths } from './per-model-lengths'
+import { TranslateButton } from './translate-button'
 import type { ArchiveDoc, SceneExtra, UiComponent } from '@miro/db'
 import { ExtraScenesEditor } from './extra-scenes-editor'
 import type { UserPersona } from '@miro/domain'
@@ -631,6 +632,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <Section title={t('캐릭터 성향')}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><input type="checkbox" name="audienceAll" value="1" defaultChecked={!!i.audienceAll} />{t('전체 (남성향·여성향 둘 다에 보이기)')}</label>
           </Section>
+          {/* 12/8 에덴 자동 번역 — 저장한 작품의 제목·소개를 영어·일본어·중국어로(작품 페이지가 보는 사람 언어로 보여 줌). */}
+          {mode === 'edit' && creationId && <Section title={t('자동 번역')}><TranslateButton characterId={creationId} /></Section>}
           <Section title={t('크리에이터 코멘트 · 선택')} subtitle={t('작품 페이지에 보이는 한마디예요. 팁이나 주의할 점을 적어 주세요. AI에는 안 쓰여요.')}>
             <CountedTextArea name="creatorComment" ariaLabel={t('크리에이터 코멘트')} max={1000} rows={3} defaultValue={i.creatorComment ?? ''} placeholder={t('예) 처음엔 천천히 다가가 보세요. 서두르면 선을 그어요.')} />
           </Section>

@@ -117,6 +117,7 @@ async function getOne(where: ReturnType<typeof and>) {
       endings: characters.endings,
       creatorComment: characters.creatorComment,
       profileDetails: characters.profileDetails,
+      translations: characters.translations,
       commentsEnabled: characters.commentsEnabled,
       contactEnabled: contactProfiles.enabled,
       worldLocation: worlds.location,

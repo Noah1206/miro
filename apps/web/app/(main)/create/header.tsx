@@ -8,6 +8,7 @@ import { msg } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 import { myDrafts } from './actions'
 import { importWork } from './import'
+import { creatorHelp } from './helper'
 import { useRouter } from 'next/navigation'
 
 /** 11/21 사용자: 임시저장 왼쪽 아이콘 — 내 임시저장 중 하나를 골라 불러온다(그 작품의 편집 화면으로). 목록은 열 때마다 새로 읽는다. */
@@ -35,6 +36,43 @@ function DraftPicker() {
             <span className="t-caption" style={{ flex: 'none', color: 'var(--color-text-tertiary)' }}>{new Date(d.createdAt).toLocaleDateString(language, { month: 'short', day: 'numeric' })}</span>
           </TransitionLink>
         ))}
+      </div>
+    </Sheet>
+  </>
+}
+
+/** 12/8 베이비챗 '에이전트' — 만들기 도우미(/가이드 /검수 /압축 /보완 · 자유 질문). 지금 폼 칸을 읽어 답만 준다(칸은 안 바꾼다). */
+function HelperButton() {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const [answer, setAnswer] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = async (command: string) => {
+    const form = document.querySelector<HTMLFormElement>('.create-page form')
+    const entries: Array<[string, string]> = []
+    if (form) new FormData(form).forEach((v, k) => { if (typeof v === 'string') entries.push([k, v]) })
+    setBusy(true); setAnswer('')
+    try { const r = await creatorHelp(command, entries, q); setAnswer('answer' in r ? r.answer : r.error) } catch { setAnswer(t('답을 만들지 못했어요.')) } finally { setBusy(false) }
+  }
+  const chip = { padding: '8px 12px', borderRadius: 999, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', fontSize: 14, cursor: 'pointer' } as const
+  return <>
+    <button type="button" onClick={() => setOpen(true)} style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 'var(--font-body-size)' }}>{t('도우미')}</button>
+    <Sheet open={open} onClose={() => !busy && setOpen(false)} title={t('만들기 도우미')}>
+      <div className="stack" style={{ gap: 10, paddingBottom: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {[['guide', '/가이드'], ['review', '/검수'], ['compress', '/압축'], ['improve', '/보완']].map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => run(k!)} style={chip}>{t(l!)}</button>)}
+        </div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('궁금한 걸 물어보세요')} onKeyDown={e => { if (e.key === 'Enter' && q.trim()) { e.preventDefault(); void run('ask') } }}
+            style={{ flex: 1, minHeight: 40, padding: '0 10px', borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-surface-1)', color: 'var(--color-text-primary)', fontSize: 14 }} />
+          <button type="button" disabled={busy || !q.trim()} onClick={() => run('ask')} style={{ ...chip, borderRadius: 10 }}>{t('묻기')}</button>
+        </div>
+        {busy && <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('읽고 있어요…')}</p>}
+        {answer && <>
+          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 14, padding: 12, borderRadius: 10, background: 'var(--color-surface-1)', maxHeight: '50dvh', overflowY: 'auto' }}>{answer}</div>
+          <button type="button" onClick={() => navigator.clipboard?.writeText(answer)} style={{ ...chip, alignSelf: 'flex-start', borderRadius: 10 }}>{t('복사')}</button>
+        </>}
       </div>
     </Sheet>
   </>
@@ -138,6 +176,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
         {/* 10/20: '아직 필요' 안내도 화면에서 지운다(사용자 요청) — 읽어 주는 기기에만 알리고, 자리는 버튼을 오른쪽으로 미는 빈칸. */}
         <span className="sr-only" aria-live="polite">{missingHint}</span>
         <span style={{ flex: 1 }} />
+        <HelperButton />
         {buttons === 'create' && <ImportButton />}
         {buttons === 'create' && <DraftPicker />}
         {/* 11/21 사용자: 임시저장·게시 글자를 키웠다(caption → body). */}
