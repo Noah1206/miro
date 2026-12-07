@@ -323,6 +323,8 @@ export const characters = pgTable('characters', {
   voiceId: text('voice_id').references(() => officialVoices.id, { onDelete: 'set null' }),
 
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** 12/8 처음 공개한 시각 — 제작자 카본 무료(공개한 날부터 7일)가 센다. 비공개로 돌렸다 다시 공개해도 그대로(처음 한 번). */
+  publishedAt: timestamp('published_at', { withTimezone: true }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 }, (t) => ({
   ownerIdx: index('characters_owner_idx').on(t.ownerId),

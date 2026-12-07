@@ -5,7 +5,7 @@ import { introMessages, introScenes } from '@/lib/intro-dialogue'
 
 import { notFound } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { db, messages, characters, worlds, contactProfiles, roleplaySessions, worldStates, relationships, characterVisualIdentities } from '@miro/db'
 import { requireUser } from '@/lib/auth'
 import { isMinor } from '@/lib/payments/minor'
@@ -56,6 +56,8 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
       experienceType: owned.character.experienceType,
       // 초안은 절대 공개되지 않는다.
       isPublic: !stillDraft && p.isPublicOn,
+      // 12/8 처음 공개하는 순간만 시각을 남긴다(이미 있으면 그대로).
+      ...(!stillDraft && p.isPublicOn ? { publishedAt: sql`coalesce(${characters.publishedAt}, now())` } : {}),
       linkShared: !stillDraft && p.linkSharedOn,
     }).where(eq(characters.id, characterId))
 

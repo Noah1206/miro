@@ -184,11 +184,11 @@ export async function creatorRewardByCharacter(userId: string): Promise<Map<stri
  * 하루 150턴(아르곤 대화 호출 수)을 넘으면 그날만 일반 차감. ponytail: 날짜·상한 고정, 기간 전에 만든 작품을 기간 중 공개로 바꾼 건 안 셈.
  */
 // 12/4 사용자: 무료는 공개한 날부터 7일(사람마다) — 공개 마감은 12/7 끝 그대로, 무료는 늦으면 12/14 까지.
-// ponytail: 공개 시각 칸이 없어 작품 created_at 을 공개 시각으로 쓴다(초안을 나중에 공개하면 7일이 초안 만든 날부터).
 // 12/8 사용자: 2차 — 공개 마감 12/14 끝까지 연장, 하루 상한 없앰(무제한). 12/1~ 공개한 사람도 남은 날은 무제한으로 이어진다.
 const ARGON_PASS = { modelId: 'gemini-carbon',   /* 11/27 사용자: 아르곤 대신 카본 */ dailyTurns: Number.MAX_SAFE_INTEGER, from: Date.parse('2026-12-01T00:00:00+09:00'), until: Date.parse('2026-12-15T00:00:00+09:00'), days: 7 }   // 공개 12/1 00:00 ~ 12/14 끝
+// 12/8 사용자: 만든 날이 아니라 '공개한 날'부터 7일 — published_at(처음 공개한 시각). 예전에 만든 작품을 기간 안에 공개해도 받는다.
 const passWork = (userId: string) => sql`exists(select 1 from ${characters} where owner_id = ${userId} and is_public and not is_draft and deleted_at is null
-  and created_at >= ${new Date(ARGON_PASS.from)} and created_at < ${new Date(ARGON_PASS.until)} and created_at > now() - make_interval(days => ${ARGON_PASS.days}))`
+  and published_at >= ${new Date(ARGON_PASS.from)} and published_at < ${new Date(ARGON_PASS.until)} and published_at > now() - make_interval(days => ${ARGON_PASS.days}))`
 /** 공개 완료 안내용 — 지금 카본 무료를 받는 중인지. */
 export async function carbonPassActive(userId: string, now = Date.now()): Promise<boolean> {
   if (now < ARGON_PASS.from || now >= ARGON_PASS.until + ARGON_PASS.days * 86_400_000) return false
