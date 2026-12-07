@@ -386,7 +386,10 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .create-page > form > [role=tabpanel]:not(#panel-preview):not(#panel-intro-dialogue) { padding-left: 32px; }
   .create-page .create-tabs { display: none !important; }
   /* 12/8 앱 머리를 숨겼으니 그 높이(--top-h)도 0 — 위쪽 빈 띠와, 미리보기 안내 글이 머리 버튼(옮겨오기)과 겹치던 것. */
-  :root:root:has(.create-page) { --top-h: 0px; }   /* :root:has([data-desktop-header]) 가 뒤에 있어 한 단계 세게 */
+  :root:root:has(.create-page) { --top-h: 0px; }
+  /* 12/8 사용자(에덴처럼): PC 대화방은 위 사이트 머리 없이 왼쪽 사이드바(chat-side)가 맨 위부터. */
+  .app-shell:has([data-room-side]) [data-desktop-header] { display: none !important; }
+  :root:root:has([data-room-side]) { --top-h: 0px; }   /* :root:has([data-desktop-header]) 가 뒤에 있어 한 단계 세게 */
   .app-shell:has(.create-page) > div:last-child { padding-top: 0 !important; }
   .create-page > form > :first-child { position: relative; z-index: 21; }
   /* 12/8 사용자: 뒤로(<) 줄을 더 위로 — 머리 줄 높이 56 → 44. */

@@ -31,8 +31,6 @@
 .fold { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--color-text-secondary); cursor: pointer; }
 .fold:hover { background: var(--color-surface-2); }
 @media (min-width: 1024px) {
-  :global(.app-shell):has([data-room-side]) :global([data-desktop-header]) { display: none !important; }
-  :global(:root:root):has([data-room-side]) { --top-h: 0px; }
   /* 접으면 아이콘만 남는 좁은 줄 */
   :global(html[data-side-collapsed]) .side { width: 72px; padding-inline: 8px; overflow-x: hidden; }
   :global(html[data-side-collapsed]) :global(.app-shell):has(.side) > :global(div:last-child) { margin-left: 72px; }
