@@ -1359,6 +1359,7 @@ function buildPrompt(
     s.character.worldRole.lore ?? [],
     loreQuery,
     loreLimit(s.character.worldRole.loreLimit),
+    { input: s.userInput ?? "", recent: s.recentMessages.map((m) => m.content) },
   );
   if (lore.length > 0) {
     parts.push(

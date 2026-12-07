@@ -13,10 +13,17 @@ export type LoreEntry = {
   name?: string
   /** 11/12 이 시작 설정으로 연 방에서만 쓴다. 없으면 모든 시작 설정. */
   scene?: string
+  /** 12/8 끄는 키워드(에덴·우마이) — 이 말이 보이면 키워드가 걸려도(항상 항목이어도) 싣지 않는다. 켜는 키워드보다 우선. */
+  exclude?: string[]
+  /** 12/8 검색 범위(에덴 '최근 N턴', 우마이 0~5) — 이번 입력 + 최근 N턴에서 찾는다. 없으면 3턴. 0 = 이번 입력만. */
+  depth?: number
+  /** 12/8 함께 부를 항목 이름(루나톡 상위 로어북·우마이 의존) — 이 항목이 실리면 그 항목도 같이. */
+  parent?: string
 }
 
 // 11/12 크랙(400자·키워드 5개)·베이비챗(한 턴 5~15개)보다 넉넉하게: 40항목·600자·키워드 8개, 한 턴 기본 6개(만든 사람이 1~20 으로 고른다).
-export const LORE_LIMITS = { entries: 100, keywords: 8, keywordLength: 24, content: 600, selected: 6, selectedMax: 20, name: 20, scene: 12 } as const
+// 12/8 다른 플랫폼 이식: 본문 600 → 3,000자(우마이 3,000·베이비 500·크랙 400), 검색 범위 최대 10턴.
+export const LORE_LIMITS = { entries: 100, keywords: 8, keywordLength: 24, content: 3000, selected: 6, selectedMax: 20, name: 20, scene: 12, depth: 10 } as const
 export const loreLimit = (n: unknown) => Math.max(1, Math.min(LORE_LIMITS.selectedMax, Math.round(typeof n === 'number' && Number.isFinite(n) ? n : LORE_LIMITS.selected)))
 
 /**
@@ -25,15 +32,23 @@ export const loreLimit = (n: unknown) => Math.max(1, Math.min(LORE_LIMITS.select
  * keywords 가 빈 항목은 언제나 실린다(세계관 상수). 나머지는 겹치는 키워드 수로 정렬한다.
  * 같은 수면 먼저 적은 항목이 앞선다 — 만든 사람의 순서가 중요도다.
  */
-export function selectLore(entries: LoreEntry[], query: string, limit: number = LORE_LIMITS.selected): LoreEntry[] {
-  const haystack = normalizeQuery(query)
-  const always = entries.filter((e) => e.keywords.length === 0)
+export function selectLore(entries: LoreEntry[], query: string, limit: number = LORE_LIMITS.selected, scope?: { input: string; recent: string[] }): LoreEntry[] {
+  // 12/8 항목마다 검색 범위가 다를 수 있다 — scope 가 있으면 '이번 입력 + 최근 depth 턴(메시지 2개씩)', 없으면 넘겨받은 query 그대로.
+  const base = normalizeQuery(query)
+  const haystackOf = (e: LoreEntry) => scope && e.depth !== undefined
+    ? normalizeQuery([...scope.recent.slice(e.depth > 0 ? -e.depth * 2 : scope.recent.length), scope.input].join('\n'))
+    : base
+  const blocked = (e: LoreEntry) => !!e.exclude?.some((k) => hits(k, haystackOf(e)))
+  const always = entries.filter((e) => e.keywords.length === 0 && !blocked(e))
   const scored = entries
-    .map((e, order) => ({ e, order, hits: e.keywords.filter((k) => hits(k, haystack)).length }))
-    .filter((x) => x.e.keywords.length > 0 && x.hits > 0)
+    .map((e, order) => ({ e, order, hits: e.keywords.filter((k) => hits(k, haystackOf(e))).length }))
+    .filter((x) => x.e.keywords.length > 0 && x.hits > 0 && !blocked(x.e))
     .sort((a, b) => b.hits - a.hits || a.order - b.order)
     .map((x) => x.e)
-  return [...always, ...scored].slice(0, limit)
+  const picked = [...always, ...scored].slice(0, limit)
+  // 함께 부를 항목 — 고른 항목이 가리키는 이름을 한 단계만 덧붙인다(끄는 키워드에 걸린 건 빼고, 최대 3개 더).
+  const extra = picked.flatMap((e) => (e.parent ? entries.filter((x) => x.name === e.parent && !picked.includes(x) && !blocked(x)) : []))
+  return [...picked, ...[...new Set(extra)].slice(0, 3)]
 }
 
 /**
@@ -57,7 +72,7 @@ export function normalizeLore(input: unknown): LoreEntry[] {
   return input
     .map((raw) => {
       if (!raw || typeof raw !== 'object') return null
-      const o = raw as { keywords?: unknown; content?: unknown; name?: unknown; scene?: unknown }
+      const o = raw as { keywords?: unknown; content?: unknown; name?: unknown; scene?: unknown; exclude?: unknown; depth?: unknown; parent?: unknown }
       const content = typeof o.content === 'string' ? o.content.trim().slice(0, LORE_LIMITS.content) : ''
       if (!content) return null
       const keywords = Array.isArray(o.keywords)
@@ -66,7 +81,12 @@ export function normalizeLore(input: unknown): LoreEntry[] {
         : []
       const name = typeof o.name === 'string' ? o.name.trim().slice(0, LORE_LIMITS.name) : ''
       const scene = typeof o.scene === 'string' ? o.scene.trim().slice(0, LORE_LIMITS.scene) : ''
-      return { keywords, content, ...(name ? { name } : {}), ...(scene ? { scene } : {}) }
+      const exclude = Array.isArray(o.exclude)
+        ? [...new Set(o.exclude.filter((k): k is string => typeof k === 'string').map((k) => k.trim().slice(0, LORE_LIMITS.keywordLength)).filter(Boolean))].slice(0, LORE_LIMITS.keywords)
+        : []
+      const depth = typeof o.depth === 'number' && Number.isFinite(o.depth) ? Math.max(0, Math.min(LORE_LIMITS.depth, Math.round(o.depth))) : undefined
+      const parent = typeof o.parent === 'string' ? o.parent.trim().slice(0, LORE_LIMITS.name) : ''
+      return { keywords, content, ...(name ? { name } : {}), ...(scene ? { scene } : {}), ...(exclude.length ? { exclude } : {}), ...(depth !== undefined ? { depth } : {}), ...(parent && parent !== name ? { parent } : {}) }
     })
     .filter((e): e is LoreEntry => e !== null)
     .slice(0, LORE_LIMITS.entries)
