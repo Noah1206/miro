@@ -451,6 +451,8 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
               onSlash={() => { if (draft.trim() && slashQuery === null) return false; setDraft('/'); setRequestId(crypto.randomUUID()); requestAnimationFrame(() => { const el = ta.current; if (el) { el.focus(); el.setSelectionRange(1, 1) } }); return true }}
               onOoc={() => { const head = slashQuery !== null || !draft.trim() ? '' : draft.trimEnd() + ' '; setDraft(head + '(OOC: )'); setRequestId(crypto.randomUUID()); requestAnimationFrame(() => { const el = ta.current; if (el) { el.focus(); el.setSelectionRange(head.length + 6, head.length + 6) } }) }}
               onPick={value => { setCommand(value); if (slashQuery !== null) setDraft(''); setRequestId(crypto.randomUUID()); ta.current?.focus() }} />
+            {/* 12/8 작품의 '화면' 버튼이 여기로 들어온다(ui-panel.tsx 포털) — 오른쪽 끝에 떠 있으면 못 보고 지나친다. */}
+            <span id="chat-screens-slot" style={{ display: 'contents' }} />
           </div>
         <div className={styles.composerBar}>
           {/* 11/6 사용자: 추천 답변은 보내기 버튼 바로 옆 */}

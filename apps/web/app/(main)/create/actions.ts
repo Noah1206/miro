@@ -178,7 +178,7 @@ export async function uploadScreensZip(form: FormData): Promise<{ screens: Array
   if (!(await takeUserQuota(user.id, 'archive_site', [{ ms: 86_400_000, max: 20 }]))) return { error: msg('오늘은 더 올릴 수 없어요. 내일 다시 해 주세요.') }
   const r = readScreensZip(new Uint8Array(await file.arrayBuffer()))
   if ('error' in r) return { error: msg(r.error) }
-  if ('site' in r) return { screens: [{ name: file.name.replace(/\.zip$/i, '').slice(0, 30) || '화면', kind: 'site', code: await writeSite(r.site, user.id) }] }
+  if ('site' in r) return { screens: [{ name: r.title || msg('화면'), kind: 'site', code: await writeSite(r.site, user.id) }] }
   return { screens: r.files }
 }
 

@@ -96,13 +96,15 @@ export async function resolveSiteFile(id: string, path: string): Promise<string 
 
 /** 12/8 대화방 화면 zip — index.html 이 있으면 사이트 하나(sendMessage 연결 스크립트를 넣는다), 없으면 .jsx·.tsx·.html 파일 하나 = 화면 하나. */
 export const UI_BRIDGE = `<script>window.miro={send:function(t){parent.postMessage({miro:'send',text:String(t)},'*')},notify:function(m){parent.postMessage({miro:'toast',text:String(m)},'*')}};window.sendMessage=window.miro.send;window.showNotification=window.miro.notify;</script>`
-export function readScreensZip(bytes: Uint8Array): { site: Map<string, Uint8Array> } | { files: Array<{ name: string; kind: 'jsx' | 'html'; code: string }> } | { error: string } {
+export function readScreensZip(bytes: Uint8Array): { site: Map<string, Uint8Array>; title: string } | { files: Array<{ name: string; kind: 'jsx' | 'html'; code: string }> } | { error: string } {
   const site = readSiteZip(bytes)
   if ('files' in site) {
     const index = new TextDecoder().decode(site.files.get('index.html')!)
     const withBridge = /<head[^>]*>/i.test(index) ? index.replace(/<head[^>]*>/i, m => m + UI_BRIDGE) : UI_BRIDGE + index
     site.files.set('index.html', new TextEncoder().encode(withBridge))
-    return { site: site.files }
+    // 버튼 이름은 사이트 <title> 로(zip 파일 이름은 'screens-site' 같은 게 그대로 보였다).
+    const title = /<title[^>]*>([^<]*)<\/title>/i.exec(index)?.[1]?.replace(/\s+/g, ' ').trim().slice(0, 30) ?? ''
+    return { site: site.files, title }
   }
   let raw: Record<string, Uint8Array>
   try { raw = unzipSync(bytes, { filter: f => !!clean(f.name) && /\.(jsx|tsx|html?)$/i.test(f.name) && f.originalSize <= 200_000 }) } catch { return { error: 'zip 파일을 열지 못했어요.' } }

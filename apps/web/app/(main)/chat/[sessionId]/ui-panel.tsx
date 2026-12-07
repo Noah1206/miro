@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Sheet } from '@/components/ui/sheet'
 import { useToast } from '@/components/ui'
 import { useT } from '@/lib/i18n/client'
@@ -10,13 +11,15 @@ export function UiPanel({ components, status }: { components: UiCode[]; status: 
   const t = useT()
   const toast = useToast()
   const [open, setOpen] = useState<number | null>(null)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setSlot(document.getElementById('chat-screens-slot')) }, [])
   if (!components.length) return null
   const send = (text: string) => { setOpen(null); window.dispatchEvent(new CustomEvent('miro:compose', { detail: { text, send: true } })) }
   return <>
-    <button type="button" onClick={() => setOpen(0)} aria-label={t('화면 열기')}
-      style={{ position: 'fixed', right: 16, bottom: 'calc(140px + env(safe-area-inset-bottom))', zIndex: 30, minHeight: 40, padding: '0 14px', borderRadius: 20, border: '1px solid var(--color-border-strong)', background: 'var(--color-surface-2)', color: 'var(--color-text-primary)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+    {slot && createPortal(<button type="button" onClick={() => setOpen(0)} aria-label={t('화면 열기')}
+      style={{ flex: 'none', height: 32, maxWidth: 140, padding: '0 12px', borderRadius: 999, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', fontSize: 13, fontWeight: 600, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
       ▦ {components.length === 1 ? components[0]!.name : t('화면')}
-    </button>
+    </button>, slot)}
     <Sheet open={open !== null} onClose={() => setOpen(null)} title={components[open ?? 0]?.name ?? t('화면')}>
       {components.length > 1 && <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginBottom: 10 }}>
         {components.map((c, i) => <button key={c.name} type="button" onClick={() => setOpen(i)} aria-pressed={open === i}
