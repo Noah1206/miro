@@ -711,7 +711,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} />}
         <Panel id="site-preview" show={desktop && tab === 'archive' && !!sitePreview}>
           {sitePreview && <iframe key={sitePreview.id} src={sitePreview.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups"
-            style={{ display: 'block', width: '100%', height: 'calc(100dvh - 96px)', border: '1px solid var(--color-border)', borderRadius: 12, background: '#fff' }} />}
+            style={{ display: 'block', width: '100%', height: 'calc(100dvh - 96px)', border: '1px solid var(--color-border)', borderRadius: 12, background: 'var(--color-surface-1)' }} />}
         </Panel>
         <Panel id="preview" show={tab === 'preview' || (desktop && tab !== 'intro' && !(tab === 'archive' && sitePreview))}>
           {/* 11/19 사용자: 테스트 채팅 버튼을 뺐다 — 미리보기는 소개 페이지만. */}
