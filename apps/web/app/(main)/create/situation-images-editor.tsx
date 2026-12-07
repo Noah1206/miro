@@ -129,8 +129,9 @@ export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultVa
             <input value={r.tagging ? '' : r.tags} onChange={e => patch(r.id, { tags: e.target.value })} aria-label={t('사진 태그')} maxLength={60} disabled={r.tagging} className="small-placeholder"
               placeholder={r.tagging ? t('태그 붙이는 중…') : t('태그 (사진을 올리면 자동으로 붙어요, 쉼표로 고칠 수 있어요)')}
               style={{ ...box(false), padding: '10px 12px', fontSize: fieldFont, color: 'var(--color-text-primary)', outline: 'none', width: '100%' }} />
-            {/* 12/8 다른 플랫폼 이식 — 이미지 코드({{img::코드}}·img:[코드]·{img:번호})와 비공개(작품 페이지 에셋에 안 보임). */}
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {/* 12/8 다른 플랫폼 이식 — 이미지 코드·비공개·배경·시작 설정은 '더보기' 안에(칸이 많으면 피로하다). */}
+            <details><summary style={{ cursor: 'pointer', fontSize: 13, color: 'var(--color-text-secondary)' }}>{t('더보기')}{(r.code || r.hidden || r.background || r.scene) ? ' •' : ''}</summary>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
               <input value={r.code ?? ''} onChange={e => patch(r.id, { code: e.target.value })} aria-label={t('이미지 코드')} maxLength={40} className="small-placeholder"
                 placeholder={t('이미지 코드 (선택) 예) smile — {{img::smile}} 로 불러요')}
                 style={{ ...box(false), flex: 1, minWidth: 0, padding: '10px 12px', fontSize: fieldFont, color: 'var(--color-text-primary)', outline: 'none' }} />
@@ -143,7 +144,7 @@ export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultVa
               <label style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
                 <input type="checkbox" checked={!!r.background} onChange={e => patch(r.id, { background: e.target.checked ? true : undefined })} />{t('배경')}
               </label>
-            </div>
+            </div></details>
             {/* 11/14 언베일 전용 체크 — 11/20 사용자: 화면에서 뺐다. 이미 표시된 사진은 값(adult)을 그대로 보낸다. */}
             {r.error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{t(r.error)}</p>}
           </div>

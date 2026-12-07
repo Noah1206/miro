@@ -755,3 +755,5 @@ html[data-theme='light']:has([data-light]) .character-detail-theme { --color-sur
 @keyframes chat-fall { to { transform: translateY(120vh); } }
 @keyframes chat-drift { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(30px, 60vh) rotate(180deg); } 100% { transform: translate(-20px, 120vh) rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .chat-fx { display: none; } }
+.create-more > summary::-webkit-details-marker { display: none; }
+.create-more[open] > summary svg { transform: rotate(180deg); }

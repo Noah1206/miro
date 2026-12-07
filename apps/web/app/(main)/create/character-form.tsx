@@ -434,13 +434,14 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             </Card>
           </Section>
           {/* 12/8 다른 플랫폼 이식 — 루나톡 'AI 주의내용 및 로직'·에덴 보조 프롬프트처럼 매 턴 실리는 진행 규칙. */}
+          <More label={t('AI 세부 설정')}>
           {/* 12/8 프롬프트 템플릿(베이비·크랙) — 작품 형식에 맞는 기본 지시가 붙는다. */}
           <Section title={t('프롬프트 템플릿')}>
             <select name="promptTemplate" defaultValue={i.promptTemplate ?? ''} aria-label={t('프롬프트 템플릿')} style={{ ...box(false), width: '100%', minHeight: 44, padding: '0 12px', borderRadius: 10, fontSize: fieldFont, outline: 'none' }}>
               <option value="">{t('기본')}</option><option value="roleplay">{t('1:1 롤플레잉')}</option><option value="simulation">{t('시뮬레이션')}</option><option value="custom">{t('커스텀 (작가 설정 최우선)')}</option>
             </select>
           </Section>
-          <Section title={t('AI 진행 규칙 · 선택')} subtitle={t('진행 방식·금지할 것·출력 형식처럼 AI가 매 턴 지켜야 할 규칙이에요. 사용자에겐 안 보여요.')}>
+          <Section title={t('AI 진행 규칙 · 선택')}>
             <CountedTextArea name="rules" ariaLabel={t('AI 진행 규칙')} max={5000} rows={5} defaultValue={i.rules ?? ''}
               placeholder={t('예) 유저의 대사·행동은 대신 쓰지 않는다. 매 답변 끝에 [날짜 | 장소] 줄을 붙인다.')} />
           </Section>
@@ -449,6 +450,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <Section title={t('전개 예시 · 선택')} subtitle={t('유저가 이렇게 말하면 캐릭터는 이렇게 답한다는 예시예요. 최대 3쌍. AI가 말투와 분량의 기준으로 삼아요.')}>
             <ExamplesEditor defaultValue={sampleDialogue(i.sampleDialogue)} characterName={name} />
           </Section>
+          </More>
 
         </Panel>
 
@@ -530,6 +532,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <Section title={t('준비된 페르소나 · 선택')} subtitle={t('대화를 시작할 때 사용자가 고를 수 있는 \'나\'예요. 고른 뒤에 고쳐 쓸 수도 있어요.')}>
             <PresetPersonasEditor defaultValue={i.presetPersonas ?? []} />
           </Section>
+          <More label={t('첫 화면 안내 (플레이 가이드·추천 답변)')}>
           {/* 플레이 가이드(11/10) — 11/20 사용자: 다시 보이게, 선택. 적으면 대화방 인트로 바로 밑에 나온다. */}
           <Section title={t('플레이 가이드 · 선택')}>
             <CountedTextArea name="playGuide" ariaLabel={t('플레이 가이드')} max={500} rows={3} defaultValue={i.playGuide ?? ''}
@@ -542,6 +545,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
                 placeholder={[t('예) *주위를 둘러본다* 여기가… 어디지?'), t('예) 오늘은 정말 일찍 퇴근할 거예요.'), t('예) 처음 뵙겠습니다.')][n]} defaultValue={i.firstReplies?.[n] ?? ''} />)}
             </div>
           </Section></div>
+          </More>
         </Panel>
         <Panel id="intro-dialogue" show={tab === 'intro'}>
           <Section title={t('인트로 대화')}>
@@ -551,9 +555,11 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section>
           {/* 시작 설정 추가(11/10, 크랙) — 첫 장면 말고 다른 시작 상황. 사용자는 소개 페이지에서 고른다. */}
           {/* 11/21 사용자(단계 줄이기): 접기를 빼고 늘 펼쳐 둔다. */}
-          <Section title={t('보조 프롬프트 · 선택')} subtitle={t('기본 시작으로 연 방에서 AI에 매 턴 붙는 지시예요. 사용자에겐 안 보여요.')}>
+          <More label={t('보조 프롬프트')}>
+          <Section title={t('보조 프롬프트 · 선택')}>
             <CountedTextArea name="scenePrompt" ariaLabel={t('보조 프롬프트')} max={1000} rows={3} defaultValue={i.sceneExtras?.['']?.prompt ?? ''} placeholder={t('예) 이 시작에서는 유저가 이미 정체를 들킨 상태로 진행한다.')} />
           </Section>
+          </More>
           <Section title={t('시작 설정 추가 · 선택')}>
             <ExtraScenesEditor characterName={name} castNames={cast.map(m => m.name).filter(Boolean)} defaultValue={introScenes(i.sampleDialogue).slice(1).map(scene => ({ scene, lines: introDialogue(i.sampleDialogue, scene), ...sceneMeta(i.sampleDialogue, scene), ...(i.sceneExtras?.[scene] ?? {}) }))} />
           </Section>
@@ -574,14 +580,14 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
         {/* ── 커스텀 화면(12/8) — JSX·HTML 상태창·메뉴(다른 플랫폼 JSX 이식). 대화방 '화면' 버튼에서 열린다. ── */}
         <Panel id="ui-components" show={tab === 'advanced'}>
-          <Section title={t('커스텀 화면 · 선택')} subtitle={t('상태창·지도·인벤토리 같은 화면을 JSX나 HTML로 만들어요. 대화방에서 버튼으로 열려요.')}>
+          <Section title={t('커스텀 화면 · 선택')}>
             <UiComponentsEditor defaultValue={i.uiComponents ?? []} />
           </Section>
         </Panel>
 
         {/* ── 작품 기록관(12/8) — 세계관 자료·지도·인물 기록을 작품 페이지의 '작품 기록관'에 공개한다. 대화(AI)에는 안 실린다. ── */}
         <Panel id="archive" show={tab === 'advanced'}>
-          <Section title={t('작품 기록관 · 선택')} subtitle={t('세계관 자료·지도·인물 소개처럼 사용자가 대화 전에 읽을 문서를 올려요. 보는 건 무료이고, 대화에는 쓰이지 않아요.')}>
+          <Section title={t('작품 기록관 · 선택')}>
             <ArchiveEditor defaultValue={i.archive ?? []} defaultSite={i.archiveSite ?? null} />
           </Section>
         </Panel>
@@ -625,8 +631,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               groups={DISCOVERY_GROUPS.map(g => ({ label: g.title, options: g.tags }))} />
           </Section>
           {/* 12/8 다른 플랫폼 이식: 크리에이터 코멘트(작품 페이지에 공개)·댓글 받기. */}
+          <More label={t('세부 설정 (상세 정보·성향·코멘트·AI 규칙·댓글·번역)')}>
           {/* 12/8 상세 정보(베이비챗) — 작품 페이지에 보이는 공개 프로필. AI 에는 안 쓰인다. */}
-          <Section title={t('상세 정보 · 선택')} subtitle={t('키·몸무게·생일처럼 작품 페이지에 보일 정보예요. AI 답변에는 영향을 주지 않아요.')}>
+          <Section title={t('상세 정보 · 선택')}>
             <CountedTextArea name="profileDetails" ariaLabel={t('상세 정보')} max={2000} rows={3} defaultValue={i.profileDetails ?? ''} placeholder={t('예) 163cm · 생일 3월 2일 · 좋아하는 것: 비 오는 날')} />
           </Section>
           <Section title={t('캐릭터 성향')}>
@@ -634,7 +641,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section>
           {/* 12/8 에덴 자동 번역 — 저장한 작품의 제목·소개를 영어·일본어·중국어로(작품 페이지가 보는 사람 언어로 보여 줌). */}
           {mode === 'edit' && creationId && <Section title={t('자동 번역')}><TranslateButton characterId={creationId} /></Section>}
-          <Section title={t('크리에이터 코멘트 · 선택')} subtitle={t('작품 페이지에 보이는 한마디예요. 팁이나 주의할 점을 적어 주세요. AI에는 안 쓰여요.')}>
+          <Section title={t('크리에이터 코멘트 · 선택')}>
             <CountedTextArea name="creatorComment" ariaLabel={t('크리에이터 코멘트')} max={1000} rows={3} defaultValue={i.creatorComment ?? ''} placeholder={t('예) 처음엔 천천히 다가가 보세요. 서두르면 선을 그어요.')} />
           </Section>
           {/* 12/8 에덴 기본 프롬프트(V1·V1.5-Full)처럼 — 엄격하면 사칭 방지·분량 규칙을 더 세게. */}
@@ -651,11 +658,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="commentsEnabled" value="0" defaultChecked={i.commentsEnabled === false} />{t('닫기')}</label>
             </div>
           </Section>
+          </More>
           {/* 이용 대상(10/28) — 언베일 전용이면 언베일을 켠 사람의 홈·탐색에만 나온다. */}
           <Section title={t('이용 대상')}>
             {adultAllowed ? <Segmented name="adultOnly" value={adultOnly} onChange={setAdultOnly} options={[{ value: '0', label: t('모두') }, { value: '1', label: t('언베일 전용'), unveil: true }]} />
               : <><input type="hidden" name="adultOnly" value="0" /><p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('언베일 전용은 성인 인증을 마치면 고를 수 있어요.')}</p></>}
           </Section>
+          <More label={t('대화 기본값 (권장 모델·출력량)')}>
           <Section title={t('대화 기본값')}>
             <div style={{ display: 'grid', gap: 24, padding: 16, borderRadius: 16, border: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-lavender-300) 4%, transparent)' }}>
               <div>
@@ -678,6 +687,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               </div>
             </div>
           </Section>
+          </More>
         </Panel>
 
         {/* ── 소개 페이지 ── */}
@@ -868,4 +878,14 @@ function sceneMeta(entries: FormInitial['sampleDialogue'], scene: string) {
   const hit = (entries as Array<FormInitial['sampleDialogue'][number] & { scene?: string; context?: string; time?: string; location?: string; status?: string }>)
     .find(t => t.purpose === 'intro' && t.scene === scene && (t.context || t.time || t.location || t.status))
   return hit ? { context: hit.context, time: hit.time, location: hit.location, status: hit.status } : {}
+}
+
+/** 12/8 사용자: 설명·칸이 많으면 피로하다 — 자주 안 쓰는 칸은 한 줄 '펼치기' 안에. 값은 접혀 있어도 그대로 저장된다(details 는 DOM 에 남는다). */
+function More({ label, children }: { label: string; children: React.ReactNode }) {
+  return <details className="create-more" style={{ marginTop: 8 }}>
+    <summary style={{ cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, padding: '0 4px', fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+      <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>{label}
+    </summary>
+    {children}
+  </details>
 }
