@@ -13,6 +13,7 @@ import { getT } from '@/lib/i18n/server'
 import { Back, Page, TransitionLink } from '@/components/ui'
 import { CharacterPhoto } from '@/components/character-visual'
 import { AssetGallery } from '../assets'
+import { siteUrl } from '@/lib/work-site'
 
 /**
  * 12/8 작품 기록관 — 제작자들이 작품마다 바깥 사이트(세계관·지도·인물 기록·OST)를 따로 만들어 홍보하던 것을 작품 안으로.
@@ -27,7 +28,7 @@ export default async function WorkArchive({ params }: { params: Promise<{ slug: 
   if (!c) notFound()
   const [unveil, [extra]] = await Promise.all([
     homeUnveilEnabled(user?.id ?? null),
-    db.select({ archive: characters.archive, cast: characters.ensembleCast, castPhotos: characters.ensemblePhotos, bgm: characters.bgm, situation: characters.situationImages, playGuide: characters.playGuide })
+    db.select({ archive: characters.archive, site: characters.archiveSite, cast: characters.ensembleCast, castPhotos: characters.ensemblePhotos, bgm: characters.bgm, situation: characters.situationImages, playGuide: characters.playGuide })
       .from(characters).where(eq(characters.id, c.id)).limit(1),
   ])
   if (!extra) notFound()
@@ -40,6 +41,7 @@ export default async function WorkArchive({ params }: { params: Promise<{ slug: 
     ...extra.cast.map(p => ({ name: p.name, photo: img(extra.castPhotos[p.name]), meta: [p.age, p.occupation].filter(Boolean).join(' · ') })),
   ]
   const sections = [
+    extra.site && { id: 'site', label: t('제작자 기록관') },
     c.worldSetting?.trim() && { id: 'world', label: t('세계관') },
     extra.playGuide.trim() && { id: 'guide', label: t('플레이 가이드') },
     { id: 'people', label: t('인물 기록') },
@@ -72,6 +74,20 @@ export default async function WorkArchive({ params }: { params: Promise<{ slug: 
       <nav aria-label={t('목차')} style={{ position: 'sticky', top: 0, zIndex: 5, display: 'flex', gap: 6, overflowX: 'auto', padding: '12px var(--gutter)', background: 'var(--color-bg)' }}>
         {sections.map(s => <a key={s.id} href={`#${s.id}`} style={{ flex: 'none', padding: '7px 12px', borderRadius: 999, background: 'var(--color-surface-2)', color: 'var(--color-text-primary)', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>{s.label}</a>)}
       </nav>
+
+      {/* 12/8 제작자가 zip 으로 올린 사이트 — 샌드박스(이름 없는 출처)로 그대로 띄운다. 전체 화면은 새 창에서. */}
+      {extra.site && (
+        <section id="site" style={{ ...block, paddingTop: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
+            <h2 style={{ ...h2, margin: 0, flex: 1 }}>{t('제작자 기록관')}</h2>
+            <a href={siteUrl(extra.site)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: 'var(--color-accent-text)', fontWeight: 600 }}>{t('전체 화면')} ↗</a>
+          </div>
+          <iframe src={siteUrl(extra.site)} title={t('제작자 기록관')} loading="lazy" referrerPolicy="no-referrer"
+            sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock allow-presentation"
+            allow="autoplay; fullscreen" allowFullScreen
+            style={{ display: 'block', width: '100%', height: '78vh', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', background: '#000' }} />
+        </section>
+      )}
 
       {c.worldSetting?.trim() && <section id="world" style={block}><h2 style={h2}>{t('세계관')}</h2><p style={prose}>{text(c.worldSetting)}</p></section>}
       {extra.playGuide.trim() && <section id="guide" style={block}><h2 style={h2}>{t('플레이 가이드')}</h2><p style={prose}>{text(extra.playGuide)}</p></section>}

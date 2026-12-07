@@ -4,7 +4,7 @@ import type { ArchiveDoc } from '@miro/db'
 import { useT } from '@/lib/i18n/client'
 import { shrinkImage } from '@/lib/shrink-image'
 import { box, fieldFont } from './form-parts'
-import { uploadSituationImage } from './actions'
+import { uploadArchiveSite, uploadSituationImage } from './actions'
 
 const LIMIT = 20
 type Row = { id: number; title: string; body: string; image: string; spoiler: boolean; uploading?: boolean; error?: string }
@@ -13,9 +13,22 @@ type Row = { id: number; title: string; body: string; image: string; spoiler: bo
  * 12/8 작품 기록관 — 제작자가 작품 밖 사이트를 따로 만들던 자료(세계관·지도·인물 기록·가이드)를 작품 안에 올린다.
  * 문서 = 제목 + 본문 + 그림(선택) + 스포일러 가림(선택). 최대 20개. 저장 모양은 parse.ts normalizeArchive.
  */
-export function ArchiveEditor({ defaultValue }: { defaultValue: ArchiveDoc[] }) {
+export function ArchiveEditor({ defaultValue, defaultSite }: { defaultValue: ArchiveDoc[]; defaultSite?: { id: string; url: string } | null }) {
   const t = useT()
   const uid = useId()
+  // 12/8 사이트 zip — 제작자가 만든 기록보관소 사이트를 그대로. 고르자마자 올리고 id 만 싣는다(저장 때 붙는다).
+  const [site, setSite] = useState(defaultSite ?? null)
+  const [siteBusy, setSiteBusy] = useState(false)
+  const [siteError, setSiteError] = useState<string | null>(null)
+  const pickSite = async (file: File | undefined) => {
+    if (!file) return
+    setSiteBusy(true); setSiteError(null)
+    const fd = new FormData()
+    fd.set('file', file)
+    try { const r = await uploadArchiveSite(fd); if ('id' in r) setSite(r); else setSiteError(r.error) }
+    catch { setSiteError(t('사이트를 올리지 못했어요. 30MB 이하 zip인지 확인해 주세요.')) }
+    finally { setSiteBusy(false) }
+  }
   const [rows, setRows] = useState<Row[]>(() => defaultValue.map((d, id) => ({ id, title: d.title, body: d.body, image: d.image ?? '', spoiler: !!d.spoiler })))
   const [nextId, setNextId] = useState(defaultValue.length)
   const patch = (id: number, p: Partial<Row>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
@@ -38,6 +51,20 @@ export function ArchiveEditor({ defaultValue }: { defaultValue: ArchiveDoc[] }) 
   return (
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name="archive" value={JSON.stringify(value)} />
+      <input type="hidden" name="archiveSite" value={site?.id ?? ''} />
+      <div className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+        <strong style={{ fontSize: 14 }}>{t('내가 만든 사이트 올리기 (zip)')}</strong>
+        <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>{t('세계관·인물·지도·OST를 담아 직접 만든 사이트가 있다면, index.html이 들어 있는 폴더를 zip으로 묶어 올려 주세요. 기록관에 그대로 보여요. (30MB까지, 화면 파일만 — 서버가 필요한 사이트는 안 돼요)')}</span>
+        {site && <a href={site.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: 'var(--color-accent-text)', wordBreak: 'break-all' }}>{t('올린 사이트 미리 보기')} ↗</a>}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <label htmlFor={`${uid}-site`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderRadius: 10, border: '1px solid var(--color-border-strong)', cursor: siteBusy ? 'wait' : 'pointer', fontSize: 14 }}>
+            {siteBusy ? t('올리는 중…') : site ? t('다른 zip으로 바꾸기') : t('zip 고르기')}
+          </label>
+          <input id={`${uid}-site`} type="file" hidden accept=".zip,application/zip" disabled={siteBusy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void pickSite(f) }} />
+          {site && <button type="button" onClick={() => setSite(null)} style={{ border: 0, background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>{t('사이트 빼기')}</button>}
+        </div>
+        {siteError && <span role="alert" style={{ fontSize: 13, color: 'var(--color-danger, #d33)' }}>{siteError}</span>}
+      </div>
       {rows.map(r => (
         <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 const rootEnv = resolve(__dirname, '../../.env')
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv)
 
+const SITE_HOST_RE = 'w-[a-z0-9]{12}\\.miroapp\\.app'
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -53,7 +54,9 @@ const config: NextConfig = {
     localPatterns: [{ pathname: '/media/character-images/**' }] },
   // Vercel 함수는 요청 본문을 4.5MB 까지만 받는다 — 26mb 는 운영에서 의미가 없었다(10/6). 사진은 브라우저에서 줄여 보낸다(lib/shrink-image).
   experimental: { serverActions: { bodySizeLimit: '32mb' } },
-  async headers() { return [{ source: '/(.*)', headers: securityHeaders }] },
+  // 12/8 작품 기록관 사이트(w-<id>.miroapp.app)는 제 라우트(app/work-site)가 샌드박스 CSP 를 직접 낸다 — 미로 보안 헤더(프레임 금지 등)는 그 주소엔 붙이지 않는다.
+  async headers() { return [{ source: '/(.*)', missing: [{ type: 'host', value: SITE_HOST_RE }], headers: securityHeaders }] },
+  async rewrites() { return { beforeFiles: [{ source: '/:path*', has: [{ type: 'host', value: `w-(?<site>[a-z0-9]{12})\\.miroapp\\.app` }], destination: '/work-site/:site/:path*' }], afterFiles: [], fallback: [] } },
   // 없어진 페이지의 예전 주소 — 발견·검색은 홈의 장르 칩으로 합쳤다(2026-09-30).
   // 예전 주소 — 설정 페이지는 '나' 화면 아래 메뉴로 옮겼다(2026-10-01).
   async redirects() {
@@ -63,6 +66,8 @@ const config: NextConfig = {
       // /api/cron 은 제외 — pg_cron(Supabase)이 옛 주소로 부르는데 308 을 따라가지 않아 크론이 멈췄다(10/5 21:30~).
       { source: '/:path((?!api/cron).*)', has: [{ type: 'host', value: 'miro-web-ashen.vercel.app' }], destination: 'https://miroapp.app/:path', permanent: true },
       ...['/discover', '/home/search'].map(source => ({ source, destination: '/home', permanent: false })),
+      // 12/8 하위 주소 전체(*.miroapp.app)가 터널로 온다 — 기록관 사이트(w-<id>)와 www 말고는 본 주소로.
+      { source: '/:path*', has: [{ type: 'host', value: '(?!www\\.|w-[a-z0-9]{12}\\.)[^.]+\\.miroapp\\.app' }], destination: 'https://miroapp.app/:path*', permanent: false },
     ]
   },
 }

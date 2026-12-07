@@ -9,6 +9,7 @@ import { CharacterForm, type FormInitial } from '@/app/(main)/create/character-f
 import { deleteCharacter, updateCharacter } from './actions'
 import { isMinor } from '@/lib/payments/minor'
 import { profileStatus } from '@/lib/relationship-profile'
+import { siteUrl } from '@/lib/work-site'
 
 /** 편집 = 만들기와 같은 폼에 저장된 값을 채운 것. 항목·모양이 다르면 두 화면이 서로 거짓말을 한다. */
 export default async function EditCharacter({ params }: { params: Promise<{ id: string }> }) {
@@ -49,7 +50,7 @@ export default async function EditCharacter({ params }: { params: Promise<{ id: 
     photoProbability: contact?.photoProbability ?? 20, voiceMessageProbability: contact?.voiceMessageProbability ?? 20,
     callProbability: contact?.callProbability ?? 30, videoCallProbability: contact?.videoCallProbability ?? 10,
     senderLabel: contact?.presentation?.senderLabel ?? '',
-    startingContext: c.startingContext ?? '', startingTime: c.startingTime, sampleDialogue: c.sampleDialogue, lore: c.lore, loreLimit: c.loreLimit, situationImages: c.situationImages, bgm: c.bgm, photoScenes: c.photoScenes ?? [], presetPersonas: c.presetPersonas ?? [], personaGuide: c.personaGuide ?? '', personaRequired: c.personaRequired, statusFormat: c.statusFormat, stats: c.stats, playGuide: c.playGuide, firstReplies: c.firstReplies, endings: c.endings, archive: c.archive, recommendedModel: c.recommendedChat?.model ?? '', recommendedLength: c.recommendedChat?.length ?? 'scene', recommendedThinking: c.recommendedChat?.thinking ?? 'low', adultOnly: c.adultOnly,
+    startingContext: c.startingContext ?? '', startingTime: c.startingTime, sampleDialogue: c.sampleDialogue, lore: c.lore, loreLimit: c.loreLimit, situationImages: c.situationImages, bgm: c.bgm, photoScenes: c.photoScenes ?? [], presetPersonas: c.presetPersonas ?? [], personaGuide: c.personaGuide ?? '', personaRequired: c.personaRequired, statusFormat: c.statusFormat, stats: c.stats, playGuide: c.playGuide, firstReplies: c.firstReplies, endings: c.endings, archive: c.archive, archiveSite: c.archiveSite ? { id: c.archiveSite, url: siteUrl(c.archiveSite) } : null, recommendedModel: c.recommendedChat?.model ?? '', recommendedLength: c.recommendedChat?.length ?? 'scene', recommendedThinking: c.recommendedChat?.thinking ?? 'low', adultOnly: c.adultOnly,
     commands: c.commands, media: contact?.presentation?.media ?? 'text', intimacy: c.intimacy ?? '',
     isPublic: c.isPublic,
     linkShared: c.linkShared,

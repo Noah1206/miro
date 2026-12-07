@@ -1,5 +1,6 @@
 'use server'
 import { defaultSessionPolicy } from '@miro/config'
+import { ownedSite, removeSite } from '@/lib/work-site'
 import { introMessages, introScenes } from '@/lib/intro-dialogue'
 
 import { notFound } from 'next/navigation'
@@ -44,10 +45,12 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   const images = await resolveCharacterImages(form, user.id)
   const voiceId = await selectableVoice(p.voiceId, user.id)
   const ensembleVoices = await selectableEnsemble(p.ensembleVoices, user.id)
+  // 12/8 기록관 사이트 — 이 사람이 올린 zip 사이트만(남의 사이트 id 를 붙여 넣지 못하게).
+  const archiveSite = await ownedSite(p.character.archiveSite, user.id)
 
   const result = await db.transaction(async (tx) => {
     await tx.update(characters).set({
-      ...p.character, images, voiceId, ensembleVoices, ensemblePhotos: p.ensemblePhotos, ensembleCast: p.ensembleCast,
+      ...p.character, images, voiceId, ensembleVoices, archiveSite, ensemblePhotos: p.ensemblePhotos, ensembleCast: p.ensembleCast,
       isDraft: stillDraft,
       // The saved type owns the execution policy; editing cannot convert it.
       experienceType: owned.character.experienceType,
@@ -88,8 +91,11 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   if (owned.character.experienceType === 'reality') await scheduleRelationshipProfile(characterId, user.id)
   await scheduleVoiceCast(characterId, user.id)   // 11/10 등장인물 목소리 칸 — 설정이 바뀌면 새 인물만 더한다
   const sessionId = result.sessionId
+  // 12/8 기록관 사이트를 바꾸거나 뺐으면 옛 폴더를 지운다(저장이 끝난 뒤 — 실패해도 디스크만 남는다).
+  if (owned.character.archiveSite && owned.character.archiveSite !== archiveSite) await removeSite(owned.character.archiveSite)
 
   revalidatePath(`/character/${characterId}`)
+  revalidatePath(`/character/${characterId}/archive`)
   revalidatePath('/my')
   revalidatePath('/my/characters')
   revalidatePath('/home')

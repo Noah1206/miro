@@ -1,5 +1,6 @@
 'use server'
 import { defaultSessionPolicy } from '@miro/config'
+import { SITE_ZIP_MAX, ownedSite, readSiteZip, siteUrl, writeSite } from '@/lib/work-site'
 import { introMessages } from '@/lib/intro-dialogue'
 
 import { revalidatePath } from 'next/cache'
@@ -57,10 +58,12 @@ export async function saveCharacter(form: FormData): Promise<string> {
   const images = await resolveCharacterImages(form, user.id)
   const voiceId = await selectableVoice(p.voiceId, user.id)
   const ensembleVoices = await selectableEnsemble(p.ensembleVoices, user.id)
+  // 12/8 기록관 사이트 — 이 사람이 올린 zip 사이트만(남의 사이트 id 를 붙여 넣지 못하게).
+  const archiveSite = await ownedSite(p.character.archiveSite, user.id)
 
   const result = await db.transaction(async (tx) => {
     const [character] = await tx.insert(characters).values({
-      id: creationId, ownerId: user.id, isOfficial: false, ...p.character, images, voiceId, ensembleVoices, ensemblePhotos: p.ensemblePhotos, ensembleCast: p.ensembleCast,
+      id: creationId, ownerId: user.id, isOfficial: false, ...p.character, images, voiceId, ensembleVoices, archiveSite, ensemblePhotos: p.ensemblePhotos, ensembleCast: p.ensembleCast,
       isDraft: !p.publish,
       experienceType: p.experienceType,
       // 초안은 절대 공개되지 않는다. 등록할 때만 폼에서 선택한 공개 상태를 적용한다.
@@ -137,6 +140,22 @@ export async function tagSituationImage(url: string, hint = ''): Promise<PhotoTa
   if (!enabled || !publicMediaName(url)?.startsWith(`${user.id}/`)) return { off: true }
   if (!(await takeUserQuota(user.id, 'photo_tag', [{ ms: 60_000, max: 30 }, { ms: 86_400_000, max: 500 }]))) return { off: true }
   return await tagPhoto(url, typeof hint === 'string' ? hint : '').catch(() => null) ?? { off: true }
+}
+
+/**
+ * 12/8 작품 기록관 사이트 올리기 — 제작자가 만든 정적 사이트 zip(index.html 포함, 30MB 까지)을 풀어 새 id 로 저장한다.
+ * 작품에 붙는 건 저장할 때(그때 본인이 올린 것인지 다시 본다). 회원당 하루 20번.
+ */
+export async function uploadArchiveSite(form: FormData): Promise<{ id: string; url: string } | { error: string }> {
+  const user = await requireUser()
+  const file = form.get('file')
+  if (!(file instanceof File) || file.size === 0) return { error: msg('zip 파일을 고르지 못했어요.') }
+  if (file.size > SITE_ZIP_MAX) return { error: msg('zip 파일은 30MB까지 올릴 수 있어요.') }
+  if (!(await takeUserQuota(user.id, 'archive_site', [{ ms: 86_400_000, max: 20 }]))) return { error: msg('오늘은 사이트를 더 올릴 수 없어요. 내일 다시 시도해 주세요.') }
+  const read = readSiteZip(new Uint8Array(await file.arrayBuffer()))
+  if ('error' in read) return { error: msg(read.error) }
+  const id = await writeSite(read.files, user.id)
+  return { id, url: siteUrl(id) }
 }
 
 /** 11/19 상황별 BGM 파일 하나 올리기 — 사진과 같은 서버 디스크(공개 읽기). */

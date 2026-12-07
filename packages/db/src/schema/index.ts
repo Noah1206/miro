@@ -268,6 +268,8 @@ export const characters = pgTable('characters', {
   bgm: jsonb('bgm').$type<Array<{ url: string; situation: string; name?: string }>>().notNull().default([]),
   /** 12/8 작품 기록관 — 제작자가 쓰는 공개 문서(세계관 자료·지도·인물 기록 등). 보는 건 무료이고 대화(AI)에는 실리지 않는다. */
   archive: jsonb('archive').$type<ArchiveDoc[]>().notNull().default([]),
+  /** 12/8 제작자가 zip 으로 올린 기록관 사이트 id — w-<id>.miroapp.app 에서 그대로 띄운다(apps/web/lib/work-site). */
+  archiveSite: text('archive_site'),
   situationImages: jsonb('situation_images').$type<Array<{ keywords: string[]; image: string; situation?: string; adult?: true; tags?: string[]; outfit?: 'dressed' | 'bare' }>>().notNull().default([]),
   /** 권장 대화 설정(10/28, 분류·설정 탭) — 새 채팅을 열 때 처음 골라져 있는 모델·출력량. 사용자는 채팅방에서 바꿀 수 있다. */
   /** 이용 대상(10/28) — true 면 언베일(성인 인증·켬)을 연 사람에게만 보인다. */

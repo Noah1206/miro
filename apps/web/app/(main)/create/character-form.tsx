@@ -84,6 +84,8 @@ export type FormInitial = {
   endings?: CharacterEnding[]
   /** 12/8 작품 기록관 문서. */
   archive?: ArchiveDoc[]
+  /** 12/8 기록관 사이트(zip) — id 와 미리 보기 주소. */
+  archiveSite?: { id: string; url: string } | null
   recommendedModel: string; recommendedLength: 'short' | 'scene' | 'plus' | 'long' | 'saga'; recommendedThinking: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; adultOnly?: boolean
   /** 명령어(10/19) — 채팅에서 /이름 으로 부르는 한 턴 지시의 복사본. */
   commands: CharacterCommand[]
@@ -544,7 +546,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         {/* ── 작품 기록관(12/8) — 세계관 자료·지도·인물 기록을 작품 페이지의 '작품 기록관'에 공개한다. 대화(AI)에는 안 실린다. ── */}
         <Panel id="archive" show={tab === 'advanced'}>
           <Section title={t('작품 기록관 · 선택')} subtitle={t('세계관 자료·지도·인물 소개처럼 사용자가 대화 전에 읽을 문서를 올려요. 보는 건 무료이고, 대화에는 쓰이지 않아요.')}>
-            <ArchiveEditor defaultValue={i.archive ?? []} />
+            <ArchiveEditor defaultValue={i.archive ?? []} defaultSite={i.archiveSite ?? null} />
           </Section>
         </Panel>
 
