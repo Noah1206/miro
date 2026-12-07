@@ -17,7 +17,6 @@ export function RoomSide({ sessionId, characterHref, messengerHref, hasModels }:
   const btn = (screen: string, icon: IconName, label: string) => <button type="button" className={styles.row} aria-current={menu === screen || undefined} onClick={() => open(screen)}><MenuIcon name={icon} /><span>{label}</span></button>
   return (
     <nav className={styles.menu} aria-label={t('채팅방 메뉴')} data-room-side>
-      {btn('fresh', 'fresh', t('새 대화방'))}
       {characterHref && link(characterHref, 'character', t('작품 정보'))}
       <p className={styles.group}>{t('대화 설정')}</p>
       {btn('persona', 'persona', t('페르소나'))}
