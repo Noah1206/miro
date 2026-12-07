@@ -238,12 +238,11 @@ export function StepNav({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t
   const at = keys.findIndex(x => x.key === tab)
   if (at < 0) return null
   const go = (k: CreateTab) => { onTab(k); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  const prev = keys[at - 1], next = keys[at + 1]
+  const next = keys[at + 1]
   return (
     <nav aria-label={t('단계 이동')} className="create-stepnav">
-      {prev ? <button type="button" className="create-step-prev" onClick={() => go(prev.key)} aria-label={`${t('이전')} · ${t(prev.label)}`}>
-        <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-      </button> : <span />}
+      {/* 12/8 사용자: 아래 ← (이전) 버튼은 지웠다 — 사이드바로 옮겨 다닌다. */}
+      <span />
       <span className="create-step-count" aria-hidden>{at + 1} / {keys.length}</span>
       {next ? <button type="button" className="create-step-next" onClick={() => go(next.key)} aria-label={`${t('다음')} · ${t(next.label)}`}>{t('다음')}</button> : <span />}
     </nav>

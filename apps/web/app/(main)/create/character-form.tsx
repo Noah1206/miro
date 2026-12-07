@@ -185,6 +185,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const t = useT()
   const i: FormInitial = { ...EMPTY, ...initial }
   const [tab, setTab] = useState<CreateTab>('profile')
+  // 12/8 사용자: 올린 사이트는 오른쪽에 바로 띄운다(기록관 탭에선 작품 카드 미리보기 대신).
+  const [sitePreview, setSitePreview] = useState<{ id: string; url: string } | null>(i.archiveSite ?? null)
   const [pending, setPending] = useState(false)
   const pendingRef = useRef(false)
   const mountedRef = useRef(true)
@@ -600,7 +602,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         {/* ── 작품 기록관(12/8) — 세계관 자료·지도·인물 기록을 작품 페이지의 '작품 기록관'에 공개한다. 대화(AI)에는 안 실린다. ── */}
         <Panel id="archive-docs" show={tab === 'archive'}>
           <Section title={t('웹사이트')}>
-            <WebsiteBlock defaultLink={i.archiveLink ?? ''} defaultSite={i.archiveSite ?? null} />
+            <WebsiteBlock defaultLink={i.archiveLink ?? ''} defaultSite={i.archiveSite ?? null} onSite={setSitePreview} />
           </Section>
           <Section title={t('기록 문서')} subtitle={t('작품 페이지의 기록관에 보여요. 대화에는 안 쓰여요.')}>
             <ArchiveEditor defaultValue={i.archive ?? []} />
@@ -707,7 +709,11 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
         {/* ── 소개 페이지 ── */}
         {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} />}
-        <Panel id="preview" show={tab === 'preview' || (desktop && tab !== 'intro')}>
+        <Panel id="site-preview" show={desktop && tab === 'archive' && !!sitePreview}>
+          {sitePreview && <iframe key={sitePreview.id} src={sitePreview.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups"
+            style={{ display: 'block', width: '100%', height: 'calc(100dvh - 96px)', border: '1px solid var(--color-border)', borderRadius: 12, background: '#fff' }} />}
+        </Panel>
+        <Panel id="preview" show={tab === 'preview' || (desktop && tab !== 'intro' && !(tab === 'archive' && sitePreview))}>
           {/* 11/19 사용자: 테스트 채팅 버튼을 뺐다 — 미리보기는 소개 페이지만. */}
           <DetailPreview d={snap} can={can} experienceType={experienceType} />
         </Panel>
