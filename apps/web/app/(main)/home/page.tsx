@@ -17,6 +17,7 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { BannerSlider } from './banner-slider'
 import { HomeViewBeacon, HomeVoiceWake } from './view-beacon'
 import { VoiceSoonSheet } from './voice-soon-sheet'
+import { ChatSide } from '@/components/chat-side'
 import { feature, voicePaused } from '@miro/config'
 
 const SITE = 'https://miroapp.app'
@@ -61,6 +62,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <Page immersive wide light style={{ paddingBottom: 'calc(var(--nav-h) + var(--space-3))', '--font-title-3': '16px' } as React.CSSProperties}>
+      {/* 12/8 사용자: 캐챗을 한 번이라도 했으면 PC 홈 왼쪽에 채팅 목록만(대화방이 없으면 ChatSide 가 아무것도 안 그린다). */}
+      {user && <ChatSide userId={user.id} />}
       {/* 위 4px·아래 8px — 홈 화면에 추가한 앱의 상태 표시줄 여백은 유지한다. */}
       {/* 내용 높이 40 = 홈·미로 공통 — 탭을 옮겨도 마크가 같은 자리에 있다. */}
       <header className={`sticky-head ${styles.header}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, boxSizing: 'content-box', padding: 'calc(var(--space-1) + env(safe-area-inset-top)) var(--gutter) var(--space-2)' }}>
