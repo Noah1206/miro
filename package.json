@@ -24,10 +24,16 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10",
-    "@playwright/test": "1.49",
+    "@playwright/test": "1.55",
     "@types/node": "^22.10.1",
     "tsx": "^4.23.13",
     "typescript": "^5.6.3",
     "vitest": "^2.1.8"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss": "^8.5.23",
+      "source-map-js": "^1.2.2"
+    }
   }
 }
