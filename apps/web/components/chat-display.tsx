@@ -41,7 +41,7 @@ export function chatDisplayAttrs(d: ChatDisplay) {
 const FONT_STEPS = [{ value: 'small', label: msg('작게') }, { value: 'normal', label: msg('기본') }, { value: 'large', label: msg('크게') }, { value: 'xlarge', label: msg('아주 크게') }]
 const PHOTO_STEPS = [{ value: 'off', label: msg('숨기기') }, { value: 'small', label: msg('작게') }, { value: 'medium', label: msg('중간') }, { value: 'full', label: msg('크게') }]
 /** 대화 글 크기(px) — chat.module.css 의 data-chat-font 규칙과 같은 값. */
-const SIZE = { small: 12.5, normal: 14, large: 16, xlarge: 18 } as const
+const SIZE = { small: 14, normal: 15.5, large: 17.5, xlarge: 20 } as const   // 12/7 채팅방 글자 1.1배(chat.module.css 와 같게)
 const SERIF = "'MaruBuri', 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, 'Nanum Myeongjo', Batang, serif"
 
 /** 채팅방 설정의 '화면 설정' 화면. */

@@ -1,3 +1,4 @@
+/* 12/7 사용자: 채팅방의 모든 글자 크기를 키움 — 이 파일의 글자 크기를 전부 1.1배(0.5px 단위 반올림). */
 .page { background: var(--color-bg); }
 .main { height: 100dvh; min-height: 0; overflow: hidden; }
 .header { display: flex; align-items: center; flex: 0 0 auto; gap: 6px; min-height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--color-border); }
@@ -5,35 +6,35 @@
 /* 뒤로가기 폭이 32px 이라 터치 영역만 좌우로 넓힌다 (§6) */
 .header > a:first-child::after { content: ''; position: absolute; inset: 0 -6px; }
 .header > a:first-child svg { width: 24px; height: 24px; }
-.title { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 650; line-height: 1.35; letter-spacing: -.4px; }
+.title { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18.5px; font-weight: 650; line-height: 1.35; letter-spacing: -.4px; }
 .storyDateButton { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
 .storyDateButton svg { width: 20px; height: 20px; }
 .storyDateButton:hover { color: var(--color-accent-text); }
 .storyDateButton:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .storyDateButton:disabled { opacity: .55; cursor: default; }
 .storyDateForm { display: grid; gap: 16px; }
-.storyDateLabel { color: var(--color-text-secondary); font-size: 13px; }
-.storyDateInput { width: 100%; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-2); color: var(--color-text-primary); font: inherit; font-size: 16px; color-scheme: dark; }
+.storyDateLabel { color: var(--color-text-secondary); font-size: 14.5px; }
+.storyDateInput { width: 100%; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-2); color: var(--color-text-primary); font: inherit; font-size: 17.5px; color-scheme: dark; }
 .storyDateInput:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .storyDateShortcuts { display: flex; gap: 8px; flex-wrap: wrap; }
-.storyDateShortcuts button { min-height: 40px; padding: 4px 12px; border: 0; border-radius: 8px; background: var(--color-surface-3); color: var(--color-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+.storyDateShortcuts button { min-height: 40px; padding: 4px 12px; border: 0; border-radius: 8px; background: var(--color-surface-3); color: var(--color-text-secondary); font: inherit; font-size: 14.5px; cursor: pointer; }
 .storyDateShortcuts button:hover, .storyDateShortcuts button:focus-visible { color: var(--color-text-primary); background: var(--color-border); }
-.storyDatePreview { min-height: 20px; margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.55; }
-.storyDateMarker { display: flex; align-items: center; gap: 12px; margin: 4px 0; color: var(--color-text-tertiary); font-size: 12px; line-height: 1.5; text-align: center; }
+.storyDatePreview { min-height: 20px; margin: 0; color: var(--color-text-secondary); font-size: 14.5px; line-height: 1.55; }
+.storyDateMarker { display: flex; align-items: center; gap: 12px; margin: 4px 0; color: var(--color-text-tertiary); font-size: 13px; line-height: 1.5; text-align: center; }
 .storyDateMarker::before, .storyDateMarker::after { content: ''; height: 1px; flex: 1; background: var(--color-border); opacity: .65; }
 .storyDateMarker span { max-width: 75%; }
 .contextButton { width: 36px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--color-text-primary); border-radius: 50%; cursor: pointer; }
 .contextButton svg { width: 20px; height: 20px; }
-.voiceStatus { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 5px 12px; flex: 0 0 auto; color: var(--color-text-secondary); font-size: 12px; }
+.voiceStatus { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 5px 12px; flex: 0 0 auto; color: var(--color-text-secondary); font-size: 13px; }
 .voiceStatus button { border: 0; background: none; color: var(--color-accent-text); font: inherit; min-height: 36px; cursor: pointer; }
 .stylePicker { position: relative; flex-shrink: 0; }
-.styleButton { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 8px 0 10px; border: 0; border-radius: 8px; background: var(--color-surface-3); color: var(--color-text-primary); font-size: 12px; line-height: 1; font-weight: 600; cursor: pointer; }
+.styleButton { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 8px 0 10px; border: 0; border-radius: 8px; background: var(--color-surface-3); color: var(--color-text-primary); font-size: 13px; line-height: 1; font-weight: 600; cursor: pointer; }
 .transcript { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 18px 16px 0; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
-.opening { margin: 0 0 28px; padding: 0 12px; color: var(--color-text-secondary); font-size: var(--font-body-size); line-height: 1.65; letter-spacing: -.3px; font-style: italic; white-space: pre-wrap; overflow-wrap: anywhere; }
-.openingSkip { align-self:flex-end; flex-shrink:0; border:0; background:none; color:var(--color-text-secondary); font:inherit; font-size:12px; padding:12px 4px; min-height:44px; cursor:pointer; }
+.opening { margin: 0 0 28px; padding: 0 12px; color: var(--color-text-secondary); font-size: calc(var(--font-body-size) * 1.1); line-height: 1.65; letter-spacing: -.3px; font-style: italic; white-space: pre-wrap; overflow-wrap: anywhere; }
+.openingSkip { align-self:flex-end; flex-shrink:0; border:0; background:none; color:var(--color-text-secondary); font:inherit; font-size:13px; padding:12px 4px; min-height:44px; cursor:pointer; }
 .openingSkip:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; border-radius:4px; }
 /* 리롤(10/27): 마지막 답 아래, 말풍선 줄(아바타 32 + 간격 8)에 맞춘 작은 글자 버튼. */
-.reroll { align-self:flex-start; flex-shrink:0; display:inline-flex; align-items:center; gap:4px; margin:2px 0 0 40px; border:0; background:none; color:var(--color-text-tertiary); font:inherit; font-size:12px; padding:12px 4px; min-height:44px; cursor:pointer; }
+.reroll { align-self:flex-start; flex-shrink:0; display:inline-flex; align-items:center; gap:4px; margin:2px 0 0 40px; border:0; background:none; color:var(--color-text-tertiary); font:inherit; font-size:13px; padding:12px 4px; min-height:44px; cursor:pointer; }
 .reroll:hover { color:var(--color-text-secondary); }
 .reroll:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; border-radius:4px; }
 .messages { display: flex; flex-direction: column; flex-shrink: 0; gap: 22px; margin-top: auto; }
@@ -46,11 +47,11 @@
 .narration { display: flex; align-items: flex-start; gap: 8px; }
 .narrationIcon { width: 32px; height: 16px; flex-shrink: 0; margin-top: 4px; color: var(--color-text-tertiary); }
 /* 상황 서술은 가운데 정렬 — 왼쪽 아이콘 폭(20px+간격 8px)만큼 오른쪽도 비워 화면 가운데에 맞춘다(10/17 요청). */
-.narrationText { flex: 1; min-width: 0; text-align: center; padding-right: 28px; color: var(--color-text-secondary); font-size: var(--font-body-size); line-height: 1.65; letter-spacing: -.3px; font-style: italic; overflow-wrap: anywhere; }
+.narrationText { flex: 1; min-width: 0; text-align: center; padding-right: 28px; color: var(--color-text-secondary); font-size: calc(var(--font-body-size) * 1.1); line-height: 1.65; letter-spacing: -.3px; font-style: italic; overflow-wrap: anywhere; }
 .narrationText p { margin: 0; white-space: pre-wrap; }
 .narrationText p + p { margin-top: 12px; }
 .narrationText em { font-style: normal; }
-.avatar { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: var(--color-surface-3); color: var(--color-text-primary); font-size: 11px; font-weight: 600; }
+.avatar { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: var(--color-surface-3); color: var(--color-text-primary); font-size: 12px; font-weight: 600; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; border-radius: inherit; }
 /* 신고 진입점(10/5): 프로필·서술 아이콘·사진을 누르면 바로 아래에 깃발 아이콘이 뜬다. */
 .avatarCol { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -62,12 +63,12 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .reportFlag { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-surface-2); color: var(--color-text-secondary); }
 .reportFlag:hover { color: var(--color-accent-text); }
 .characterContent { flex: 1; min-width: 0; max-width: calc(100% - 32px); }
-.speaker { margin: 0 0 5px; color: var(--color-text-secondary); font-size: 14px; line-height: 1.4; }
-.bubble { width: fit-content; max-width: 100%; padding: 12px 14px; border-radius: var(--radius-chat); background: var(--color-surface-2); font-size: var(--font-body-size); line-height: 1.65; letter-spacing: -.3px; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.speaker { margin: 0 0 5px; color: var(--color-text-secondary); font-size: 15.5px; line-height: 1.4; }
+.bubble { width: fit-content; max-width: 100%; padding: 12px 14px; border-radius: var(--radius-chat); background: var(--color-surface-2); font-size: calc(var(--font-body-size) * 1.1); line-height: 1.65; letter-spacing: -.3px; color: var(--color-text-primary); overflow-wrap: anywhere; }
 .bubble p { margin: 0; white-space: pre-wrap; }
 .bubble p + p { margin-top: 12px; }
 /* 11/8 여러 인물 카드의 화자 모를 줄 — 말풍선·이름·사진 없이 한 덩어리 */
-.loose { font-size: var(--font-body-size); line-height: 1.65; letter-spacing: -.3px; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.loose { font-size: calc(var(--font-body-size) * 1.1); line-height: 1.65; letter-spacing: -.3px; color: var(--color-text-primary); overflow-wrap: anywhere; }
 .loose p { margin: 0; white-space: pre-wrap; }
 .loose p + p { margin-top: 12px; }
 .action { color: var(--color-text-secondary); font-style: italic; }
@@ -78,14 +79,14 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .thought em { font-style: normal; }
 .bubble strong { font-weight: 600; color: var(--color-white); }
 .userRow { display: flex; justify-content: flex-end; }
-.userBubble { max-width: 75%; padding: 11px 14px; margin: 0; border-radius: var(--radius-chat); background: var(--color-surface-3); color: var(--color-text-primary); font-size: var(--font-body-size); line-height: 1.65; letter-spacing: -.3px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.userBubble { max-width: 75%; padding: 11px 14px; margin: 0; border-radius: var(--radius-chat); background: var(--color-surface-3); color: var(--color-text-primary); font-size: calc(var(--font-body-size) * 1.1); line-height: 1.65; letter-spacing: -.3px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .composer { flex: 0 0 auto; background: var(--color-bg); border-top: 0; padding: 4px 12px calc(10px + env(safe-area-inset-bottom)); }
 /* 입력창은 한 장의 카드: 위에 글, 아래 줄에 모델 선택과 보내기. 둥글기는 살짝만 (§각지게). */
 .composerForm { position:relative; display: flex; flex-direction: column; gap: 2px; padding: 4px 7px 3px; border: 1px solid var(--color-border); border-radius: 19px; background: #1c1c1c; }
 .composerForm:focus-within { border-color: var(--color-border-input); }
 .composerBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.input { display: block; width: 100%; min-width: 0; min-height: 32px; max-height: min(40dvh, 320px); resize: none; overflow-y: auto; padding: 5px 7px; border: 0; border-radius: 0; background: transparent; color: var(--color-text-primary); font-family: inherit; font-size: 16px; line-height: 22px; letter-spacing: -.3px; }
-.input::placeholder { color: var(--color-text-tertiary); font-size: 13px; }
+.input { display: block; width: 100%; min-width: 0; min-height: 32px; max-height: min(40dvh, 320px); resize: none; overflow-y: auto; padding: 5px 7px; border: 0; border-radius: 0; background: transparent; color: var(--color-text-primary); font-family: inherit; font-size: 17.5px; line-height: 22px; letter-spacing: -.3px; }
+.input::placeholder { color: var(--color-text-tertiary); font-size: 14.5px; }
 .input:focus-visible { outline: none; }
 .send { display: grid; place-items: center; width: 32px; height: 29px; flex-shrink: 0; padding: 0; border: 0; border-radius: 999px; background: var(--color-accent); color: var(--color-accent-on); cursor: pointer; }
 .send:disabled { opacity: .45; cursor: default; }
@@ -96,7 +97,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
   .contextButton:active, .storyDateButton:active, .iconButton:active, .avatar:active { transform: none; }
 }
 .styleButton:focus-visible, .contextButton:focus-visible, .send:focus-visible { outline: 2px solid var(--color-white); outline-offset: 2px; }
-@media (max-width: 360px) { .header { gap: 4px; padding-inline: 8px; } .title { font-size: 16px; } .styleButton { padding: 0 8px 0 12px; font-size: 12px; } .transcript { padding-inline: 12px; } }
+@media (max-width: 360px) { .header { gap: 4px; padding-inline: 8px; } .title { font-size: 17.5px; } .styleButton { padding: 0 8px 0 12px; font-size: 13px; } .transcript { padding-inline: 12px; } }
 
 /* 입력 중 — 실제 메신저의 점 세 개. 기다림을 "아무 일도 없음" 이 아니라 "쓰고 있음" 으로 보이게 한다. */
 .typingDots { --dot-1: #fff; --dot-2: #acacac; --dot-3: #828282; display: inline-flex; gap: 6px; padding: 4px 2px; }
@@ -118,10 +119,10 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='talk']) .header { background:#b2c7d9; border-bottom:0; }
 :global([data-chat-theme='dm']) .header > a:first-child { color:#fff !important; }
 :global([data-chat-theme='talk']) .header > a:first-child { color:#191919 !important; }
-:global([data-chat-theme='dm']) .bubble { background:#262626; color:#f5f5f5; border-radius:18px; padding:9px 13px; font-size:14px; line-height:1.55; }
-:global([data-chat-theme='dm']) .userBubble { background:#6938ef; color:#fff; border-radius:18px; padding:9px 13px; font-size:14px; line-height:1.55; }
-:global([data-chat-theme='talk']) .bubble { position:relative; background:#fff; color:#191919; border-radius:3px 11px 11px; padding:9px 11px; font-size:14px; line-height:1.55; }
-:global([data-chat-theme='talk']) .userBubble { position:relative; background:#fee500; color:#191919; border-radius:11px 3px 11px 11px; padding:9px 11px; font-size:14px; line-height:1.55; }
+:global([data-chat-theme='dm']) .bubble { background:#262626; color:#f5f5f5; border-radius:18px; padding:9px 13px; font-size:15.5px; line-height:1.55; }
+:global([data-chat-theme='dm']) .userBubble { background:#6938ef; color:#fff; border-radius:18px; padding:9px 13px; font-size:15.5px; line-height:1.55; }
+:global([data-chat-theme='talk']) .bubble { position:relative; background:#fff; color:#191919; border-radius:3px 11px 11px; padding:9px 11px; font-size:15.5px; line-height:1.55; }
+:global([data-chat-theme='talk']) .userBubble { position:relative; background:#fee500; color:#191919; border-radius:11px 3px 11px 11px; padding:9px 11px; font-size:15.5px; line-height:1.55; }
 :global([data-chat-theme='talk']) .bubble::before { content:''; position:absolute; top:0; left:-5px; border-top:7px solid #fff; border-left:6px solid transparent; }
 :global([data-chat-theme='talk']) .userBubble::after { content:''; position:absolute; top:0; right:-5px; border-top:7px solid #fee500; border-right:6px solid transparent; }
 :global([data-chat-theme='talk']) .avatar { border-radius:50%; overflow:hidden; --chat-avatar-radius:20; --chat-avatar-bg:#94acc0; --chat-avatar-ink:#e7eff5; }
@@ -130,8 +131,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='talk']) .composer { background:#fff; border:0; }
 :global([data-chat-theme='dm']) .input { color:#fafafa; }
 :global([data-chat-theme='talk']) .input { color:#191919; }
-:global([data-chat-theme='dm']) .input::placeholder { color:#999; font-size:13px; }
-:global([data-chat-theme='talk']) .input::placeholder { color:#777; font-size:13px; }
+:global([data-chat-theme='dm']) .input::placeholder { color:#999; font-size:14.5px; }
+:global([data-chat-theme='talk']) .input::placeholder { color:#777; font-size:14.5px; }
 :global([data-chat-theme='dm']) .send { background:#6938ef; color:#fff; }
 :global([data-chat-theme='talk']) .send { background:#fee500; color:#191919; border-radius:9px; }
 
@@ -144,20 +145,20 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='talk']) .narrationIcon { color:#526573; }
 :global([data-chat-theme='talk']) .bubble strong { color:inherit; }
 :global([data-chat-theme='dm']) .messages, :global([data-chat-theme='talk']) .messages { gap:16px; }
-:global([data-chat-theme='dm']) .narrationText, :global([data-chat-theme='talk']) .narrationText { font-size:13px; line-height:1.65; }
+:global([data-chat-theme='dm']) .narrationText, :global([data-chat-theme='talk']) .narrationText { font-size:14.5px; line-height:1.65; }
 @media(max-width:420px) { .header { gap:4px; padding-inline:6px; } .contextButton, .storyDateButton { width:34px; } }
 
 /* Light DM: compact neutral incoming bubbles and a vivid outgoing gradient. */
 :global([data-chat-theme='dm-light']) .main { background:#fff; color:#171717; color-scheme:light; }
 :global([data-chat-theme='dm-light']) .header { background:#fff; border-bottom:1px solid #f0f0f0; min-height:60px; }
 :global([data-chat-theme='dm-light']) .header > a:first-child { color:#171717 !important; }
-:global([data-chat-theme='dm-light']) .bubble { background:#efefef; color:#202020; border-radius:19px; padding:9px 13px; font-size:14px; line-height:1.45; }
-:global([data-chat-theme='dm-light']) .userBubble { background:linear-gradient(135deg,#a600ff 0%,#7930f5 65%,#6334f4 100%); color:#fff; border-radius:19px; padding:9px 13px; font-size:14px; line-height:1.45; }
+:global([data-chat-theme='dm-light']) .bubble { background:#efefef; color:#202020; border-radius:19px; padding:9px 13px; font-size:15.5px; line-height:1.45; }
+:global([data-chat-theme='dm-light']) .userBubble { background:linear-gradient(135deg,#a600ff 0%,#7930f5 65%,#6334f4 100%); color:#fff; border-radius:19px; padding:9px 13px; font-size:15.5px; line-height:1.45; }
 :global([data-chat-theme='dm-light']) .avatar { width:26px; height:26px; border-radius:50%; overflow:hidden; align-self:flex-end; --chat-avatar-bg:#e8e8e8; --chat-avatar-ink:#a2a2a2; }
 :global([data-chat-theme='dm-light']) .avatar svg { width:26px; height:26px; }
 :global([data-chat-theme='dm-light']) .composer { background:#fff; border:0; padding:6px 10px calc(8px + env(safe-area-inset-bottom)); color:#666; }
-:global([data-chat-theme='dm-light']) .input { color:#202020; padding:8px 4px; min-height:36px; font-size:16px; line-height:22px; }
-:global([data-chat-theme='dm-light']) .input::placeholder { color:#777; font-size:13px; }
+:global([data-chat-theme='dm-light']) .input { color:#202020; padding:8px 4px; min-height:36px; font-size:17.5px; line-height:22px; }
+:global([data-chat-theme='dm-light']) .input::placeholder { color:#777; font-size:14.5px; }
 :global([data-chat-theme='dm-light']) .send { background:#8030f5; color:#fff; width:30px; height:29px; border-radius:50%; }
 :global([data-chat-theme='dm-light']) .send:focus-visible { outline:2px solid #6938ef; outline-offset:3px; }
 
@@ -171,10 +172,10 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='dm-light']) .characterRow { align-items:flex-end; gap:7px; }
 :global([data-chat-theme='dm-light']) .avatarCol { align-self:flex-end; }
 :global([data-chat-theme='dm-light']) .speaker { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-:global([data-chat-theme='dm-light']) .narrationText, :global([data-chat-theme='dm-light']) .opening { color:#737373; font-size:13px; line-height:1.6; }
+:global([data-chat-theme='dm-light']) .narrationText, :global([data-chat-theme='dm-light']) .opening { color:#737373; font-size:14.5px; line-height:1.6; }
 :global([data-chat-theme='dm-light']) .narrationIcon { color:#888; width:26px; }
 :global([data-chat-theme='dm-light']) .bubble strong { color:inherit; }
-:global([data-chat-theme='dm-light']) .storyDateMarker { color:#777; font-size:11px; }
+:global([data-chat-theme='dm-light']) .storyDateMarker { color:#777; font-size:12px; }
 :global([data-chat-theme='dm-light']) .storyDateMarker::before, :global([data-chat-theme='dm-light']) .storyDateMarker::after { background:#e5e5e5; }
 :global([data-chat-theme='dm-light']) .composerForm { flex-direction:row; align-items:flex-end; gap:4px; }
 :global([data-chat-theme='dm-light']) .input { flex:1; }
@@ -206,7 +207,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='talk']) .composer { background:#b2c7d9; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
 :global([data-chat-theme='talk']) .composerForm { align-items:center; gap:8px; padding:7px; border:1px solid #fff; border-radius:28px; background:#e0eef7; box-shadow:none; }
 :global([data-chat-theme='talk']) .composerForm:focus-within { border-color:#fff; }
-:global([data-chat-theme='talk']) .input { color:#191d20; min-height:32px; padding:5px 0; font-size:16px; line-height:22px; font-weight:600; letter-spacing:0; }
+:global([data-chat-theme='talk']) .input { color:#191d20; min-height:32px; padding:5px 0; font-size:17.5px; line-height:22px; font-weight:600; letter-spacing:0; }
 :global([data-chat-theme='talk']) .input::placeholder { color:#6b7e8c; font-weight:400; }
 :global([data-chat-theme='talk']) .send { width:32px; height:29px; margin:0; border-radius:50%; background:#ffe500; color:#171c1f; }
 :global([data-chat-theme='talk']) .send svg { width:22px; height:22px; stroke-width:2.6; }
@@ -219,8 +220,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='dm-light']) .composer { padding:4px 8px calc(8px + env(safe-area-inset-bottom)); }
 :global([data-chat-theme='dm-light']) .composerForm { display:flex; flex-direction:row; align-items:center; gap:10px; padding:5px; border:0; border-radius:28px; background:#f5f5f5; box-shadow:none; }
 :global([data-chat-theme='dm-light']) .composerForm:focus-within { border:0; box-shadow:none; }
-:global([data-chat-theme='dm-light']) .input { flex:1; min-width:0; min-height:34px; padding:5px 0; color:#0d1114; caret-color:#7836fa; font-size:18px; line-height:24px; font-weight:550; letter-spacing:0; }
-:global([data-chat-theme='dm-light']) .input::placeholder { color:#959595; font-size:14px; font-weight:400; }
+:global([data-chat-theme='dm-light']) .input { flex:1; min-width:0; min-height:34px; padding:5px 0; color:#0d1114; caret-color:#7836fa; font-size:20px; line-height:24px; font-weight:550; letter-spacing:0; }
+:global([data-chat-theme='dm-light']) .input::placeholder { color:#959595; font-size:15.5px; font-weight:400; }
 :global([data-chat-theme='dm-light']) .send, :global([data-chat-theme='dm-light']) .send[data-empty='true'] { display:grid; place-items:center; flex-shrink:0; width:50px; min-width:50px; height:34px; padding:0; margin:0; border:0; border-radius:24px; background:#7836fa; color:#fff; }
 :global([data-chat-theme='dm-light']) .send svg { width:23px; height:23px; }
 :global([data-chat-theme='dm-light']) .send:disabled { opacity:1; color:#fff; cursor:default; }
@@ -230,8 +231,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='dm']) .composer { padding:4px 8px calc(8px + env(safe-area-inset-bottom)); }
 :global([data-chat-theme='dm']) .composerForm { display:flex; flex-direction:row; align-items:center; gap:10px; padding:5px; border:0; border-radius:28px; background:#242424; box-shadow:none; }
 :global([data-chat-theme='dm']) .composerForm:focus-within { border:0; box-shadow:none; }
-:global([data-chat-theme='dm']) .input { flex:1; min-width:0; min-height:34px; padding:5px 0; color:#fafafa; caret-color:#7836fa; font-size:18px; line-height:24px; font-weight:550; letter-spacing:0; }
-:global([data-chat-theme='dm']) .input::placeholder { color:#959595; font-size:14px; font-weight:400; }
+:global([data-chat-theme='dm']) .input { flex:1; min-width:0; min-height:34px; padding:5px 0; color:#fafafa; caret-color:#7836fa; font-size:20px; line-height:24px; font-weight:550; letter-spacing:0; }
+:global([data-chat-theme='dm']) .input::placeholder { color:#959595; font-size:15.5px; font-weight:400; }
 :global([data-chat-theme='dm']) .send, :global([data-chat-theme='dm']) .send[data-empty='true'] { display:grid; place-items:center; flex-shrink:0; width:50px; min-width:50px; height:34px; padding:0; margin:0; border:0; border-radius:24px; background:#7836fa; color:#fff; }
 :global([data-chat-theme='dm']) .send svg { width:23px; height:23px; }
 :global([data-chat-theme='dm']) .send:disabled { opacity:1; color:#fff; cursor:default; }
@@ -248,12 +249,12 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='dm']) .avatarCol { align-self:center; }
 
 .timedBubble { display:flex; align-items:flex-end; gap:6px; min-width:0; }
-.bubbleTime { align-self:flex-end; flex-shrink:0; padding-bottom:2px; color:#394951; font-size:11px; line-height:1.2; white-space:nowrap; }
+.bubbleTime { align-self:flex-end; flex-shrink:0; padding-bottom:2px; color:#394951; font-size:12px; line-height:1.2; white-space:nowrap; }
 :global([data-chat-theme='talk']) .bubble, :global([data-chat-theme='talk']) .userBubble { border-radius:9px; padding:8px 11px; line-height:1.4; }
 :global([data-chat-theme='talk']) .bubble::before { top:1px; left:-4px; border-top:7px solid #fff; border-left:7px solid transparent; }
 :global([data-chat-theme='talk']) .userBubble::after { top:1px; right:-4px; border-top:7px solid #fee500; border-right:7px solid transparent; }
 :global([data-chat-theme='talk']) .userRow { align-items:flex-end; gap:6px; }
-:global([data-chat-theme='talk']) .speaker { font-size:13px; line-height:1.35; margin:0 0 6px; color:#19262d; font-weight:500; }
+:global([data-chat-theme='talk']) .speaker { font-size:14.5px; line-height:1.35; margin:0 0 6px; color:#19262d; font-weight:500; }
 
 :global([data-chat-theme='talk']) .characterContent { max-width:calc(100% - 44px); }
 
@@ -277,53 +278,53 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='talk']) .bubble, :global([data-chat-theme='talk']) .userBubble { letter-spacing:0; font-variant-ligatures:none; }
 
 /* Instagram DM reference proportions; does not affect talk. */
-:global([data-chat-theme='dm-light']) .bubble, :global([data-chat-theme='dm-light']) .userBubble { font-family:var(--font-body); font-size:15px; font-weight:400; line-height:20px; letter-spacing:0; padding:8px 12px; border-radius:18px; word-break:normal; overflow-wrap:anywhere; }
+:global([data-chat-theme='dm-light']) .bubble, :global([data-chat-theme='dm-light']) .userBubble { font-family:var(--font-body); font-size:16.5px; font-weight:400; line-height:20px; letter-spacing:0; padding:8px 12px; border-radius:18px; word-break:normal; overflow-wrap:anywhere; }
 :global([data-chat-theme='dm-light']) .bubble { background:#efefef; color:#262626; }
 :global([data-chat-theme='dm-light']) .userBubble { background:linear-gradient(160deg,#a600ff 0%,#7b2cff 55%,#6534f6 100%); color:#fff; max-width:78%; }
 :global([data-chat-theme='dm-light']) .avatar { width:28px; height:28px; border-radius:50%; overflow:hidden; --chat-avatar-bg:#f0f0f0; --chat-avatar-ink:#c7c7c7; align-self:flex-end; }
 :global([data-chat-theme='dm-light']) .avatar svg { width:28px; height:28px; }
 :global([data-chat-theme='dm-light']) .speaker { position:absolute; width:1px; height:1px; padding:0; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-:global([data-chat-theme='dm-light']) .input { font-family:var(--font-body); font-size:16px; font-weight:400; line-height:22px; letter-spacing:0; }
-:global([data-chat-theme='dm-light']) .input::placeholder { font-size:14px; color:#8e8e8e; }
+:global([data-chat-theme='dm-light']) .input { font-family:var(--font-body); font-size:17.5px; font-weight:400; line-height:22px; letter-spacing:0; }
+:global([data-chat-theme='dm-light']) .input::placeholder { font-size:15.5px; color:#8e8e8e; }
 :global([data-chat-theme='dm-light']) .messages { gap:12px; }
 :global([data-chat-theme='dm-light']) .reply { gap:10px; }
 :global([data-chat-theme='dm-light']) .bubble p + p { margin-top:8px; }
 :global([data-chat-theme='dm-light']) .characterRow { align-items:flex-end; gap:8px; }
 :global([data-chat-theme='dm-light']) .avatarCol { align-self:flex-end; }
 :global([data-chat-theme='dm-light']) .characterContent { max-width:calc(100% - 44px); }
-:global([data-chat-theme='dm-light']) .narrationText { font-size:13px; line-height:19px; letter-spacing:0; }
+:global([data-chat-theme='dm-light']) .narrationText { font-size:14.5px; line-height:19px; letter-spacing:0; }
 
 /* Instagram DM reference proportions; does not affect talk. */
-:global([data-chat-theme='dm']) .bubble, :global([data-chat-theme='dm']) .userBubble { font-family:var(--font-body); font-size:15px; font-weight:400; line-height:20px; letter-spacing:0; padding:8px 12px; border-radius:18px; word-break:normal; overflow-wrap:anywhere; }
+:global([data-chat-theme='dm']) .bubble, :global([data-chat-theme='dm']) .userBubble { font-family:var(--font-body); font-size:16.5px; font-weight:400; line-height:20px; letter-spacing:0; padding:8px 12px; border-radius:18px; word-break:normal; overflow-wrap:anywhere; }
 :global([data-chat-theme='dm']) .bubble { background:#262626; color:#f5f5f5; }
 :global([data-chat-theme='dm']) .userBubble { background:linear-gradient(160deg,#a600ff 0%,#7b2cff 55%,#6534f6 100%); color:#fff; max-width:78%; }
 :global([data-chat-theme='dm']) .avatar { width:28px; height:28px; border-radius:50%; overflow:hidden; --chat-avatar-bg:#262626; --chat-avatar-ink:#737373; align-self:flex-end; }
 :global([data-chat-theme='dm']) .avatar svg { width:28px; height:28px; }
 :global([data-chat-theme='dm']) .speaker { position:absolute; width:1px; height:1px; padding:0; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-:global([data-chat-theme='dm']) .input { font-family:var(--font-body); font-size:16px; font-weight:400; line-height:22px; letter-spacing:0; }
-:global([data-chat-theme='dm']) .input::placeholder { font-size:14px; color:#8e8e8e; }
+:global([data-chat-theme='dm']) .input { font-family:var(--font-body); font-size:17.5px; font-weight:400; line-height:22px; letter-spacing:0; }
+:global([data-chat-theme='dm']) .input::placeholder { font-size:15.5px; color:#8e8e8e; }
 :global([data-chat-theme='dm']) .messages { gap:12px; }
 :global([data-chat-theme='dm']) .reply { gap:10px; }
 :global([data-chat-theme='dm']) .bubble p + p { margin-top:8px; }
 :global([data-chat-theme='dm']) .characterRow { align-items:flex-end; gap:8px; }
 :global([data-chat-theme='dm']) .avatarCol { align-self:flex-end; }
 :global([data-chat-theme='dm']) .characterContent { max-width:calc(100% - 44px); }
-:global([data-chat-theme='dm']) .narrationText { font-size:13px; line-height:19px; letter-spacing:0; }
+:global([data-chat-theme='dm']) .narrationText { font-size:14.5px; line-height:19px; letter-spacing:0; }
 
 /* MIRO: quiet graphite surfaces and restrained lavender accents. */
 :global([data-chat-theme='miro']) .main { background:#1e1e1e; color:#ffffff; }
 :global([data-chat-theme='miro']) .header { background:#1e1e1e; border-bottom:1px solid #ffffff08; min-height:62px; padding:9px 16px; }
-:global([data-chat-theme='miro']) .title { font-size:16px; font-weight:600; letter-spacing:-.3px; }
-:global([data-chat-theme='miro']) .bubble, :global([data-chat-theme='miro']) .userBubble { padding:7px 13px; font-size:14px; line-height:1.65; letter-spacing:-.15px; border:0; box-shadow:none; }
+:global([data-chat-theme='miro']) .title { font-size:17.5px; font-weight:600; letter-spacing:-.3px; }
+:global([data-chat-theme='miro']) .bubble, :global([data-chat-theme='miro']) .userBubble { padding:7px 13px; font-size:15.5px; line-height:1.65; letter-spacing:-.15px; border:0; box-shadow:none; }
 :global([data-chat-theme='miro']) .bubble { background:#383838; color:#ffffff; border-radius:4px 14px 14px; }
 :global([data-chat-theme='miro']) .userBubble { background:#b89aff; color:#241337; border-radius:14px 4px 14px 14px; max-width:80%; }
 :global([data-chat-theme='miro']) .avatar { width:30px; height:30px; border-radius:50%; background:#282828; color:#ffffff; overflow:hidden; }
-:global([data-chat-theme='miro']) .speaker { margin:0 0 6px; font-size:11px; font-weight:500; color:#a8a8a8; letter-spacing:.1px; }
+:global([data-chat-theme='miro']) .speaker { margin:0 0 6px; font-size:12px; font-weight:500; color:#a8a8a8; letter-spacing:.1px; }
 :global([data-chat-theme='miro']) .composer { padding:4px 14px calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,#1e1e1e00,#1e1e1e 14px); border:0; }
 :global([data-chat-theme='miro']) .composerForm { display:flex; flex-direction:row; align-items:flex-end; gap:6px; padding:2px 8px 2px 12px; border:1px solid #ffffff12; border-radius:22px; background:#272727; box-shadow:0 4px 20px #00000012; transition:border-color 180ms ease; }
 :global([data-chat-theme='miro']) .composerForm:focus-within { border-color:#ac91d766; }
-:global([data-chat-theme='miro']) .input { flex:1; min-width:0; min-height:34px; padding:6px 0; font-size:15px; line-height:22px; letter-spacing:-.15px; color:#ffffff; caret-color:#c6b1ef; }
-:global([data-chat-theme='miro']) .input::placeholder { font-size:13px; color:#898989; }
+:global([data-chat-theme='miro']) .input { flex:1; min-width:0; min-height:34px; padding:6px 0; font-size:16.5px; line-height:22px; letter-spacing:-.15px; color:#ffffff; caret-color:#c6b1ef; }
+:global([data-chat-theme='miro']) .input::placeholder { font-size:14.5px; color:#898989; }
 :global([data-chat-theme='miro']) .send { width:28px; height:29px; margin:1px 0; border-radius:50%; background:#ffffff; color:#171717; transition:background-color 160ms ease,transform 160ms ease; }
 :global([data-chat-theme='miro']) .send svg { width:18px; height:18px; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 :global([data-chat-theme='miro']) .send:disabled { background:#ffffff; color:#9a9a9a; opacity:1; }
@@ -334,7 +335,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='miro']) .messages { gap:20px; }
 :global([data-chat-theme='miro']) .reply { gap:14px; }
 :global([data-chat-theme='miro']) .characterRow { gap:10px; }
-:global([data-chat-theme='miro']) .narrationText { color:#a5a5a5; font-size:13px; line-height:1.8; letter-spacing:0; }
+:global([data-chat-theme='miro']) .narrationText { color:#a5a5a5; font-size:14.5px; line-height:1.8; letter-spacing:0; }
 :global([data-chat-theme='miro']) .narrationIcon { color:#686868; width:30px; }
 :global([data-chat-theme='miro']) .composerBar { gap:4px; }
 :global([data-chat-theme='miro']) .bubble p + p { margin-top:10px; }
@@ -362,7 +363,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme]) .bubble p + p { margin-top:6px; }
 :global([data-chat-theme]) .narrationText,
 :global([data-chat-theme]) .opening {
-  font-size:16px;
+  font-size:17.5px;
   line-height:1.8;
   font-style:normal;
   font-weight:400;
@@ -383,15 +384,15 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='dm']) .bubble,
 :global([data-chat-theme='dm']) .userBubble,
 :global([data-chat-theme='dm-light']) .bubble,
-:global([data-chat-theme='dm-light']) .userBubble { font-size:15px; line-height:20px; }
+:global([data-chat-theme='dm-light']) .userBubble { font-size:16.5px; line-height:20px; }
 :global([data-chat-theme='dm']) .narrationText,
 :global([data-chat-theme='dm']) .opening,
 :global([data-chat-theme='dm-light']) .narrationText,
-:global([data-chat-theme='dm-light']) .opening { font-size:15px; line-height:1.75; }
+:global([data-chat-theme='dm-light']) .opening { font-size:16.5px; line-height:1.75; }
 :global([data-chat-theme='talk']) .narrationText,
-:global([data-chat-theme='talk']) .opening { font-size:14px; line-height:1.75; }
+:global([data-chat-theme='talk']) .opening { font-size:15.5px; line-height:1.75; }
 :global([data-chat-theme='miro']) .bubble,
-:global([data-chat-theme='miro']) .userBubble { font-size:16px; line-height:1.6; }
+:global([data-chat-theme='miro']) .userBubble { font-size:17.5px; line-height:1.6; }
 
 /* 11/3 요청: 마지막 말풍선과 입력창 사이가 너무 붙어 보여서 대화 끝에 여백. 테마별 padding 규칙보다 뒤에 둔다. */
 .transcript, :global([data-chat-theme]) .transcript { padding-bottom: 28px; }
@@ -430,7 +431,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='miro']) .narrationText,
 :global([data-chat-theme='miro']) .opening,
 :global([data-chat-theme='miro']) .bubble,
-:global([data-chat-theme='miro']) .userBubble { font-size: 15px; }
+:global([data-chat-theme='miro']) .userBubble { font-size: 16.5px; }
 
 /* 입력창 바탕(10/17 요청): 대화 방식 메뉴처럼 보라를 뺀 검정 회색. */
 :global([data-chat-theme='miro']) .composerForm { background: #181818; }
@@ -455,9 +456,9 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme]) .userBubble strong { font-weight: 700; }
 
 /* Typed text follows the existing placeholder size in every room theme. */
-.input, :global([data-chat-theme]) .input { font-size:13px; line-height:20px; }
+.input, :global([data-chat-theme]) .input { font-size:14.5px; line-height:20px; }
 :global([data-chat-theme='dm']) .input,
-:global([data-chat-theme='dm-light']) .input { font-size:14px; }
+:global([data-chat-theme='dm-light']) .input { font-size:15.5px; }
 .input::placeholder, :global([data-chat-theme]) .input::placeholder { font-size:inherit; }
 
 /* Keep speaker changes distinct, including while a streamed reply grows. */
@@ -472,7 +473,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .suggestRow { display: flex; align-items: center; gap: 8px; }
 .suggestEdit { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
 .suggestEdit:hover { color: var(--color-text-primary); background: var(--color-surface-2); }
-.suggestCard { flex: 1; min-width: 0; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--color-surface-2); color: var(--color-text-primary); font: inherit; font-size: 15px; line-height: 1.5; text-align: center; cursor: pointer; transition: background 150ms; }
+.suggestCard { flex: 1; min-width: 0; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--color-surface-2); color: var(--color-text-primary); font: inherit; font-size: 16.5px; line-height: 1.5; text-align: center; cursor: pointer; transition: background 150ms; }
 .suggestCard:hover { background: var(--color-surface-3); }
 .suggestCard em { color: var(--color-text-tertiary); }
 .suggestEdit:focus-visible, .suggestCard:focus-visible, .suggestClose:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -483,30 +484,30 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 @keyframes suggestPulse { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
 @keyframes suggestIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) { .suggestSkeleton, .suggestIn { animation: none; } }
-.suggestClose { justify-self: end; padding: 4px 8px; border: 0; background: transparent; color: var(--color-text-tertiary); font: inherit; font-size: 13px; cursor: pointer; }
+.suggestClose { justify-self: end; padding: 4px 8px; border: 0; background: transparent; color: var(--color-text-tertiary); font: inherit; font-size: 14.5px; cursor: pointer; }
 /* 남성향·여성향 사진 시트(11/3): 일반 / 언베일 둘로 나누는 칸, 언베일이 아닌 방에선 언베일 장면 이름을 흐리게 잠근다. */
 .photoModes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 12px; background: var(--color-surface-2); }
-.photoModes button { height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 14px; cursor: pointer; }
+.photoModes button { height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 15.5px; cursor: pointer; }
 .photoModes button[aria-selected="true"] { background: var(--color-surface-3); color: var(--color-text-primary); font-weight: 600; }
 .photoBlur span { filter: blur(3.5px); user-select: none; }
 /* 사진 시트 구도 드롭다운(11/3) — 채운 칸, 이름은 칸 안 위쪽 작게·값은 굵게, 화살표는 안쪽. 바꾼 칸(data-set)은 라벤더. */
 .photoField { position: relative; display: block; border-radius: 12px; background: var(--color-surface-2); transition: background 150ms; min-width: 0; }
 .photoField:hover { background: var(--color-surface-3); }
 .photoField[data-set] { background: color-mix(in srgb, var(--color-lavender-500) 18%, var(--color-surface-2)); }
-.photoField > span { position: absolute; left: 12px; top: 9px; font-size: 11px; color: var(--color-text-tertiary); pointer-events: none; }
-.photoField select { width: 100%; height: 58px; padding: 22px 28px 6px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--color-text-primary); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; appearance: none; -webkit-appearance: none; outline: none; text-overflow: ellipsis; }
+.photoField > span { position: absolute; left: 12px; top: 9px; font-size: 12px; color: var(--color-text-tertiary); pointer-events: none; }
+.photoField select { width: 100%; height: 58px; padding: 22px 28px 6px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--color-text-primary); font: inherit; font-size: 16.5px; font-weight: 600; cursor: pointer; appearance: none; -webkit-appearance: none; outline: none; text-overflow: ellipsis; }
 .photoField select:focus-visible { box-shadow: 0 0 0 2px var(--color-lavender-500); }
 .photoField select option { background: #2a2a2c; font-weight: 400; }
 .photoField::after { content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; border-right: 1.6px solid var(--color-text-secondary); border-bottom: 1.6px solid var(--color-text-secondary); transform: translateY(-30%) rotate(45deg); pointer-events: none; }
 /* 11/6: 무료 음성 모드 한 줄 안내(새 답 이어 읽기 · 말풍선 눌러 다시 듣기) */
-.voiceHint { margin: 0; padding: 6px 16px; font-size: 12px; color: var(--color-text-secondary); background: var(--color-surface-1); flex-shrink: 0; }
+.voiceHint { margin: 0; padding: 6px 16px; font-size: 13px; color: var(--color-text-secondary); background: var(--color-surface-1); flex-shrink: 0; }
 .replayable { cursor: pointer; }
 .replayable:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* 11/6 사용자: 입력칸 왼쪽의 ✳︎ — 동그라미 테두리 없이 글자처럼, 첫 줄 높이에 맞춘다. */
 .inputRow > button[data-coach='narration'] { flex:0 0 28px; width:28px; height:34px; border:0; border-radius:8px; background:transparent; color:var(--color-text-secondary); }
 /* 11/6 사용자: 사진 만들기는 캐릭터 답변마다 그 아래 작은 버튼. */
 .turnPhotoRow { display:flex; padding-left:40px; margin-top:6px; }
-.turnPhoto { display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 10px 0 8px; border:1px solid #ffffff1f; border-radius:999px; background:transparent; color:#bdbdbd; font:inherit; font-size:12px; font-weight:400; cursor:pointer; }
+.turnPhoto { display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 10px 0 8px; border:1px solid #ffffff1f; border-radius:999px; background:transparent; color:#bdbdbd; font:inherit; font-size:13px; font-weight:400; cursor:pointer; }
 .turnPhoto svg { width:14px; height:14px; }
 .turnPhoto:disabled { opacity:.45; cursor:default; }
 .turnPhoto:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
@@ -523,7 +524,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='talk']) .userBubble::after { border-top-color:rgba(88, 44, 178, .55); }
 /* 11/6 사용자: 추천 답변은 전구 + 글자, 테두리 알약. 도구 사이 간격은 아주 조금 넓게. */
 .composerTools, :global([data-chat-theme]) .composerTools { gap:6px; }
-.suggestPill { display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; height:29px; padding:0 11px 0 9px; border:1px solid #45454c; border-radius:999px; background:transparent; color:#eeeef1; font:inherit; font-size:12px; font-weight:500; white-space:nowrap; cursor:pointer; }
+.suggestPill { display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; height:29px; padding:0 11px 0 9px; border:1px solid #45454c; border-radius:999px; background:transparent; color:#eeeef1; font:inherit; font-size:13px; font-weight:500; white-space:nowrap; cursor:pointer; }
 .suggestPill svg { width:16px; height:16px; }
 .suggestPill:disabled { opacity:.45; cursor:default; }
 .suggestPill:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
@@ -538,7 +539,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .headerAvatar { flex:none; width:30px; height:30px; border-radius:50%; overflow:hidden; background:#282828; }
 .headerAvatar img { width:100%; height:100%; object-fit:cover; }
 /* 11/6 사용자: 얼굴이 잘 보이게 말풍선 아바타를 크게(30 → 44px), 제목 옆 사진도 조금 크게. */
-:global([data-chat-theme='miro']) .avatar, .avatar { width:44px; height:44px; font-size:16px; }
+:global([data-chat-theme='miro']) .avatar, .avatar { width:44px; height:44px; font-size:17.5px; }
 .avatar img { object-position:center 20%; }
 .characterRow { gap:10px; }
 .turnPhotoRow { padding-left:54px; }
@@ -558,22 +559,22 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 @media (max-width: 767px) { .inputRow .input, :global([data-chat-theme]) .inputRow .input { min-height:44px; } }
 /* 11/7 사용자: 내 말풍선 글씨도 캐릭터 말풍선과 같은 크기·굵기(15px·550, 상황은 기울임). 색은 흰색 그대로. */
 :global([data-chat-theme]) .userBubble, .userBubble { font-weight:550; }
-:global([data-chat-theme='miro']) .userBubble { font-size:15px; line-height:1.65; }
+:global([data-chat-theme='miro']) .userBubble { font-size:16.5px; line-height:1.65; }
 :global([data-chat-theme]) .userBubble em, .userBubble em { font-weight:550; color:#d3d3d3; }
 :global([data-chat-theme]) .userBubble strong, .userBubble strong { font-weight:700; }
 /* 11/7 사용자: ✳︎·안내 문구 줄을 살짝 아래로. */
 .inputRow, :global([data-chat-theme]) .inputRow { padding-top:6px; }
 /* 11/7 사용자: 입력칸 안내 문구와 ✳︎ 를 조금 크게(13 → 15px, ✳︎ 15 → 18px). */
-:global([data-chat-theme='miro']) .input::placeholder { font-size:15px; }
+:global([data-chat-theme='miro']) .input::placeholder { font-size:16.5px; }
 .inputRow > button[data-coach='narration'] svg, :global([data-chat-theme]) .inputRow > button[data-coach='narration'] svg { width:18px; height:18px; }
 /* 11/7 사용자: 실제로 입력하는 글자도 크게(15 → 16px, 안내 문구도 같이). 16px 이면 iPhone 이 입력할 때 화면을 확대하지 않는다. */
-:global([data-chat-theme='miro']) .input, :global([data-chat-theme='miro']) .inputRow .input { font-size:16px; line-height:24px; }
-:global([data-chat-theme='miro']) .input::placeholder { font-size:16px; }
+:global([data-chat-theme='miro']) .input, :global([data-chat-theme='miro']) .inputRow .input { font-size:17.5px; line-height:24px; }
+:global([data-chat-theme='miro']) .input::placeholder { font-size:17.5px; }
 
 /* 11/9 만들어지는 사진 자리 — 사진 크기(.photo)와 같은 칸에 빛이 지나가는 애니메이션, 사진이 오면 사라지고 그 자리에 사진이 나타난다. */
 .photoMaking { display:grid; gap:10px; margin:12px 0; }
 .photoMakingTile { position:relative; overflow:hidden; width:72%; aspect-ratio:3/4; margin-inline:auto; border-radius:var(--radius-md);
-  display:grid; place-content:center; justify-items:center; gap:10px; background:var(--color-surface-2); color:var(--color-text-tertiary); font-size:13px; }
+  display:grid; place-content:center; justify-items:center; gap:10px; background:var(--color-surface-2); color:var(--color-text-tertiary); font-size:14.5px; }
 .photoMakingTile svg { width:34px; height:34px; animation:photoMakingPulse 1.6s ease-in-out infinite; }
 .photoMakingTile::after { content:''; position:absolute; inset:0; transform:translateX(-100%);
   background:linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--color-lavender-500) 22%, transparent) 50%, transparent 80%); animation:photoMakingShine 1.8s ease-in-out infinite; }
@@ -582,26 +583,26 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 @media (prefers-reduced-motion: reduce) { .photoMakingTile::after, .photoMakingTile svg { animation:none; } }
 /* 11/9 결말 카드 — 결말 표식이 실린 답 바로 뒤. */
 .endingCard { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0 2px; padding:12px 14px; border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-surface-1); }
-.endingCard strong { min-width:0; font-size:13px; letter-spacing:.04em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.endingCard strong { min-width:0; font-size:14.5px; letter-spacing:.04em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* 11/10 상태창 카드 — 크랙 INFO 블록처럼 답 아래 접히는 카드. 형식 글의 줄·기호를 그대로 보이게 pre. */
 .statusCard { margin:8px 0 2px; border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-surface-1); overflow:hidden; }
-.statusCard summary { cursor:pointer; padding:8px 12px; font-size:12px; letter-spacing:.06em; color:var(--color-text-secondary, inherit); list-style:none; user-select:none; }
+.statusCard summary { cursor:pointer; padding:8px 12px; font-size:13px; letter-spacing:.06em; color:var(--color-text-secondary, inherit); list-style:none; user-select:none; }
 .statusCard summary::-webkit-details-marker { display:none; }
 .statusCard summary::before { content:'▸'; display:inline-block; margin-right:6px; transition:transform .15s; }
 .statusCard[open] summary::before { transform:rotate(90deg); }
-.statusText { margin:0; padding:0 12px 12px; font:12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre-wrap; word-break:break-word; }
-.statusStats { margin:0; padding:0 12px 12px; list-style:none; display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:6px 12px; font-size:12.5px; }
+.statusText { margin:0; padding:0 12px 12px; font:14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre-wrap; word-break:break-word; }
+.statusStats { margin:0; padding:0 12px 12px; list-style:none; display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:6px 12px; font-size:14px; }
 .statusStats li { display:flex; justify-content:space-between; gap:8px; }
 /* 11/10 플레이 가이드 — 첫 턴 전에만 보이는 사용자용 안내(AI 는 모른다). */
 /* 11/24 사용자(스크린샷): 플레이 가이드는 인트로 카드(글·상태창) 바로 밑에 붙은 따로 된 카드 — 분홍 제목 옆으로 가는 줄, 본문은 대화 글 크기. */
 .playGuide { margin:12px 0 0; padding:16px 14px 18px; border:0; border-radius:16px; background:#262728; }
-.playGuide strong { display:flex; align-items:center; gap:14px; margin-bottom:12px; font-size:14px; font-weight:700; letter-spacing:0; color:#ff6f9f; }
+.playGuide strong { display:flex; align-items:center; gap:14px; margin-bottom:12px; font-size:15.5px; font-weight:700; letter-spacing:0; color:#ff6f9f; }
 .playGuide strong::after { content:''; flex:1; height:1px; background:#ff6f9f55; }
-.playGuide p { margin:0; font-size:14px; line-height:1.75; white-space:pre-wrap; color:var(--color-text-secondary, inherit); }
+.playGuide p { margin:0; font-size:15.5px; line-height:1.75; white-space:pre-wrap; color:var(--color-text-secondary, inherit); }
 /* 11/10 엔딩 등급(크랙 N/R/SR/SSR) */
 .endingInfo { min-width:0; display:flex; flex-direction:column; gap:2px; }
-.endingInfo p { margin:0; font-size:12px; color:var(--color-text-secondary, inherit); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.endingGrade { display:inline-block; margin-right:8px; padding:1px 7px; border-radius:6px; font-size:11px; font-weight:800; letter-spacing:.04em; background:var(--color-surface-3); color:var(--color-text-primary); }
+.endingInfo p { margin:0; font-size:13px; color:var(--color-text-secondary, inherit); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.endingGrade { display:inline-block; margin-right:8px; padding:1px 7px; border-radius:6px; font-size:12px; font-weight:800; letter-spacing:.04em; background:var(--color-surface-3); color:var(--color-text-primary); }
 .endingGrade[data-grade="R"] { background:#2f6fd8; color:#fff; }
 .endingGrade[data-grade="SR"] { background:#8a3fd1; color:#fff; }
 .endingGrade[data-grade="SSR"] { background:linear-gradient(90deg,#f5b400,#ff6a3d); color:#1a1200; }
@@ -609,7 +610,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .endingImage { width:54px; height:72px; flex:none; border-radius:8px; object-fit:cover; }
 .endingInfo { flex:1; }
 /* 11/10 엔딩 분기점 버튼 */
-.endingSkip, .endingView { min-height:34px; padding:0 12px; border-radius:var(--radius-md); font:inherit; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.endingSkip, .endingView { min-height:34px; padding:0 12px; border-radius:var(--radius-md); font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
 .endingSkip { border:1px solid var(--color-border); background:transparent; color:var(--color-text-secondary, inherit); }
 .endingView { border:0; background:var(--color-accent); color:var(--color-white, #fff); }
 /* 11/10 대화방 사이트 헤더(크랙 참고) — 데스크톱에서만. 모바일은 화면이 좁아 숨긴다. */
@@ -620,7 +621,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
   .siteHeader { display: flex; align-items: center; gap: 16px; position: fixed; top: 0; right: 32px; z-index: 41; height: var(--top-h); }
   .main { padding-top: var(--top-h); box-sizing: border-box; }
   .siteNav { display: flex; gap: 22px; }
-  .siteNav a { color: var(--color-text-secondary); font-size: 15px; font-weight: 600; text-decoration: none; }
+  .siteNav a { color: var(--color-text-secondary); font-size: 16.5px; font-weight: 600; text-decoration: none; }
   .siteNav a:hover { color: var(--color-text-primary); }
 }
 /* 11/12 사용자: 대화를 위로 올리면 헤더가 위로 접히며 사라지고, 아래로 내리면 내려온다(chat-viewport.ts 가 data-header-hidden 을 건다). */
@@ -660,13 +661,13 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='miro']) .reply { gap:22px; }
 :global([data-chat-theme='miro']) .narration { gap:10px; padding-left:0; color:#8f8f8f; }
 :global([data-chat-theme='miro']) .sceneIcon { width:18px; height:18px; flex:0 0 18px; margin-top:4px; }
-:global([data-chat-theme='miro']) .narrationText { font-size:15.5px; line-height:1.6; letter-spacing:-.3px; font-style:italic; color:#a3a3a3; text-align:center; padding-right:0; }  /* 11/12 사용자: 아이콘 없이 가운데 */
+:global([data-chat-theme='miro']) .narrationText { font-size:17px; line-height:1.6; letter-spacing:-.3px; font-style:italic; color:#a3a3a3; text-align:center; padding-right:0; }  /* 11/12 사용자: 아이콘 없이 가운데 */
 :global([data-chat-theme='miro']) .narrationText p + p { margin-top:12px; }
 :global([data-chat-theme='miro']) .characterRow { gap:8px; }
-:global([data-chat-theme='miro']) .avatar { width:28px; height:28px; font-size:12px; }
-:global([data-chat-theme='miro']) .speaker { margin:4px 0 6px; font-size:13px; font-weight:500; color:#a8a8a8; letter-spacing:0; }
+:global([data-chat-theme='miro']) .avatar { width:28px; height:28px; font-size:13px; }
+:global([data-chat-theme='miro']) .speaker { margin:4px 0 6px; font-size:14.5px; font-weight:500; color:#a8a8a8; letter-spacing:0; }
 :global([data-chat-theme='miro']) .characterContent { max-width:88%; }
-:global([data-chat-theme='miro']) .bubble { max-width:100%; padding:12px 14px; border-radius:18px; background:#262626; font-size:15.5px; line-height:1.6; letter-spacing:-.3px; word-break:keep-all; overflow-wrap:break-word; }
+:global([data-chat-theme='miro']) .bubble { max-width:100%; padding:12px 14px; border-radius:18px; background:#262626; font-size:17px; line-height:1.6; letter-spacing:-.3px; word-break:keep-all; overflow-wrap:break-word; }
 :global([data-chat-theme='miro']) .bubble p + p { margin-top:16px; }
 :global([data-chat-theme='miro']) .bubble .action,
 :global([data-chat-theme='miro']) .bubble .thought { color:#a3a3a3; font-style:italic; font-weight:400; letter-spacing:-.3px; padding-left:0; border-left:0; }
@@ -683,7 +684,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 
 /* 11/19 사용자: 기본 테마(miro)는 한 턴 = 한 덩어리 글 — 서술은 옅은 회색 보통 글씨(왼쪽 정렬), 대사는 굵은 흰 글씨('이름 | "…"'), 사진은 글 사이에 폭을 꽉 채워. 말풍선·사진·이름 줄 없음. */
 .flow { gap: 14px; }
-.flowText { color: #cfcfcf; font-size: 15px; line-height: 1.75; letter-spacing: -.2px; font-weight: 400; overflow-wrap: anywhere; word-break: keep-all; }
+.flowText { color: #cfcfcf; font-size: 16.5px; line-height: 1.75; letter-spacing: -.2px; font-weight: 400; overflow-wrap: anywhere; word-break: keep-all; }
 .flowText p { margin: 0; white-space: pre-wrap; }
 .flowText p + p { margin-top: 12px; }
 .flowText em { font-style: normal; }
@@ -694,9 +695,9 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='miro']) .turnPhotoRow { padding-left: 0; }
 /* 11/19 사용자(스크린샷): 한 턴 덩어리에 옅은 회색 바탕 카드, 글씨 크기는 서술·대사·속마음·내 말 모두 14px/21px 로 통일, 문단 사이 8px. */
 .flow { padding: 14px 12px 16px; border-radius: 16px; background: #262728; gap: 12px; }
-.flowText, .flowText .flowLine, .flowText .thought { font-size: 14px; line-height: 21px; letter-spacing: -.2px; }
+.flowText, .flowText .flowLine, .flowText .thought { font-size: 15.5px; line-height: 21px; letter-spacing: -.2px; }
 .flowText p + p { margin-top: 8px; }
-:global([data-chat-theme='miro']) .userBubble { font-size: 14px; line-height: 21px; }
+:global([data-chat-theme='miro']) .userBubble { font-size: 15.5px; line-height: 21px; }
 /* 11/19 사용자: 보낸 말풍선이 아래에서 살짝 올라오며 붙는다(새로 보낸 줄만, data-fresh). */
 .messageLine[data-fresh] .userBubble { animation: userRise 320ms cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes userRise { from { opacity: .3; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -769,7 +770,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='dm-light']) .suggestDots i, :global([data-chat-theme='talk']) .suggestDots i { background: rgb(0 0 0 / .55); }
 @media (prefers-reduced-motion: reduce) { .suggestDots, .suggestDots i { animation: none; } }
 /* 11/21 사용자: 추천 답변 글자를 조금 작게(15→13.5px). */
-.suggestCard { font-size: 13.5px; line-height: 1.55; }
+.suggestCard { font-size: 15px; line-height: 1.55; }
 /* 11/21 사용자: 추천 답변 카드 높이만 조금 낮게(위아래 여백 12→8px). */
 .suggestCard { padding-top: 8px; padding-bottom: 8px; }
 
@@ -813,12 +814,12 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='miro']) .messageLine:not([data-opening]) + .messageLine[data-opening][data-kind='photo'] { border-top-left-radius: 16px; border-top-right-radius: 16px; padding-top: 14px; }
 :global([data-chat-theme='miro']) .messageLine[data-opening][data-kind='photo']:not(:has(+ .messageLine[data-opening])) { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; padding-bottom: 14px; }
 /* 11/21 사용자(스크린샷 기준): 상태창 글씨를 키운다 — 12.5px → 15px, 줄 간격 1.45. */
-.statusText { font-size: 14px; line-height: 1.45; padding: 2px 14px 14px; } /* 같은 날 조금 줄임 15 → 14px */
+.statusText { font-size: 15.5px; line-height: 1.45; padding: 2px 14px 14px; } /* 같은 날 조금 줄임 15 → 14px */
 /* 11/21 사용자: 굵게는 이름만 — 말하는 글은 보통 굵기의 흰 글씨. */
 .flowText .flowLine { color: #fff; font-weight: 400; }
 /* 11/21 사용자: 채팅방 머리의 < 와 제목만 조금 크게(< 24→27px, 제목 16→18px). */
 .header > a:first-child svg, :global([data-chat-theme]) .header > a:first-child svg { width: 27px; height: 27px; }
-.title, :global([data-chat-theme='miro']) .title { font-size: 18px; }
+.title, :global([data-chat-theme='miro']) .title { font-size: 20px; }
 /* 11/21 사용자: 사진이 나올 때 툭 뜨지 않고 아래에서 살짝 올라오며 나타난다(숨겨 뒀다 보일 때도 다시 재생). */
 .photo { animation: photoRise 420ms cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes photoRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -827,18 +828,18 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .blockedPoster { position: relative; display: flex; align-items: center; gap: 14px; margin: 0 0 10px; padding: 16px 18px 16px 16px; border-radius: 16px; background: #2b2b2d; box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
 .blockedSticker { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #e5484d; color: #fff; transform: rotate(-10deg); box-shadow: 0 3px 0 #a8262b, 0 6px 14px rgb(229 72 77 / .35); border: 2.5px solid #fff; }
 .blockedText { display: grid; gap: 3px; min-width: 0; }
-.blockedText strong { font-size: 15px; font-weight: 700; color: #fff; line-height: 1.4; }
-.blockedText span { font-size: 13px; color: #fff; opacity: .8; line-height: 1.45; }
+.blockedText strong { font-size: 16.5px; font-weight: 700; color: #fff; line-height: 1.4; }
+.blockedText span { font-size: 14.5px; color: #fff; opacity: .8; line-height: 1.45; }
 /* 11/21 사용자: 포스터 말고 토스트 — 화면 아래 입력창 바로 위에 떠서 가운데 정렬, 작고 둥근 알약. */
 .blockedToastWrap { position: fixed; left: 0; right: 0; bottom: calc(var(--composer-h, 140px) + 12px + env(safe-area-inset-bottom, 0px)); z-index: 70; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
 .blockedToastWrap .blockedPoster { margin: 0; max-width: 420px; padding: 10px 18px 10px 10px; border-radius: 999px; gap: 10px; background: #2b2b2d; pointer-events: auto; }
 .blockedToastWrap .blockedSticker { width: 34px; height: 34px; border-width: 2px; }
 .blockedToastWrap .blockedSticker svg { width: 16px; height: 16px; }
-.blockedToastWrap .blockedText strong { font-size: 14px; }
-.blockedToastWrap .blockedText span { font-size: 12px; }
+.blockedToastWrap .blockedText strong { font-size: 15.5px; }
+.blockedToastWrap .blockedText span { font-size: 13px; }
 /* 11/24 사용자: 오류 안내 토스트 — 글이 두 줄이 될 수 있어 알약 대신 둥근 네모, 글은 한 덩어리로. */
 .blockedToastWrap .blockedPoster.errorPoster { border-radius: 18px; padding: 10px 16px 10px 10px; }
-.blockedToastWrap .errorPoster .blockedText span { font-size: 13px; line-height: 1.4; color: #fff; }
+.blockedToastWrap .errorPoster .blockedText span { font-size: 14.5px; line-height: 1.4; color: #fff; }
 /* 11/22 사용자: 휴대폰 채팅방 머리의 19 토글 — 컴퓨터는 사이트 머리에 있어 숨긴다. */
 .headerUnveil { flex: none; display: flex; align-items: center; }
 @media (min-width: 1024px) { .headerUnveil { display: none; } }
@@ -865,14 +866,14 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
    값은 채팅방 뿌리(components/chat-theme.tsx)의 data-chat-* 속성. ── */
 /* 11/27 사용자: 상태창을 에덴챗 INFO 상자처럼 — 진한 제목 띠(31px)·옅은 남색 바탕·1px 테두리·모서리 4px, 본문은 대화 글꼴 15px/170% 흐린 회색, 접기 화살표 없음. */
 .statusCard, .turnCard .statusCard { margin: 0; border: 1px solid #2A3040; border-radius: 4px; background: #1A1E27; }
-.statusCard summary, .turnCard .statusCard summary { display: flex; align-items: center; height: 31px; padding: 0 12px; background: #1E2230; color: #6B7280; font-size: 15px; letter-spacing: -.01em; }
+.statusCard summary, .turnCard .statusCard summary { display: flex; align-items: center; height: 31px; padding: 0 12px; background: #1E2230; color: #6B7280; font-size: 16.5px; letter-spacing: -.01em; }
 .statusCard summary::before { content: none; }
-.statusText { padding: 16px; font-family: inherit; font-weight: 400; font-size: 15px; line-height: 1.7; letter-spacing: -.01em; color: #8890A0; }
-.statusStats { padding: 16px; font-size: 15px; color: #8890A0; }
+.statusText { padding: 16px; font-family: inherit; font-weight: 400; font-size: 16.5px; line-height: 1.7; letter-spacing: -.01em; color: #8890A0; }
+.statusStats { padding: 16px; font-size: 16.5px; color: #8890A0; }
 /* 기본 테마의 글(서술·대사·속마음·내 말풍선·상태창)은 14px 고정이라, 고른 단계의 크기로 직접 바꾼다(줄 간격은 1.5배 그대로). */
-:global([data-chat-font='small']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 12.5px; line-height: 1.5; }
-:global([data-chat-font='large']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 16px; line-height: 1.5; }
-:global([data-chat-font='xlarge']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 18px; line-height: 1.5; }
+:global([data-chat-font='small']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 14px; line-height: 1.5; }
+:global([data-chat-font='large']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 17.5px; line-height: 1.5; }
+:global([data-chat-font='xlarge']) .messages :is(.flowText, .flowLine, .thought, .userBubble, .statusText, .bubble) { font-size: 20px; line-height: 1.5; }
 :global([data-chat-serif]) .messages { font-family: 'MaruBuri', 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, 'Hiragino Mincho ProN', 'Yu Mincho', 'Songti SC', 'Noto Serif CJK JP', 'Noto Serif CJK SC', Batang, serif; }
 :global([data-chat-photo='small']) .messages .photo { max-width: 240px; }
 :global([data-chat-photo='medium']) .messages .photo { max-width: 420px; }
