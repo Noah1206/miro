@@ -243,7 +243,8 @@ export function StepNav({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t
     <nav aria-label={t('단계 이동')} className="create-stepnav">
       {/* 12/8 사용자: 아래 ← (이전) 버튼은 지웠다 — 사이드바로 옮겨 다닌다. */}
       <span />
-      <span className="create-step-count" aria-hidden>{at + 1} / {keys.length}</span>
+      {/* 12/8 사용자: '5 / 8' 같은 단계 숫자는 지웠다. */}
+      <span />
       {next ? <button type="button" className="create-step-next" onClick={() => go(next.key)} aria-label={`${t('다음')} · ${t(next.label)}`}>{t('다음')}</button> : <span />}
     </nav>
   )
