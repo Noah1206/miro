@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { listSessions } from '@/lib/ops/archive'
 import { TransitionLink } from '@/components/ui'
 import { getT } from '@/lib/i18n/server'
+import { ChatSideTop } from './chat-side-top'
 import styles from './chat-side.module.css'
 
 /**
@@ -13,6 +14,7 @@ export async function ChatSide({ userId, current, children }: { userId: string; 
   if (!items.length && !children) return null
   return (
     <aside className={styles.side} aria-label={t('채팅 목록')}>
+      {children && <ChatSideTop />}
       {children}
       {items.length > 0 && <>
         <div className={styles.head}>
