@@ -41,10 +41,15 @@
 
 /* 12/8 사용자: 홈(채팅 목록만)은 사이드바가 너무 크다 — 좁게(280 → 232), 사진·글자도 한 단계 작게. */
 @media (min-width: 1024px) {
-  .side.narrow { width: 232px; padding-inline: 8px; }
-  :global(.app-shell):has(.side.narrow) > :global(div:last-child) { margin-left: 232px; }
-  .narrow .avatar { width: 40px; height: 40px; }
-  .narrow .item { gap: 10px; padding: 8px 6px; }
+  /* 12/8 사용자: 좀 더 넓게(232 → 272), 덜 꽉 차게(줄 사이·안쪽 여백). 사진 왼쪽 끝 = 머리 로고 왼쪽 끝(24px). */
+  .side.narrow { width: 272px; padding: 24px 16px 32px; }
+  :global(.app-shell):has(.side.narrow) > :global(div:last-child) { margin-left: 272px; }
+  .narrow .head { padding: 0 8px 16px; }
+  .narrow .list { gap: 6px; }
+  .narrow .avatar { width: 44px; height: 44px; }
+  .narrow .item { gap: 12px; padding: 10px 8px; }
+  /* 12/8 사용자: 머리의 로고·메뉴를 왼쪽 구석으로(사이드바와 같은 왼쪽 끝), 오른쪽 아이콘도 오른쪽 구석으로. */
+  :global(.app-shell):has(.side.narrow) :global([data-desktop-header]) { --edge: 24px; }
   .narrow .name { font-size: 15px; }
   .narrow .last { font-size: 13px; }
 }
