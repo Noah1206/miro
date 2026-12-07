@@ -319,9 +319,9 @@ export class AIOrchestrator implements LLMProvider {
         const thinkFactor = request.thinking === 'max' ? 5 : request.thinking === 'xhigh' ? 4 : request.thinking === 'high' ? 3 : request.thinking === 'medium' ? 2 : 1
         // 11/19 뒤에서 도는 일(설정 컴파일 등)은 기다리는 사람이 없다 — 한도를 3배로. 운영: 예비 gpt-6.1-terra 의 컴파일이 20초에 79/79 끊겼고 Claude 도 최대 18초였다.
         const timeoutMs = (model.timeoutMs ?? this.timeoutMs) * thinkFactor * (context.workload === 'background' ? 3 : 1)
-        // 12/7 사용자 결정: Fable·Opus 는 시간 한도 없음 — 말없이 생각하는 시간이 20초를 넘어 운영에서 Fable 4/4 끊기고 Gemini 가 대신 답했다.
-        // 자리 잡기 상한(maxLeaseHoldMs, 기본 5분)은 그대로 남아 영영 멈춰 있지는 않는다.
-        const noTimeout = /(^|\/)claude-(fable|opus)-/.test(model.providerModelId)
+        // 12/7 사용자 결정: 모든 모델의 시간 한도를 없앤다(처음엔 Fable·Opus 만 — 말없이 생각하는 20초에 Fable 이 4/4 끊겼다).
+        // 자리 잡기 상한(maxLeaseHoldMs, 기본 5분)은 그대로 남아 영영 멈춰 있지는 않는다. 되돌리려면 이 값을 false 로.
+        const noTimeout = true
         try {
           // 시도마다 처음부터 — 받는 대로 보던 쪽은 앞 시도의 글을 버린다(재시도·다시 묻기·예비 모델).
           onAttempt?.()
