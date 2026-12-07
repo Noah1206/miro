@@ -6,21 +6,21 @@
   :global(.app-shell):has(.side) { --shell-w: 100%; }
   :global(.app-shell):has(.side) > :global(div:last-child) { margin-left: 280px; max-width: none; }
 }
-.head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 10px; font-size: 14px; color: var(--color-text-secondary); }
-.all { font-size: 13px; color: var(--color-text-tertiary); text-decoration: none; }
+.head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 10px; font-size: 15px; color: var(--color-text-secondary); }
+.all { font-size: 14px; color: var(--color-text-tertiary); text-decoration: none; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .item { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; text-decoration: none; color: var(--color-text-primary); }
 .item:hover { background: var(--color-surface-2); }
 .avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: var(--color-surface-3); display: grid; place-items: center; font-weight: 700; color: var(--color-text-secondary); }
 .copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .name, .last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.name { font-size: 15px; font-weight: 600; }
-.last { font-size: 13px; color: var(--color-text-tertiary); }
+.name { font-size: 17px; font-weight: 600; }
+.last { font-size: 14px; color: var(--color-text-tertiary); }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--color-accent); }
 .item[aria-current="page"] { background: var(--color-surface-2); }
 /* 대화방 메뉴(에덴식) */
 .menu { display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--color-border); }
-.group { padding: 12px 8px 4px; font-size: 12px; color: var(--color-text-tertiary); }
-.row { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--color-text-primary); font: inherit; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
+.group { padding: 14px 8px 4px; font-size: 14px; color: var(--color-text-tertiary); }
+.row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--color-text-primary); font: inherit; font-size: 17px; text-align: left; text-decoration: none; cursor: pointer; }
 .row:hover, .row[aria-current="true"] { background: var(--color-surface-2); }
-.row > svg { flex: none; width: 20px; height: 20px; color: var(--color-text-secondary); }
+.row > svg { flex: none; width: 22px; height: 22px; color: var(--color-text-secondary); }
