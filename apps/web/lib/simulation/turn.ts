@@ -24,7 +24,6 @@ import { UsageExceededError, reserve, rollback, settleTokensInTransaction, usage
 import { takeUserQuota } from '@/lib/usage/user-quota'
 import { type BudgetKind } from '@/lib/usage/ai-usage'
 import { prepareMoments } from '@/lib/reality/moments'
-import { evaluateSession } from '@/lib/reality/evaluate'
 import { track } from '@/lib/analytics/track'
 import { measured, observe, timed } from '@/lib/observe'
 import { type LoadedAgency } from '@/lib/agency/runtime'
@@ -413,17 +412,8 @@ async function executeTurn(opts: {
       .then(first => { if (first) void track(userId, 'story_ending', { sessionId, title: ending }) })
       .catch(() => observe('novel.ending_record_failed', { sessionId }))
 
-    // Event Engine 은 "무엇" 을, Scheduler 는 "언제" 를 맡는다. notBefore 가 없는 의도만 지금 보낸다.
-    let reality: { channel: ContactChannel; text: string } | null = null
-    if (feature('inlineReality') && policy.permissions.proactiveContact && transition.realityIntent && !transition.realityIntent.notBefore) {
-      try {
-        const r = await measured('chat.inline_reality', () => evaluateSession(sessionId, new Date(), { inline: true }))
-        if (r.outcome === 'sent' && r.text) reality = { channel: r.channel, text: r.text }
-        else observe('reality.inline_not_sent', { sessionId, outcome: r.outcome, reason: 'reason' in r ? r.reason : undefined })
-      } catch (e) {
-        observe('reality.inline_failed', { sessionId, error: (e as Error).message })
-      }
-    }
+    // 12/7 사용자: 먼저 연락 삭제 — 턴 직후 바로 보내던 연락(inline reality)도 보내지 않는다. 화면 계약(reality 칸)은 null 로 유지.
+    const reality: { channel: ContactChannel; text: string } | null = null
 
     const completed = { ...outcome, reality }
     // 재전송용 결과 갱신과 평가 샘플은 유저가 기다릴 일이 아니다 — 응답을 보낸 뒤에 한다 (요청 밖에서는 그 자리에서).

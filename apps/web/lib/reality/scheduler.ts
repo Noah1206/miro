@@ -4,9 +4,8 @@ import { maintainAI } from '@/lib/ai/maintenance'
 import { reconcileStaleAIReservations } from '@/lib/ai/gateway'
 import { rollbackStaleMediaReservations } from '@/lib/usage/guard'
 import { eq, sql } from 'drizzle-orm'
-import { POLICY, characterAgencyCohort, characterAgencyMode } from '@miro/config'
+import { characterAgencyCohort, characterAgencyMode } from '@miro/config'
 import { db, roleplaySessions } from '@miro/db'
-import { evaluateSession, type EvaluateOutcome } from './evaluate'
 import { expireCalls } from '@/lib/call/service'
 import { purgeDeleted } from '@/lib/ops/archive'
 import { purgeExpiredPersonalData } from '@/lib/ops/account'
@@ -18,9 +17,7 @@ import { observe } from '@/lib/observe'
 import { notifyOperators } from '@/lib/ops/alerts'
 import { sendCreatorDigests } from '@/lib/usage/creator-digest'
 import { runMemoryJobs, type MemoryJobRun } from '@/lib/ai/memory-jobs'
-import { advanceCharacterLife } from '@/lib/agency/life'
 import { precompileAgencyRevisions } from '@/lib/agency/revisions'
-import { AIUnavailableError } from '@miro/providers'
 
 export type SchedulerRun = EvaluationRun & MaintenanceRun
 
@@ -109,65 +106,11 @@ export function agencyDueCondition(now: Date) {
   )`
 }
 
+// 12/7 사용자: "먼저 연락 싹 지워줘" — 조용한 방을 15분마다 골라 하루 생활(agency_life)+먼저 연락 판단(agency_plan)을 돌리던 루프를 없앴다.
+// 원가의 64%가 사용자가 보지 않는 방에서 나갔다. 사용자가 보낸 문자에 답하는 문자함만 남긴다.
 export async function runRealityEvaluations(now = new Date()): Promise<EvaluationRun> {
   await runMessengerInbox(now)
-  const { idleMinutesBeforeContact, recheckMinutes, batchSize } = POLICY.reality
-  const claimLimit = Math.min(batchSize, 10)
-
-  const iso = (d: Date) => d.toISOString()
-  const agencyDue = agencyDueCondition(now)
-  const claimed = await db.execute<{ id: string }>(sql`
-    WITH picked AS MATERIALIZED (
-       SELECT s2.id
-         FROM roleplay_sessions s2
-         JOIN users u ON u.id = s2.user_id AND u.deleted_at IS NULL
-         -- 홈의 일반 캐릭터는 후보에서 빠진다. evaluateSession 이 한 번 더 보지만, 매 주기 헛도는 claim 은 여기서 막는다.
-         JOIN characters c ON c.id = s2.character_id AND c.experience_type = 'reality' AND c.deleted_at IS NULL
-         JOIN contact_profiles cp ON cp.character_id = c.id AND cp.enabled = true
-        WHERE s2.status = 'active'
-          AND s2.deleted_at IS NULL
-          AND s2.restricted_at IS NULL
-          AND (s2.last_interaction_at < ${iso(new Date(now.getTime() - idleMinutesBeforeContact * 60_000))}::timestamptz
-               OR (s2.pending_reality_intent->>'notBefore') IS NOT NULL OR ${agencyDue})
-          AND ((s2.pending_reality_intent->>'notBefore') IS NULL
-               OR (s2.pending_reality_intent->>'notBefore')::timestamptz <= ${iso(now)}::timestamptz OR ${agencyDue})
-          AND (s2.reality_checked_at IS NULL
-               OR s2.reality_checked_at < ${iso(new Date(now.getTime() - recheckMinutes * 60_000))}::timestamptz
-               OR (s2.pending_reality_intent->>'notBefore')::timestamptz <= ${iso(now)}::timestamptz)
-        ORDER BY coalesce(s2.reality_checked_at, s2.last_interaction_at), s2.id
-        LIMIT ${claimLimit}
-          FOR UPDATE OF s2 SKIP LOCKED
-     )
-    UPDATE roleplay_sessions s
-       SET reality_checked_at = ${iso(now)}::timestamptz
-      FROM picked
-     WHERE s.id = picked.id
-     RETURNING s.id
-  `)
-
-  const results: Record<string, number> = {}
-  let errors = 0
-
-  for (const row of claimed) {
-    // 자기 삶 먼저 — 대화가 없던 동안 겪은 일이 이번 판단(먼저 연락할지)의 근거가 된다. 실패해도 판단은 그대로 돈다.
-    await advanceCharacterLife(row.id, now).catch((e) => observe('life.failed', { sessionId: row.id, error: e instanceof Error ? e.message.slice(0, 120) : 'unknown' }))
-    try {
-      const r: EvaluateOutcome = await evaluateSession(row.id, now, { background: true })
-      const key = r.outcome === 'suppressed' ? `suppressed:${r.reason}` : r.outcome
-      results[key] = (results[key] ?? 0) + 1
-    } catch (e) {
-      errors++
-      if (e instanceof AIUnavailableError && e.attempts === 0 && e.last === 'provider_overloaded') {
-        await db.execute(sql`UPDATE roleplay_sessions SET reality_checked_at = ${iso(new Date(now.getTime() - recheckMinutes * 60_000))}::timestamptz
-          WHERE id = ${row.id} AND reality_checked_at = ${iso(now)}::timestamptz`)
-      } else {
-        await backOffFailing(row.id, now).catch(() => observe('reality.backoff_failed', { sessionId: row.id }))
-      }
-      observe('reality.job_failed', { sessionId: row.id, error: (e as Error).message })
-    }
-  }
-
-  return { claimed: claimed.length, results, errors }
+  return { claimed: 0, results: {}, errors: 0 }
 }
 
 /**
