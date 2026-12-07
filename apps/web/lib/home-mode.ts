@@ -33,21 +33,6 @@ export async function setHomeUnveilFor(userId: string, enabled: boolean, agreed 
   }).then(r => { if (r.ok && enabled) void track(userId, 'unveil_enabled', {}); return r })
 }
 
-export type UnveilLevel = 'soft' | 'direct' | 'max'
-const UNVEIL_LEVELS: readonly UnveilLevel[] = ['soft', 'direct', 'max']
-
-/** 12/7 언베일 수위(기본 max). 행이 없으면 max. */
-export async function unveilLevelFor(userId: string): Promise<UnveilLevel> {
-  const [row] = await db.select({ level: userSettings.unveilLevel }).from(userSettings).where(eq(userSettings.userId, userId))
-  return row?.level ?? 'max'
-}
-
-export async function setUnveilLevelFor(userId: string, level: UnveilLevel): Promise<boolean> {
-  if (!UNVEIL_LEVELS.includes(level)) return false
-  await db.insert(userSettings).values({ userId, unveilLevel: level }).onConflictDoUpdate({ target: userSettings.userId, set: { unveilLevel: level, updatedAt: new Date() } })
-  return true
-}
-
 /**
  * 작품을 성인용 채팅으로 시작·진행할 수 있는가(10/19) — 켤 때와 같은 조건(성인 인증·정책 동의·전용 모델·운영 실인증·페르소나 미성년 아님)에
  * 작품 인물·주인공이 모두 만 19세 이상이고 주인공 입력에 학생·미성년 표현이 없어야 한다. home=true 면 홈 언베일도 켜져 있어야 한다(시작 버튼).

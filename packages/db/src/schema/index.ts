@@ -110,8 +110,6 @@ export const userSettings = pgTable('user_settings', {
   nightMarketingConsentAt: timestamp('night_marketing_consent_at', { withTimezone: true }),
   /** 홈에서 고른 일반/언베일. 인증·정책 동의는 users의 영구 기록을 매번 다시 검사한다. */
   unveilEnabled: boolean('unveil_enabled').notNull().default(false),
-  /** 12/7 언베일 수위(은은하게/직접적/아주 노골적), 기본 max. */
-  unveilLevel: text('unveil_level', { enum: ['soft', 'direct', 'max'] }).notNull().default('max'),
   /** 앱 화면과 캐릭터의 말이 따르는 언어(domain LANGUAGES). */
   language: text('language', { enum: ['ko', 'en', 'ja', 'zh'] }).notNull().default('ko'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
