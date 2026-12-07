@@ -11,11 +11,11 @@
 .coverCard, .flip { width: 240px; aspect-ratio: 3 / 4; border-radius: 18px; position: relative; }
 .coverCard { overflow: hidden; border: 1px solid var(--color-border); }
 .coverCard img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; filter: brightness(.6); }
-.coverCard span { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-weight: 800; font-size: 18px; }
+.coverCard span { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-weight: 800; font-size: 18px; color: var(--color-white, #fff); text-shadow: 0 1px 8px rgba(0,0,0,.6); } /* 사진 위 글자 — 라이트에서도 흰색 */
 .flip { perspective: 1000px; }
 .back, .face { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; backface-visibility: hidden; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
 .back { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, var(--color-lavender-700), var(--color-lavender-950)); border: 2px solid var(--color-lavender-400); }
-.back b { font-size: 28px; letter-spacing: .2em; }
+.back b { font-size: 28px; letter-spacing: .2em; color: var(--color-white, #fff); }
 .back img { width: 64px; }
 .face { transform: rotateY(180deg); background: var(--color-surface-2); }
 .on .back { transform: rotateY(-180deg); }
