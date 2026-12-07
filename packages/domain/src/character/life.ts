@@ -37,13 +37,12 @@ const blockAt = (routine: Routine | null, at: Date, timeZone: string) => availab
 
 /**
  * 지금 되짚을 시간: 마지막으로 산 시점(또는 마지막 대화)부터 지금까지. 대화 중이던 시간은 함께 있던 시간이라 빼고, 오래 비운 방은 최근 하루만.
- * stepHours 가 안 지났거나 activeDays 넘게 오지 않은 방이면 null — 모델을 부르지 않는다.
+ * stepHours 가 안 지났으면 null — 모델을 부르지 않는다. 12/7부터 돌아온 사용자가 방에 들어올 때만 부르므로 오래 비운 방도 최근 하루를 산다.
  * awake 는 그 사이 깨어 있던 블록 이름들. 비어 있으면 잔 시간이라 일을 만들지 않고 넘긴다.
  */
 export function lifeWindow(input: { lifeUntil: Date | null; lastInteractionAt: Date; now: Date; routine: Routine | null; timeZone: string }): LifeWindow | null {
-  const { stepHours, maxWindowHours, activeDays } = POLICY.life
+  const { stepHours, maxWindowHours } = POLICY.life
   const now = input.now.getTime()
-  if (now - input.lastInteractionAt.getTime() > activeDays * 86_400_000) return null
   const from = Math.max(input.lifeUntil?.getTime() ?? 0, input.lastInteractionAt.getTime(), now - maxWindowHours * 3_600_000)
   if (now - from < stepHours * 3_600_000) return null
   const awake = new Set<string>()

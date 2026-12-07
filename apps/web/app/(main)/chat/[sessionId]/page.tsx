@@ -4,6 +4,8 @@ export const maxDuration = 300
 import { ChatTheme } from '@/components/chat-theme'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { notFound, redirect } from 'next/navigation'
+import { after } from 'next/server'
+import { advanceCharacterLife } from '@/lib/agency/life'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { db, messages, characters, roleplaySessions, conversationRequests } from '@miro/db'
 import { pickAutoVoice, voiceOptions } from '@/lib/voice'
@@ -86,6 +88,9 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
     // 페르소나 드롭다운(11/3) — 내 기본 페르소나도 고를 수 있게.
     getPersona(user.id),
   ])
+  // 12/7 사용자: 15분 크론 대신 돌아온 사용자만 — 방에 들어오면 화면을 막지 않고 뒤에서 '그동안 뭐 했는지'를 한 번 만든다.
+  // 마지막 대화·마지막 생활 뒤 stepHours(6시간)가 안 지났으면 DB 조회만 하고 AI 는 부르지 않는다. 첫 마디가 그 기록을 읽는다.
+  if (loaded?.experienceType === 'reality') after(() => advanceCharacterLife(sessionId).then(() => {}, () => {}))
   // 11/8 방에서 화자별 목소리 고르기 — 고를 수 있는 목소리, 이 방에서 고른 것, 화자마다 지금 쓰는 기본(만든 사람이 정한 것 → 자동).
   const roomVoice = voiceData && rec ? await (async () => {
     const [options, [ov]] = (await voiceData)!
