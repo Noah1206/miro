@@ -378,6 +378,11 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .create-page > form > #panel-preview, .create-page > form > #panel-intro-dialogue { grid-column: 3; }
   .create-page > form > [role=tabpanel]:not(#panel-preview):not(#panel-intro-dialogue) { padding-left: 32px; }
   .create-page .create-tabs { display: none !important; }
+  /* 12/8 앱 머리를 숨겼으니 그 높이(--top-h)도 0 — 위쪽 빈 띠와, 미리보기 안내 글이 머리 버튼(옮겨오기)과 겹치던 것. */
+  :root:has(.create-page) { --top-h: 0px; }
+  .app-shell:has(.create-page) > div:last-child { padding-top: 0 !important; }
+  .create-page > form > :first-child { position: relative; z-index: 21; }
+  .create-page > form > #panel-preview, .create-page > form > #panel-intro-dialogue { top: 64px; }
   .create-preview-tab { display: none !important; }
   /* 10/28: 탭은 왼쪽 폼 위에만(미리보기 위로 걸치지 않게), 왼쪽부터 붙여 놓는다. 미리보기는 탭 높이만큼 올려 탭과 위를 맞춘다. */
   /* 10/28: 탭 밑줄은 미리보기 왼쪽 선과 십자로 겹쳐 지웠다. */
