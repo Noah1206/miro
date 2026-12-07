@@ -11,6 +11,9 @@ import { OpenAICompatibleProvider } from './openai-compatible'
 import { AIOrchestrator, type OrchestratorOptions } from './orchestrator'
 import type { AIContext, AIProvider, AIUsageRecord, GenerationRequest } from './types'
 
+/** 12/5 언베일 방 전용 구글 키. 12/7 사용자: 메인 키와 같은 값도 허용(정지 위험 감수) — 10/2 '메인 키로 안 보냄'을 뒤집음. 빼면 예전처럼 OpenRouter. */
+const adultGeminiKey = (): string | undefined => process.env.GEMINI_ADULT_API_KEY || undefined
+
 /**
  * Provider 는 환경변수 이름 하나로 고른다 — 코드는 어느 모델에도 묶이지 않는다.
  *   AI_PROVIDER          primary   (gemini | cloudflare | gateway | openai | mock)
@@ -21,11 +24,14 @@ import type { AIContext, AIProvider, AIUsageRecord, GenerationRequest } from './
  *   gateway     AI_GATEWAY_API_KEY, MIRO_LLM_MODEL ("anthropic/claude-haiku-4-5" 처럼 provider/model)
  *   openai      OPENAI_API_KEY, OPENAI_MODEL, (OPENAI_BASE_URL — 로컬 서버도 여기로)
  *   openrouter  OPENROUTER_API_KEY, 모델은 레지스트리에서 (성인 모드 전용 — MIRO_ADULT_MODEL_REGISTRY)
+ *   gemini-adult GEMINI_ADULT_API_KEY, 모델은 레지스트리에서 (언베일 방 전용 직결 — 메인 키와 다른 구글 프로젝트의 키)
  */
 export function providerFromEnv(name: string | undefined, model?: string): AIProvider | null {
   const e = process.env
   switch ((name ?? '').toLowerCase()) {
     case 'gemini': return e.GEMINI_API_KEY ? new GeminiProvider(e.GEMINI_API_KEY, model || e.GEMINI_MODEL || undefined) : null
+    // 12/5 사용자: 언베일 방의 Gemini 를 OpenRouter 대신 구글 직결로 — 전용 키만 쓴다. 키가 없으면 null 이라 빌려오는 모델은 예전처럼 OpenRouter 로 간다.
+    case 'gemini-adult': return adultGeminiKey() && model ? new GeminiProvider(adultGeminiKey()!, model, true) : null
     case 'cloudflare': return e.CLOUDFLARE_ACCOUNT_ID && e.CLOUDFLARE_API_TOKEN
       ? new CloudflareProvider(e.CLOUDFLARE_ACCOUNT_ID, e.CLOUDFLARE_API_TOKEN, model || e.CLOUDFLARE_AI_MODEL || undefined) : null
     case 'gateway': return e.AI_GATEWAY_API_KEY && (model || e.MIRO_LLM_MODEL)
@@ -111,6 +117,7 @@ export function registryFromEnv(mock: (req: GenerationRequest) => unknown): { re
 /**
  * 두 방의 모델 목록을 같게(11/3 사용자: "언베일이랑 일반이랑 똑같이") — 상대 레지스트리의 대화 모델을 OpenRouter 로 빌려 온다.
  * 언베일 방이 빌리는 Claude·Gemini 도 OpenRouter 로만 간다(성인 대화는 메인 키로 보내지 않는다, 10/2). 일반 방의 DeepSeek 은 원래 OpenRouter.
+ * 12/5 예외: GEMINI_ADULT_API_KEY 가 있으면 직결 Gemini 만 그 키로 구글에 바로 보낸다(12/7부터 메인 키와 같은 값도 허용).
  * 빌린 모델은 예비+직접 선택 — 기본 모델을 바꾸지 않고, 공급자 장애 때 마지막 순번 예비가 될 뿐이다.
  * ponytail: 가격은 원래 레지스트리 값을 쓴다(OpenRouter Gemini 는 약 10% 비쌈). 어긋나면 상대 레지스트리에 OpenRouter 항목을 직접 적어 덮는다.
  */
@@ -127,7 +134,11 @@ function sharedChatModels(into: 'main' | 'adult'): object[] {
     if (prefix === undefined) return []
     // claude-sonnet-5-5 → anthropic/claude-sonnet-5.5 (OpenRouter 는 버전을 점으로 쓴다)
     const model = prefix ? `${prefix}/${String(d.providerModelId).replace(/-(\d+)-(\d+)$/, '-$1.$2')}` : String(d.providerModelId)
-    return [withCacheRate({ id: `shared-${String(d.id)}`, provider: 'openrouter', providerModelId: model, tier: 'standard', capabilities: ['dialogue'],
+    // 12/5 언베일 방이 빌리는 직결 Gemini 는 전용 키가 있으면 구글로 바로(같은 id — 고르는 목록·저장된 선택은 그대로). 시간 한도도 일반 방 값을 따른다(Gemini 4 는 45초).
+    // ponytail: 전용 키가 막히면 그 턴은 다른 언베일 모델(DeepSeek·Grok)이 받는다 — OpenRouter Gemini 로 되돌리려면 GEMINI_ADULT_API_KEY 를 빼고 다시 켠다.
+    const direct = into === 'adult' && d.provider === 'gemini' && !!adultGeminiKey()
+    return [withCacheRate({ id: `shared-${String(d.id)}`, provider: direct ? 'gemini-adult' : 'openrouter', providerModelId: direct ? String(d.providerModelId) : model, tier: 'standard', capabilities: ['dialogue'],
+      ...(direct && d.timeoutMs !== undefined ? { timeoutMs: d.timeoutMs } : {}),
       inputCost: d.inputCost, outputCost: d.outputCost, maxContextTokens: d.maxContextTokens ?? 128_000, maxOutputTokens: d.maxOutputTokens ?? 16_384,
       // 11/16 캐시 단가·구간 단가도 같이 옮긴다 — 빠져 있어서 OpenRouter 로 보낸 같은 모델이 캐시로 읽고도 할인 없는 값으로 계산·차감됐다(언베일 Sonnet 턴이 일반 방의 두 배).
       ...(d.cachedInputCost === undefined ? {} : { cachedInputCost: d.cachedInputCost }), ...(d.priceTiers ? { priceTiers: d.priceTiers } : {}), ...(d.priceChanges ? { priceChanges: d.priceChanges } : {}),

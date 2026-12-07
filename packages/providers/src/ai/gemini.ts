@@ -28,8 +28,9 @@ function samplingConfig(model: string, temperature?: number): { temperature?: nu
 /** Google Gemini (Generative Language API). 무료 등급이 있어 초기 기본 Provider. 키는 서버 env 에서만. */
 export class GeminiProvider implements AIProvider {
   readonly info: ProviderInfo
-  constructor(private readonly apiKey: string, private readonly model = 'gemini-3.5-flash-lite') {
-    this.info = { mode: 'live', name: `gemini/${model}`, notice: null }
+  /** adult(12/5): 언베일 방 전용 키로 부르는 길 — 조절되는 안전 필터를 끄고, 사용 기록·속도 제한을 메인 키와 다른 이름(gemini-adult)으로 센다. */
+  constructor(private readonly apiKey: string, private readonly model = 'gemini-3.5-flash-lite', private readonly adult = false) {
+    this.info = { mode: 'live', name: `${adult ? 'gemini-adult' : 'gemini'}/${model}`, notice: null }
   }
 
   async healthCheck(): Promise<boolean> { try { return (await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.model}`, { headers: { 'x-goog-api-key': this.apiKey }, signal: AbortSignal.timeout(5000) })).ok } catch { return false } }
@@ -46,7 +47,7 @@ export class GeminiProvider implements AIProvider {
         systemInstruction: { parts: [{ text: req.system }] },
         contents: [{ role: 'user', parts: [{ text: flatPrompt(req) }] }],
         safetySettings: ['HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT', 'HARM_CATEGORY_HARASSMENT']
-          .map(category => ({ category, threshold: req.safety === 'relaxed' ? 'BLOCK_ONLY_HIGH' : 'BLOCK_MEDIUM_AND_ABOVE' })),
+          .map(category => ({ category, threshold: this.adult ? 'BLOCK_NONE' : req.safety === 'relaxed' ? 'BLOCK_ONLY_HIGH' : 'BLOCK_MEDIUM_AND_ABOVE' })),
         generationConfig: {
           maxOutputTokens: req.maxTokens ?? 1024,
           ...samplingConfig(this.model, req.temperature),
@@ -89,7 +90,7 @@ export class GeminiProvider implements AIProvider {
       blocked: promptBlocked || safetyFinish,
       blockReason: promptBlocked ? blockReason : safetyFinish ? finishReason : undefined,
       text: chunks.map(visibleText).join('').trim(),
-      provider: 'gemini', model: [...chunks].reverse().find(c => c.modelVersion)?.modelVersion ?? this.model,
+      provider: this.adult ? 'gemini-adult' : 'gemini', model: [...chunks].reverse().find(c => c.modelVersion)?.modelVersion ?? this.model,
       inputTokens: usage?.promptTokenCount ?? null,
       cachedInputTokens: usage?.cachedContentTokenCount,
       outputTokens: usage?.candidatesTokenCount == null ? null : usage.candidatesTokenCount + (usage.thoughtsTokenCount ?? 0),
