@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { logout } from '@/app/(main)/my/actions'
+import { ProfileIcon } from '@/app/(main)/my/profile-icon'
 import { useAccountProfile } from '@/components/account-profile-provider'
 import { CharacterPhoto } from '@/components/character-visual'
 import { LogoMark, TransitionLink, useLoginSheet } from '@/components/ui'
@@ -20,7 +21,7 @@ export function HeaderProfile({ initial }: { initial: AccountProfile }) {
     document.addEventListener('pointerdown', close); document.addEventListener('keydown', close)
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close) }
   }, [open])
-  const item = { display: 'flex', alignItems: 'center', width: '100%', minHeight: 40, padding: '0 14px', border: 0, background: 'transparent', color: 'var(--color-text-primary)', fontSize: 14, textAlign: 'left', cursor: 'pointer', textDecoration: 'none' } as const
+  const item = { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 40, padding: '0 14px', border: 0, background: 'transparent', color: 'var(--color-text-primary)', fontSize: 14, textAlign: 'left', cursor: 'pointer', textDecoration: 'none' } as const
   return (
     <span ref={box} style={{ position: 'relative', display: 'inline-flex' }}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-label={t('내 프로필')} aria-haspopup="menu" aria-expanded={open} className={`hit ${styles.headerAvatar}`} style={{ border: 0, padding: 0, cursor: 'pointer' }}>
@@ -28,8 +29,8 @@ export function HeaderProfile({ initial }: { initial: AccountProfile }) {
       </button>
       {open && (
         <span role="menu" style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 50, minWidth: 140, padding: '6px 0', borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-surface-2)', boxShadow: '0 8px 24px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column' }}>
-          <TransitionLink href="/my" prefetch={true} role="menuitem" onClick={() => setOpen(false)} style={item}>{t('프로필')}</TransitionLink>
-          <form action={logout} style={{ margin: 0 }}><button type="submit" role="menuitem" style={item}>{t('로그아웃')}</button></form>
+          <TransitionLink href="/my" prefetch={true} role="menuitem" onClick={() => setOpen(false)} style={item}><ProfileIcon name="persona" size={18} />{t('프로필')}</TransitionLink>
+          <form action={logout} style={{ margin: 0 }}><button type="submit" role="menuitem" className={styles.menuLogout} style={item}><ProfileIcon name="logout" size={18} />{t('로그아웃')}</button></form>
         </span>
       )}
     </span>

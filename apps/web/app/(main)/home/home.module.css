@@ -3,6 +3,7 @@
 .headerItem.headerAction::after { width: max(100%, 50px); height: max(100%, 50px); }
 /* 11/6: 헤더의 내 프로필 사진(알림 종 옆) — 종 상자와 같은 줄 높이. */
 .headerAvatar { display: grid; place-items: center; width: 30px; height: 30px; margin-left: 6px; border-radius: 50%; overflow: hidden; background: var(--color-surface-3); }
+.menuLogout:hover { color: var(--color-danger) !important; }  /* 12/9 헤더 프로필 메뉴: 로그아웃은 hover 때 빨간색 */
 .headerAvatar img { width: 100%; height: 100%; object-fit: cover; }
 .feed { padding: 0 var(--gutter); }
 .chipSection h2 { font-size: 17px; font-weight: 650; line-height: 1.4; letter-spacing: -.025em; }
