@@ -5,6 +5,13 @@ import { BGM_LIMITS, type Bgm } from '@/lib/bgm'
 import { box, fieldFont } from './form-parts'
 import { uploadBgm } from './actions'
 
+/** 12/8 분위기 칩 — 누르면 상황 칸이 그 분위기 설명으로 채워진다(고르는 AI 는 상황 글을 그대로 읽는다). 다시 누르면 비운다. */
+const MOODS = [
+  ['일상', '일상 — 평온하고 편안한 대화'], ['설렘', '설렘 — 두근거리고 달달한 순간'], ['로맨스', '로맨스 — 진지한 고백·스킨십·애틋한 분위기'],
+  ['긴장', '긴장 — 불안하고 숨 막히는 순간'], ['전투', '전투 — 싸움·추격·급박한 액션'], ['슬픔', '슬픔 — 이별·눈물·상처받은 순간'],
+  ['공포', '공포 — 무섭고 으스스한 장면'], ['코믹', '코믹 — 장난스럽고 웃긴 분위기'], ['감동', '감동 — 화해·위로·벅찬 순간'], ['신비', '신비 — 낯선 곳·마법·비밀이 드러나는 장면'],
+] as const
+
 type Row = { id: number; url: string; name: string; situation: string; uploading?: boolean; error?: string }
 
 /** 11/19 상황별 BGM — 음악 파일 하나 + 상황 설명. 고르자마자 올리고 폼에는 주소만 JSON 으로 싣는다(상황별 사진과 같은 방식). */
@@ -36,8 +43,15 @@ export function BgmEditor({ defaultValue }: { defaultValue: Bgm[] }) {
           </div>
           {r.uploading ? <p className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{t('올리는 중…')}</p>
             : r.url ? <audio controls preload="none" src={r.url} style={{ width: '100%' }} /> : null}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {MOODS.map(([label, text]) => {
+              const on = r.situation === text
+              return <button key={label} type="button" aria-pressed={on} onClick={() => patch(r.id, { situation: on ? '' : text })}
+                style={{ minHeight: 30, padding: '0 12px', borderRadius: 999, border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-border-strong)'}`, background: on ? 'var(--color-accent)' : 'transparent', color: on ? '#fff' : 'var(--color-text-primary)', fontSize: 13, cursor: 'pointer' }}>{t(label)}</button>
+            })}
+          </div>
           <textarea value={r.situation} onChange={e => patch(r.id, { situation: e.target.value })} aria-label={t('상황 설명')} maxLength={BGM_LIMITS.situationLength} rows={2} className="small-placeholder"
-            placeholder={t('어떤 상황에 틀까요? 예) 쫓기거나 급박한 순간 · 비워 두면 기본 음악')}
+            placeholder={t('분위기를 고르거나 직접 적어 주세요. 예) 쫓기거나 급박한 순간 · 비워 두면 기본 음악')}
             style={{ ...box(false), padding: '10px 12px', fontSize: fieldFont, color: 'var(--color-text-primary)', outline: 'none', width: '100%', resize: 'vertical', fontFamily: 'inherit' }} />
           {r.error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{t(r.error)}</p>}
         </div>
