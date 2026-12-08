@@ -1,4 +1,6 @@
 'use client'
+import { useEffect, useRef, useState } from 'react'
+import { logout } from '@/app/(main)/my/actions'
 import { useAccountProfile } from '@/components/account-profile-provider'
 import { CharacterPhoto } from '@/components/character-visual'
 import { LogoMark, TransitionLink, useLoginSheet } from '@/components/ui'
@@ -6,14 +8,31 @@ import type { AccountProfile } from '@/lib/account-profile'
 import { useT } from '@/lib/i18n/client'
 import styles from './home.module.css'
 
-/** 11/6 요청(베이비챗 헤더처럼): 알림 종 옆 내 프로필 사진 — 누르면 프로필(/my). 사진이 없으면 마크. */
+/** 11/6 요청(베이비챗 헤더처럼): 알림 종 옆 내 프로필 사진. 12/9: 누르면 바로 /my 가 아니라 작은 메뉴(프로필·로그아웃). 사진이 없으면 마크. */
 export function HeaderProfile({ initial }: { initial: AccountProfile }) {
   const t = useT()
   const { profile } = useAccountProfile(initial)
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', close); document.addEventListener('keydown', close)
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close) }
+  }, [open])
+  const item = { display: 'flex', alignItems: 'center', width: '100%', minHeight: 40, padding: '0 14px', border: 0, background: 'transparent', color: 'var(--color-text-primary)', fontSize: 14, textAlign: 'left', cursor: 'pointer', textDecoration: 'none' } as const
   return (
-    <TransitionLink href="/my" prefetch={true} aria-label={t('내 프로필')} className={`hit ${styles.headerAvatar}`}>
-      {profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={30} height={30} sizes="30px" /> : <span className="avatar-default"><LogoMark size={18} label="" /></span>}
-    </TransitionLink>
+    <span ref={box} style={{ position: 'relative', display: 'inline-flex' }}>
+      <button type="button" onClick={() => setOpen(o => !o)} aria-label={t('내 프로필')} aria-haspopup="menu" aria-expanded={open} className={`hit ${styles.headerAvatar}`} style={{ border: 0, padding: 0, cursor: 'pointer' }}>
+        {profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={30} height={30} sizes="30px" /> : <span className="avatar-default"><LogoMark size={18} label="" /></span>}
+      </button>
+      {open && (
+        <span role="menu" style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 50, minWidth: 140, padding: '6px 0', borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-surface-2)', boxShadow: '0 8px 24px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column' }}>
+          <TransitionLink href="/my" prefetch={true} role="menuitem" onClick={() => setOpen(false)} style={item}>{t('프로필')}</TransitionLink>
+          <form action={logout} style={{ margin: 0 }}><button type="submit" role="menuitem" style={item}>{t('로그아웃')}</button></form>
+        </span>
+      )}
+    </span>
   )
 }
 
