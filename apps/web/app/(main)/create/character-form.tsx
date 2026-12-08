@@ -431,7 +431,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         </Panel>
 
         {/* ── 세계관 ── */}
-        <Panel id="personality" show={tab === 'personality'}>
+        <Panel id="personality" show={tab === 'lore'}>{/* 12/8 사용자: 세계관 탭이 빠진 뒤(11/21) 안 보이던 네 칸을 설정 탭 맨 위로 */}
           <Section title={t('세계관')}>
             <Card>
               <LabeledField label="" hint={experienceType === 'chat' ? t('대화에 반영되며 공개 소개에는 표시되지 않아요.') : t('캐릭터가 살아가는 시대, 장소, 배경을 적어 주세요.')}>
