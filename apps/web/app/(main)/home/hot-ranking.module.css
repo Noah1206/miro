@@ -36,8 +36,9 @@
   /* 12/9 사용자: 태블릿·컴퓨터 같은 방식 — 4칸을 본문(사이드바 뺀 폭, cqi) 가운데에, 제목·탭은 카드 줄 양끝에, 카드 간격은 본문 폭 따라 14~28px.
      카드 폭은 아래 탐색 격자 한 칸과 같게(--n = 그 격자의 칸 수: 태블릿 4, 컴퓨터 5). */
   .section { container-type: inline-size; }
-  .section .head, .section .pager { --n: 4; --g: clamp(14px, 1.8cqi, 28px); --card: calc((100cqi - 2 * var(--gutter) - (var(--n) - 1) * var(--g)) / var(--n)); --side: calc((100cqi - 4 * var(--card) - 3 * var(--g)) / 2); padding-inline: var(--side); }
-  .section .pager { grid-template-columns: repeat(4, var(--card)); gap: 36px var(--g); }
+  .section .head, .section .pager { --n: 4; --cols: 4; --g: clamp(14px, 1.8cqi, 28px); --card: calc((100cqi - 2 * var(--gutter) - (var(--n) - 1) * var(--g)) / var(--n)); --side: calc((100cqi - var(--cols) * var(--card) - (var(--cols) - 1) * var(--g)) / 2); padding-inline: var(--side); }
+  .section .pager { grid-template-columns: repeat(var(--cols), var(--card)); gap: 36px var(--g); }
+  .column:nth-child(3) > :nth-child(3) { display: none; }   /* 태블릿은 8위까지 */
   .column { display: contents; }
   .column:nth-child(n+4) { display: none; }
   .arrow { display: none; }
@@ -53,7 +54,8 @@
   /* 12/9 사용자: 카드 크기는 예전(한 줄 5개일 때·아래 탐색 격자와 같은 폭) 그대로 — 넷째 칸 오른쪽은 비운다. */
   /* 12/9 사용자: 4칸을 본문(사이드바 뺀 폭) 가운데에, '인기 랭킹' 제목·탭도 카드 줄 양끝에 맞춘다. 카드 사이 간격은 본문 폭에 따라 14~28px.
      cqi = .section 폭(사이드바 뺀 본문). 카드 폭은 아래 탐색 격자(5칸)와 같은 식. */
-  .section .head, .section .pager { --n: 5; --g: clamp(24px, 3cqi, 44px); }   /* 컴퓨터: 카드 폭 = 탐색 격자 5칸 중 한 칸. 12/9 사용자 "카드 사이 간격이 좁아" → 14~28 에서 24~44px */
+  .section .head, .section .pager { --n: 5; --cols: 5; --g: clamp(24px, 3cqi, 44px); }   /* 12/9 사용자: 한 줄 5개·10위까지 */
+  .column:nth-child(3) > :nth-child(3) { display: block; }   /* 컴퓨터: 카드 폭 = 탐색 격자 5칸 중 한 칸. 12/9 사용자 "카드 사이 간격이 좁아" → 14~28 에서 24~44px */
   .column:nth-child(n+4) { display: contents; }
 }
 /* 11/27 사용자: 제목과 전체·신작 탭을 같은 줄에(제목 왼쪽, 탭 오른쪽) — 제목은 더 크게. */
