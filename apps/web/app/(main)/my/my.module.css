@@ -152,3 +152,15 @@
     --profile-divider: hsl(214 30% 60% / 0.05)
 }
 /* @light-auto:end */
+
+/* 라이트: 바탕은 body 와 같은 흰색(회색 띠가 끊겨 보이던 문제), 카드는 옅은 회청 면 + 테두리로 구분 */
+:global(:where(html[data-theme='light']:has([data-light]))) .page {
+    --profile-bg: #ffffff;
+    --profile-surface: #f5f7fa;
+    --profile-control: #eaeef3;
+    --profile-divider: #e2e8f0
+}
+:global(:where(html[data-theme='light']:has([data-light]))) .profileCard,
+:global(:where(html[data-theme='light']:has([data-light]))) .menuItems,
+:global(:where(html[data-theme='light']:has([data-light]))) .credit { box-shadow: inset 0 0 0 1px #e2e8f0; }
+:global(:where(html[data-theme='light']:has([data-light]))) .profileCard .credit { box-shadow: none; }
