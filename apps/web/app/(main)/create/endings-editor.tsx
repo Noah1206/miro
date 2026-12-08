@@ -51,7 +51,7 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
         <button type="button" aria-pressed={on} onClick={() => setOn(true)} style={chip(on)}>{t('엔딩 있음')}</button>
       </div>
       {on && rows.map(r => (
-        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={{ position: 'relative', flex: 1, display: 'flex' }}>
               {/* 11/22 사용자: 필수 칸에 빨간 * — 이름·조건이 비면 그 엔딩은 저장 때 빠진다. */}
@@ -59,7 +59,7 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
               <span aria-hidden style={{ ...REQUIRED_MARK, position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)' }}>*</span>
             </div>
             <button type="button" aria-label={t('엔딩 빼기')} onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))}
-              style={{ width: 36, height: 36, flex: 'none', borderRadius: 18, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+              style={{ width: 36, height: 36, flex: 'none', borderRadius: 12, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             {/* 11/22 사용자: 등급(N·R·SR·SSR) 칸 삭제 — 값은 그대로 저장된다(기존 엔딩은 원래 등급, 새 엔딩은 N). */}
@@ -88,7 +88,7 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
                 <option value=">=">≥</option><option value="<=">≤</option><option value="=">=</option>
               </select>
               <input value={x.value} inputMode="numeric" placeholder={t('값')} aria-label={t('값')} onChange={e => patch(r.id, { rules: r.rules.map((y, j) => j === k ? { ...y, value: e.target.value } : y) })} style={{ ...input, width: 72, flex: 'none' }} />
-              <button type="button" aria-label={t('조건 빼기')} onClick={() => patch(r.id, { rules: r.rules.filter((_, j) => j !== k) })} style={{ width: 32, flex: 'none', border: 0, background: 'var(--color-surface-3)', borderRadius: 16, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+              <button type="button" aria-label={t('조건 빼기')} onClick={() => patch(r.id, { rules: r.rules.filter((_, j) => j !== k) })} style={{ width: 32, flex: 'none', border: 0, background: 'var(--color-surface-3)', borderRadius: 12, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
             </div>)}
             {r.rules.length < 7 && <button type="button" onClick={() => patch(r.id, { rules: [...r.rules, { stat: '', op: '>=', value: '' }] })} style={{ alignSelf: 'flex-start', border: 0, background: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 13 }}>{t('+ 스탯 조건')}</button>}
           </div>
@@ -107,7 +107,7 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
         </div>
       ))}
       {on && rows.length < ENDING_LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', grade: 'N', minTurns: '10', condition: '', epilogue: '', hint: '', image: '', rules: [], logic: 'and' }]); setNextId(n => n + 1) }}
-        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 엔딩 추가')} ({rows.length}/{ENDING_LIMIT})</button>}
+        style={{ minHeight: 44, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 엔딩 추가')} ({rows.length}/{ENDING_LIMIT})</button>}
     </div>
   )
 }

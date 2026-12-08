@@ -14,7 +14,7 @@ export function SelectField({ name, value, onChange, placeholder, options }: {
   return (
     <div style={{ position: 'relative', color: 'var(--color-text-secondary)' }}>
       <select name={name} value={value} onChange={e => onChange(e.target.value)}
-        style={{ ...box(false), appearance: 'none', width: '100%', minHeight: 52, padding: '0 44px 0 16px', borderRadius: 12, cursor: 'pointer', outline: 'none',
+        style={{ ...box(false), appearance: 'none', width: '100%', minHeight: 52, padding: '0 44px 0 16px', borderRadius: 10, cursor: 'pointer', outline: 'none',
           fontSize: fieldFont, color: value || !placeholder ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }}>
         {placeholder && <option value="" disabled>{placeholder}</option>}
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}

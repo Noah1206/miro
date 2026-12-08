@@ -35,7 +35,7 @@ export function CommandEditor({ name, defaultValue = [], adultAllowed = false }:
             <span className="t-micro" style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--color-text-tertiary)', whiteSpace: 'pre-wrap' }}>{cmd.prompt}</span>
           </div>
           <button type="button" onClick={() => remove(n)} aria-label={t('{name} 명령어 빼기', { name: cmd.name })} className="hit"
-            style={{ width: 28, height: 28, borderRadius: 14, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer', background: 'var(--color-surface-2)', color: 'var(--color-text-secondary)' }}>
+            style={{ width: 28, height: 28, borderRadius: 10, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer', background: 'var(--color-surface-2)', color: 'var(--color-text-secondary)' }}>
             <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </li>)}

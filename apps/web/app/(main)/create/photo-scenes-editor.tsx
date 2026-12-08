@@ -22,12 +22,12 @@ export function PhotoScenesEditor({ defaultValue, adultAllowed = false }: { defa
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name="photoScenes" value={JSON.stringify(value)} />
       {rows.map(r => (
-        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input value={r.label} maxLength={CUSTOM_SCENE_LIMITS.label} placeholder={t('장면 이름 (예: 비 오는 옥상)')} aria-label={t('장면 이름')}
               onChange={e => patch(r.id, { label: e.target.value })} style={{ ...box(false), flex: 1, minWidth: 0, minHeight: 44, padding: '0 12px', borderRadius: 8, fontSize: fieldFont, outline: 'none' }} />
             <button type="button" aria-label={t('장면 빼기')} onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))}
-              style={{ width: 36, height: 36, flex: 'none', borderRadius: 18, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+              style={{ width: 36, height: 36, flex: 'none', borderRadius: 12, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
           </div>
           <textarea value={r.description} maxLength={CUSTOM_SCENE_LIMITS.description} rows={2} aria-label={t('장면 설명')}
             placeholder={t('예: 비 오는 밤 옥상 난간에 기대 젖은 셔츠 차림으로 담배를 문 채 이쪽을 내려다본다')}
@@ -39,7 +39,7 @@ export function PhotoScenesEditor({ defaultValue, adultAllowed = false }: { defa
         </div>
       ))}
       {rows.length < CUSTOM_SCENE_LIMITS.entries && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, label: '', description: '' }]); setNextId(n => n + 1) }}
-        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 장면 추가')}</button>}
+        style={{ minHeight: 44, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 장면 추가')}</button>}
     </div>
   )
 }

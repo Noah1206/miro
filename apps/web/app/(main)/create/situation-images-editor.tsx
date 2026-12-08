@@ -6,7 +6,7 @@ import { SITUATION_LIMITS, type SituationImage } from '@/lib/situation-images'
 import { box, fieldFont } from './form-parts'
 import { describeSituationImage, tagSituationImage, uploadSituationImage } from './actions'
 
-const iconBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: 18, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer', background: 'rgba(var(--color-bg-rgb),0.75)', color: 'var(--color-white)' }
+const iconBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: 12, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer', background: 'rgba(var(--color-bg-rgb),0.75)', color: 'var(--color-white)' }
 
 type Row = { id: number; image: string; keywords: string; situation: string; adult?: true; code?: string; hidden?: true; background?: true; scene?: string; uploading?: boolean; error?: string
   /** 11/23 사진 태그(쉼표로 이어 쓴 글)·옷차림 단계 — 올리면 자동으로 붙는다(tagSituationImage). tagging = 붙이는 중. */

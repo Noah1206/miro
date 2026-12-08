@@ -675,7 +675,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section>
           <More label={t('대화 기본값 (권장 모델·출력량)')}>
           <Section title={t('대화 기본값')}>
-            <div style={{ display: 'grid', gap: 24, padding: 16, borderRadius: 16, border: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-lavender-300) 4%, transparent)' }}>
+            <div style={{ display: 'grid', gap: 24, padding: 16, borderRadius: 12, border: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-lavender-300) 4%, transparent)' }}>
               <div>
                 <p className="t-body" style={{ fontWeight: 'var(--weight-medium)', marginBottom: 8 }}>{t('권장 모델')}</p>
                 <SelectField name="recommendedModel" value={recModel} onChange={setRecModel} options={[{ value: '', label: t('기본 (서버 추천)') }, ...models.map(m => ({ value: m.id, label: m.name }))]} />
@@ -703,7 +703,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} />}
         <Panel id="site-preview" show={desktop && tab === 'archive' && !!sitePreview}>
           {sitePreview && <iframe key={sitePreview.id} src={sitePreview.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups"
-            style={{ display: 'block', width: '100%', height: 'calc(100dvh - 96px)', border: '1px solid var(--color-border)', borderRadius: 12, background: 'var(--color-surface-1)' }} />}
+            style={{ display: 'block', width: '100%', height: 'calc(100dvh - 96px)', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-1)' }} />}
         </Panel>
         <Panel id="preview" show={tab === 'preview' || (desktop && tab !== 'intro' && !(tab === 'archive' && sitePreview))}>
           {/* 11/19 사용자: 테스트 채팅 버튼을 뺐다 — 미리보기는 소개 페이지만. */}

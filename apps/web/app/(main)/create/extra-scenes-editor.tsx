@@ -21,12 +21,12 @@ export function ExtraScenesEditor({ defaultValue, characterName, castNames = [] 
     <div className="stack" style={{ gap: 16 }}>
       <input type="hidden" name="extraScenesPresent" value="1" />
       {rows.map(r => (
-        <div key={r.id} className="stack" style={{ gap: 10, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+        <div key={r.id} className="stack" style={{ gap: 10, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input name="extraScene" defaultValue={r.scene} maxLength={12} placeholder={t('시작 설정 이름 (예: 비 오는 밤)')} aria-label={t('시작 설정 이름')}
               style={{ ...box(false), flex: 1, minWidth: 0, minHeight: 44, padding: '0 12px', borderRadius: 8, fontSize: fieldFont, outline: 'none' }} />
             <button type="button" aria-label={t('시작 설정 빼기')} onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))}
-              style={{ width: 36, height: 36, flex: 'none', borderRadius: 18, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+              style={{ width: 36, height: 36, flex: 'none', borderRadius: 12, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
           </div>
           {/* 장면 정보(시작 상황·장소·시간) — 이 장면으로 시작하면 세계가 여기서 출발한다. 전엔 편집기를 거치면 사라졌다(11/10 고침). */}
           <textarea name="extraSceneContext" defaultValue={r.context ?? ''} maxLength={600} rows={2} aria-label={t('시작 상황')}
@@ -62,7 +62,7 @@ export function ExtraScenesEditor({ defaultValue, characterName, castNames = [] 
         </div>
       ))}
       {rows.length < EXTRA_SCENE_LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, scene: '', lines: [] }]); setNextId(n => n + 1) }}
-        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 시작 설정 추가')} ({rows.length}/{EXTRA_SCENE_LIMIT})</button>}
+        style={{ minHeight: 44, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 시작 설정 추가')} ({rows.length}/{EXTRA_SCENE_LIMIT})</button>}
     </div>
   )
 }

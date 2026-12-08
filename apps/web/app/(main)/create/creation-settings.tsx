@@ -60,7 +60,7 @@ export function RelationshipSettings({ initial }: { initial: FormInitial }) {
     {FIELDS.map(([key], n) => <input key={key} type="hidden" name={key} value={values[n]!} />)}
     <input type="hidden" name="stage" value={stage} />
     {/* 10/28: 시작 관계 세 덩어리 + 가까워지는 속도를 카드 하나로 묶는다(연락 카드와 같은 꼴). */}
-    <div style={{ display: 'grid', gap: 20, padding: 16, borderRadius: 16, border: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-lavender-300) 4%, transparent)' }}>
+    <div style={{ display: 'grid', gap: 20, padding: 16, borderRadius: 12, border: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-lavender-300) 4%, transparent)' }}>
       {GROUPS.map(g => (
         <div key={g.key}>
           <p className="t-caption" style={{ color: 'var(--color-text-tertiary)', marginBottom: 8 }}>{t(g.label)}</p>
@@ -117,7 +117,7 @@ export function ContactSettings({ initial: i, mode, capabilities }: { initial: F
     {legacyChat && !changed && <p className="t-caption" style={caption}>{t('켜면 이 캐릭터도 리얼리티로 사용할 수 있어요.')}</p>}
     {/* 10/28: 칸 버튼 대신 단계 막대, 한 카드에 모은다(분류·설정 탭과 같은 꼴). */}
     <div id="contact-details" hidden={!enabled} style={{ marginTop: 20 }}>
-      <div style={{ display: 'grid', gap: 24, padding: 16, borderRadius: 16, border: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-lavender-300) 4%, transparent)' }}>
+      <div style={{ display: 'grid', gap: 24, padding: 16, borderRadius: 12, border: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-lavender-300) 4%, transparent)' }}>
         {([
           ['contactFrequency', msg('연락 빈도'), frequency, setFrequency, FREQUENCY],
           ['initiativeLevel', msg('연락 주도성'), initiative, setInitiative, INITIATIVE],

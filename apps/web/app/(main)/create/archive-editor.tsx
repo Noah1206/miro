@@ -53,12 +53,12 @@ export function ArchiveEditor({ defaultValue, defaultSite }: { defaultValue: Arc
       <input type="hidden" name="archive" value={JSON.stringify(value)} />
       {/* 12/8 사이트 연결·zip·자동 만들기는 '시작' 탭의 웹사이트 칸으로 옮겼다(website-block.tsx). */}
       {rows.map(r => (
-        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input value={r.title} maxLength={40} placeholder={t('문서 제목 (예: 세계관, 지역 지도, 인물 기록)')} aria-label={t('문서 제목')}
               onChange={e => patch(r.id, { title: e.target.value })} style={{ ...input, flex: 1 }} />
             <button type="button" aria-label={t('문서 빼기')} onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))}
-              style={{ width: 36, height: 36, flex: 'none', borderRadius: 18, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+              style={{ width: 36, height: 36, flex: 'none', borderRadius: 12, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
           </div>
           <textarea value={r.body} maxLength={4000} rows={5} aria-label={t('문서 본문')} placeholder={t('사용자가 읽을 내용을 적어 주세요. 대화하는 AI에는 전달되지 않아요.')}
             onChange={e => patch(r.id, { body: e.target.value })} style={area} />
@@ -80,7 +80,7 @@ export function ArchiveEditor({ defaultValue, defaultSite }: { defaultValue: Arc
         </div>
       ))}
       {rows.length < LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, title: '', body: '', image: '', spoiler: false }]); setNextId(n => n + 1) }}
-        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 문서 추가')} ({rows.length}/{LIMIT})</button>}
+        style={{ minHeight: 44, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 문서 추가')} ({rows.length}/{LIMIT})</button>}
     </div>
   )
 }

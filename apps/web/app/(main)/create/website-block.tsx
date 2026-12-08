@@ -35,7 +35,7 @@ export function WebsiteBlock({ defaultLink, defaultSite, onSite }: { defaultLink
       </div>
       {/* 휴대폰은 오른쪽 칸이 없어 여기 아래에 바로 띄운다. */}
       {site && <iframe key={site.id} src={site.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups" className="create-site-inline"
-        style={{ display: 'block', width: '100%', height: 480, border: '1px solid var(--color-border)', borderRadius: 12, background: 'var(--color-surface-1)' }} />}
+        style={{ display: 'block', width: '100%', height: 480, border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-1)' }} />}
       {error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{error}</p>}
     </div>
   )

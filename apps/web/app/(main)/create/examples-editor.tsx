@@ -26,11 +26,11 @@ export function ExamplesEditor({ defaultValue, characterName }: { defaultValue: 
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name="sampleDialogue" value={JSON.stringify(value)} />
       {rows.map((r, n) => (
-        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <strong style={{ fontSize: 13 }}>{t('예시 {n}', { n: n + 1 })}</strong>
             <button type="button" aria-label={t('예시 빼기')} onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))}
-              style={{ width: 32, height: 32, borderRadius: 16, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+              style={{ width: 32, height: 32, borderRadius: 12, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
           </div>
           <textarea value={r.user} maxLength={500} rows={2} aria-label={t('유저')} placeholder={t('유저가 하는 말·행동')} onChange={e => patch(r.id, { user: e.target.value })} style={area} />
           <textarea value={r.character} maxLength={500} rows={3} aria-label={characterName || t('캐릭터')}
@@ -38,7 +38,7 @@ export function ExamplesEditor({ defaultValue, characterName }: { defaultValue: 
         </div>
       ))}
       {rows.length < LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, user: '', character: '' }]); setNextId(x => x + 1) }}
-        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 예시 추가')} ({rows.length}/{LIMIT})</button>}
+        style={{ minHeight: 44, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 예시 추가')} ({rows.length}/{LIMIT})</button>}
     </div>
   )
 }

@@ -29,7 +29,7 @@ export function CastVoices({ cast, voices, onChange }: { cast: CastMember[]; voi
       {named.map(c => {
         const expanded = open === c.i
         const label = c.voice ? voices.find(v => v.id === c.voice)?.label.split(' · ')[0] ?? t('자동') : t('자동')
-        return <div key={c.i} style={{ borderRadius: 12, background: 'var(--color-surface-2)' }}>
+        return <div key={c.i} style={{ borderRadius: 10, background: 'var(--color-surface-2)' }}>
           <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : c.i)}
             style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 46, padding: '0 14px', border: 0, background: 'transparent', color: 'var(--color-text-primary)', font: 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer', textAlign: 'left' }}>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>

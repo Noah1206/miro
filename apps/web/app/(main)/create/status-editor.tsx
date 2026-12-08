@@ -63,11 +63,11 @@ export function StatusEditor({ defaultFormat, defaultStats, defaultIntroStatus =
           style={{ ...box(false), width: '100%', padding: 12, borderRadius: 8, fontSize: 13, lineHeight: 1.6, resize: 'vertical', outline: 'none', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }} />
       </div>
       {showStats && rows.map(r => (
-        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input value={r.name} maxLength={10} placeholder={t('스탯 이름 (예: 호감도)')} aria-label={t('스탯 이름')} onChange={e => patch(r.id, { name: e.target.value })} style={{ ...input, flex: 1 }} />
             <button type="button" aria-label={t('스탯 빼기')} onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))}
-              style={{ width: 36, height: 36, flex: 'none', borderRadius: 18, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+              style={{ width: 36, height: 36, flex: 'none', borderRadius: 12, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
             <input value={r.min} inputMode="numeric" placeholder={t('최소')} aria-label={t('최소')} onChange={e => patch(r.id, { min: e.target.value })} style={input} />
@@ -99,14 +99,14 @@ export function StatusEditor({ defaultFormat, defaultStats, defaultIntroStatus =
             <input value={g.from} inputMode="numeric" placeholder={t('부터')} aria-label={t('구간 시작 값')} onChange={e => patch(r.id, { stages: r.stages.map((x, j) => j === k ? { ...x, from: e.target.value } : x) })} style={{ ...input, width: 64, flex: 'none' }} />
             <input value={g.behavior} maxLength={200} placeholder={t('예) 어깨가 닿으면 움찔하고 시선을 피한다')} aria-label={t('구간 행동')} onChange={e => patch(r.id, { stages: r.stages.map((x, j) => j === k ? { ...x, behavior: e.target.value } : x) })} style={{ ...input, flex: 1 }} />
             <button type="button" aria-label={t('구간 빼기')} onClick={() => patch(r.id, { stages: r.stages.filter((_, j) => j !== k) })}
-              style={{ width: 36, height: 36, flex: 'none', borderRadius: 18, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
+              style={{ width: 36, height: 36, flex: 'none', borderRadius: 12, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
           </div>)}
           {r.stages.length < STAGE_LIMIT && <button type="button" onClick={() => patch(r.id, { stages: [...r.stages, { from: '', behavior: '' }] })}
             style={{ alignSelf: 'flex-start', minHeight: 32, padding: '0 12px', borderRadius: 999, border: '1px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>{t('+ 구간 추가')}</button>}
         </div>
       ))}
       {showStats && rows.length < STAT_LIMIT && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', min: '0', max: '100', def: '0', unit: '', description: '', hidden: false, stages: [], icon: '', color: '', scene: '' }]); setNextId(n => n + 1) }}
-        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 스탯 추가')} ({rows.length}/{STAT_LIMIT})</button>}
+        style={{ minHeight: 44, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>{t('+ 스탯 추가')} ({rows.length}/{STAT_LIMIT})</button>}
     </div>
   )
 }

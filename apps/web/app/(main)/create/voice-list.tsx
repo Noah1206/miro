@@ -63,7 +63,7 @@ export function VoiceList({ voices, value, onChange, autoLabel, compact = false,
           )
           return value === v.id && !(autoLabel && v.id === '')
             ? <Selected key={v.id || 'default'} id={v.id} row={row} compact={compact} />
-            : <div key={v.id || 'default'} style={{ display: 'flex', borderRadius: compact ? 10 : 14, background: value === v.id ? 'var(--color-surface-2)' : undefined }}>{row(false)}</div>
+            : <div key={v.id || 'default'} style={{ display: 'flex', borderRadius: compact ? 8 : 10, background: value === v.id ? 'var(--color-surface-2)' : undefined }}>{row(false)}</div>
         })}
         {rows.length === 0 && <p className="t-caption" style={{ margin: '8px 0', color: 'var(--color-text-tertiary)' }}>{t('해당하는 목소리가 없어요.')}</p>}
       </div>}
@@ -106,7 +106,7 @@ function Selected({ id, row, compact = false }: { id: string; row: (playing: boo
   }
 
   return (
-    <div style={{ borderRadius: compact ? 10 : 14, overflow: 'hidden', background: 'var(--color-surface-2)' }}>
+    <div style={{ borderRadius: compact ? 8 : 10, overflow: 'hidden', background: 'var(--color-surface-2)' }}>
       <div style={{ display: 'flex', alignItems: 'center', paddingRight: compact ? 8 : 18 }}>
         {row(playing)}
         <button type="button" onClick={toggle} aria-label={playing ? t('멈추기') : t('미리 듣기')}

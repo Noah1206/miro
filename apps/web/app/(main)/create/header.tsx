@@ -31,7 +31,7 @@ function DraftPicker() {
         {drafts?.length === 0 && <p className="t-caption" style={{ color: 'var(--color-text-tertiary)', padding: '12px 0' }}>{t('임시저장한 캐릭터가 없어요')}</p>}
         {drafts?.map(d => (
           <TransitionLink key={d.id} href={`/my/characters/${d.id}/edit`} onClick={() => setOpen(false)}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '8px 12px', borderRadius: 12, background: 'var(--color-surface-3)', color: 'var(--color-text-primary)' }}>
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '8px 12px', borderRadius: 10, background: 'var(--color-surface-3)', color: 'var(--color-text-primary)' }}>
             <span style={{ fontWeight: 'var(--weight-semibold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name.trim() || t('이름 없음')}</span>
             <span className="t-caption" style={{ flex: 'none', color: 'var(--color-text-tertiary)' }}>{new Date(d.createdAt).toLocaleDateString(language, { month: 'short', day: 'numeric' })}</span>
           </TransitionLink>
@@ -112,7 +112,7 @@ function ImportButton() {
         </div>
         {error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{error}</p>}
         <button type="button" onClick={run} disabled={busy || text.trim().length < 30}
-          style={{ minHeight: 48, borderRadius: 12, border: 0, background: busy || text.trim().length < 30 ? 'var(--color-surface-3)' : 'var(--color-accent)', color: busy || text.trim().length < 30 ? 'var(--color-text-disabled)' : 'var(--color-accent-on)', cursor: busy ? 'wait' : 'pointer', fontSize: 15, fontWeight: 600 }}>
+          style={{ minHeight: 48, borderRadius: 10, border: 0, background: busy || text.trim().length < 30 ? 'var(--color-surface-3)' : 'var(--color-accent)', color: busy || text.trim().length < 30 ? 'var(--color-text-disabled)' : 'var(--color-accent-on)', cursor: busy ? 'wait' : 'pointer', fontSize: 15, fontWeight: 600 }}>
           {busy ? t('나누는 중… (30초쯤)') : t('칸 나눠서 만들기')}
         </button>
       </div>

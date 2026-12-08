@@ -37,14 +37,14 @@ export function UiComponentsEditor({ defaultValue }: { defaultValue: UiComponent
   return (
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name="uiComponents" value={JSON.stringify(value)} />
-      <label htmlFor={`${uid}-zip`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 96, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', cursor: busy ? 'wait' : 'pointer', color: 'var(--color-text-primary)' }}>
+      <label htmlFor={`${uid}-zip`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 96, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', cursor: busy ? 'wait' : 'pointer', color: 'var(--color-text-primary)' }}>
         <strong style={{ fontSize: 15 }}>{busy ? t('올리는 중…') : t('zip 올리기')}</strong>
         <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{t('JSX·HTML 파일이나 index.html 사이트를 zip으로 (30MB까지)')}</span>
       </label>
       <input id={`${uid}-zip`} type="file" hidden accept=".zip,application/zip" disabled={busy || rows.length >= 10} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void upload(f) }} />
       {error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{error}</p>}
       {rows.map(r => (
-        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)' }}>
+        <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input value={r.name} maxLength={30} aria-label={t('버튼 이름')} onChange={e => patch(r.id, { name: e.target.value })}
               style={{ ...box(false), flex: 1, minWidth: 0, minHeight: 40, padding: '0 10px', borderRadius: 8, fontSize: fieldFont, outline: 'none' }} />

@@ -238,7 +238,7 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
       {/* 11/21 사용자: 사진 칸을 키우면서 옆을 다시 짰다 — 맨 위 흰 '업로드' 버튼(칸 폭 전체), 그 아래 안내(줄바꿈 허용·글씨 키움), 추가 사진. */}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
       {!full && <button type="button" onClick={pick} aria-label={t('사진 추가 ({count}/{max})', { count: items.length, max: maxCount })}
-        style={{ alignSelf: 'flex-start', width: '70%', minWidth: 120, minHeight: 48, borderRadius: 12, border: 0, background: 'var(--color-text-primary)', color: 'var(--color-bg)', cursor: 'pointer', font: 'inherit', fontSize: 16, fontWeight: 700 }}>{/* 11/21 사용자: 칸 폭 전체 → 오른쪽을 줄여 70%·왼쪽 정렬 */}
+        style={{ alignSelf: 'flex-start', width: '70%', minWidth: 120, minHeight: 48, borderRadius: 10, border: 0, background: 'var(--color-text-primary)', color: 'var(--color-bg)', cursor: 'pointer', font: 'inherit', fontSize: 16, fontWeight: 700 }}>{/* 11/21 사용자: 칸 폭 전체 → 오른쪽을 줄여 70%·왼쪽 정렬 */}
         {t('업로드')}
       </button>}
       {/* 10/28: 넣기 전에 어떤 사진이 되는지 알린다. */}
@@ -484,7 +484,7 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
           }
           return (
             <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-              <span aria-hidden style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--color-surface-3)', flexShrink: 0, marginTop: 16 }} />
+              <span aria-hidden style={{ width: 28, height: 28, borderRadius: 10, background: 'var(--color-surface-3)', flexShrink: 0, marginTop: 16 }} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <p className="t-micro" style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--color-text-secondary)', marginBottom: 4 }}>{who}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -523,7 +523,7 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
             style={{ flex: 1, minWidth: 0, padding: '8px 10px', outline: 'none', resize: 'none', color: 'var(--color-text-primary)', fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', ...box(false) }} />
           <button type="button" onClick={add} disabled={!draft.trim() || full} aria-label={t('올리기')} onMouseDown={keepFocus}
             style={{
-              width: 44, height: 44, borderRadius: 22, border: 0, flexShrink: 0, display: 'grid', placeItems: 'center',
+              width: 44, height: 44, borderRadius: 14, border: 0, flexShrink: 0, display: 'grid', placeItems: 'center',
               cursor: draft.trim() && !full ? 'pointer' : 'default',
               background: draft.trim() && !full ? 'var(--color-accent)' : 'var(--color-surface-2)',
               color: draft.trim() && !full ? 'var(--color-accent-on)' : 'var(--color-text-disabled)',
@@ -584,7 +584,7 @@ export function IntroText({ name, characterName, defaultValue = [] }: { name: st
   )
 }
 const roundBtn: React.CSSProperties = {
-  width: 28, height: 28, borderRadius: 14, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer',
+  width: 28, height: 28, borderRadius: 10, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer',
   background: 'var(--color-surface-2)', color: 'var(--color-text-secondary)',
 }
 
@@ -636,7 +636,7 @@ export function PresetTags({ name, label = msg('태그'), options: flat = [], gr
     <div role="group" aria-label={t(label)}>
       <input type="hidden" name={name} value={picked.join(',')} />
       {/* 10/28: 묶음마다 접는 카드였다. 11/21 사용자(단계 줄이기): 모든 묶음을 늘 펼쳐 둔다 — 제목은 이름표일 뿐, 옆엔 고른 개수. */}
-      {groups && <div style={{ borderRadius: 14, border: '1px solid var(--color-border)', overflow: 'hidden' }}>
+      {groups && <div style={{ borderRadius: 10, border: '1px solid var(--color-border)', overflow: 'hidden' }}>
         {groups.map(g => {
           const count = g.options.filter(o => picked.includes(o)).length
           return (
@@ -775,7 +775,7 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
       </Reorder.Group>
       {/* 12/8 사용자: 다른 칸(문서 추가)처럼 폭 전체 점선 버튼 하나. */}
       {rows.length < MAX_LORE && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', keywords: [], content: '', scene: '', exclude: [], depth: '', parent: '', effect: '', folder: '' }]); setNextId(n => n + 1) }}
-        style={{ minHeight: 44, borderRadius: 12, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>
+        style={{ minHeight: 44, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>
         {t('+ 설정 추가')} ({rows.length}/{MAX_LORE})
       </button>}
     </div>
@@ -804,7 +804,7 @@ function LoreRow({ r, index, scenes, names = [], patch, move, remove }: {
   )
   return (
     <Reorder.Item as="div" value={r} dragListener={false} dragControls={drag}
-      style={{ borderRadius: 12, background: 'var(--color-surface-2)', overflow: 'hidden', position: 'relative' }}>
+      style={{ borderRadius: 10, background: 'var(--color-surface-2)', overflow: 'hidden', position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 56, padding: '0 8px 0 4px' }}>
         <button type="button" onPointerDown={e => drag.start(e)} aria-label={t('{name} 순서 바꾸기 (위아래 화살표)', { name: title })}
           onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); move(e.key === 'ArrowUp' ? -1 : 1) } }}
