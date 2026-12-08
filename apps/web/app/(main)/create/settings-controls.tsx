@@ -33,17 +33,17 @@ export function Segmented<V extends string>({ name, value, onChange, options }: 
   const n = options.length
   const index = Math.max(0, options.findIndex(o => o.value === value))
   return (
-    <div role="radiogroup" style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 4, padding: 4, borderRadius: 999, background: 'var(--color-surface-3)' }}>
+    <div role="radiogroup" style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 4, padding: 4, borderRadius: 10, background: 'var(--color-surface-3)' }}>
       {name && <input type="hidden" name={name} value={value} />}
       {/* 11/21 사용자: 고른 칸의 흰 알약이 옆으로 미끄러진다 — 칸 하나 너비 + 간격(4px)만큼씩 옮긴다. */}
-      <span aria-hidden style={{ position: 'absolute', top: 4, bottom: 4, left: 4, width: `calc((100% - ${8 + 4 * (n - 1)}px) / ${n})`, borderRadius: 999,
+      <span aria-hidden style={{ position: 'absolute', top: 4, bottom: 4, left: 4, width: `calc((100% - ${8 + 4 * (n - 1)}px) / ${n})`, borderRadius: 7,
         background: '#fff', transform: `translateX(calc(${index} * (100% + 4px)))`, transition: 'transform 260ms cubic-bezier(.3,.7,.2,1), background 260ms',
         ...(options[index]?.unveil ? unveilOn : {}) }} />
       {options.map(o => {
         const on = o.value === value
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)}
-            style={{ position: 'relative', minHeight: 48, padding: '8px 12px', borderRadius: 999, border: 'none', cursor: 'pointer', textAlign: 'center',
+            style={{ position: 'relative', minHeight: 48, padding: '8px 12px', borderRadius: 7, border: 'none', cursor: 'pointer', textAlign: 'center',
               background: 'transparent', color: on ? (o.unveil ? '#fff' : '#16161a') : 'var(--color-text-secondary)',
               fontSize: fieldFont, fontWeight: on ? 'var(--weight-bold)' : 400, transition: 'color 200ms' }}>
             {o.label}
