@@ -444,9 +444,11 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <More label={t('AI 세부 설정')}>
           {/* 12/8 프롬프트 템플릿(베이비·크랙) — 작품 형식에 맞는 기본 지시가 붙는다. */}
           <Section title={t('프롬프트 템플릿')}>
-            <select name="promptTemplate" defaultValue={i.promptTemplate ?? ''} aria-label={t('프롬프트 템플릿')} style={{ ...box(false), width: '100%', minHeight: 44, padding: '0 12px', borderRadius: 10, fontSize: fieldFont, outline: 'none' }}>
+            <select name="promptTemplate" defaultValue={i.promptTemplate || (i.promptStyle === 'core' ? 'custom' : '')} aria-label={t('프롬프트 템플릿')} style={{ ...box(false), width: '100%', minHeight: 44, padding: '0 12px', borderRadius: 10, fontSize: fieldFont, outline: 'none' }}>
               <option value="">{t('기본')}</option><option value="roleplay">{t('1:1 롤플레잉')}</option><option value="simulation">{t('시뮬레이션')}</option><option value="custom">{t('커스텀 (작가 설정 최우선)')}</option>
             </select>
+            {/* 12/8 사용자: 'AI 규칙 강도'(등록 탭)와 겹쳐 여기로 합침 — 최소(core)는 커스텀과 같은 지시라 커스텀으로. */}
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, cursor: 'pointer' }}><input type="checkbox" name="promptStyle" value="strict" defaultChecked={i.promptStyle === 'strict'} />{t('엄격 (유저 대사 대신 쓰기 금지·분량 엄수)')}</label>
           </Section>
           <Section title={t('AI 진행 규칙 · 선택')}>
             <CountedTextArea name="rules" ariaLabel={t('AI 진행 규칙')} max={5000} rows={5} defaultValue={i.rules ?? ''}
@@ -646,11 +648,10 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               groups={DISCOVERY_GROUPS.map(g => ({ label: g.title, options: g.tags }))} />
           </Section>
           {/* 12/8 다른 플랫폼 이식: 크리에이터 코멘트(작품 페이지에 공개)·댓글 받기. */}
-          <More label={t('세부 설정 (상세 정보·성향·코멘트·AI 규칙·댓글·번역)')}>
+          <More label={t('세부 설정 (성향·코멘트·댓글·번역)')}>
           {/* 12/8 상세 정보(베이비챗) — 작품 페이지에 보이는 공개 프로필. AI 에는 안 쓰인다. */}
-          <Section title={t('상세 정보 · 선택')}>
-            <CountedTextArea name="profileDetails" ariaLabel={t('상세 정보')} max={2000} rows={3} defaultValue={i.profileDetails ?? ''} placeholder={t('예) 163cm · 생일 3월 2일 · 좋아하는 것: 비 오는 날')} />
-          </Section>
+          {/* 12/8 사용자: 프로필의 나이·MBTI·국적·직업과 겹쳐 화면에서 뺐다 — 저장값은 그대로. */}
+          <input type="hidden" name="profileDetails" value={i.profileDetails ?? ''} />
           <Section title={t('캐릭터 성향')}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><input type="checkbox" name="audienceAll" value="1" defaultChecked={!!i.audienceAll} />{t('전체 (남성향·여성향 둘 다에 보이기)')}</label>
           </Section>
@@ -660,13 +661,6 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             <CountedTextArea name="creatorComment" ariaLabel={t('크리에이터 코멘트')} max={1000} rows={3} defaultValue={i.creatorComment ?? ''} placeholder={t('예) 처음엔 천천히 다가가 보세요. 서두르면 선을 그어요.')} />
           </Section>
           {/* 12/8 에덴 기본 프롬프트(V1·V1.5-Full)처럼 — 엄격하면 사칭 방지·분량 규칙을 더 세게. */}
-          <Section title={t('AI 규칙 강도')}>
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="promptStyle" value="standard" defaultChecked={i.promptStyle !== 'strict'} />{t('기본')}</label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="promptStyle" value="strict" defaultChecked={i.promptStyle === 'strict'} />{t('엄격 (유저 대사 대신 쓰기 금지·분량 엄수)')}</label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="promptStyle" value="core" defaultChecked={i.promptStyle === 'core'} />{t('최소 (작가 설정 우선)')}</label>
-            </div>
-          </Section>
           <Section title={t('댓글')}>
             <div style={{ display: 'flex', gap: 16 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="radio" name="commentsEnabled" value="1" defaultChecked={i.commentsEnabled !== false} />{t('받기')}</label>
