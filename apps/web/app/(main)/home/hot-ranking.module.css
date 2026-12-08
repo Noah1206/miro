@@ -32,7 +32,12 @@
 @media (max-width: 480px) { .emptyCard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; margin: 0 var(--gutter); min-height: calc(3 * min(45.6vw, 225px) + 36px); padding: 24px; border-radius: 16px; background: var(--color-surface-3); text-align: center; } .emptyButton { width: 100%; text-align: center; padding: 12px 16px; } }
 /* 11/27 사용자: 컴퓨터에선 순위도 아래 작품 격자의 카드와 같은 크기 — 표지가 위, 글이 아래, 한 줄 5개씩 세 줄(1~15위). 옆으로 넘기지 않아 화살표는 숨긴다. 좁은 화면(768~1023px)은 한 줄 3개씩 세 줄. 휴대폰은 세로 묶음을 옆으로 넘기는 그대로. */
 @media (min-width: 768px) {
-  .pager { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 22px; overflow: visible; }
+  .pager { grid-auto-flow: row; overflow: visible; }
+  /* 12/9 사용자: 태블릿·컴퓨터 같은 방식 — 4칸을 본문(사이드바 뺀 폭, cqi) 가운데에, 제목·탭은 카드 줄 양끝에, 카드 간격은 본문 폭 따라 14~28px.
+     카드 폭은 아래 탐색 격자 한 칸과 같게(--n = 그 격자의 칸 수: 태블릿 4, 컴퓨터 5). */
+  .section { container-type: inline-size; }
+  .section .head, .section .pager { --n: 4; --g: clamp(14px, 1.8cqi, 28px); --card: calc((100cqi - 2 * var(--gutter) - (var(--n) - 1) * var(--g)) / var(--n)); --side: calc((100cqi - 4 * var(--card) - 3 * var(--g)) / 2); padding-inline: var(--side); }
+  .section .pager { grid-template-columns: repeat(4, var(--card)); gap: 36px var(--g); }
   .column { display: contents; }
   .column:nth-child(n+4) { display: none; }
   .arrow { display: none; }
@@ -48,9 +53,7 @@
   /* 12/9 사용자: 카드 크기는 예전(한 줄 5개일 때·아래 탐색 격자와 같은 폭) 그대로 — 넷째 칸 오른쪽은 비운다. */
   /* 12/9 사용자: 4칸을 본문(사이드바 뺀 폭) 가운데에, '인기 랭킹' 제목·탭도 카드 줄 양끝에 맞춘다. 카드 사이 간격은 본문 폭에 따라 14~28px.
      cqi = .section 폭(사이드바 뺀 본문). 카드 폭은 아래 탐색 격자(5칸)와 같은 식. */
-  .section { container-type: inline-size; }
-  .section .head, .section .pager { --g: clamp(14px, 1.8cqi, 28px); --card: calc((100cqi - 2 * var(--gutter) - 4 * var(--g)) / 5); --side: calc((100cqi - 4 * var(--card) - 3 * var(--g)) / 2); padding-inline: var(--side); }
-  .section .pager { grid-template-columns: repeat(4, var(--card)); gap: 36px var(--g); }
+  .section .head, .section .pager { --n: 5; }   /* 컴퓨터: 카드 폭 = 탐색 격자 5칸 중 한 칸 */
   .column:nth-child(n+4) { display: contents; }
 }
 /* 11/27 사용자: 제목과 전체·신작 탭을 같은 줄에(제목 왼쪽, 탭 오른쪽) — 제목은 더 크게. */
