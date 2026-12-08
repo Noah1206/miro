@@ -21,7 +21,8 @@ export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
   const [tab, setTab] = useState<HotTab>(lists.new.length ? 'new' : 'all')
   const pager = useRef<HTMLDivElement>(null)
   const items = lists[tab]
-  const columns = Array.from({ length: Math.ceil(items.length / 3) }, (_, i) => items.slice(i * 3, i * 3 + 3))
+  const top = items.slice(0, 4)   // 12/9 사용자: 홈 랭킹은 4개만
+  const columns = Array.from({ length: Math.ceil(top.length / 3) }, (_, i) => top.slice(i * 3, i * 3 + 3))
   const step = (dir: 1 | -1) => { const el = pager.current; const col = el?.firstElementChild as HTMLElement | null; if (el && col) el.scrollBy({ left: dir * (col.offsetWidth + 14), behavior: 'smooth' }) }
   if (!lists.new.length && !lists.all.length) return null
   return <section aria-labelledby="hot-title" className={styles.section}>
