@@ -1,10 +1,10 @@
 /* 12/8 PC 홈 왼쪽 채팅 목록(크랙식). 1024px 아래는 숨긴다. */
 .side { display: none; }
 @media (min-width: 1024px) {
-  .side { display: flex; flex-direction: column; position: fixed; top: var(--top-h, 64px); left: 0; bottom: 0; width: 280px; z-index: 20;
+  .side { display: flex; flex-direction: column; position: fixed; top: var(--top-h, 64px); left: 0; bottom: 0; width: 256px; z-index: 20;
     border-right: 1px solid var(--color-border); background: var(--color-bg); overflow-y: auto; padding: 16px 12px 24px; }
   :global(.app-shell):has(.side) { --shell-w: 100%; }
-  :global(.app-shell):has(.side) > :global(div:last-child) { margin-left: 280px; max-width: none; }
+  :global(.app-shell):has(.side) > :global(div:last-child) { margin-left: 256px; max-width: none; }
 }
 .head { margin: 0; padding: 4px 8px 12px; font-size: 19px; font-weight: 800; color: var(--color-text-primary); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -20,9 +20,9 @@
 /* 대화방 메뉴(에덴식) */
 .menu { display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; margin-bottom: 12px; } /* 12/8 사용자: 채팅 목록 위 줄 삭제 */
 .group { padding: 14px 8px 4px; font-size: 14px; color: var(--color-text-tertiary); }
-.row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--color-text-primary); font: inherit; font-size: 17px; text-align: left; text-decoration: none; cursor: pointer; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--color-text-primary); font: inherit; font-size: 16px; text-align: left; text-decoration: none; cursor: pointer; }
 .row:hover, .row[aria-current="true"] { background: var(--color-surface-2); }
-.row > svg { flex: none; width: 22px; height: 22px; color: var(--color-text-secondary); }
+.row > svg { flex: none; width: 20px; height: 20px; color: var(--color-text-secondary); }
 
 /* 12/8 사용자(에덴처럼): 대화방은 위 사이트 머리 없이 사이드바가 맨 위부터 — 로고·접기. */
 .top { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 4px 0 8px; margin-bottom: 8px; }
