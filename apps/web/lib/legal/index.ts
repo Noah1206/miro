@@ -32,7 +32,7 @@ export const LEGAL_TITLES = {
   refund: msg('취소·환불 규정'),
   transfer: msg('개인정보 국외 이전 동의'),
   ai: msg('AI 생성 콘텐츠 안내'),
-  adult: msg('언베일(성인 콘텐츠) 이용 정책'),
+  adult: msg('청소년 보호·언베일 이용 정책'),
   marketing: msg('광고성 정보 수신 동의'),
   'night-marketing': msg('야간 광고성 정보 수신 동의'),
 } as const

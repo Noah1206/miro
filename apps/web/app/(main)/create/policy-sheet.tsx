@@ -34,7 +34,7 @@ export function CreatePolicySheet() {
         <li>{t('저작권, 초상권 등 다른 사람의 권리를 침해하는 행위')}</li>
         <li>{t('딥페이크, 허위 정보, 미성년자를 성적으로 표현하는 등 비윤리적이거나 불법적인 행위')}</li>
       </ul>
-      <p style={text}>{withLink(t('{link}을 포함한 운영 정책을 반복해서 어기면 제재가 강해질 수 있어요.'), '/terms/adult', t('언베일(성인 콘텐츠) 이용 정책'))}</p>
+      <p style={text}>{withLink(t('{link}을 포함한 운영 정책을 반복해서 어기면 제재가 강해질 수 있어요.'), '/terms/adult', t('청소년 보호·언베일 이용 정책'))}</p>
       <Button type="button" variant="primary" full onClick={agree} style={{ marginTop: 'var(--space-2)' }}>{t('동의하고 캐릭터 제작')}</Button>
     </div>
   </Sheet>
