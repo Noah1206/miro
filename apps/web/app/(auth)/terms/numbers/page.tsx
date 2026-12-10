@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { ATTENDANCE_GRANT, POLICY, WELCOME_GRANT } from '@miro/config'
+import { ATTENDANCE_GRANT, POLICY, WELCOME_GRANT, rechargeCatalog } from '@miro/config'
 import { LegalShell } from '../legal-shell'
 import styles from '../legal.module.css'
 import { TURN_PROMO, WELCOME_DISCOUNT_DAYS, chatModelOptions } from '@/lib/ai/chat-models'
@@ -27,10 +27,32 @@ export default async function NumbersPage() {
     [t('가입 할인'), t('가입한 날부터 {d}일 동안 모든 모델 {n}% 할인', { d: WELCOME_DISCOUNT_DAYS, n: Math.round(TURN_PROMO.rate * 100) })],
     [t('실패한 답'), t('답을 만들지 못한 턴은 워든을 깎지 않아요')],
   ]
+  // 12/10 PG 입점 심사: 로그인 없이 판매 상품·가격·내용이 보여야 한다 — 실제 판매 카탈로그(MIRO_RECHARGE_PRODUCTS)를 그대로.
+  let products: ReturnType<typeof rechargeCatalog>['products'] = []
+  try { products = rechargeCatalog().products.filter(p => p.currency === 'KRW') } catch { /* 설정 오류면 표를 비운다 */ }
   return (
     <LegalShell current="numbers" title={t('운영 숫자')} back="/home"
-      toc={[{ id: 'now', title: t('지금 적용 중인 숫자') }, { id: 'price', title: t('모델별 한 턴 가격') }]}>
+      toc={[{ id: 'recharge', title: t('충전 상품') }, { id: 'now', title: t('지금 적용 중인 숫자') }, { id: 'price', title: t('모델별 한 턴 가격') }]}>
       <p className={styles.lead}>{t('이 화면의 숫자는 서비스가 실제로 쓰는 설정값을 그대로 읽어 보여 줘요. 값을 바꾸면 이 화면도 같이 바뀌어요.')}</p>
+      <section>
+        <h2 id="recharge">{t('충전 상품')}</h2>
+        <p>{t('워든은 미로에서 AI 캐릭터와 대화하고 사진·음성을 받을 때 쓰는 디지털 이용권이에요. 결제하면 바로 계정에 들어오고, 유효기간 없이 쓸 수 있어요. 처음 사는 상품은 한 번 할인돼요.')}</p>
+        <div className={styles.tableWrap}>
+          <table style={{ minWidth: 360 }}>
+            <thead><tr>{[t('상품'), t('제공량'), t('가격')].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <tbody>
+              {products.map(p => (
+                <tr key={p.id}>
+                  <td>{p.name}</td>
+                  <td>{t('{n} 워든', { n: n(p.units) })}</td>
+                  <td style={{ color: 'var(--color-text-primary)' }}>{t('{n}원', { n: n(p.priceMinor) })}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>{t('결제 수단: 신용카드·계좌이체. 쓰지 않은 워든은 충전한 날부터 7일 안에 환불받을 수 있어요. 자세한 기준은 취소·환불 규정을 봐 주세요.')} <a href="/terms/refund" className="hit">{t('취소·환불 규정')}</a></p>
+      </section>
       <section>
         <h2 id="now">{t('지금 적용 중인 숫자')}</h2>
         <dl style={{ margin: '24px 0 0', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 16px' }}>
