@@ -195,7 +195,9 @@ async function cardPage(type: ExperienceType | null, userId: string | null, curs
 export const homePage = (userId: string | null, cursor: string | null = null, filter: CardFilter = {}) => cardPage('reality', userId, cursor, true, filter)
 /** 홈·검색은 더 보기 없이, 접근 가능한 캐릭터 전체를 현재 정렬 기준으로 보여준다. */
 export const homeCatalog = async (userId: string | null, filter: CardFilter = {}) => {
-  const page = await cardPage('reality', userId, null, true, filter, false, true)
+  const raw = await cardPage('reality', userId, null, true, filter, false, true)
+  // 12/10 사용자(베이비챗처럼): 로그인 전 방문자에게는 성인 전용 작품을 목록 어디에도 보이지 않는다(홈·배너·탐색·검색·장르·사이트맵). 12/4 '배너에 성인 전용 표지' 는 로그인한 사람에게만.
+  const page = userId ? raw : { ...raw, items: raw.items.filter(c => !c.adultOnly) }
   return filter.audience ? page : { ...page, items: mixAudience(page.items) }
 }
 /** 11/27 사용자: 홈·탐색에서 남성향 무리·여성향 무리로 나뉘지 않게 — 여성향을 남성향 사이에 고르게 끼운다(어느 정렬이든). 각 쪽 안의 순서(고정 작품·정렬)는 그대로. */
