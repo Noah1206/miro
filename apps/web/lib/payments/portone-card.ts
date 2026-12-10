@@ -52,7 +52,8 @@ export async function createCardOrder(opts: { userId: string; productId: string;
     const bought = await purchasedProductIds(opts.userId, tx)
     const amountMinor = bought.has(product.id) ? product.priceMinor : firstPurchasePrice(product.priceMinor)
     const [created] = await tx.insert(cardPaymentOrders).values({
-      id: `rc-${opts.requestId}`, requestId: opts.requestId, userId: opts.userId, productId: product.id,
+      // KPN 은 주문번호(paymentId)에 영문·숫자만 받는다(12/10) — 하이픈 뺌.
+      id: `rc${opts.requestId.replace(/-/g, '')}`, requestId: opts.requestId, userId: opts.userId, productId: product.id,
       amountMinor, currency: 'KRW', units: product.units,
     }).returning()
     return created!
