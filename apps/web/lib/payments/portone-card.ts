@@ -16,9 +16,16 @@ const API = 'https://api.portone.io'
 
 export type CardConfig = { storeId: string; channelKey: string }
 /** 브라우저에 줘도 되는 값만(상점 id·채널 키). API 비밀값·웹훅 비밀값은 서버에만. 셋 중 하나라도 없으면 카드 결제를 열지 않는다. */
-export function cardPaymentConfig(): CardConfig | null {
+export function cardPaymentConfig(userId?: string): CardConfig | null {
   const { PORTONE_STORE_ID: storeId, PORTONE_PAYMENT_CHANNEL_KEY: channelKey, PORTONE_API_SECRET: secret, PORTONE_WEBHOOK_SECRET: hook } = process.env
+  if (userId !== undefined && !cardAllowed(userId)) return null
   return storeId && channelKey && secret && hook ? { storeId, channelKey } : null
+}
+
+/** 12/10 테스트 채널 키를 운영에 넣는 동안엔 PORTONE_PAYMENT_ONLY_USERS(쉼표 id)만 카드 결제 — 비우면 모두. 테스트 결제는 이 목록 밖이면 지급 안 함. */
+function cardAllowed(userId: string) {
+  const only = (process.env.PORTONE_PAYMENT_ONLY_USERS ?? '').split(',').map(s => s.trim()).filter(Boolean)
+  return !only.length || only.includes(userId)
 }
 
 export class CardPaymentUnavailableError extends Error {}
@@ -30,7 +37,7 @@ const ORDER_NAME = (units: number) => `워든 ${units.toLocaleString('ko-KR')}�
  * 지급하지 않는다 — 결제 확인(settleCardPayment) 뒤에만.
  */
 export async function createCardOrder(opts: { userId: string; productId: string; requestId: string }) {
-  const cfg = cardPaymentConfig()
+  const cfg = cardPaymentConfig(opts.userId)
   if (!cfg) throw new CardPaymentUnavailableError('CARD_PAYMENT_UNAVAILABLE')
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(opts.requestId)) throw new Error('INVALID_REQUEST_ID')
   const product = rechargeProduct(opts.productId)
@@ -55,7 +62,7 @@ export async function createCardOrder(opts: { userId: string; productId: string;
   return { ...cfg, paymentId: row.id, orderName: ORDER_NAME(row.units), totalAmount: row.amountMinor }
 }
 
-type PortOnePayment = { status?: string; id?: string; storeId?: string; transactionId?: string; currency?: string; amount?: { total?: number; cancelled?: number } }
+type PortOnePayment = { channel?: { type?: string }; status?: string; id?: string; storeId?: string; transactionId?: string; currency?: string; amount?: { total?: number; cancelled?: number } }
 async function fetchPayment(paymentId: string): Promise<PortOnePayment | null> {
   try {
     const res = await fetch(`${API}/payments/${encodeURIComponent(paymentId)}`, { headers: { Authorization: `PortOne ${process.env.PORTONE_API_SECRET}` }, signal: AbortSignal.timeout(10_000) })
@@ -87,6 +94,8 @@ export async function settleCardPayment(paymentId: string, userId?: string): Pro
   const p = await fetchPayment(paymentId)
   if (!p) return order.status === 'paid' || order.status === 'cancelled' ? order.status : 'pending'
   if (p.storeId && p.storeId !== process.env.PORTONE_STORE_ID) { observe('card_payment.store_mismatch', { paymentId }); return 'unknown' }
+  // 테스트 채널 결제(실제 돈 없음)는 허용 목록이 있고 그 안의 사용자일 때만 지급.
+  if (p.channel?.type === 'TEST' && !(process.env.PORTONE_PAYMENT_ONLY_USERS?.trim() && cardAllowed(order.userId))) { observe('card_payment.test_blocked', { paymentId }); return 'failed' }
   const ref = `${CARD_PROVIDER}:${paymentId}`
   const raw = { source: 'portone', paymentId, transactionId: p.transactionId ?? null, status: p.status ?? null, amount: p.amount ?? null, currency: p.currency ?? null, orderAmount: order.amountMinor }
 
