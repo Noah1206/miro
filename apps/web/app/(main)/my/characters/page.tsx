@@ -55,10 +55,12 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
         <section className={styles.empty} aria-label={t('캐릭터 목록')}>
           <h2>{mine.length === 0 ? t('나만의 캐릭터를\n직접 만들어 볼까요?') : filter === 'draft' ? t('작성 중인 캐릭터가 없어요') : filter === 'private' ? t('비공개 캐릭터가 없어요') : t('공개한 캐릭터가 없어요')}</h2>
           {mine.length > 0 && <p>{t('다른 분류에서 캐릭터를 확인해 보세요.')}</p>}
-          <TransitionLink href={mine.length === 0 ? '/create' : '/my/characters'} className={styles.createLink}>
-            {mine.length === 0 && <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
-            {mine.length === 0 ? t('캐릭터 만들기') : t('전체 보기')}
-          </TransitionLink>
+          {/* 12/12 사용자: 처음 만들 때는 보라 버튼 대신 회색 원 안의 + (글자 없이). */}
+          {mine.length === 0
+            ? <TransitionLink href="/create" aria-label={t('캐릭터 만들기')} className={styles.createCircle}>
+                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+              </TransitionLink>
+            : <TransitionLink href="/my/characters" className={styles.createLink}>{t('전체 보기')}</TransitionLink>}
         </section>
       ) : (
         <>

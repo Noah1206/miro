@@ -26,6 +26,8 @@
 .createLink { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: 26px; padding: 8px 14px; border-radius: 8px; background: var(--color-lavender-600); color: #fff; font-size: 15px; line-height: 1.5; font-weight: 550; transition: background 160ms, transform 160ms; }
 .createLink svg { flex-shrink: 0; }
 .createLink:active { transform: scale(.97); }
+.createCircle { display: grid; place-items: center; width: 64px; height: 64px; margin-top: 26px; border-radius: 50%; background: var(--color-surface-3); color: var(--color-text-primary); transition: transform 160ms; }
+.createCircle:active { transform: scale(.95); }
 .page a:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 4px; }
 @media (hover: hover) { .createLink:hover { background: var(--color-lavender-700); } }
 @media (min-width: 900px) { .header { margin-bottom: 24px; } .empty { padding-bottom: 96px; } }
