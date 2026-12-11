@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { HomeCard } from '@/lib/home'
 import { useLanguage, useT } from '@/lib/i18n/client'
 import { TransitionLink } from '@/components/ui'
@@ -14,16 +14,14 @@ import styles from './hot-ranking.module.css'
 export type HotTab = 'new' | 'all'
 const TABS: Array<[HotTab, string]> = [['all', '전체'], ['new', '신작']]
 
-/** 11/25~26 사용자: 배너 아래 '지금 가장 핫한' — 신작·전체 탭, 세 개씩 세로로 묶은 순위 열을 옆으로 넘긴다(화살표·밀기). */
+/** 11/25~26 사용자: 배너 아래 '지금 가장 핫한' — 신작·전체 탭, 세 개씩 세로로 묶은 순위 열을 옆으로 넘긴다(밀기 — 12/11 사용자: 화살표 버튼은 없앰). */
 export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
   const t = useT()
   const fmt = new Intl.NumberFormat(useLanguage(), { notation: 'compact', maximumFractionDigits: 1 })
   const [tab, setTab] = useState<HotTab>(lists.new.length ? 'new' : 'all')
-  const pager = useRef<HTMLDivElement>(null)
   const items = lists[tab]
   const top = items.slice(0, 10)   // 12/9 사용자: 컴퓨터는 한 줄 5개·10위까지, 태블릿은 한 줄 4개·8위까지(9·10위는 CSS 로 숨김)
   const columns = Array.from({ length: Math.ceil(top.length / 3) }, (_, i) => top.slice(i * 3, i * 3 + 3))
-  const step = (dir: 1 | -1) => { const el = pager.current; const col = el?.firstElementChild as HTMLElement | null; if (el && col) el.scrollBy({ left: dir * (col.offsetWidth + 14), behavior: 'smooth' }) }
   if (!lists.new.length && !lists.all.length) return null
   return <section aria-labelledby="hot-title" className={styles.section}>
     <div className={styles.head}>
@@ -41,7 +39,7 @@ export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
         </div>
         <TransitionLink href="/create" className={styles.emptyButton}>{t('첫 작품 만들기')}</TransitionLink>
       </div>}
-      <div key={tab} ref={pager} className={styles.pager}>
+      <div key={tab} className={styles.pager}>
         {columns.map((col, ci) => <ol key={ci} className={styles.column} start={ci * 3 + 1}>
           {col.map((c, i) => { const tags = characterTags(c); return <li key={c.id}>
             <TransitionLink href={`/character/${c.slug ?? c.id}`} className={styles.item}>
@@ -66,10 +64,6 @@ export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
         </ol>)}
         {items.length === 0 && tab !== 'new' && <p className={styles.empty}>{t('아직 집계된 작품이 없어요')}</p>}
       </div>
-      {columns.length > 1 && <>
-        <button type="button" aria-label={t('이전')} className={`${styles.arrow} ${styles.prev}`} onClick={() => step(-1)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="m15 6-6 6 6 6" /></svg></button>
-        <button type="button" aria-label={t('다음')} className={`${styles.arrow} ${styles.next}`} onClick={() => step(1)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg></button>
-      </>}
     </div>
   </section>
 }
