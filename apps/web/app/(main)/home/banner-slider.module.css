@@ -18,7 +18,8 @@
 .slide { aspect-ratio: 3.4 / 1; }
 /* 12/11 사용자: 휴대폰에서는 배너를 안 보이게. 12/12 사용자: 배너도 반응형 — 휴대폰보다 넓은 창(481px~)부터 보이고 창 폭을 따라 늘고 준다. */
 /* 12/12 사용자(레퍼런스): 창이 좁아지면(767px 이하, 휴대폰 포함) 배너는 정사각형 한 장이 가운데에 오고 양옆으로 이전·다음 배너가 걸쳐 보인다 — 창 끝까지 쓴다. */
-@media (max-width: 767px) { .track { --slide-w: min(62%, 420px); gap: 10px; } .slide { aspect-ratio: 1 / 1; border-radius: 16px; } .slide:only-child { margin-inline: auto; } }
+/* 12/12 사용자: 정사각형은 그대로, 폭만 아래 공지 줄과 같게(화면 폭 − 양옆 여백) — 양옆 걸침은 없앤다. */
+@media (max-width: 767px) { .track { --slide-w: 100%; width: calc(100% - 2 * var(--gutter)); margin-inline: var(--gutter); border-radius: 16px; gap: 10px; } .slide { aspect-ratio: 1 / 1; border-radius: 16px; } }
 /* 768px~: 배너 폭 = 아래 랭킹 네 칸 폭(1156px), 왼쪽 끝도 랭킹과 같은 자리. 창이 그보다 좁으면 창 폭(양옆 여백 빼고)을 따른다. */
 @media (min-width: 768px) and (max-width: 1023px) { .track { --slide-w: 100%; border-radius: 14px; } .slide { aspect-ratio: 4 / 1; } }
 @media (min-width: 768px) { .track { width: min(1156px, calc(100% - 2 * var(--gutter))); margin-left: var(--gutter); margin-right: auto; } }
