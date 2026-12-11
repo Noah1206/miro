@@ -3,7 +3,8 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Checkbox, Sheet, useLoginSheet, useToast } from '@/components/ui'
 import { AdultVerificationPanel } from '@/components/adult-verification-panel'
-import { adultVerificationState } from '@/app/(main)/my/verify/actions'
+import { adultVerificationState, confirmIdentity } from '@/app/(main)/my/verify/actions'
+import { portOne } from '@/lib/portone-sdk'
 import { setHomeUnveil } from '@/app/(main)/home/actions'
 import { useT } from '@/lib/i18n/client'
 
@@ -22,7 +23,21 @@ export function useUnveilEnable({ signedIn, returnTo, onChange }: { signedIn: bo
       try {
         const result = await setHomeUnveil(next, agreed)
         if (result.ok) { onChange?.(result.enabled); setVerification(null); setPolicy(false); router.refresh(); return }
-        if (result.reason === 'verification') setVerification(await adultVerificationState())
+        if (result.reason === 'verification') {
+          // 12/12 사용자: 안내 시트 없이 바로 본인인증 창으로. 정책 동의는 인증이 끝난 뒤 정책 시트에서 받는다(apply(true) → 'policy').
+          // 창을 못 열었거나(팝업 차단 등) 잠김·안내가 있는 경우에만 예전 시트로 돌아간다.
+          const state = await adultVerificationState()
+          if (state.verified) { apply(true); return }
+          if (state.locked || state.notice || !state.client) { setVerification(state); return }
+          const identityVerificationId = state.prefix + crypto.randomUUID().slice(0, 8)
+          let res
+          try {
+            res = await (await portOne()).requestIdentityVerification({ storeId: state.client.storeId, channelKey: state.client.channelKey, identityVerificationId, redirectUrl: `${location.origin}/my/verify/return?next=${encodeURIComponent(returnTo)}` })
+          } catch { setVerification(state); return }
+          if (!res || res.code) { toast(res?.message || t('본인인증을 마치지 않았어요.')); return }
+          const confirmed = await confirmIdentity(identityVerificationId)
+          if (confirmed.done) apply(true); else toast(t(confirmed.error ?? '본인인증을 마치지 않았어요.'))
+        }
         else if (result.reason === 'policy') setPolicy(true)
         else toast(t(result.error))
       } catch { toast(t('변경하지 못했어요. 다시 시도해 주세요.')) }
