@@ -79,9 +79,9 @@
 .head .tabs { gap: 18px; justify-content: flex-start; }
 .tabs button, .tabs button[aria-selected='true'] { padding: 0; border-radius: 0; background: none; color: var(--color-text-primary); /* 다크에서 흰색, 라이트에서는 진한 글자 */ font-size: 17px; font-weight: 500; }
 .tabs button:not([aria-selected='true']) { opacity: .45; }
-/* 12/11 사용자: 제목 줄 — '랭킹' 옆에 '신작'(둘 다 제목 크기 글자 버튼, 안 고른 쪽은 흐리게). */
-.titles { display: flex; align-items: baseline; gap: 18px; }
-.titles button { border: 0; background: none; font-family: inherit; color: var(--color-text-primary); cursor: pointer; }
-.titles button:not([aria-selected='true']) { opacity: .35; }
+/* 12/11 사용자(레퍼런스): 탭 사이에 가운뎃점. */
+.head .tabs { gap: 0; }
+.tabs button:not([aria-selected='true']) { opacity: 1; color: color-mix(in srgb, var(--color-text-primary) 45%, transparent); }  /* 점까지 겹쳐 흐려지지 않게 투명도 대신 글자색으로 */
+.tabs button + button::before { content: '·'; display: inline-block; width: 26px; text-align: center; color: color-mix(in srgb, var(--color-text-primary) 45%, transparent); }
 /* 12/4 사용자: 컴퓨터 인기 랭킹 표지도 2:3 → 3:4 로 짧게(아래 격자와 같게). */
 @media (min-width: 1024px) { .cover [style*="aspect-ratio"] { aspect-ratio: 3 / 4 !important; } }

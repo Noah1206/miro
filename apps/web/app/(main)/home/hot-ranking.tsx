@@ -12,29 +12,23 @@ import { AfterMount } from '@/components/after-mount'
 import styles from './hot-ranking.module.css'
 
 export type HotTab = 'month' | 'week' | 'new'
-// 12/11 사용자: 제목 줄에 '랭킹'과 '신작'을 나란히(큰 글자 두 개 중 하나를 고른다) — 랭킹 밑에만 월간·주간 탭.
-const PERIODS: Array<['month' | 'week', string]> = [['month', '월간'], ['week', '주간']]
+// 12/11 사용자(레퍼런스): 제목 '랭킹' 밑에 글자 탭 한 줄 — 신작 · 주간 · 월간(사이에 가운뎃점).
+const TABS: Array<[HotTab, string]> = [['new', '신작'], ['week', '주간'], ['month', '월간']]
 
 /** 11/25~26 사용자: 배너 아래 '지금 가장 핫한' — 신작·전체 탭, 세 개씩 세로로 묶은 순위 열을 옆으로 넘긴다(밀기 — 12/11 사용자: 화살표 버튼은 없앰). */
 export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
   const t = useT()
   const fmt = new Intl.NumberFormat(useLanguage(), { notation: 'compact', maximumFractionDigits: 1 })
-  const [mode, setMode] = useState<'rank' | 'new'>(lists.new.length ? 'new' : 'rank')
-  const [period, setPeriod] = useState<'month' | 'week'>('month')
-  const tab: HotTab = mode === 'new' ? 'new' : period
+  const [tab, setTab] = useState<HotTab>(lists.new.length ? 'new' : 'month')
   const items = lists[tab]
   const top = items.slice(0, 10)   // 12/9 사용자: 컴퓨터는 한 줄 5개·10위까지, 태블릿은 한 줄 4개·8위까지(9·10위는 CSS 로 숨김)
   const columns = Array.from({ length: Math.ceil(top.length / 3) }, (_, i) => top.slice(i * 3, i * 3 + 3))
   if (!lists.new.length && !lists.month.length) return null
   return <section aria-labelledby="hot-title" className={styles.section}>
     <div className={styles.head}>
-    <div role="tablist" className={styles.titles}>
-      <button id="hot-title" type="button" role="tab" aria-selected={mode === 'rank'} className={styles.title} onClick={() => setMode('rank')}>{t('랭킹')}</button>
-      <button type="button" role="tab" aria-selected={mode === 'new'} className={styles.title} onClick={() => setMode('new')}>{t('신작')}</button>
-    </div>
-    {/* 신작일 때도 줄 높이는 남겨 아래 목록이 위아래로 튀지 않게 한다. */}
-    <div role="tablist" className={styles.tabs} style={mode === 'new' ? { visibility: 'hidden' } : undefined}>
-      {PERIODS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={period === k} tabIndex={mode === 'new' ? -1 : undefined} onClick={() => setPeriod(k)}>{t(label)}</button>)}
+    <h2 id="hot-title" className={styles.title}>{t('랭킹')}</h2>
+    <div role="tablist" className={styles.tabs}>
+      {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t(label)}</button>)}
     </div>
     </div>
     <div className={styles.wrap}>
