@@ -12,8 +12,8 @@ import { AfterMount } from '@/components/after-mount'
 import styles from './hot-ranking.module.css'
 
 export type HotTab = 'month' | 'week' | 'new'
-// 12/11 사용자(레퍼런스): 제목 '랭킹' 밑에 글자 탭 한 줄 — 신작 · 주간 · 월간(사이에 가운뎃점).
-const TABS: Array<[HotTab, string]> = [['new', '신작'], ['week', '주간'], ['month', '월간']]
+// 12/11 사용자(레퍼런스): 제목 '랭킹' 밑에 글자 탭 한 줄 — 신작 월간 주간(가운뎃점은 넣었다가 뺌, 월간이 주간 앞).
+const TABS: Array<[HotTab, string]> = [['new', '신작'], ['month', '월간'], ['week', '주간']]
 
 /** 11/25~26 사용자: 배너 아래 '지금 가장 핫한' — 신작·전체 탭, 세 개씩 세로로 묶은 순위 열을 옆으로 넘긴다(밀기 — 12/11 사용자: 화살표 버튼은 없앰). */
 export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
