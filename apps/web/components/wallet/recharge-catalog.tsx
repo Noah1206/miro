@@ -84,7 +84,7 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
       })}
       {!products.length && <li><p>{t('판매 중인 워든 상품이 없어요.')}</p></li>}
     </ul>
-    <p className={styles.note} data-refund-notice>{t('충전한 날부터 7일 안에는 쓰지 않은 워든을 환불받을 수 있어요. 이미 쓴 워든은 환불되지 않아요.')} <TransitionLink href="/terms/refund">{t('취소·환불 규정')}</TransitionLink></p>
+    <p className={styles.note} data-refund-notice>{t('결제하면 바로 워든이 지갑에 들어와요(배송·교환 없음). 충전한 날부터 7일 안에는 쓰지 않은 워든을 환불받을 수 있어요. 이미 쓴 워든은 환불되지 않아요.')} <TransitionLink href="/terms/refund">{t('취소·환불 규정')}</TransitionLink></p>
     <div className={styles.footer}>
       <Button full variant="ghost" size="sm" onClick={onClose} style={{ minHeight: 36, padding: '4px 12px', fontSize: 13 }}>{t('나중에')}</Button>
     </div>
