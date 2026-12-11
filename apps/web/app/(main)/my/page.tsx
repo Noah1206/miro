@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
-import { Button, LoginTapArea, LogoMark, Page, TransitionLink } from '@/components/ui'
+import { Button, LoginTapArea, LogoMark, Page, TransitionLink, PersonMark } from '@/components/ui'
 import { ATTENDANCE_GRANT } from '@miro/config'
 import { accountProfile } from '@/lib/account-profile'
 import { walletSnapshot } from '@/lib/wallet/service'
@@ -47,7 +47,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           <div className={`${styles.profileCard} ${styles.guestCard}`}>
             <section className={styles.identity} aria-label={t('내 프로필')}>
               <div className={styles.profile}>
-                <span className={styles.avatar} aria-hidden><span className="avatar-default"><LogoMark size={28} label="" /></span></span>
+                <span className={styles.avatar} aria-hidden><span className="avatar-default"><PersonMark size={34} /></span></span>
                 <div className={styles.who}><p className={styles.name}>{t('로그인하고 시작하기')}</p></div>
               </div>
             </section>

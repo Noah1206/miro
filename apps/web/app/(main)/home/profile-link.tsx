@@ -4,7 +4,7 @@ import { logout } from '@/app/(main)/my/actions'
 import { ProfileIcon } from '@/app/(main)/my/profile-icon'
 import { useAccountProfile } from '@/components/account-profile-provider'
 import { CharacterPhoto } from '@/components/character-visual'
-import { LogoMark, TransitionLink, useLoginSheet } from '@/components/ui'
+import { LogoMark, TransitionLink, useLoginSheet, PersonMark } from '@/components/ui'
 import type { AccountProfile } from '@/lib/account-profile'
 import { useT } from '@/lib/i18n/client'
 import styles from './home.module.css'
@@ -25,7 +25,7 @@ export function HeaderProfile({ initial }: { initial: AccountProfile }) {
   return (
     <span ref={box} style={{ position: 'relative', display: 'inline-flex' }}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-label={t('내 프로필')} aria-haspopup="menu" aria-expanded={open} className={`hit ${styles.headerAvatar}`} style={{ border: 0, padding: 0, cursor: 'pointer' }}>
-        {profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={30} height={30} sizes="30px" /> : <span className="avatar-default"><LogoMark size={18} label="" /></span>}
+        {profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={30} height={30} sizes="30px" /> : <span className="avatar-default"><PersonMark size={20} /></span>}
       </button>
       {open && (
         <span role="menu" style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 50, minWidth: 140, padding: '6px 0', borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-surface-2)', boxShadow: '0 8px 24px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column' }}>
@@ -43,7 +43,7 @@ export function HeaderProfileGuest() {
   const ask = useLoginSheet()
   return (
     <button type="button" onClick={() => ask('/my')} aria-label={t('MIRO 로그인')} className={`hit ${styles.headerAvatar}`} style={{ border: 0, padding: 0, cursor: 'pointer' }}>
-      <span className="avatar-default"><LogoMark size={18} label="" /></span>
+      <span className="avatar-default"><PersonMark size={20} /></span>
     </button>
   )
 }

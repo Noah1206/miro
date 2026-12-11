@@ -9,6 +9,11 @@ export function LogoMark({ size = 28, label = 'MIRO' }: { size?: number; label?:
   return <img src="/logo-mark.svg" alt={label} width={size} height={size} style={{ width: size, height: size, display: 'block' }} />
 }
 
+/** 12/12 사용자: 프로필 사진이 없을 때의 기본 그림 — 로고 대신 사람 모양(머리·어깨). 색은 바깥 글자색을 따른다. */
+export function PersonMark({ size = 28 }: { size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{ display: 'block', color: 'var(--color-text-tertiary)' }}><circle cx="12" cy="8.5" r="4" /><path d="M4 20.5c0-4.1 3.6-6.5 8-6.5s8 2.4 8 6.5c0 .6-.4 1-1 1H5c-.6 0-1-.4-1-1Z" /></svg>
+}
+
 type Phase = 'hidden' | 'join' | 'open'
 
 /**
