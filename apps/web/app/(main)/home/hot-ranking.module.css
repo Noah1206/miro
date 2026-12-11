@@ -34,7 +34,8 @@
 /* 12/12 사용자(레퍼런스): 휴대폰보다 넓은 창(481px~)은 창 폭이 바뀌어도 배치가 바뀌지 않게 — 표지 위·글 아래 카드를 같은 크기(280px)로 한 줄에 놓고 옆으로 넘긴다(1~10위).
    칸 수를 다시 나누거나 카드를 줄이지 않는다: 창이 좁으면 덜 보일 뿐. 카드 사이는 좁게(12px). 예전의 태블릿 4칸·컴퓨터 4칸 두 줄 격자는 없앴다. */
 @media (min-width: 481px) {
-  .pager { grid-auto-columns: 280px; gap: 12px; }
+  /* 12/12 사용자: 한 줄이 아니라 두 줄 — 1~5위 윗줄, 6~10위 아랫줄(칸 5개·카드 280px 고정, 창이 좁으면 옆으로 넘긴다). */
+  .pager { grid-auto-flow: row; grid-template-columns: repeat(5, 280px); gap: 28px 12px; }
   .column { display: contents; }
   .column > li { min-width: 0; scroll-snap-align: start; }
   .item { flex-direction: column; gap: 12px; }
