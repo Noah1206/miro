@@ -2221,6 +2221,7 @@
  "{name}님에게 {n} 워든을 응원했어요.": "You cheered {name} with {n} Warden.",
  "충전한 워든이 부족해요. 응원은 충전한 워든으로만 할 수 있어요.": "Not enough purchased Warden. Cheers use purchased Warden only.",
  "내 캐릭터는 응원할 수 없어요.": "You can’t cheer your own character.",
+ "같은 기기에서 쓰인 계정끼리는 응원할 수 없어요.": "Accounts used on the same device can’t cheer each other.",
  "지금은 이 캐릭터를 응원할 수 없어요.": "You can’t cheer this character right now.",
  "응원을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.": "Couldn’t send your cheer. Please try again shortly.",
  "보내는 중…": "Sending…",

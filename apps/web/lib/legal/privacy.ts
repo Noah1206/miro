@@ -180,7 +180,7 @@ export function privacyPolicy(now = new Date()): Pick<LegalDoc, 'intro' | 'secti
           ['miro_oauth, miro_next', '소셜 로그인 확인, 로그인 뒤 돌아갈 화면', '10분'],
           ['miro_lang', '화면 언어', '1년'],
           ['miro_visitor_consent', '로그인 전에 받은 약관 동의 기록', '30일'],
-          ['miro_anon', '로그인 전후 방문을 사람 수로 세는 익명 식별값(방문 통계)', '1년'],
+          ['miro_anon', '로그인 전후 방문을 사람 수로 세는 익명 식별값(방문 통계), 같은 기기에서 쓰인 계정끼리 응원을 주고받는 부정 이용 방지', '1년'],
           ['Google Ads 쿠키(_gcl_au 등)', '광고를 보고 들어온 방문의 가입 등 전환 측정(Google 이 설정)', 'Google 정책에 따름(최대 90일 안팎)'],
           ['miro_persona_later', '페르소나 저장을 잠시 건너뛴 표시', '브라우저를 닫을 때까지'],
           ['브라우저 저장소', '작성 중인 캐릭터·메시지 초안, 안내를 이미 본 표시', '지울 때까지(메시지 초안은 탭을 닫을 때까지)'],

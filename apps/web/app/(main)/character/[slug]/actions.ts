@@ -28,12 +28,13 @@ export async function startRoleplay(key: string, form?: FormData): Promise<void>
 }
 
 /** 11/11 응원하기 — 충전한 토큰으로 만든 사람을 응원한다(만든 사람이 70% 를 받는다). 실패 이유는 화면이 문구로 바꾼다. */
-export async function cheerCreator(characterId: string, amount: number, requestId: string): Promise<{ ok: true } | { ok: false; reason: 'insufficient' | 'not_cheerable' | 'own_character' | 'invalid' }> {
+export async function cheerCreator(characterId: string, amount: number, requestId: string): Promise<{ ok: true } | { ok: false; reason: 'insufficient' | 'not_cheerable' | 'own_character' | 'same_device' | 'invalid' }> {
   const user = await requireUser()
   const { sendCheer, CheerError } = await import('@/lib/usage/creator-reward')
   const { UsageExceededError } = await import('@/lib/usage/guard')
   try {
-    const done = await sendCheer({ userId: user.id, characterId, amount, requestId })
+    const { cookies } = await import('next/headers')
+    const done = await sendCheer({ userId: user.id, characterId, amount, requestId, anonId: (await cookies()).get('miro_anon')?.value })
     // 11/11 크리에이터 알림 — 응원이 오면 만든 사람 기기로 바로(응답 뒤에 보내 응원 버튼이 기다리지 않게, 실패해도 응원은 그대로).
     if (done) {
       const { afterResponse } = await import('@/lib/defer')
@@ -47,7 +48,7 @@ export async function cheerCreator(characterId: string, amount: number, requestI
     return { ok: true }
   } catch (e) {
     if (e instanceof UsageExceededError) return { ok: false, reason: 'insufficient' }
-    if (e instanceof CheerError) return { ok: false, reason: e.message === 'own_character' ? 'own_character' : e.message === 'not_cheerable' ? 'not_cheerable' : 'invalid' }
+    if (e instanceof CheerError) return { ok: false, reason: e.message === 'own_character' ? 'own_character' : e.message === 'same_device' ? 'same_device' : e.message === 'not_cheerable' ? 'not_cheerable' : 'invalid' }
     throw e
   }
 }

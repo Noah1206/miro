@@ -27,7 +27,7 @@ export function CheerButton({ characterId, creatorName, big = false }: { charact
     try {
       const r = await cheerCreator(characterId, amount, requestId)
       if (r.ok) { setOpen(false); setRequestId(crypto.randomUUID()); void refreshBalance(true); toast(t('{name}님에게 {n} 워든을 응원했어요.', { name: creatorName, n: amount.toLocaleString(locale) })); return }
-      setError(r.reason === 'insufficient' ? t('충전한 워든이 부족해요. 응원은 충전한 워든으로만 할 수 있어요.') : r.reason === 'own_character' ? t('내 캐릭터는 응원할 수 없어요.') : t('지금은 이 캐릭터를 응원할 수 없어요.'))
+      setError(r.reason === 'insufficient' ? t('충전한 워든이 부족해요. 응원은 충전한 워든으로만 할 수 있어요.') : r.reason === 'own_character' ? t('내 캐릭터는 응원할 수 없어요.') : r.reason === 'same_device' ? t('같은 기기에서 쓰인 계정끼리는 응원할 수 없어요.') : t('지금은 이 캐릭터를 응원할 수 없어요.'))
     } catch { setError(t('응원을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.')) } finally { setPending(false) }
   }
 

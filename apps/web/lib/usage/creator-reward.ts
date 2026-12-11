@@ -142,11 +142,25 @@ export async function creatorRewardSummary(userId: string): Promise<{ month: num
 export class CheerError extends Error {}
 
 /**
+ * 12/11 사용자: 같은 기기에서 쓰인 계정끼리는 응원 금지 — 카드 충전 → 응원 → 출금으로 현금화하는 길(환금성)을 막는다.
+ * 기기 = 방문 통계 쿠키 miro_anon(1년). 화면 이동 기록(page_viewed)에 로그인한 회원과 함께 남으므로, 두 회원이 같은 값을 쓴 적이 있으면 같은 기기로 본다.
+ * ponytail: analytics_events 를 user_id 로 훑는다(색인 없음, 지금 수천 행) — 커지면 (user_id) 색인이나 회원-기기 표를 따로 둘 것.
+ */
+async function sharesDevice(userId: string, ownerId: string, anonId?: string | null): Promise<boolean> {
+  const current = anonId && /^[0-9a-f-]{36}$/.test(anonId) ? anonId : ''
+  const rows = await db.execute(sql`select 1 from analytics_events o
+    where o.user_id = ${ownerId} and o.event = 'page_viewed'
+      and o.props->>'anonId' in (select s.props->>'anonId' from analytics_events s where s.user_id = ${userId} and s.event = 'page_viewed' union select ${current})
+    limit 1`)
+  return [...rows].length > 0
+}
+
+/**
  * 응원 보내기 — 보낸 사람 지갑에서 충전한 토큰만 차감하고(가입 선물·창작 보상 토큰은 안 된다 — 무료 토큰을 다른 계정으로 옮기는 통로를 막는다),
  * 만든 사람에게 70% 를 미로 토큰으로 준다. requestId 가 같으면 한 번만 처리된다.
  */
 /** 처리했으면 알림용 정보(만든 사람·캐릭터·받은 양), 같은 requestId 로 이미 처리된 거면 null. */
-export async function sendCheer(opts: { userId: string; characterId: string; amount: number; requestId: string }): Promise<{ ownerId: string; characterName: string; images: string[]; earned: number } | null> {
+export async function sendCheer(opts: { userId: string; characterId: string; amount: number; requestId: string; anonId?: string | null }): Promise<{ ownerId: string; characterName: string; images: string[]; earned: number } | null> {
   if (!CHEER_AMOUNTS.includes(opts.amount as typeof CHEER_AMOUNTS[number])) throw new CheerError('invalid_amount')
   if (!/^[0-9a-f-]{36}$/i.test(opts.requestId)) throw new CheerError('invalid_request')
   const [c] = await db.select({ ownerId: characters.ownerId, isOfficial: characters.isOfficial, isPublic: characters.isPublic, linkShared: characters.linkShared, deletedAt: characters.deletedAt, name: characters.name, images: characters.images })
@@ -154,6 +168,7 @@ export async function sendCheer(opts: { userId: string; characterId: string; amo
   if (!c || c.deletedAt || !(c.isPublic || c.linkShared) || c.isOfficial || !c.ownerId) throw new CheerError('not_cheerable')
   if (c.ownerId === opts.userId) throw new CheerError('own_character')
   const ownerId = c.ownerId
+  if (await sharesDevice(opts.userId, ownerId, opts.anonId)) throw new CheerError('same_device')
   const earned = Math.floor(opts.amount * CHEER_SHARE)
   const done = await db.transaction(async tx => {
     const reservation = await reserve({ userId: opts.userId, kind: 'cheer', tokenAmount: opts.amount, paidOnly: true, idempotencyKey: `cheer:${opts.userId}:${opts.requestId}` }, tx)
