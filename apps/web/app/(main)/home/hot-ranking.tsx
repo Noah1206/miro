@@ -23,7 +23,7 @@ export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
   const items = lists[tab]
   const top = items.slice(0, 10)   // 12/9 사용자: 컴퓨터는 한 줄 5개·10위까지, 태블릿은 한 줄 4개·8위까지(9·10위는 CSS 로 숨김)
   const columns = Array.from({ length: Math.ceil(top.length / 3) }, (_, i) => top.slice(i * 3, i * 3 + 3))
-  const step = (dir: 1 | -1) => { const el = pager.current; const col = el?.firstElementChild as HTMLElement | null; if (el && col) el.scrollBy({ left: dir * (col.offsetWidth + 14), behavior: 'smooth' }) }
+  const step = (dir: 1 | -1) => { const el = pager.current; /* 12/11 휴대폰은 카드(li)가 한 줄 — 두 장씩 넘긴다 */ const col = el?.querySelector('li') as HTMLElement | null; if (el && col) el.scrollBy({ left: dir * 2 * (col.offsetWidth + 12), behavior: 'smooth' }) }
   if (!lists.new.length && !lists.all.length) return null
   return <section aria-labelledby="hot-title" className={styles.section}>
     <div className={styles.head}>
