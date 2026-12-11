@@ -63,5 +63,7 @@
 .head .title { padding: 0; margin: 0; font-size: 30px; }
 .head .tabs { padding: 0; margin: 0; flex: none; }
 @media (max-width: 480px) { .head .title { font-size: 26px; } }
+/* 12/11 사용자: 휴대폰은 배너가 없어 헤더 바로 밑이 인기 랭킹 — 사이 공백을 줄인다(위 여백 20+14 → 0+4). */
+@media (max-width: 1023px) { .section { margin-top: 0; } .head { padding-top: 4px; } }
 /* 12/4 사용자: 컴퓨터 인기 랭킹 표지도 2:3 → 3:4 로 짧게(아래 격자와 같게). */
 @media (min-width: 1024px) { .cover [style*="aspect-ratio"] { aspect-ratio: 3 / 4 !important; } }
