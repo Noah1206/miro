@@ -15,7 +15,7 @@
 .slide { aspect-ratio: 3.4 / 1; }
 /* 12/11 사용자: 휴대폰에서는 배너를 안 보이게(컴퓨터만). */
 @media (max-width: 1023px) { .track { display: none; } }
-@media (min-width: 1024px) { .track { --slide-w: 87%; /* 12/12 사용자: 아직 큼 — 폭도 줄여 아래 랭킹 카드 줄과 맞춘다(100 → 87%, 양옆에 이전·다음 배너가 어둡게 걸친다) */ gap: 14px; }  /* 12/9 사용자: 컴퓨터(사이드바 없음)는 배너를 본문 전체 폭으로(74% → 100%) */ .slide { border-radius: 18px; aspect-ratio: 5 / 1; /* 12/12 사용자: 컴퓨터 배너가 너무 큼 — 3.4:1 → 4.4:1 → 5:1(이벤트 그림은 위아래가 잘림) */ } .title { font-size: 32px; } .blurb { font-size: 15px; } .copy { padding: 0 48px; gap: 12px; } }
+@media (min-width: 1024px) { .track { --slide-w: 100%; margin-inline: 6.5%; border-radius: 18px; /* 12/12 사용자: 배너 폭을 공지 줄과 똑같이(본문의 87%) — 양옆에 이전·다음 배너가 걸쳐 보이지 않게 틀 자체를 좁힌다 */ gap: 14px; }  /* 12/9 사용자: 컴퓨터(사이드바 없음)는 배너를 본문 전체 폭으로(74% → 100%) */ .slide { border-radius: 18px; aspect-ratio: 5 / 1; /* 12/12 사용자: 컴퓨터 배너가 너무 큼 — 3.4:1 → 4.4:1 → 5:1(이벤트 그림은 위아래가 잘림) */ } .title { font-size: 32px; } .blurb { font-size: 15px; } .copy { padding: 0 48px; gap: 12px; } }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 :global(:where(html[data-theme='light']:has([data-light]))) .slide {
