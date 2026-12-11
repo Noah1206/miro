@@ -26,7 +26,7 @@ export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
   if (!lists.new.length && !lists.month.length) return null
   return <section aria-labelledby="hot-title" className={styles.section}>
     <div className={styles.head}>
-    <h2 id="hot-title" className={styles.title}>{t('랭킹')}</h2>
+    <h2 id="hot-title" className={styles.title}>{t('지금 뜨는 이야기')}</h2>
     <div role="tablist" className={styles.tabs}>
       {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t(label)}</button>)}
     </div>
