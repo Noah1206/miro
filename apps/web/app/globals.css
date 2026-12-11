@@ -80,7 +80,7 @@
   --gutter: 16px;
 }
 /* 11/20 휴대폰 하단 탭이 바닥에 붙은 바(아래 여백 18)로 바뀌어 높이가 늘었다 — 본문 아래 여백도 같이. */
-@media (max-width: 1023px) { :root { --nav-h: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 1023px) { :root { --nav-h: calc(70px + env(safe-area-inset-bottom, 0px)); } }  /* 12/11 사용자: 아이콘·바 높이 줄임(76 → 70) */
 
 *, *::before, *::after { box-sizing: border-box; }
 /* Keep scrolling available while hiding scrollbars across pages and panels. */

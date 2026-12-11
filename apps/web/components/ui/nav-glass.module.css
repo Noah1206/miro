@@ -24,11 +24,13 @@
 /* 11/20 사용자 스크린샷: 휴대폰은 떠 있는 유리 알약 대신 바닥에 붙은 진한 단색 바(위 모서리만 둥글게), 아이콘 크게·글자 아래, 지금 탭만 색. */
 @media (max-width: 1023px) {
   .bar.bar { left: 0; right: 0; bottom: calc(0px - var(--vv-shift, 0px)); width: 100%; max-width: var(--shell-w, 480px); height: auto;
-    padding: 10px 8px calc(18px + env(safe-area-inset-bottom, 0px)); /* 11/20 사용자: 아래 여백 더 */ border: 0; border-radius: 22px 22px 0 0;
+    padding: 8px 8px calc(18px + env(safe-area-inset-bottom, 0px)); /* 11/20 사용자: 아래 여백 더 */ border: 0; border-radius: 22px 22px 0 0;
     background: #1b1b1b; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 -6px 20px #0005; }
   .bar::before, .indicator { display: none; }
   .bar :global(.nav__item) { color: #8a8a8a !important; }
-  .bar :global(.nav__item) svg { width: 28px; height: 28px; }
+  /* 12/11 사용자: 아이콘 살짝 작게(28 → 24), 그만큼 바도 낮게(76 → 70: 위 여백 10 → 8, 탭 높이 48 → 44). globals.css 의 --nav-h 와 같이 맞춘다. */
+  .bar :global(.nav__item) { min-height: 44px; }
+  .bar :global(.nav__item) svg { width: 24px; height: 24px; }
   .bar :global(.nav__inner) > span { font-size: 12px !important; margin-top: 4px !important; }
 }
 /* 12/4 라이트 모드 1단계: 휴대폰 바닥 탭 — 흰 바, 옅은 위 선, 탭 글자 회청·지금 탭 짙은 보라(다크 값은 위 그대로). */
