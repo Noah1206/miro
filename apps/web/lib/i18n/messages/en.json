@@ -2620,6 +2620,7 @@
  "실시간": "Live",
  "일간": "Daily",
  "월간": "Monthly",
+ "주간": "Weekly",
  "{count}명": "{count} people",
  "대화 {count}": "{count} chats",
  "아직 집계된 작품이 없어요": "No rankings yet",

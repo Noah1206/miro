@@ -54,10 +54,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   const pool = sections.all.filter(c => c.isPublic || c.isOfficial)
   const hot = await hotCounts(pool.map(c => c.id))
   const cutoff = new Date(Date.now() - 21 * 864e5).toISOString()
-  const rank = (key: 'live' | 'day' | 'month' | 'all', pick: (c: HomeCard) => boolean = c => (hot.get(c.id)?.[key] ?? 0) > 0) =>
+  const rank = (key: 'live' | 'day' | 'week' | 'month' | 'all', pick: (c: HomeCard) => boolean = c => (hot.get(c.id)?.[key] ?? 0) > 0) =>
     pool.filter(pick).sort((a, b) => (hot.get(b.id)?.[key] ?? 0) - (hot.get(a.id)?.[key] ?? 0) || (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
   // 11/26 사용자: 탭은 신작·전체 두 개만. 신작 = 올리면 바로 1위(최근 3주 작품을 최신순, 11/27 사용자: 공식 작품은 넣지 않는다 — 제작자가 올린 작품만), 전체 = 누적 인원 순.
-  const hotLists: Record<HotTab, HomeCard[]> = { new: interleaveAudience(pool.filter(c => !c.isOfficial && !c.slug?.startsWith('official-') && (c.createdAt ?? '') >= cutoff).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))).slice(0, 10), all: interleaveAudience(rank('all', () => true), true).slice(0, 10) }
+  const hotLists: Record<HotTab, HomeCard[]> = { new: interleaveAudience(pool.filter(c => !c.isOfficial && !c.slug?.startsWith('official-') && (c.createdAt ?? '') >= cutoff).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))).slice(0, 10),
+    // 12/11 사용자: '전체' 탭 대신 월간(30일)·주간(7일) — 그 기간에 대화한 사람 수 순, 같으면 누적 순(기간 안 기록이 없는 작품도 뒤에 채운다).
+    month: interleaveAudience(rank('month', () => true), true).slice(0, 10), week: interleaveAudience(rank('week', () => true), true).slice(0, 10) }
   // 11/13 사용자: 인증 직후(하루)와 로그인 전에는 안내 시트(음성 예고·제작자 모집)를 띄우지 않는다 — 인증한 10명 중 9명이 홈에서 대화를 시작하지 않았다.
   const settled = !!user && (!user.adultVerifiedAt || Date.now() - new Date(user.adultVerifiedAt).getTime() > 86_400_000)
 
@@ -95,13 +97,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
       {/* 12/4 사용자: 배너 작품 카드는 언세이프(성인 전용) 인기 작품 4장 — 표지 그림은 그대로 보여 준다(누르면 상세에서 19 인증). 표지 그림 자체가 노출(coverExplicit)인 작품은 언베일 켠 사람에게만. */}
       {/* 12/4 사용자: 랭킹과 겹치지 않게 — 인기 랭킹(전체·신작)에 나온 작품은 빼고 그다음 인기순. */}
-      <BannerSlider works={pool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && (!c.coverExplicit || !c.veiled) && !hotLists.all.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
+      <BannerSlider works={pool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && (!c.coverExplicit || !c.veiled) && !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
         { href: '/create', src: '/events/creator-carbon-wide-5.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') },
       ]} />
       <HotRanking lists={hotLists} />
       {/* 11/26 사용자: 그 밑은 탐색 탭처럼 작품 카드 격자(대화량 순). */}
       <h2 className={styles.exploreTitle}>{t('탐색')}</h2>
-      <div className={`${styles.grid} ${styles.homeGrid} ${styles.peekGrid}`} style={{ padding: '0 var(--gutter)' }}>{/* 11/27 사용자: 남성향 무리·여성향 무리로 나뉘지 않게 고르게 섞는다(각 쪽 안의 순서는 그대로). *//* 11/27 사용자: 위 순위(전체·신작)에 나온 작품은 이 격자에서 뺀다. */interleaveAudience(pool.filter(c => !hotLists.all.includes(c) && !hotLists.new.includes(c)).sort((a, b) => b.plays - a.plays)).slice(0, 10).map(c => <CharacterCard key={c.id} c={c} />)}</div>
+      <div className={`${styles.grid} ${styles.homeGrid} ${styles.peekGrid}`} style={{ padding: '0 var(--gutter)' }}>{/* 11/27 사용자: 남성향 무리·여성향 무리로 나뉘지 않게 고르게 섞는다(각 쪽 안의 순서는 그대로). *//* 11/27 사용자: 위 순위(전체·신작)에 나온 작품은 이 격자에서 뺀다. */interleaveAudience(pool.filter(c => !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).sort((a, b) => b.plays - a.plays)).slice(0, 10).map(c => <CharacterCard key={c.id} c={c} />)}</div>
       {/* 11/27 사용자: 홈에는 한 줄 + 흐리게 비치는 둘째 줄까지, 나머지는 탐색 탭으로 가는 버튼. */}
       <TransitionLink href="/search/results" className={styles.more}>{t('더 보기')}</TransitionLink>
       {/* 11/25 사용자: 휴대폰·컴퓨터 모두 검색칸·전체 버튼·섹션 줄·작품 격자 없이 배너·지금 가장 핫한·신작만. 검색은 헤더 아이콘, 전체 목록은 탐색 탭. */}

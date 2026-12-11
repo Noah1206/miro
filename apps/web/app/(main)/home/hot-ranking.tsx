@@ -11,21 +11,22 @@ import { coverTitle } from '@/lib/editorial/cover-title'
 import { AfterMount } from '@/components/after-mount'
 import styles from './hot-ranking.module.css'
 
-export type HotTab = 'new' | 'all'
-const TABS: Array<[HotTab, string]> = [['all', '전체'], ['new', '신작']]
+export type HotTab = 'month' | 'week' | 'new'
+// 12/11 사용자: 제목은 '랭킹', 탭은 월간·주간·신작('전체' 대신 월간·주간).
+const TABS: Array<[HotTab, string]> = [['month', '월간'], ['week', '주간'], ['new', '신작']]
 
 /** 11/25~26 사용자: 배너 아래 '지금 가장 핫한' — 신작·전체 탭, 세 개씩 세로로 묶은 순위 열을 옆으로 넘긴다(밀기 — 12/11 사용자: 화살표 버튼은 없앰). */
 export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
   const t = useT()
   const fmt = new Intl.NumberFormat(useLanguage(), { notation: 'compact', maximumFractionDigits: 1 })
-  const [tab, setTab] = useState<HotTab>(lists.new.length ? 'new' : 'all')
+  const [tab, setTab] = useState<HotTab>(lists.new.length ? 'new' : 'month')
   const items = lists[tab]
   const top = items.slice(0, 10)   // 12/9 사용자: 컴퓨터는 한 줄 5개·10위까지, 태블릿은 한 줄 4개·8위까지(9·10위는 CSS 로 숨김)
   const columns = Array.from({ length: Math.ceil(top.length / 3) }, (_, i) => top.slice(i * 3, i * 3 + 3))
-  if (!lists.new.length && !lists.all.length) return null
+  if (!lists.new.length && !lists.month.length) return null
   return <section aria-labelledby="hot-title" className={styles.section}>
     <div className={styles.head}>
-    <h2 id="hot-title" className={styles.title}>{t('인기 랭킹')}</h2>
+    <h2 id="hot-title" className={styles.title}>{t('랭킹')}</h2>
     <div role="tablist" className={styles.tabs}>
       {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t(label)}</button>)}
     </div>
