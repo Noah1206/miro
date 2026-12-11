@@ -73,7 +73,11 @@
   .cover { width: 44%; max-width: 190px; border-radius: 14px; }
   .rank { font-size: 34px; }
   .head .title { font-size: 30px; }
-  .tabs button { padding: 9px 20px; border-radius: 10px; font-size: 16px; }
+  /* 12/11 사용자: 탭(월간·주간·신작)은 제목 밑 줄에, 상자·여백 없는 글자만 — 굵기 500, 흰색(고르지 않은 탭은 흐리게). */
+  .head { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .head .tabs { gap: 18px; justify-content: flex-start; }
+  .tabs button, .tabs button[aria-selected='true'] { padding: 0; border-radius: 0; background: none; color: var(--color-text-primary); /* 다크에서 흰색, 라이트에서는 진한 글자 */ font-size: 17px; font-weight: 500; }
+  .tabs button:not([aria-selected='true']) { opacity: .45; }
 }
 /* 12/4 사용자: 컴퓨터 인기 랭킹 표지도 2:3 → 3:4 로 짧게(아래 격자와 같게). */
 @media (min-width: 1024px) { .cover [style*="aspect-ratio"] { aspect-ratio: 3 / 4 !important; } }
