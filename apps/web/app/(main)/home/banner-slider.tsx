@@ -12,7 +12,8 @@ import styles from './banner-slider.module.css'
  * 가운데 배너 양옆으로 이전·다음 배너가 어둡게 걸쳐 보인다(레퍼런스). 끝없이 돌도록 앞뒤에 복제 한 장씩 두고, 복제에 닿으면 소리 없이 진짜 자리로 옮긴다.
  * 가로 스크롤 스냅이라 손으로도 넘길 수 있고, 만지는 동안과 화면 밖에서는 멈춘다.
  */
-export type EventBanner = { href: string; src: string; label: string }
+/** square(12/12): 좁은 화면(767px 이하)에서 쓰는 정사각형 그림 — 가로로 긴 그림을 정사각형으로 자르면 글씨가 잘린다. */
+export type EventBanner = { href: string; src: string; label: string; square?: string }
 export function BannerSlider({ works, events }: { works: HomeCard[]; events: EventBanner[] }) {
   const track = useRef<HTMLDivElement>(null)
   const n = works.length + events.length
@@ -39,7 +40,10 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
   }, [n])
   const event = (e: EventBanner, key: string, clone = false) => (
     <TransitionLink key={key} href={e.href} aria-label={e.label} aria-hidden={clone || undefined} tabIndex={clone ? -1 : undefined} className={styles.slide}>
-      <img src={e.src} alt="" width={1800} height={510} className={styles.eventImage} />
+      <picture className={styles.eventPicture}>
+        {e.square && <source media="(max-width: 767px)" srcSet={e.square} />}
+        <img src={e.src} alt="" width={1800} height={510} className={styles.eventImage} />
+      </picture>
     </TransitionLink>
   )
   // 11/27 사용자: 작품 배너도 이벤트 배너처럼 한 장의 그림으로 — 표지를 흐리게 깐 배경 + 오른쪽에 표지가 번지듯 이어지고 그 위에 제목.
