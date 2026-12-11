@@ -156,7 +156,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
       <section className={`chat-main ${styles.main}`}>
         <ChatSiteHeader unveil={unveilOn} profile={profile} />
         {/* 12/8 사용자(에덴처럼): PC 왼쪽에 방 메뉴 + 채팅 목록. */}
-        <ChatSide userId={user.id} current={sessionId} list={false}><RoomSide sessionId={sessionId} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} characterHref={`/character/${loaded.characterId}`} hasModels={modelOptions.choices.length > 0} /></ChatSide>
+        <ChatSide userId={user.id} current={sessionId} list={false}><RoomSide sessionId={sessionId} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} characterHref={`/character/${loaded.characterId}`} hasModels={modelOptions.choices.length > 0} /></ChatSide>
         <header className={styles.header}>
           <Back href="/archive" />
           <div className={styles.headerIdentity}><div className={styles.headerTitleRow}>{/* 11/12 사용자: 헤더에 작품·캐릭터 사진 없이 이름만 */}<h1 className={styles.title}>{coverTitle({ slug: loaded.characterSlug, name: loaded.characterName })}</h1></div></div>
@@ -164,7 +164,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
           {(rec?.bgm?.length ?? 0) > 0 && <ChatBgm sessionId={sessionId} />}
           {/* 11/22 사용자: 휴대폰 채팅방 머리에도 19 토글(컴퓨터는 위 사이트 머리에 이미 있다). */}
           <span className={styles.headerUnveil}><HomeUnveilToggle key={String(unveilOn)} enabled={unveilOn} signedIn /></span>
-          <RoomMenu sessionId={sessionId} initialPersona={s.userPersona ?? null} characterName={loaded.characterName} profile={profile} entry={loaded.entry} portrait={loaded.characterPhoto} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} characterHref={`/character/${loaded.characterId}`} choices={modelOptions.choices} turnCount={s.turnCount} roomVoice={roomVoice} avgCharge={avgCharge} avgTurns={recentCharges.length} />
+          <RoomMenu sessionId={sessionId} initialPersona={s.userPersona ?? null} characterName={loaded.characterName} profile={profile} entry={loaded.entry} portrait={loaded.characterPhoto} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} characterHref={`/character/${loaded.characterId}`} choices={modelOptions.choices} turnCount={s.turnCount} roomVoice={roomVoice} avgCharge={avgCharge} avgTurns={recentCharges.length} />
         </header>
         <VoiceStatus />
 
@@ -187,7 +187,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
         <CoachMarks storageKey="miro:tour:chat:v2" steps={CHAT_COACH} />
         {/* 12/8 제작자 커스텀 화면(JSX·HTML) — '화면' 버튼. */}
         <UiPanel components={rec?.uiComponents ?? []} status={s.character.worldRole.lastStatus ?? null} />
-        {<ChatComposer adultAllowed={!(await minor)} sessionId={sessionId} characterName={loaded.characterName} firstReplies={s.turnCount === 0 ? firstReplies?.map(fill) : undefined} modelOptions={modelOptions} messengerHref={loaded.experienceType === 'reality' ? `/messages/${sessionId}` : undefined} commands={loaded.commands.map(({ name, hint }) => ({ name, hint }))   /* 12/4 보안: 지시문(prompt)은 서버에만 */}
+        {<ChatComposer adultAllowed={!(await minor)} sessionId={sessionId} characterName={loaded.characterName} firstReplies={s.turnCount === 0 ? firstReplies?.map(fill) : undefined} modelOptions={modelOptions} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} commands={loaded.commands.map(({ name, hint }) => ({ name, hint }))   /* 12/4 보안: 지시문(prompt)은 서버에만 */}
           persona={{ sessionId, current: loaded.snapshot.userPersona ?? null, mine: myPersona, presets: rec?.presets ?? [] }}
           photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />}
       </section>
