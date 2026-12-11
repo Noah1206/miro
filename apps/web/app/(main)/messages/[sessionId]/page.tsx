@@ -25,7 +25,11 @@ import { isUnveilPhoto } from '@/lib/unveil-photo'
  * 문자(카톡형) 페이지 — 미로 캐릭터가 먼저 보낸 연락, 내가 보낸 문자, 통화 기록이 여기 모인다.
  * 캐릭터챗(/chat)은 만나서 나누는 장면이고, 여기는 각자 있는 곳에서 폰으로 주고받는 곳이다.
  */
+/** 12/12 사용자: DM(문자) 화면을 닫았다 — 주소로 들어와도 같은 방의 캐릭터챗으로 보낸다. 화면 코드와 문자 기록은 그대로 둔다(되살리려면 이 값을 false 로). */
+const DM_CLOSED: boolean = true
+
 export default async function MessagesPage({ params, searchParams }: { params: Promise<{ sessionId: string }>; searchParams: Promise<{ call?: string }> }) {
+  if (DM_CLOSED) redirect(`/chat/${(await params).sessionId}`)
   const t = await getT()
   const user = await currentUser()
   if (!user) redirect('/login')
