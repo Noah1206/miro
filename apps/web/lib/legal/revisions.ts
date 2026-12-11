@@ -80,6 +80,7 @@ export const REVISIONS: Revision[] = [
     { clause: '6항(처리 위탁)', before: 'Supabase: 데이터베이스와 사진 저장, 소셜 로그인 중개 / Vercel: 웹 서비스 운영', after: 'Cloudflare: 서비스 접속 중계와 보안 / Supabase: 충전 잔액 실시간 알림 전달만 / Vercel: 삭제(웹·데이터베이스·사진은 운영자 국내 서버에서 직접 운영)' },
     { clause: '7항(국외 이전)', before: 'Vercel Inc.(미국): 서비스 요청 정보, 서버 오류 기록, 방문 집계', after: 'Cloudflare, Inc.(미국 등): 서비스 요청 정보(접속 IP·요청 주소·기기 정보)와 주고받는 내용을 암호화해 중계' },
     { clause: '9항·10항', before: '클라우드 사업자 데이터센터에 저장 / Vercel Web Analytics 사용', after: '운영자가 관리하는 국내 서버에 저장 / Vercel Web Analytics 삭제' },
+    { clause: '6항(처리 위탁)', before: '(없음)', after: '코리아포트원·KG이니시스: 워든 충전 때 신용카드 결제 처리' },
   ] },
   // 11/11 창작 보상 출금 — 출금을 신청한 크리에이터에게서만 실명·계좌·주민등록번호를 받는다. 수집 항목이 늘어 처리방침 16항대로 30일 전 공지.
   { doc: 'privacy', from: '2026-11-20', to: '2026-12-11', announcedAt: '2026-11-11', kind: 'major', changes: [
