@@ -14,6 +14,7 @@ import { accountProfile } from '@/lib/account-profile'
 import { HeaderProfile, HeaderProfileGuest } from './profile-link'
 import { HeaderWallet } from '@/components/header-wallet'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { FeedbackButton } from '@/components/feedback-button'
 import { BannerSlider } from './banner-slider'
 import { HomeViewBeacon, HomeVoiceWake } from './view-beacon'
 import { VoiceSoonSheet } from './voice-soon-sheet'
@@ -85,6 +86,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       </header>
 
       <HomeViewBeacon signedIn={!!user} />
+      <FeedbackButton signedIn={!!user} />
       {user && feature('characterVoice') && !voicePaused() && <HomeVoiceWake />}
 
       {/* 11/12 음성 서버가 멈춘 동안: 음성 모드 예고 시트(이 기기에 한 번, 로그인한 사람만). */}

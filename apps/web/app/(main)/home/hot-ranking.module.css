@@ -52,8 +52,6 @@
 .head .title { padding: 0; margin: 0; font-size: 30px; }
 .head .tabs { padding: 0; margin: 0; flex: none; }
 @media (max-width: 480px) { .head .title { font-size: 26px; } }
-/* 12/11 사용자: 휴대폰은 배너가 없어 헤더 바로 밑이 인기 랭킹 — 사이 공백을 줄인다(위 여백 20+14 → 0+4). */
-@media (max-width: 480px) { .section { margin-top: 0; } .head { padding-top: 4px; } }  /* 12/12: 배너가 481px~ 부터 보여 이 줄임은 휴대폰만 */
 /* 12/11 사용자: 휴대폰 순위는 세 개씩 세로 묶음 그대로(한 줄 카드로 바꿨다가 되돌림) — 표지만 더 크게(38%·150px → 44%·190px, 묶음 폭 80 → 86%), 9위까지(10위 묶음 숨김).
    제목(26 → 30)·전체/신작 버튼도 키운다. 태블릿·컴퓨터(768px~)는 그대로. */
 @media (max-width: 480px) {
