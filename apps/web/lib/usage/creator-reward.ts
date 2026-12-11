@@ -53,6 +53,8 @@ async function accrueOwnerReward(tx: UsageTransaction, opts: { reservationId: st
   // 게스트·가입 직후 계정의 대화는 보상하지 않는다 — 계정을 새로 만들어 자기 작품을 돌리는 걸 막는다.
   const [payer] = await tx.select({ isGuest: users.isGuest, createdAt: users.createdAt }).from(users).where(eq(users.id, opts.payerId)).limit(1)
   if (!payer || payer.isGuest || Date.now() - payer.createdAt.getTime() < REWARD_NEW_ACCOUNT_DAYS * 86_400_000) return
+  // 12/11 사용자: 같은 기기에서 쓰인 계정끼리는 대화 보상 없음(응원과 같은 규칙).
+  if (await sharesDevice(opts.payerId, c.ownerId, null, tx)) return
   // 한 사람 → 같은 크리에이터 하루 상한. 보낸 사람(예약의 주인)은 기록의 예약 id 로 찾는다.
   const [today] = await tx.execute<{ sum: number }>(sql`select coalesce(sum(g.amount), 0)::int as sum from ${rechargeGrants} g
     join ${usageLedger} l on l.id::text = split_part(g.external_ref, '|', 1)
@@ -99,11 +101,15 @@ export async function accrueVoiceReward(opts: { sessionId: string; messageId: st
     if (!l || l.status !== 'committed' || l.userId !== opts.payerId) return
     const [payer] = await tx.select({ isGuest: users.isGuest, createdAt: users.createdAt }).from(users).where(eq(users.id, opts.payerId)).limit(1)
     if (!payer || payer.isGuest || Date.now() - payer.createdAt.getTime() < REWARD_NEW_ACCOUNT_DAYS * 86_400_000) return
+    // 12/11 사용자: 같은 기기에서 쓰인 계정의 목소리에는 보상 없음(나누는 수는 그대로 — 같은 기기 몫은 그냥 안 준다).
+    const sameDevice = new Set<string>()
+    for (const v of owned) if (await sharesDevice(opts.payerId, v.ownerId, null, tx)) sameDevice.add(v.ownerId)
     const [paid] = await tx.select({ n: sql<number>`coalesce(sum(${rechargeLedger.amount}), 0)::int` }).from(rechargeLedger)
       .innerJoin(rechargeGrants, and(eq(rechargeGrants.id, rechargeLedger.grantId), eq(rechargeGrants.source, 'purchase')))
       .where(eq(rechargeLedger.ledgerId, reservationId))
     const share = (n: number) => Math.floor(n * VOICE_REWARD_RATE / owned.length)
     for (const voice of owned) {
+      if (sameDevice.has(voice.ownerId)) continue
       const [today] = await tx.execute<{ sum: number }>(sql`select coalesce(sum(g.amount), 0)::int as sum from ${rechargeGrants} g
         join ${usageLedger} l on l.id::text = split_part(g.external_ref, '|', 1)
         where g.user_id = ${voice.ownerId} and g.provider in (${VOICE_REWARD_PROVIDER}, ${VOICE_REWARD_FREE_PROVIDER}) and g.status = 'active' and l.user_id = ${opts.payerId} and g.created_at >= ${KST_DAY_START}`)
@@ -142,13 +148,13 @@ export async function creatorRewardSummary(userId: string): Promise<{ month: num
 export class CheerError extends Error {}
 
 /**
- * 12/11 사용자: 같은 기기에서 쓰인 계정끼리는 응원 금지 — 카드 충전 → 응원 → 출금으로 현금화하는 길(환금성)을 막는다.
+ * 12/11 사용자: 같은 기기에서 쓰인 계정끼리는 응원 금지, 대화·목소리 보상도 없음 — 카드 충전 → 응원 → 출금으로 현금화하는 길(환금성)을 막는다.
  * 기기 = 방문 통계 쿠키 miro_anon(1년). 화면 이동 기록(page_viewed)에 로그인한 회원과 함께 남으므로, 두 회원이 같은 값을 쓴 적이 있으면 같은 기기로 본다.
  * ponytail: analytics_events 를 user_id 로 훑는다(색인 없음, 지금 수천 행) — 커지면 (user_id) 색인이나 회원-기기 표를 따로 둘 것.
  */
-async function sharesDevice(userId: string, ownerId: string, anonId?: string | null): Promise<boolean> {
+async function sharesDevice(userId: string, ownerId: string, anonId?: string | null, exec: Pick<UsageTransaction, 'execute'> = db): Promise<boolean> {
   const current = anonId && /^[0-9a-f-]{36}$/.test(anonId) ? anonId : ''
-  const rows = await db.execute(sql`select 1 from analytics_events o
+  const rows = await exec.execute(sql`select 1 from analytics_events o
     where o.user_id = ${ownerId} and o.event = 'page_viewed'
       and o.props->>'anonId' in (select s.props->>'anonId' from analytics_events s where s.user_id = ${userId} and s.event = 'page_viewed' union select ${current})
     limit 1`)
