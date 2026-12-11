@@ -89,7 +89,8 @@ export function ArchiveList({ initialPage, channel='chat' }: {
           {/* 11/12 사용자(A안): 제목 자리에 큰 글자 탭 — 고른 쪽만 흰색(베이비챗 '홈 랭킹'). 화면 이름은 화면 낭독기에만. */}
           <h1 className="sr-only">{t('대화')}</h1>
           <nav aria-label={t('대화 종류')} className={styles.channels}>
-            {([['chat', t('캐릭터챗'), '/archive'], ['dm', 'DM', '/archive?channel=dm']] as const).map(([key, label, href]) =>
+            {/* 12/12 사용자: DM 탭은 뺀다(캐릭터챗만). */}
+            {([['chat', t('캐릭터챗'), '/archive']] as const).map(([key, label, href]) =>
               <TransitionLink key={key} href={href} aria-current={channel === key ? 'page' : undefined} className={styles.channel}>{label}</TransitionLink>)}
           </nav>
         {/* 대화 관리 — 누르면 방마다 삭제가 보인다. 지울 방이 없으면 두지 않는다. */}
