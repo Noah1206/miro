@@ -24,7 +24,8 @@ export function discoveryTags(values: string[]): string[] | null {
 }
 
 /** Broad choices stay discoverable. Only observed conversation counts create popularity badges. */
-export function availableDiscoveryGroups(cards: DiscoveryCard[]): DiscoveryGroup[] {
+/** hideEmpty(12/12 사용자): 성인 인증 전에는 걸리는 작품이 하나도 없는 태그(성인 전용 작품에만 있는 태그 등 — 화면에서 흐리게 보이던 것)를 아예 빼고 보여 준다. */
+export function availableDiscoveryGroups(cards: DiscoveryCard[], hideEmpty = false): DiscoveryGroup[] {
   const groups: DiscoveryGroup[] = DISCOVERY_GROUPS.map(group => ({ id: group.id, title: group.title, tags: group.tags.map(tag => `${group.id}:${tag}`) }))
   const signals = cards.filter(card => Number.isFinite(card.plays) && card.plays! > 0).map(card => ({
     text: normalize([card.name, card.role, card.occupation, card.tagline, card.genre, ...card.relationshipKeywords].filter(Boolean).join(' ')),
@@ -39,6 +40,10 @@ export function availableDiscoveryGroups(cards: DiscoveryCard[]): DiscoveryGroup
     group.tags.sort((left, right) => scores.get(right)! - scores.get(left)!)
     const popular = group.tags.filter(tag => scores.get(tag)! > 0).slice(0, 3)
     if (popular.length) group.popularTags = popular
+  }
+  if (hideEmpty) {
+    const texts = cards.map(card => normalize([card.name, card.role, card.occupation, card.tagline, card.genre, ...card.relationshipKeywords].filter(Boolean).join(' ')))
+    for (const group of groups) group.tags = group.tags.filter(tag => { const needles = discoveryTagNeedle(tag).split('/').map(normalize); return texts.some(text => needles.some(needle => text.includes(needle))) })
   }
   return groups.filter(group => group.tags.length)
 }

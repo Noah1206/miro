@@ -15,6 +15,6 @@ export default async function Explore() {
   // 11/22 사용자: 처음 목록은 Rank(대화량 순) — 화면도 같은 정렬 키로 받아 다시 부르지 않는다.
   const { items } = await homeCatalog(user?.id ?? null, { sort: 'ranking' })
   return <Page immersive wide light className={styles.page}>
-    <Suspense><SearchScreen isResults resultsPath="/explore" groups={availableDiscoveryGroups(items)} filterCatalog={items} initialPage={{ items, nextCursor: null }} initialKey="sort=ranking" /></Suspense>
+    <Suspense><SearchScreen isResults resultsPath="/explore" groups={availableDiscoveryGroups(items, !user?.adultVerifiedAt)} filterCatalog={items} initialPage={{ items, nextCursor: null }} initialKey="sort=ranking" /></Suspense>
   </Page>
 }
