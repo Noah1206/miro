@@ -100,6 +100,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       <BannerSlider works={pool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && (!c.coverExplicit || !c.veiled) && !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
         { href: '/create', src: '/events/creator-carbon-wide-5.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') },
       ]} />
+      {/* 12/12 사용자: 배너 밑 공지 한 줄(컴퓨터만 — 휴대폰은 배너가 없다). 글을 바꾸려면 이 줄만 고친다. */}
+      <TransitionLink href="/terms/revisions" className={styles.notice}>
+        <span className={styles.noticeTag}>{t('공지')}</span>
+        <span className={styles.noticeText}>{t('창작 수익 출금은 목요일까지 신청하면 그 주 금요일에 보내 드려요.')}</span>
+        <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
+      </TransitionLink>
       <HotRanking lists={hotLists} />
       {/* 11/26 사용자: 그 밑은 탐색 탭처럼 작품 카드 격자(대화량 순). */}
       <h2 className={styles.exploreTitle}>{t('탐색')}</h2>

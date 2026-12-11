@@ -15,7 +15,7 @@
 .slide { aspect-ratio: 3.4 / 1; }
 /* 12/11 사용자: 휴대폰에서는 배너를 안 보이게(컴퓨터만). */
 @media (max-width: 1023px) { .track { display: none; } }
-@media (min-width: 1024px) { .track { --slide-w: 100%; gap: 14px; }  /* 12/9 사용자: 컴퓨터(사이드바 없음)는 배너를 본문 전체 폭으로(74% → 100%) */ .slide { border-radius: 18px; aspect-ratio: 3.4 / 1; } .title { font-size: 40px; } .blurb { font-size: 16px; } .copy { padding: 0 48px; gap: 12px; } }
+@media (min-width: 1024px) { .track { --slide-w: 100%; gap: 14px; }  /* 12/9 사용자: 컴퓨터(사이드바 없음)는 배너를 본문 전체 폭으로(74% → 100%) */ .slide { border-radius: 18px; aspect-ratio: 4.4 / 1; /* 12/12 사용자: 컴퓨터 배너가 너무 큼 — 3.4:1 → 4.4:1(높이 약 23% 줄임, 이벤트 그림은 위아래가 조금 잘림) */ } .title { font-size: 40px; } .blurb { font-size: 16px; } .copy { padding: 0 48px; gap: 12px; } }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 :global(:where(html[data-theme='light']:has([data-light]))) .slide {
