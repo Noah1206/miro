@@ -11,6 +11,7 @@ import { purgeAbandonedVoices, retireUserVoices } from '@/lib/voice'
 export type DeletionImpact = {
   sessions: number
   createdCharacters: number
+  officialWorks: number   // 12/11: 공식 작품을 가진 운영자 계정은 탈퇴할 수 없다
   memories: number
   events: number
   subscription: 'none' | 'active' | 'cancelled'
@@ -20,7 +21,7 @@ export type DeletionImpact = {
 export async function deletionImpact(userId: string): Promise<DeletionImpact> {
   const [s] = await db.select({ n: sql<number>`count(*)::int` }).from(roleplaySessions)
     .where(and(eq(roleplaySessions.userId, userId), isNull(roleplaySessions.deletedAt)))
-  const [c] = await db.select({ n: sql<number>`count(*)::int` }).from(characters)
+  const [c] = await db.select({ n: sql<number>`count(*)::int`, official: sql<number>`(count(*) filter (where ${characters.isOfficial} or ${characters.slug} like 'official-%'))::int` }).from(characters)
     .where(and(eq(characters.ownerId, userId), isNull(characters.deletedAt)))
   const [m] = await db.select({ n: sql<number>`count(*)::int` }).from(memories)
     .innerJoin(roleplaySessions, eq(roleplaySessions.id, memories.sessionId))
@@ -31,7 +32,7 @@ export async function deletionImpact(userId: string): Promise<DeletionImpact> {
   const [sub] = await db.select({ status: subscriptions.status }).from(subscriptions)
     .where(eq(subscriptions.userId, userId)).limit(1)
   return {
-    sessions: s?.n ?? 0, createdCharacters: c?.n ?? 0, memories: m?.n ?? 0, events: e?.n ?? 0,
+    sessions: s?.n ?? 0, createdCharacters: c?.n ?? 0, officialWorks: c?.official ?? 0, memories: m?.n ?? 0, events: e?.n ?? 0,
     subscription: !sub || sub.status === 'expired' ? 'none' : sub.status,
   }
 }
@@ -41,10 +42,12 @@ export async function deletionImpact(userId: string): Promise<DeletionImpact> {
  * 로그인 차단(users.deleted_at) · 세션 토큰 폐기 · Push 구독 제거 · 역할극/캐릭터 soft delete · 구독 해지.
  * 운영 검토용 보존이 필요한 데이터(신고 스냅샷)는 남는다 — 세부 보존 기간은 TBD.
  */
-export async function deleteAccount(userId: string): Promise<'completed' | 'already'> {
+export async function deleteAccount(userId: string): Promise<'completed' | 'already' | 'blocked'> {
   const [u] = await db.select({ deletedAt: users.deletedAt }).from(users).where(eq(users.id, userId)).limit(1)
   if (!u || u.deletedAt) return 'already'
   const impact = await deletionImpact(userId)
+  // 12/11 운영자 계정 탈퇴로 공식 작품 86개가 한꺼번에 사라졌다 — 공식 작품을 가진 계정은 탈퇴를 막는다.
+  if (impact.officialWorks > 0) return 'blocked'
   const now = new Date()
   await db.transaction(async (tx) => {
     const [req] = await tx.insert(accountDeletions).values({ userId, impact }).returning({ id: accountDeletions.id })
