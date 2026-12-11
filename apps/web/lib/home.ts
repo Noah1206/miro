@@ -206,9 +206,10 @@ export function mixAudience<T extends { audience?: Audience | null }>(items: T[]
   return [...items.filter(c => c.audience !== 'female'), ...items.filter(c => c.audience === 'female')]
 }
 /** 12/11 사용자: 전체 홈은 여성향을 맨 뒤가 아니라 섞어서 — 남성향·여성향을 번갈아(각 쪽 안의 순서는 그대로), 한쪽이 떨어지면 나머지를 잇는다. */
-export function interleaveAudience<T extends { audience?: Audience | null }>(items: T[]): T[] {
+/** femaleFirst: 첫 칸을 여성향(남자 캐릭터)으로 — 12/11 사용자: 인기 랭킹 1위는 남자 한 명. */
+export function interleaveAudience<T extends { audience?: Audience | null }>(items: T[], femaleFirst = false): T[] {
   const m = items.filter(c => c.audience !== 'female'), f = items.filter(c => c.audience === 'female')
-  return Array.from({ length: Math.max(m.length, f.length) }, (_, i) => [m[i], f[i]]).flat().filter((c): c is T => !!c)
+  return Array.from({ length: Math.max(m.length, f.length) }, (_, i) => femaleFirst ? [f[i], m[i]] : [m[i], f[i]]).flat().filter((c): c is T => !!c)
 }
 /** 탐색·검색 결과의 첫 목록 — 서버에서 한 번 섞어 넘긴다(10/27). 화면에서 섞으면 서버 HTML 과 순서가 달라 그릴 때 어긋난다. */
 /** 12/4 사용자: 검색 결과도 섞되 여성향은 홈·탐색처럼 맨 뒤(mixAudience). */
