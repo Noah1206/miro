@@ -51,7 +51,7 @@ export default async function NumbersPage() {
             </tbody>
           </table>
         </div>
-        <p>{t('결제 수단: 신용카드·계좌이체. 쓰지 않은 워든은 충전한 날부터 7일 안에 환불받을 수 있어요. 자세한 기준은 취소·환불 규정을 봐 주세요.')} <a href="/terms/refund" className="hit">{t('취소·환불 규정')}</a></p>
+        <p>{t('결제 수단: 신용카드·계좌이체. 배송 없이 결제가 끝나면 바로 내 지갑에 워든이 들어와요(디지털 재화, 교환 없음). 쓰지 않은 워든은 충전한 날부터 7일 안에 환불받을 수 있어요. 자세한 기준은 취소·환불 규정을 봐 주세요.')} <a href="/terms/refund" className="hit">{t('취소·환불 규정')}</a></p>
       </section>
       <section>
         <h2 id="now">{t('지금 적용 중인 숫자')}</h2>
