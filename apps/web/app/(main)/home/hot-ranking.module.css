@@ -65,20 +65,16 @@
 @media (max-width: 480px) { .head .title { font-size: 26px; } }
 /* 12/11 사용자: 휴대폰은 배너가 없어 헤더 바로 밑이 인기 랭킹 — 사이 공백을 줄인다(위 여백 20+14 → 0+4). */
 @media (max-width: 1023px) { .section { margin-top: 0; } .head { padding-top: 4px; } }
-/* 12/11 사용자(레퍼런스 스크린샷): 휴대폰 순위는 세 개씩 세로 묶음 대신 큰 표지 카드를 한 줄로 옆으로 넘긴다 — 표지 위·글 아래, 화면에 두 장 남짓, 9위까지.
+/* 12/11 사용자: 휴대폰 순위는 세 개씩 세로 묶음 그대로(한 줄 카드로 바꿨다가 되돌림) — 표지만 더 크게(38%·150px → 44%·190px, 묶음 폭 80 → 86%), 9위까지(10위 묶음 숨김).
    제목(26 → 30)·전체/신작 버튼도 키운다. 태블릿·컴퓨터(768px~)는 그대로. */
 @media (max-width: 767px) {
-  .pager { grid-auto-columns: 43%; gap: 12px; }
-  .column { display: contents; }
-  .column > li { min-width: 0; scroll-snap-align: start; }
-  .column:nth-child(n+4) > li { display: none; }   /* 10위는 숨김(9위까지) */
-  .item { flex-direction: column; gap: 10px; }
-  .cover { width: 100%; max-width: none; border-radius: 14px; }
-  .rank { left: 10px; top: 4px; font-size: 34px; }
-  .name { font-size: 16px; }
+  .pager { grid-auto-columns: min(86%, 500px); }
+  .column:nth-child(n+4) { display: none; }
+  .cover { width: 44%; max-width: 190px; border-radius: 14px; }
+  .rank { font-size: 34px; }
   .head .title { font-size: 30px; }
   .tabs button { padding: 9px 20px; border-radius: 10px; font-size: 16px; }
-  .emptyCard { min-height: 280px; }
+}
 }
 /* 12/4 사용자: 컴퓨터 인기 랭킹 표지도 2:3 → 3:4 로 짧게(아래 격자와 같게). */
 @media (min-width: 1024px) { .cover [style*="aspect-ratio"] { aspect-ratio: 3 / 4 !important; } }
