@@ -2244,7 +2244,7 @@
  "계좌번호는 숫자 8~20자리로 적어 주세요.": "Enter the account number as 8–20 digits.",
  "이름과 은행을 확인해 주세요.": "Please check your name and bank.",
  "{n} 워든이 모이면 신청할 수 있어요.": "You can request once you have {n} Warden.",
- "신청했어요. 확인 후 영업일 기준 7일 안에 보내 드려요.": "Requested. We will send it within 7 business days after review.",
+ "신청했어요. 확인 후 영업일 기준 3일 안에 보내 드려요.": "Requested. We will send it within 3 business days after review.",
  "출금할 워든": "Warden to withdraw",
  "{n}원 (세전)": "₩{n} (before tax)",
  "예금주 실명": "Account holder legal name",

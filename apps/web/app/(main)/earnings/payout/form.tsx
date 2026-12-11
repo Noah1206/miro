@@ -19,7 +19,7 @@ export function PayoutForm({ withdrawable, krwPerToken, minTokens }: { withdrawa
   const label = (text: string, input: React.ReactNode) => <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>{text}{input}</label>
   return (
     <form action={action} style={{ display: 'grid', gap: 14 }}>
-      {state.ok && <p role="status" style={{ margin: 0, color: 'var(--color-success, #2e9d5b)', fontSize: 14 }}>{t('신청했어요. 확인 후 영업일 기준 7일 안에 보내 드려요.')}</p>}
+      {state.ok && <p role="status" style={{ margin: 0, color: 'var(--color-success, #2e9d5b)', fontSize: 14 }}>{t('신청했어요. 확인 후 영업일 기준 3일 안에 보내 드려요.')}</p>}
       {state.error && <p role="alert" style={{ margin: 0, color: 'var(--color-danger, #e05a5a)', fontSize: 14 }}>{t(ERRORS[state.error] ?? ERRORS.invalid_request!)}</p>}
       {label(t('출금할 워든'), <input name="tokens" type="number" inputMode="numeric" min={minTokens} max={withdrawable} step={1} required value={tokens} onChange={e => setTokens(Number(e.target.value))} style={field} />)}
       <span className="t-caption" style={{ color: 'var(--color-text-secondary)', marginTop: -8 }}>≈ {t('{n}원 (세전)', { n: (tokens * krwPerToken || 0).toLocaleString('ko-KR') })}</span>
