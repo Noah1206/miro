@@ -25,7 +25,7 @@ const uuidArray = (ids: Iterable<string>) => `{${[...ids].filter(id => /^[0-9a-f
 /** 이벤트 이름 → 화면 문구·분류. 여기 없는 이름은 그대로 보인다. */
 const EVENTS: Record<string, [string, Category]> = {
   login: ['로그인', 'auth'], logout: ['로그아웃', 'auth'], signup: ['가입', 'auth'], account_deleted: ['계정 삭제', 'auth'],
-  page_viewed: ['화면 이동', 'page'], archive_opened: ['보관함 열기', 'page'], upgrade_viewed: ['요금제 보기', 'page'],
+  page_viewed: ['화면 이동', 'page'], page_left: ['나감', 'page'], archive_opened: ['보관함 열기', 'page'], upgrade_viewed: ['요금제 보기', 'page'],
   character_created: ['캐릭터 만들기', 'create'], character_selected: ['캐릭터 선택', 'chat'], rp_started: ['채팅 시작', 'chat'],
   rp_message_sent: ['메시지 전송', 'chat'], ai_ok: ['AI 응답 수신', 'chat'], ai_pending: ['AI 응답 생성 중', 'chat'], scene_changed: ['장면 전환', 'chat'], event_triggered: ['이야기 사건', 'chat'],
   story_ending: ['결말 도달', 'chat'], unveil_enabled: ['언베일 켜기', 'chat'], photo: ['사진 생성', 'create'],
@@ -100,7 +100,7 @@ export async function kpis(online: number, activeSessions: number): Promise<Kpi>
     (select count(distinct props->>'anonId') from analytics_events where event in ('home_viewed', 'page_viewed') and created_at >= ${KST_TODAY} and ${notOps})::int as visitors,
     (select count(*) from public.users where created_at >= ${KST_TODAY} and deleted_at is null and not (id = any(${ops}::uuid[])))::int as signups,
     (select count(*) from analytics_events where event = 'page_viewed' and created_at >= ${KST_TODAY} and ${notOps})::int as views,
-    (select count(*) from analytics_events where event not in ('home_viewed', 'page_viewed') and created_at >= ${KST_TODAY} and ${notOps})::int as acts`)
+    (select count(*) from analytics_events where event not in ('home_viewed', 'page_viewed', 'page_left') and created_at >= ${KST_TODAY} and ${notOps})::int as acts`)
   const k = r as Record<string, number>
   return { online, activeSessions, visitorsToday: k.visitors ?? 0, signupsToday: k.signups ?? 0, pageViewsToday: k.views ?? 0, activityToday: k.acts ?? 0 }
 }
