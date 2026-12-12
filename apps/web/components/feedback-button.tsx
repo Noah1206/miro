@@ -76,10 +76,13 @@ export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours }:
   if (HIDDEN.test(pathname)) return null
   const last = lines.at(-1)
   return <>
-    {!shown && <button type="button" aria-label={t('문의·의견 보내기')} className="feedback-fab" onClick={() => signedIn ? setShown(true) : login(pathname)}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4.5 21l4.3-2.3c1 .2 2.1.3 3.2.3 5.5 0 10-3.6 10-8s-4.5-8-10-8z" /><g fill="var(--color-lavender-300)"><circle cx="8" cy="11" r="1.3" /><circle cx="12" cy="11" r="1.3" /><circle cx="16" cy="11" r="1.3" /></g></svg>
-      {dot && <span aria-label={t('새 답장')} className="feedback-dot" />}
-    </button>}
+    {/* 12/12 레퍼런스를 직접 열어 보고 맞춤: 창이 떠도 버튼은 그 자리에 남아 닫기(×)가 된다(휴대폰은 창이 화면을 덮어 머리의 닫기를 쓴다). */}
+    <button type="button" aria-label={shown ? t('닫기') : t('문의·의견 보내기')} className="feedback-fab" data-open={shown || undefined} onClick={() => shown ? setShown(false) : signedIn ? setShown(true) : login(pathname)}>
+      {shown
+        ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        : <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4.5 21l4.3-2.3c1 .2 2.1.3 3.2.3 5.5 0 10-3.6 10-8s-4.5-8-10-8z" /><g fill="var(--color-lavender-300)"><circle cx="8" cy="11" r="1.3" /><circle cx="12" cy="11" r="1.3" /><circle cx="16" cy="11" r="1.3" /></g></svg>}
+      {dot && !shown && <span aria-label={t('새 답장')} className="feedback-dot" />}
+    </button>
     {shown && <section role="dialog" aria-label={t('미로 문의')} className="support-panel">
       <header className="support-head">
         <span className="support-logo"><LogoMark size={22} label="" /></span>

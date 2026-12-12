@@ -469,6 +469,24 @@ html[data-theme='light'] .support-panel { --sp-bg: #f5f3fc; --sp-card: #ffffff; 
 @media (min-width: 600px) { .support-panel { border-color: var(--sp-line); } }
 .feedback-fab { background: linear-gradient(135deg, #6b46e5 0%, #8b6cf6 55%, #b79cff 100%); box-shadow: 0 8px 22px rgb(107 70 229 / .38); }
 .feedback-fab svg g { fill: #7c5cf0; }
+/* 12/12 레퍼런스 문의 창을 직접 열어 보고 맞춤 — 무채색 바탕, 버튼 위에 뜨는 둥근 창, 운영자 말은 말풍선 없이 글만, 버튼은 열리면 닫기(×). */
+.support-panel { --sp-grad: #6b46e5; --sp-bg: #2c2c2f; --sp-card: #3a3a3e; --sp-line: #ffffff1f; --sp-text: #fff; --sp-sub: #b4b4bb; }
+html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --sp-line: #00000017; --sp-text: #18181b; --sp-sub: #6b6b74; }
+.support-head { border-bottom: 0; padding: 16px 16px 8px; }
+.support-logo { width: 34px; height: 34px; border-radius: 50%; }
+.support-log { gap: 14px; padding: 12px 18px; }
+.support-row:not([data-from='me']) .support-bubble { max-width: 100%; padding: 0; background: none; box-shadow: none; }
+.support-row[data-from='me'] .support-bubble { border-radius: 18px; }
+.support-composer { border-top: 0; background: none; }
+.support-composer textarea { background: var(--sp-card); border-color: transparent; }
+.support-attach { background: var(--sp-card); }
+.feedback-fab[data-open] { border-radius: 50%; background: #fff; color: #18181b; box-shadow: 0 6px 20px rgb(0 0 0 / .28); }
+.feedback-fab[data-open] svg { width: 24px; height: 24px; }
+@media (min-width: 600px) {
+  .support-panel { inset: auto 12px calc(var(--nav-h) + 82px) auto; width: 400px; height: min(700px, calc(100dvh - var(--nav-h) - 106px)); border: 0; border-radius: 28px; box-shadow: 0 12px 44px rgb(0 0 0 / .4); }
+  .support-head > button { display: none; }
+}
+@media (min-width: 1024px) { .support-panel { inset: auto 24px 112px auto; height: min(700px, calc(100dvh - 136px)); } }
 
 /* nav */
 /* 화면 가장자리에서 띄운 글래스 바. 홈 바 여백은 바깥에 두어 탭 높이를 유지한다. */
