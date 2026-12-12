@@ -36,8 +36,7 @@ export function FeedbackButton({ signedIn }: { signedIn: boolean }) {
     </div>
   )
   return <>
-    <button type="button" aria-label={t('문의·의견 보내기')} onClick={() => signedIn ? setOpen(true) : login('/home')}
-      style={{ position: 'fixed', right: 'clamp(10px, 2vw, 32px)' /* 12/12 사용자: 더 오른쪽 — 본문 폭 안쪽이 아니라 창 오른쪽 끝 기준 */, bottom: 'calc(var(--nav-h) + 16px)', zIndex: 29, display: 'grid', placeItems: 'center', width: 52, height: 52, border: 0, borderRadius: 18, background: 'var(--color-lavender-300)', color: '#fff', boxShadow: '0 6px 18px rgb(0 0 0 / .25)', cursor: 'pointer' }}>
+    <button type="button" aria-label={t('문의·의견 보내기')} className="feedback-fab" onClick={() => signedIn ? setOpen(true) : login('/home')}>
       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4.5 21l4.3-2.3c1 .2 2.1.3 3.2.3 5.5 0 10-3.6 10-8s-4.5-8-10-8z" /><g fill="var(--color-lavender-300)"><circle cx="8" cy="11" r="1.3" /><circle cx="12" cy="11" r="1.3" /><circle cx="16" cy="11" r="1.3" /></g></svg>
     </button>
     <Sheet open={open} onClose={() => setOpen(false)} title={t('미로 문의')}>
