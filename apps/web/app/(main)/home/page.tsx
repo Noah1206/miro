@@ -87,11 +87,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
       {/* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄 — 지금 화면(메인 화면)만 진하게, 좁으면 옆으로 넘긴다. */}
       <nav aria-label={t('바로가기')} className={styles.subnav}>
-        <TransitionLink href="/home" aria-current="page">{t('메인 화면')}</TransitionLink>
-        <TransitionLink href="/explore?sort=all">{t('작품 전체')}</TransitionLink>
-        <TransitionLink href="/explore?sort=latest">{t('신작')}</TransitionLink>
-        <TransitionLink href="/explore">{t('랭킹')}</TransitionLink>
-        <TransitionLink href="/creators">{t('크리에이터')}</TransitionLink>
+        {/* 12/12 사용자: 딱 보고 알 수 있는 말로 — 지금 뜨는(홈)·전부 보기·방금 나온 신작·인기 순위. 크리에이터는 뺐다. */}
+        <TransitionLink href="/home" aria-current="page">{t('지금 뜨는')}</TransitionLink>
+        <TransitionLink href="/explore?sort=all">{t('전부 보기')}</TransitionLink>
+        <TransitionLink href="/explore?sort=latest">{t('방금 나온 신작')}</TransitionLink>
+        <TransitionLink href="/explore">{t('인기 순위')}</TransitionLink>
       </nav>
       <HomeViewBeacon signedIn={!!user} />
       <FeedbackButton signedIn={!!user} />
