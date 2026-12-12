@@ -164,6 +164,21 @@
 .noticeTag { flex: none; padding: 2px 8px; border-radius: 6px; background: #6b46e5; color: #fff; font-size: 12px; font-weight: 700; }
 .noticeText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
 
+/* 12/12 사용자(레퍼런스): 휴대폰·좁은 창 헤더 — 아이콘을 크게(검색·테마 18 → 24px, 로고 24 → 28, 프로필 30 → 34), 헤더 밑에 가는 선으로 본문과 구분. */
+@media (max-width: 1023px) {
+  .header { border-bottom: 1px solid var(--color-border); }
+  .headerTools > .headerCircle { width: 36px; height: 36px !important; }
+  .headerCircle svg { width: 24px; height: 24px; }
+  .headerLogo { height: 28px; }
+  .headerLogo img, .headerLogo svg { width: 28px !important; height: 28px !important; }
+  .headerAvatar { width: 34px !important; height: 34px !important; }
+}
+/* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄. */
+.subnav { display: flex; align-items: center; gap: 22px; padding: 14px var(--gutter); overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 16px; font-weight: 600; }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav a { flex: none; color: var(--color-text-tertiary); }
+.subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
+
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 :global(:where(html[data-theme='light']:has([data-light]))) .cardCreator {
     color: var(--color-text-tertiary, hsl(215 18% 47.8%))
