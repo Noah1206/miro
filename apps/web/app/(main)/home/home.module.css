@@ -157,7 +157,7 @@
 /* 11/27 사용자: 헤더 검색 아이콘도 테마 버튼처럼 동그란 테두리 */
 /* 12/11 사용자: 테마·검색 아이콘 테두리 없앰. 테마 버튼도 같은 상자(32px 원)라 휴대폰에서 24px 로 눌려 타원이 되지 않는다. */
 .headerCircle { width: 32px; height: 32px; border: 0 !important; border-radius: 50%; }
-.headerCircle svg { width: 18px; height: 18px; }
+.headerCircle svg { width: 22px; height: 22px; }  /* 12/12 사용자: 컴퓨터도 18 → 22 */
 
 /* 12/12 사용자: 배너 밑 공지 한 줄 — 휴대폰 포함 모든 폭, 배너와 같은 폭. */
 .notice { display: flex; align-items: center; gap: 10px; width: min(1156px, calc(100% - 2 * var(--gutter))); margin: 4px auto 0 var(--gutter); /* 배너·랭킹 네 칸과 같은 폭 */ padding: 12px 16px; border-radius: 12px; background: var(--color-surface-3); color: var(--color-text-secondary); font-size: 14px; }
@@ -167,8 +167,8 @@
 /* 12/12 사용자(레퍼런스): 휴대폰·좁은 창 헤더 — 아이콘을 크게(검색·테마 18 → 24px, 로고 24 → 28, 프로필 30 → 34), 헤더 밑에 가는 선으로 본문과 구분. */
 @media (max-width: 1023px) {
   .header { border-bottom: 1px solid var(--color-border); }
-  .headerTools > .headerCircle { width: 36px; height: 36px !important; }
-  .headerCircle svg { width: 24px; height: 24px; }
+  .headerTools > .headerCircle { width: 40px; height: 40px !important; }
+  .headerCircle svg { width: 28px; height: 28px; }  /* 12/12 사용자: 테마·검색 아이콘 더 크게(24 → 28) */
   .headerLogo { height: 28px; }
   .headerLogo img, .headerLogo svg { width: 28px !important; height: 28px !important; }
   .headerAvatar { width: 34px !important; height: 34px !important; }
