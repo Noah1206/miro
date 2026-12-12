@@ -36,9 +36,10 @@
 @media (min-width: 481px) {
   /* 12/12 사용자: 한 줄이 아니라 두 줄, 한 줄에 4개 — 1~4위 윗줄, 5~8위 아랫줄(카드 280px 고정, 창이 좁으면 옆으로 넘긴다). 9·10위는 숨긴다.
      네 칸 폭(4×280 + 3×12 = 1156px)이 위 배너·공지 줄의 폭이다(banner-slider.module.css·home.module.css 의 1156px 와 같이 고칠 것). */
-  .pager { grid-auto-flow: row; grid-template-columns: repeat(4, 280px); gap: 28px 12px; }
+  /* 12/12 사용자: 컴퓨터에서 배너·공지·카드를 더 크게 — 카드는 280px 아래로는 줄지 않고(좁은 창은 옆으로 넘김), 넓은 창에서는 본문 폭을 네 칸이 나눠 가져 커진다. */
+  .pager { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(280px, 1fr)); gap: 28px 12px; }
   /* 12/12 사용자: 넓은 화면에서 왼쪽에 쏠려 보여 — 제목 줄과 카드 줄을 네 칸 폭(1156px) 상자로 가운데에 둔다(배너·공지와 같은 자리). */
-  .head, .pager { width: min(1156px, calc(100% - 2 * var(--gutter))); margin-inline: auto; padding-inline: 0; }
+  .head, .pager { width: calc(100% - 2 * var(--gutter)); margin-inline: auto; padding-inline: 0; }
   .column:nth-child(3) > :nth-child(3), .column:nth-child(n+4) > li { display: none; }
   .column { display: contents; }
   .column > li { min-width: 0; scroll-snap-align: start; }
