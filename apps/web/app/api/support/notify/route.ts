@@ -8,9 +8,11 @@ import { publishSupport } from '@/lib/support'
 export async function POST(req: Request) {
   const secret = process.env.CRON_SECRET
   if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) return new Response(null, { status: 404 })
-  const body = await req.json().catch(() => null) as { userId?: unknown; text?: unknown } | null
+  const body = await req.json().catch(() => null) as { userId?: unknown; text?: unknown; auto?: unknown } | null
   const userId = typeof body?.userId === 'string' && /^[0-9a-f-]{36}$/i.test(body.userId) ? body.userId : null
   if (!userId) return new Response(null, { status: 400 })
+  // 점검용: { auto: '질문' } 이면 알림 대신 자동 답변만 돌려 본다(운영자만 부를 수 있는 주소).
+  if (typeof body?.auto === 'string') { const { autoReply } = await import('@/lib/support'); await autoReply(userId, body.auto.slice(0, 1000)); return Response.json({ auto: true }) }
   publishSupport(userId)   // 열려 있는 문의 창에는 바로
   const sent = await pushToUser(userId, { title: '미로 문의 답장이 왔어요', body: String(body?.text ?? '').slice(0, 80), url: '/home?support=1', tag: 'support' }).catch(() => null)
   return Response.json({ sent: sent?.sent ?? 0 })
