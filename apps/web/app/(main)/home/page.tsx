@@ -14,6 +14,7 @@ import { accountProfile } from '@/lib/account-profile'
 import { HeaderProfile, HeaderProfileGuest } from './profile-link'
 import { HeaderWallet } from '@/components/header-wallet'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { availableDiscoveryGroups } from '@/lib/discovery-filters'
 import { FeedbackButton } from '@/components/feedback-button'
 import { BannerSlider } from './banner-slider'
 import { HomeViewBeacon, HomeVoiceWake } from './view-beacon'
@@ -36,6 +37,19 @@ const homeJsonLd = {
   ],
 }
 
+/** 12/12 홈 바로가기 줄의 장르 — 한 칸이 탐색 태그 여러 개(같은 분류 안에서는 '또는')를 묶는다. */
+const HOME_GENRES: Array<{ label: string; tags: string[] }> = [
+  { label: '로맨스', tags: ['로맨스', '순애', '러브코미디'] },
+  { label: '판타지', tags: ['판타지', '현대 판타지', '이세계물'] },
+  { label: '시뮬레이션', tags: ['시뮬레이션'] },
+  { label: '무협/사극', tags: ['무협', '사극'] },
+  { label: '학원/오피스', tags: ['캠퍼스물', '오피스물'] },
+  { label: '일상/코믹', tags: ['일상', '개그', '힐링물'] },
+  { label: '미스터리/스릴러', tags: ['미스터리', '스릴러'] },
+  { label: '아포칼립스', tags: ['아포칼립스', '서바이벌'] },
+  { label: '현대물', tags: ['현대물'] },
+]
+
 /** 홈은 캐릭터 목록이 아니라 세계로 들어가는 입구다 — 주제를 가진 행으로 훑는다 (명세서 2.1). */
 export default async function Home({ searchParams }: { searchParams: Promise<{ audience?: string }> }) {
   const user = await currentUser()
@@ -54,6 +68,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   // 11/25 사용자: 배너 아래 '지금 가장 핫한' — 기간별 대화한 사람 수 순, 탭마다 10개(11/27 사용자: 1~10위까지만).
   const pool = sections.all.filter(c => c.isPublic || c.isOfficial)
   const hot = await hotCounts(pool.map(c => c.id))
+  const liveMoods = new Set(availableDiscoveryGroups(pool, true).find(g => g.id === 'mood')?.tags.map(tag => tag.slice(tag.indexOf(':') + 1)) ?? [])
   const cutoff = new Date(Date.now() - 21 * 864e5).toISOString()
   const rank = (key: 'live' | 'day' | 'week' | 'month' | 'all', pick: (c: HomeCard) => boolean = c => (hot.get(c.id)?.[key] ?? 0) > 0) =>
     pool.filter(pick).sort((a, b) => (hot.get(b.id)?.[key] ?? 0) - (hot.get(a.id)?.[key] ?? 0) || (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
@@ -92,6 +107,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <TransitionLink href="/explore?sort=all">{t('전부 보기')}</TransitionLink>
         <TransitionLink href="/explore?sort=latest">{t('방금 나온 신작')}</TransitionLink>
         <TransitionLink href="/explore">{t('인기 순위')}</TransitionLink>
+        {/* 12/12 사용자: 장르 바로가기도 같은 줄에 — 탐색 화면을 그 장르 태그로 연다. 지금 보이는 작품 중에 걸리는 게 없는 장르는 뺀다. */}
+        {HOME_GENRES.filter(g => g.tags.some(tag => liveMoods.has(tag))).map(g =>
+          <TransitionLink key={g.label} href={`/explore?${g.tags.map(tag => `tag=${encodeURIComponent(`mood:${tag}`)}`).join('&')}`}>{t(g.label)}</TransitionLink>)}
       </nav>
       <HomeViewBeacon signedIn={!!user} />
       <FeedbackButton signedIn={!!user} />
