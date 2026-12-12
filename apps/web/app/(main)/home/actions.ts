@@ -32,7 +32,7 @@ export async function supportLoad(): Promise<SupportLine[]> {
   return rows.map(r => ({ id: r.id, from: r.sender === 'user' ? 'me' as const : r.sender === 'bot' ? 'bot' as const : 'miro' as const, text: r.body, image: r.image, at: r.createdAt.toISOString() }))
 }
 
-/** 메시지 하나 보내기(글, 또는 사진과 글) — 저장하고 운영자 채널에 알린다. 자주 묻는 질문이면 자동 답변이 먼저 답한다. 하루 30건. */
+/** 메시지 하나 보내기(글, 또는 사진과 글) — 저장하고 운영자 채널에 알린다. 12/12 사용자: AI 자동 답변은 쓰지 않는다(운영자만 답한다). 하루 30건. */
 export async function supportSend(text: string, image: string | null = null): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireUser()
   const body = String(text ?? '').trim().slice(0, 1000)
@@ -43,9 +43,8 @@ export async function supportSend(text: string, image: string | null = null): Pr
   if (!(await takeUserQuota(user.id, 'feedback', [{ ms: 86_400_000, max: 30 }]))) return { ok: false, error: '오늘은 더 보낼 수 없어요. 내일 다시 보내 주세요.' }
   const { db, supportMessages } = await import('@miro/db')
   await db.insert(supportMessages).values({ userId: user.id, sender: 'user', body, image: photo })
-  const [{ postOperatorNote }, { autoReply }, { afterResponse }] = await Promise.all([import('@/lib/ops/alerts'), import('@/lib/support'), import('@/lib/defer')])
+  const { postOperatorNote } = await import('@/lib/ops/alerts')
   void postOperatorNote(`[문의] ${user.displayName ?? '이름 없음'} · ${user.email ?? '이메일 없음'}\n${body || '(사진)'}${photo ? '\n(사진 첨부)' : ''}\n답장: 관리자 콘솔 › 문의`).catch(() => {})
-  if (body.length >= 2) void afterResponse(() => autoReply(user.id, body))
   return { ok: true }
 }
 
