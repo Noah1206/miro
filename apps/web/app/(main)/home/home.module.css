@@ -174,9 +174,10 @@
   .headerAvatar { width: 34px !important; height: 34px !important; }
 }
 /* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄. */
-.subnav { display: flex; align-items: center; gap: 20px; width: min(1156px, calc(100% - 2 * var(--gutter))); /* 12/12 사용자: 줄 폭을 배너·랭킹 네 칸과 같게 */ margin: 0 auto 0 var(--gutter); padding: 14px 0 18px; /* 12/12 사용자: 아래 여백 */ overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 18px; /* 12/12 사용자: 16 → 18 */ font-weight: 600; }
+.subnav { display: flex; align-items: center; gap: 14px; /* 12/12 사용자: 더 좁게 — 항목 사이 20 → 14, 그림과 글자 사이 6 → 4, 그림 18 → 16, 줄 최대 폭 1156 → 880 */ width: min(880px, calc(100% - 2 * var(--gutter))); /* 12/12 사용자: 줄 폭을 배너·랭킹 네 칸과 같게 */ margin: 0 auto 0 var(--gutter); padding: 14px 0 18px; /* 12/12 사용자: 아래 여백 */ overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 18px; /* 12/12 사용자: 16 → 18 */ font-weight: 600; }
 .subnav::-webkit-scrollbar { display: none; }
-.subnav a { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-tertiary); }
+.subnav a { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-tertiary); }
+.subnav svg { width: 16px; height: 16px; }
 .subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
