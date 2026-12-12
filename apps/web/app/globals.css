@@ -466,6 +466,29 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .support-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 10px; border: 0; background: none; color: var(--color-text-tertiary); font: inherit; font-size: 11.5px; cursor: pointer; }
 .support-tabs button[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
 
+/* 12/12 사용자: "색감이 별로" — 문의 창·버튼을 미로 라벤더로: 머리는 보라 그라데이션에 흰 글자, 바탕은 옅은 라벤더(다크는 짙은 남보라), 카드는 흰색(다크는 한 톤 밝게), 내 말풍선·주 버튼은 같은 그라데이션. */
+.support-panel { --sp-grad: linear-gradient(135deg, #6b46e5 0%, #8b6cf6 55%, #b79cff 100%); --sp-bg: #17151f; --sp-card: #24212f; --sp-line: #ffffff14; --sp-text: #f4f2fa; --sp-sub: #a9a4bd; --sp-accent: #b79cff; background: var(--sp-bg); color: var(--sp-text); }
+html[data-theme='light'] .support-panel { --sp-bg: #f5f3fc; --sp-card: #ffffff; --sp-line: #e6e1f5; --sp-text: #1f1b2e; --sp-sub: #6f6a85; --sp-accent: #6b46e5; }
+.support-head { background: var(--sp-grad); color: #fff; border-bottom: 0; padding: 16px 14px; }
+.support-head span[data-open] { color: #ffffffd9; }
+.support-head span[data-open='true']::before { background: #7dffb0; }
+.support-head > button { color: #fff; }
+.support-logo { background: #fff; }
+.support-card, .support-faq { background: var(--sp-card); box-shadow: 0 1px 0 var(--sp-line), 0 6px 18px rgb(40 20 90 / .06); }
+.support-muted, .support-title, .support-faq > p { color: var(--sp-sub); }
+.support-faq > button { color: var(--sp-text); }
+.support-primary, .support-send, .support-row[data-from='me'] .support-bubble { background: var(--sp-grad); color: #fff; }
+.support-bubble { background: var(--sp-card); box-shadow: 0 1px 0 var(--sp-line); }
+.support-composer, .support-tabs { border-color: var(--sp-line); background: var(--sp-card); }
+.support-composer textarea { background: var(--sp-bg); border-color: var(--sp-line); color: var(--sp-text); }
+.support-attach { background: var(--sp-bg); color: var(--sp-accent); }
+.support-tabs button { color: var(--sp-sub); }
+.support-tabs button[aria-current='page'] { color: var(--sp-accent); }
+.support-danger { border-color: var(--sp-line); }
+@media (min-width: 600px) { .support-panel { border-color: var(--sp-line); } }
+.feedback-fab { background: linear-gradient(135deg, #6b46e5 0%, #8b6cf6 55%, #b79cff 100%); box-shadow: 0 8px 22px rgb(107 70 229 / .38); }
+.feedback-fab svg g { fill: #7c5cf0; }
+
 /* nav */
 /* 화면 가장자리에서 띄운 글래스 바. 홈 바 여백은 바깥에 두어 탭 높이를 유지한다. */
 /* 11/19 iOS 크롬: 아래 도구 막대가 접혀도 fixed 기준이 늦게 따라와 탭 밑에 빈칸이 생겼다 — nav.tsx 가 그 차이(--vv-shift)만큼 내린다. */
