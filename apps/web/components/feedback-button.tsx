@@ -9,31 +9,28 @@ const GREETING = '안녕하세요, 미로예요. 불편한 점이나 바라는 �
 const WAITING = '전달했어요. 운영자가 확인하는 대로 여기에 답이 떠요. 창을 닫아도 대화는 남아 있어요.'
 /** 채팅방·만들기·통화처럼 아래에 입력칸이 있는 화면에서는 버튼을 띄우지 않는다(겹친다). */
 const HIDDEN = /^\/(chat|messages|create|call|live)(\/|$)|^\/stories\/play\//
-type Tab = 'home' | 'chat'
 
 /**
  * 12/12 사용자: 문의 채팅 — 모든 화면 오른쪽 아래의 말풍선 버튼과, 그 위에 뜨는 작은 창(휴대폰은 화면 전체).
- * 탭 둘: 홈(인사·운영 시간·자주 묻는 질문) · 대화(말풍선·사진 첨부). 12/12 사용자: 설정 탭과 그 내용(알림 안내·기록 지우기)은 뺐다.
+ * 12/12 사용자: 홈 탭(자주 묻는 질문)·설정 탭을 빼고 열면 바로 대화(말풍선·사진 첨부)만 남겼다.
  * 새 답장은 SSE(/api/support/stream)로 바로 온다 — 창이 닫혀 있으면 버튼에 빨간 점. 연결이 끊긴 때를 위해 20초마다 한 번 더 읽는다.
  */
-export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours, faq }: { signedIn: boolean; unread?: number; open: boolean; hours: string; faq: [string, string][] }) {
+export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours }: { signedIn: boolean; unread?: number; open: boolean; hours: string }) {
   const t = useT(), login = useLoginSheet(), pathname = usePathname()
   const [shown, setShown] = useState(false)
-  const [tab, setTab] = useState<Tab>('home')
   const [text, setText] = useState('')
   const [photo, setPhoto] = useState<string | null>(null)
   const [lines, setLines] = useState<SupportLine[]>([])
   const [dot, setDot] = useState(unread > 0)
   const [note, setNote] = useState<string | null>(null)
-  const [asked, setAsked] = useState<number | null>(null)
   const [pending, start] = useTransition()
   const [uploading, setUploading] = useState(false)
   const end = useRef<HTMLDivElement>(null)
   const shownRef = useRef(false); shownRef.current = shown
   const load = useCallback(async () => { try { setLines(await supportLoad()) } catch { /* 다음에 다시 */ } }, [])
 
-  // 알림을 눌러 들어온 경우(/home?support=1) 바로 대화 탭으로.
-  useEffect(() => { if (signedIn && new URLSearchParams(location.search).get('support') === '1') { setShown(true); setTab('chat') } }, [signedIn])
+  // 알림을 눌러 들어온 경우(/home?support=1) 바로 창을 연다.
+  useEffect(() => { if (signedIn && new URLSearchParams(location.search).get('support') === '1') setShown(true) }, [signedIn])
   // 실시간 — 로그인한 동안 연결을 하나 열어 둔다. 창이 열려 있으면 다시 읽고, 닫혀 있으면 점만 켠다.
   useEffect(() => {
     if (!signedIn) return
@@ -47,7 +44,7 @@ export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours, f
     const timer = setInterval(() => { if (!document.hidden) void load() }, 20_000)
     return () => clearInterval(timer)
   }, [shown, load])
-  useEffect(() => { if (tab === 'chat') end.current?.scrollIntoView({ block: 'end' }) }, [lines, shown, note, tab, photo])
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [lines, shown, note, photo])
 
   const submit = () => {
     const body = text.trim(), image = photo
@@ -93,20 +90,7 @@ export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours, f
         <button type="button" aria-label={t('닫기')} onClick={() => setShown(false)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
       </header>
 
-      {tab === 'home' && <div className="support-body">
-        <div className="support-card">
-          <p>{t(GREETING)}</p>
-          <p className="support-muted">{openHours ? t('운영 시간이라 곧 답해 드릴 수 있어요.') : t('남겨 두시면 다음 운영 시간에 답해 드려요.')}</p>
-          <button type="button" className="support-primary" onClick={() => setTab('chat')}>{t('문의하기')}</button>
-        </div>
-        <h3 className="support-title">{t('자주 묻는 질문')}</h3>
-        {faq.map(([q, a], i) => <div key={q} className="support-faq">
-          <button type="button" aria-expanded={asked === i} onClick={() => setAsked(asked === i ? null : i)}>{t(q)}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d={asked === i ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} /></svg></button>
-          {asked === i && <p>{t(a)}</p>}
-        </div>)}
-      </div>}
-
-      {tab === 'chat' && <>
+      <>
         <div role="log" aria-live="polite" className="support-body support-log">
           {bubble('miro', t(GREETING), 'greeting')}
           {lines.map(line => bubble(line.from, line.text, line.id, line.image))}
@@ -131,14 +115,7 @@ export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours, f
             </button>
           </div>
         </form>
-      </>}
-
-      <nav className="support-tabs" aria-label={t('문의 창 메뉴')}>
-        {([['home', '홈', 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'], ['chat', '대화', 'M12 4C7 4 3 7.2 3 11.2c0 2.2 1.2 4.1 3.1 5.4L5.4 20l3.9-2c.9.2 1.8.3 2.7.3 5 0 9-3.2 9-7.1S17 4 12 4z']] as const).map(([key, label, d]) =>
-          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{t(label)}
-          </button>)}
-      </nav>
+      </>
     </section>}
   </>
 }

@@ -17,7 +17,6 @@ import { getT } from '@/lib/i18n/server'
 import { AccountProfileProvider } from '@/components/account-profile-provider'
 import { FeedbackButton } from '@/components/feedback-button'
 import { SUPPORT_HOURS, supportOpen } from '@/lib/support'
-import { faqList } from '@/lib/faq'
 import { and, eq, isNull, ne, sql } from 'drizzle-orm'
 import { db, supportMessages } from '@miro/db'
 
@@ -44,7 +43,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         {user && <PushSubscribe autoPrompt vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} name={t('캐릭터')} />}
         {/* 11/21 사용자: 첫 접속에 반쯤 그려진 화면 대신 점만 — 화면이 살아나면 걷힌다. */}
         <HydrationCover />
-        <FeedbackButton signedIn={!!user} unread={supportUnread} open={supportOpen()} hours={t('평일 {from}~{to}시', { from: SUPPORT_HOURS.from, to: SUPPORT_HOURS.to })} faq={faqList().slice(0, 5)} />
+        <FeedbackButton signedIn={!!user} unread={supportUnread} open={supportOpen()} hours={t('평일 {from}~{to}시', { from: SUPPORT_HOURS.from, to: SUPPORT_HOURS.to })} />
         <Nav signedIn={!!user} providers={providers} />
         <div style={{ minWidth: 0 }}><MobileHeader signedIn={!!user} /><NavigationFeedback>{children}</NavigationFeedback></div>
       </div></WalletProvider></AccountProfileProvider>
