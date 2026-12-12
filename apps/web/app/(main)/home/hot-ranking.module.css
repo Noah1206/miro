@@ -75,10 +75,11 @@
 .tabs button:not([aria-selected='true']) { opacity: 1; color: color-mix(in srgb, var(--color-text-primary) 45%, transparent); }
 /* 12/12 사용자: 제목을 더 크게, 제목·탭의 왼쪽 끝을 첫 카드와 같은 선에(제목 줄 안쪽 여백이 남아 24px 들어가 있었다), 탭 글자는 굵게. */
 .tabs button, .tabs button[aria-selected='true'] { font-weight: 700; }
-@media (max-width: 480px) { .head .title { font-size: 32px; } }
+/* 12/12 사용자: 제목 크기를 레퍼런스와 같게 — 767px 이하 24px/30px, 768px~ 36px/44px. */
+@media (max-width: 767px) { .section .head .title { font-size: 24px; line-height: 30px; } }
+@media (min-width: 768px) { .section .head .title { font-size: 36px; line-height: 44px; } }
 @media (min-width: 481px) {
   .section .head { padding-inline: 0; }
-  .head .title { font-size: 36px; }
   /* 12/12 사용자: 창이 좁아져 넷째 카드가 잘릴 정도가 되면 옆으로 넘기지 않는다 — 들어가는 칸 수만큼만 놓고 그 칸들이 폭을 꽉 채우며 커지고, 나머지 카드는 아랫줄로 내려간다(본문 최대 폭에서 4칸). */
   .section .pager { grid-template-columns: repeat(auto-fill, minmax(min(280px, 45%), 1fr)); overflow: visible; }
 }
