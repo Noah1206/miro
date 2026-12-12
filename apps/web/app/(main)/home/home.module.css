@@ -174,7 +174,7 @@
   .headerAvatar { width: 34px !important; height: 34px !important; }
 }
 /* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄. */
-.subnav { display: flex; align-items: center; gap: 22px; padding: 14px var(--gutter); overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 16px; font-weight: 600; }
+.subnav { display: flex; align-items: center; gap: 22px; padding: 14px var(--gutter); overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 18px; /* 12/12 사용자: 16 → 18 */ font-weight: 600; }
 .subnav::-webkit-scrollbar { display: none; }
 .subnav a { flex: none; color: var(--color-text-tertiary); }
 .subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
