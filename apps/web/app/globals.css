@@ -469,12 +469,11 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 /* 12/12 사용자: "색감이 별로" — 문의 창·버튼을 미로 라벤더로: 머리는 보라 그라데이션에 흰 글자, 바탕은 옅은 라벤더(다크는 짙은 남보라), 카드는 흰색(다크는 한 톤 밝게), 내 말풍선·주 버튼은 같은 그라데이션. */
 .support-panel { --sp-grad: linear-gradient(135deg, #6b46e5 0%, #8b6cf6 55%, #b79cff 100%); --sp-bg: #17151f; --sp-card: #24212f; --sp-line: #ffffff14; --sp-text: #f4f2fa; --sp-sub: #a9a4bd; --sp-accent: #b79cff; background: var(--sp-bg); color: var(--sp-text); }
 html[data-theme='light'] .support-panel { --sp-bg: #f5f3fc; --sp-card: #ffffff; --sp-line: #e6e1f5; --sp-text: #1f1b2e; --sp-sub: #6f6a85; --sp-accent: #6b46e5; }
-.support-head { background: var(--sp-grad); color: #fff; border-bottom: 0; padding: 16px 14px; }
-.support-head span[data-open] { color: #ffffffd9; }
-.support-head span[data-open='true']::before { background: #7dffb0; }
-.support-head > button { color: #fff; }
-.support-logo { background: #ffffff2e; }
-.support-logo img { filter: brightness(0) invert(1) !important; }  /* 보라 머리 위라 로고는 늘 흰색 */
+/* 12/12 사용자: 머리에 배경은 두지 않는다 — 창 바탕 그대로, 글자는 본문색, 아래에 가는 선만. */
+.support-head { background: none; color: var(--sp-text); border-bottom: 1px solid var(--sp-line); }
+.support-head span[data-open] { color: var(--sp-sub); }
+.support-head > button { color: var(--sp-text); }
+.support-logo { background: var(--sp-card); }
 .support-card, .support-faq { background: var(--sp-card); box-shadow: 0 1px 0 var(--sp-line), 0 6px 18px rgb(40 20 90 / .06); }
 .support-muted, .support-title, .support-faq > p { color: var(--sp-sub); }
 .support-faq > button { color: var(--sp-text); }
