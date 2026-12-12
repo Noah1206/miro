@@ -473,7 +473,8 @@ html[data-theme='light'] .support-panel { --sp-bg: #f5f3fc; --sp-card: #ffffff; 
 .support-head span[data-open] { color: #ffffffd9; }
 .support-head span[data-open='true']::before { background: #7dffb0; }
 .support-head > button { color: #fff; }
-.support-logo { background: #fff; }
+.support-logo { background: #ffffff2e; }
+.support-logo img { filter: brightness(0) invert(1) !important; }  /* 보라 머리 위라 로고는 늘 흰색 */
 .support-card, .support-faq { background: var(--sp-card); box-shadow: 0 1px 0 var(--sp-line), 0 6px 18px rgb(40 20 90 / .06); }
 .support-muted, .support-title, .support-faq > p { color: var(--sp-sub); }
 .support-faq > button { color: var(--sp-text); }
