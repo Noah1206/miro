@@ -485,7 +485,6 @@ html[data-theme='light'] .support-panel { --sp-bg: #f5f3fc; --sp-card: #ffffff; 
 .support-attach { background: var(--sp-bg); color: var(--sp-accent); }
 .support-tabs button { color: var(--sp-sub); }
 .support-tabs button[aria-current='page'] { color: var(--sp-accent); }
-.support-danger { border-color: var(--sp-line); }
 @media (min-width: 600px) { .support-panel { border-color: var(--sp-line); } }
 .feedback-fab { background: linear-gradient(135deg, #6b46e5 0%, #8b6cf6 55%, #b79cff 100%); box-shadow: 0 8px 22px rgb(107 70 229 / .38); }
 .feedback-fab svg g { fill: #7c5cf0; }

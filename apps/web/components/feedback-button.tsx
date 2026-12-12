@@ -2,18 +2,18 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { usePathname } from 'next/navigation'
 import { LogoMark, useLoginSheet } from '@/components/ui'
-import { supportClear, supportLoad, supportSend, supportUpload, type SupportLine } from '@/app/(main)/home/actions'
+import { supportLoad, supportSend, supportUpload, type SupportLine } from '@/app/(main)/home/actions'
 import { useT } from '@/lib/i18n/client'
 
 const GREETING = '안녕하세요, 미로예요. 불편한 점이나 바라는 기능, 궁금한 점을 편하게 남겨 주세요. 운영자가 직접 읽고 이 창에서 답해 드려요.'
 const WAITING = '전달했어요. 운영자가 확인하는 대로 여기에 답이 떠요. 창을 닫아도 대화는 남아 있어요.'
 /** 채팅방·만들기·통화처럼 아래에 입력칸이 있는 화면에서는 버튼을 띄우지 않는다(겹친다). */
 const HIDDEN = /^\/(chat|messages|create|call|live)(\/|$)|^\/stories\/play\//
-type Tab = 'home' | 'chat' | 'settings'
+type Tab = 'home' | 'chat'
 
 /**
  * 12/12 사용자: 문의 채팅 — 모든 화면 오른쪽 아래의 말풍선 버튼과, 그 위에 뜨는 작은 창(휴대폰은 화면 전체).
- * 탭 셋: 홈(인사·운영 시간·자주 묻는 질문) · 대화(말풍선·사진 첨부) · 설정(알림 안내·기록 지우기).
+ * 탭 둘: 홈(인사·운영 시간·자주 묻는 질문) · 대화(말풍선·사진 첨부). 12/12 사용자: 설정 탭과 그 내용(알림 안내·기록 지우기)은 뺐다.
  * 새 답장은 SSE(/api/support/stream)로 바로 온다 — 창이 닫혀 있으면 버튼에 빨간 점. 연결이 끊긴 때를 위해 20초마다 한 번 더 읽는다.
  */
 export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours, faq }: { signedIn: boolean; unread?: number; open: boolean; hours: string; faq: [string, string][] }) {
@@ -26,7 +26,6 @@ export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours, f
   const [dot, setDot] = useState(unread > 0)
   const [note, setNote] = useState<string | null>(null)
   const [asked, setAsked] = useState<number | null>(null)
-  const [confirmClear, setConfirmClear] = useState(false)
   const [pending, start] = useTransition()
   const [uploading, setUploading] = useState(false)
   const end = useRef<HTMLDivElement>(null)
@@ -134,20 +133,8 @@ export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours, f
         </form>
       </>}
 
-      {tab === 'settings' && <div className="support-body">
-        <div className="support-card">
-          <p><b>{t('답장 알림')}</b></p>
-          <p className="support-muted">{t('기기 알림을 켜 두면 운영자의 답장을 알림으로 받아요. 알림을 켜지 않아도 이 버튼의 빨간 점으로 새 답장을 알 수 있어요.')}</p>
-        </div>
-        <div className="support-card">
-          <p><b>{t('문의 기록')}</b></p>
-          <p className="support-muted">{t('지금까지 주고받은 문의를 모두 지워요. 되돌릴 수 없어요.')}</p>
-          <button type="button" className="support-danger" disabled={pending} onClick={() => { if (!confirmClear) { setConfirmClear(true); return } start(async () => { await supportClear(); setLines([]); setConfirmClear(false) }) }}>{confirmClear ? t('정말 지울게요') : t('문의 기록 지우기')}</button>
-        </div>
-      </div>}
-
       <nav className="support-tabs" aria-label={t('문의 창 메뉴')}>
-        {([['home', '홈', 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'], ['chat', '대화', 'M12 4C7 4 3 7.2 3 11.2c0 2.2 1.2 4.1 3.1 5.4L5.4 20l3.9-2c.9.2 1.8.3 2.7.3 5 0 9-3.2 9-7.1S17 4 12 4z'], ['settings', '설정', 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 12l2-1.5-2-3.4-2.4 1a7 7 0 0 0-1.6-.9L14.6 4h-4l-.4 3.2a7 7 0 0 0-1.6.9l-2.4-1-2 3.4L6.2 12l-2 1.5 2 3.4 2.4-1c.5.4 1 .7 1.6.9l.4 3.2h4l.4-3.2c.6-.2 1.1-.5 1.6-.9l2.4 1 2-3.4z']] as const).map(([key, label, d]) =>
+        {([['home', '홈', 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'], ['chat', '대화', 'M12 4C7 4 3 7.2 3 11.2c0 2.2 1.2 4.1 3.1 5.4L5.4 20l3.9-2c.9.2 1.8.3 2.7.3 5 0 9-3.2 9-7.1S17 4 12 4z']] as const).map(([key, label, d]) =>
           <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{t(label)}
           </button>)}

@@ -57,11 +57,3 @@ export async function supportUpload(form: FormData): Promise<{ url: string } | {
   const result = await uploadCharacterImage(file, user.id)
   return result.ok ? { url: result.url } : { error: result.error }
 }
-
-/** 내 문의 기록 지우기(설정 탭) — 되돌릴 수 없다. */
-export async function supportClear(): Promise<void> {
-  const user = await requireUser()
-  const { eq } = await import('drizzle-orm')
-  const { db, supportMessages } = await import('@miro/db')
-  await db.delete(supportMessages).where(eq(supportMessages.userId, user.id))
-}
