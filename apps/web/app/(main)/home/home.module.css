@@ -174,7 +174,7 @@
   .headerAvatar { width: 34px !important; height: 34px !important; }
 }
 /* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄. */
-.subnav { display: flex; align-items: center; gap: 14px; /* 12/12 사용자: 줄 상자는 배너와 같은 폭·같은 자리, 그 안에서 양옆을 똑같이 비운다(오른쪽만 줄이지 않는다) */ width: min(1156px, calc(100% - 2 * var(--gutter))); margin: 0 auto 0 var(--gutter); padding: 14px clamp(12px, 4vw, 48px) 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 18px; /* 12/12 사용자: 16 → 18 */ font-weight: 600; }
+.subnav { display: flex; align-items: center; gap: 14px; /* 12/12 사용자: 배너 폭 안에서 양옆을 똑같이 비운다 — 안쪽 여백(padding)은 옆으로 넘기는 줄에서 오른쪽이 안 비어 보여, 줄 상자 자체를 양쪽에서 같은 만큼 들여놓는다 */ --inset: clamp(12px, 4vw, 48px); width: calc(min(1156px, 100% - 2 * var(--gutter)) - 2 * var(--inset)); margin: 0 auto 0 calc(var(--gutter) + var(--inset)); padding: 14px 0 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 18px; /* 12/12 사용자: 16 → 18 */ font-weight: 600; }
 .subnav::-webkit-scrollbar { display: none; }
 .subnav a { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-tertiary); }
 .subnav svg { width: 16px; height: 16px; }
