@@ -10,7 +10,7 @@ export async function listSupportThreads() {
     from (select distinct user_id from support_messages) m
     join users u on u.id = m.user_id
     join lateral (select body, sender, created_at from support_messages s where s.user_id = m.user_id order by created_at desc limit 1) l on true
-    order by (l.sender = 'user') desc, l.created_at desc limit 200`)
+    order by (l.sender <> 'operator') desc, l.created_at desc limit 200`)
   return [...rows]
 }
 

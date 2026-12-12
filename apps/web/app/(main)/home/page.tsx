@@ -15,9 +15,6 @@ import { HeaderProfile, HeaderProfileGuest } from './profile-link'
 import { HeaderWallet } from '@/components/header-wallet'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { availableDiscoveryGroups } from '@/lib/discovery-filters'
-import { FeedbackButton } from '@/components/feedback-button'
-import { and, eq, isNull, sql } from 'drizzle-orm'
-import { db, supportMessages } from '@miro/db'
 import { BannerSlider } from './banner-slider'
 import { HomeViewBeacon, HomeVoiceWake } from './view-beacon'
 import { VoiceSoonSheet } from './voice-soon-sheet'
@@ -71,7 +68,7 @@ const HOME_GENRES: Array<{ label: string; tags: string[]; icon: keyof typeof NAV
 ]
 
 /** 홈은 캐릭터 목록이 아니라 세계로 들어가는 입구다 — 주제를 가진 행으로 훑는다 (명세서 2.1). */
-export default async function Home({ searchParams }: { searchParams: Promise<{ audience?: string; support?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ audience?: string }> }) {
   const user = await currentUser()
   // 남성향/여성향(11/4) — '전체' 버튼 창에서 고른다. 없으면 전체.
   const params = await searchParams
@@ -86,8 +83,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
     user ? accountProfile(user) : null,
   ])
   const [t, language] = await Promise.all([getT(), getLanguage()])
-  // 12/12 문의 채팅 — 아직 안 읽은 운영자 답장 수(말풍선 버튼의 빨간 점).
-  const supportUnread = user ? (await db.select({ n: sql<number>`count(*)::int` }).from(supportMessages).where(and(eq(supportMessages.userId, user.id), eq(supportMessages.sender, 'operator'), isNull(supportMessages.readAt))))[0]?.n ?? 0 : 0
   // 11/25 사용자: 배너 아래 '지금 가장 핫한' — 기간별 대화한 사람 수 순, 탭마다 10개(11/27 사용자: 1~10위까지만).
   const pool = sections.all.filter(c => c.isPublic || c.isOfficial)
   const hot = await hotCounts(pool.map(c => c.id))
@@ -137,7 +132,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <TransitionLink key={g.label} href={`/explore?${g.tags.map(tag => `tag=${encodeURIComponent(`mood:${tag}`)}`).join('&')}`}><NavIcon name={g.icon} />{t(g.label)}</TransitionLink>)}
       </nav>
       <HomeViewBeacon signedIn={!!user} />
-      <FeedbackButton signedIn={!!user} unread={supportUnread} openNow={params.support === '1'} />
       {user && feature('characterVoice') && !voicePaused() && <HomeVoiceWake />}
 
       {/* 11/12 음성 서버가 멈춘 동안: 음성 모드 예고 시트(이 기기에 한 번, 로그인한 사람만). */}

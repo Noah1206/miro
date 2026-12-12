@@ -1298,8 +1298,10 @@ export const characterLikes = pgTable('character_likes', {
 export const supportMessages = pgTable('support_messages', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  sender: text('sender').$type<'user' | 'operator'>().notNull(),
+  sender: text('sender').$type<'user' | 'operator' | 'bot'>().notNull(),   // bot = 자동 답변(12/12)
   body: text('body').notNull(),
+  /** 첨부 사진(우리 저장소 주소 /media/…). */
+  image: text('image'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   readAt: timestamp('read_at', { withTimezone: true }),
 }, (t) => ({ byUser: index('support_messages_user_idx').on(t.userId, t.createdAt) }))

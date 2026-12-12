@@ -15,6 +15,11 @@ import { WelcomePopup } from '@/components/welcome-popup'
 import { WELCOME_GRANT } from '@miro/config'
 import { getT } from '@/lib/i18n/server'
 import { AccountProfileProvider } from '@/components/account-profile-provider'
+import { FeedbackButton } from '@/components/feedback-button'
+import { SUPPORT_HOURS, supportOpen } from '@/lib/support'
+import { faqList } from '@/lib/faq'
+import { and, eq, isNull, ne, sql } from 'drizzle-orm'
+import { db, supportMessages } from '@miro/db'
 
 const IDS: OAuthProviderId[] = ['google', 'kakao', 'twitter']
 
@@ -25,6 +30,8 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   // 11/8: 가입 단계(동의·본인인증)를 마치지 않은 회원은 어느 화면에서든 그 단계로 — 성인 서비스라 인증 전에는 콘텐츠를 보이지 않는다.
   if (user) { const step = await consentRedirect(user.id); if (step) redirect(step) }
   const t = await getT()
+  // 12/12 문의 채팅 — 모든 화면의 말풍선 버튼. 아직 안 읽은 답장 수(빨간 점), 지금 운영 시간인지, 자주 묻는 질문 다섯 개.
+  const supportUnread = user ? (await db.select({ n: sql<number>`count(*)::int` }).from(supportMessages).where(and(eq(supportMessages.userId, user.id), ne(supportMessages.sender, 'user'), isNull(supportMessages.readAt))))[0]?.n ?? 0 : 0
   const providers = user ? [] : IDS.filter(id => resolveOAuth(id)).map(id => ({ id, label: OAUTH_LABEL[id] }))
   return (
     <LoginSheetProvider providers={providers}>
@@ -37,6 +44,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         {user && <PushSubscribe autoPrompt vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} name={t('캐릭터')} />}
         {/* 11/21 사용자: 첫 접속에 반쯤 그려진 화면 대신 점만 — 화면이 살아나면 걷힌다. */}
         <HydrationCover />
+        <FeedbackButton signedIn={!!user} unread={supportUnread} open={supportOpen()} hours={t('평일 {from}~{to}시', { from: SUPPORT_HOURS.from, to: SUPPORT_HOURS.to })} faq={faqList().slice(0, 5)} />
         <Nav signedIn={!!user} providers={providers} />
         <div style={{ minWidth: 0 }}><MobileHeader signedIn={!!user} /><NavigationFeedback>{children}</NavigationFeedback></div>
       </div></WalletProvider></AccountProfileProvider>
