@@ -38,16 +38,34 @@ const homeJsonLd = {
 }
 
 /** 12/12 홈 바로가기 줄의 장르 — 한 칸이 탐색 태그 여러 개(같은 분류 안에서는 '또는')를 묶는다. */
-const HOME_GENRES: Array<{ label: string; tags: string[] }> = [
-  { label: '로맨스', tags: ['로맨스', '순애', '러브코미디'] },
-  { label: '판타지', tags: ['판타지', '현대 판타지', '이세계물'] },
-  { label: '시뮬레이션', tags: ['시뮬레이션'] },
-  { label: '무협/사극', tags: ['무협', '사극'] },
-  { label: '학원/오피스', tags: ['캠퍼스물', '오피스물'] },
-  { label: '일상/코믹', tags: ['일상', '개그', '힐링물'] },
-  { label: '미스터리/스릴러', tags: ['미스터리', '스릴러'] },
-  { label: '아포칼립스', tags: ['아포칼립스', '서바이벌'] },
-  { label: '현대물', tags: ['현대물'] },
+/** 12/12 사용자: 바로가기 줄의 글자 왼쪽 작은 그림(선 그림, 글자색을 따른다). */
+const NAV_ICONS = {
+  fire: 'M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-1.5.6-2.6 1.4-3.6C9.6 10.6 11 9 12 3ZM12 21a6.5 6.5 0 0 0 6.5-6.5',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
+  crown: 'M4 18h16M4 18 3 8l5 4 4-6 4 6 5-4-1 10',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z',
+  wand: 'M5 19 16 8M14 6l4 4M18 3v3M16.5 4.5h3M6 6v2M5 7h2',
+  pad: 'M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15.5 14h-7l-1.1 1.8A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4ZM8 11v3M6.5 12.5h3M16 12h.01',
+  sword: 'M19 3l-9 9M19 3h-4M19 3v4M8 10l6 6M5 19l4-4M4 20l2-2',
+  book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2ZM4 21V5M8 7h7',
+  smile: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  city: 'M3 21h18M5 21V8l6-4v17M11 10h8v11M8 9v.01M8 13v.01M8 17v.01M15 14v.01M15 18v.01',
+} as const
+const NavIcon = ({ name }: { name: keyof typeof NAV_ICONS }) => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={NAV_ICONS[name]} /></svg>
+
+const HOME_GENRES: Array<{ label: string; tags: string[]; icon: keyof typeof NAV_ICONS }> = [
+  { label: '로맨스', tags: ['로맨스', '순애', '러브코미디'], icon: 'heart' },
+  { label: '판타지', tags: ['판타지', '현대 판타지', '이세계물'], icon: 'wand' },
+  { label: '시뮬레이션', tags: ['시뮬레이션'], icon: 'pad' },
+  { label: '무협/사극', tags: ['무협', '사극'], icon: 'sword' },
+  { label: '학원/오피스', tags: ['캠퍼스물', '오피스물'], icon: 'book' },
+  { label: '일상/코믹', tags: ['일상', '개그', '힐링물'], icon: 'smile' },
+  { label: '미스터리/스릴러', tags: ['미스터리', '스릴러'], icon: 'eye' },
+  { label: '아포칼립스', tags: ['아포칼립스', '서바이벌'], icon: 'bolt' },
+  { label: '현대물', tags: ['현대물'], icon: 'city' },
 ]
 
 /** 홈은 캐릭터 목록이 아니라 세계로 들어가는 입구다 — 주제를 가진 행으로 훑는다 (명세서 2.1). */
@@ -103,15 +121,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄 — 지금 화면(메인 화면)만 진하게, 좁으면 옆으로 넘긴다. */}
       <nav aria-label={t('바로가기')} className={styles.subnav}>
         {/* 12/12 사용자: 딱 보고 알 수 있는 말로 — 지금 뜨는(홈)·전부 보기·방금 나온 신작·인기 순위. 크리에이터는 뺐다. */}
-        <TransitionLink href="/home" aria-current="page">{t('지금 뜨는')}</TransitionLink>
-        <TransitionLink href="/explore?sort=all">{t('전부 보기')}</TransitionLink>
-        <TransitionLink href="/explore?sort=latest">{t('방금 나온 신작')}</TransitionLink>
-        <TransitionLink href="/explore">{t('인기 순위')}</TransitionLink>
+        <TransitionLink href="/home" aria-current="page"><NavIcon name="fire" />{t('지금 뜨는')}</TransitionLink>
+        <TransitionLink href="/explore?sort=all"><NavIcon name="grid" />{t('전부 보기')}</TransitionLink>
+        <TransitionLink href="/explore?sort=latest"><NavIcon name="spark" />{t('방금 나온 신작')}</TransitionLink>
+        <TransitionLink href="/explore"><NavIcon name="crown" />{t('인기 순위')}</TransitionLink>
         {/* 12/12 사용자: 팔로우한 크리에이터의 작품 모음(/following — 로그인 전에는 로그인으로 보낸다). */}
-        <TransitionLink href="/following">{t('팔로우')}</TransitionLink>
+        <TransitionLink href="/following"><NavIcon name="heart" />{t('팔로우')}</TransitionLink>
         {/* 12/12 사용자: 장르 바로가기도 같은 줄에 — 탐색 화면을 그 장르 태그로 연다. 지금 보이는 작품 중에 걸리는 게 없는 장르는 뺀다. */}
         {HOME_GENRES.filter(g => g.tags.some(tag => liveMoods.has(tag))).map(g =>
-          <TransitionLink key={g.label} href={`/explore?${g.tags.map(tag => `tag=${encodeURIComponent(`mood:${tag}`)}`).join('&')}`}>{t(g.label)}</TransitionLink>)}
+          <TransitionLink key={g.label} href={`/explore?${g.tags.map(tag => `tag=${encodeURIComponent(`mood:${tag}`)}`).join('&')}`}><NavIcon name={g.icon} />{t(g.label)}</TransitionLink>)}
       </nav>
       <HomeViewBeacon signedIn={!!user} />
       <FeedbackButton signedIn={!!user} />
