@@ -170,21 +170,24 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
     const token = epoch.current
     locked.current = true; setState('loading'); setError(null)
     const key = `card:${choice}`
+    // 12/12 사용자: 카드로 워든을 받지 못했으면 계좌이체로 안내한다 — 돈이 나가지 않은 것이 분명한 경우만(주문 실패·결제창 실패·결제 미완료·결제 실패/취소 확정).
+    // '확인 중'·'알 수 없음'이거나 상태를 못 읽은 경우는 카드에서 돈이 나갔을 수 있어 넘기지 않는다(두 번 내게 하면 안 된다).
+    let toBank = false
     if (!purchase.current || purchase.current.productId !== key) purchase.current = { productId: key, requestId: crypto.randomUUID() }
     try {
       const started = await startCardPayment(choice, purchase.current.requestId, !!wallet?.minor)
       if (token !== epoch.current) return
-      if (!started.ok) { setError(started.error); setState('failed'); return }
+      if (!started.ok) { setError(started.error); setState('failed'); toBank = true; return }
       const { storeId, channelKey, paymentId, orderName, totalAmount } = started.payment
       let res
       try {
         res = await (await portOne()).requestPayment({ storeId, channelKey, paymentId, orderName, totalAmount, currency: 'CURRENCY_KRW', payMethod: 'CARD',
           customer: { customerId: started.customerId, fullName: buyer.name, phoneNumber: buyer.phone, email: buyer.email },
           redirectUrl: `${location.origin}/recharge/card/return` })
-      } catch { if (token === epoch.current) { setError(msg('결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.')); setState('failed') }; return }
+      } catch { if (token === epoch.current) { setError(msg('결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.')); setState('failed'); toBank = true }; return }
       if (token !== epoch.current) return
       // 창을 닫았거나 카드사·PG 오류 — 다음 시도는 새 주문으로(같은 결제 건을 다시 쓰지 않는다).
-      if (!res || res.code) { purchase.current = null; setError(res?.message || msg('결제를 마치지 않았어요.')); setState('idle'); return }
+      if (!res || res.code) { purchase.current = null; setError(res?.message || msg('결제를 마치지 않았어요.')); setState('idle'); toBank = true; return }
       const confirmed = await confirmCardPayment(paymentId)
       if (token !== epoch.current) return
       sync(confirmed.wallet)
@@ -193,9 +196,10 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
         const request = pending.current
         if (request && confirmed.wallet.available >= request.cost) await execute(request, token)
       } else if (confirmed.status === 'pending') { setError(msg('결제를 확인하고 있어요. 잠시 후 잔액에 반영돼요.')); setState('idle') }
-      else { purchase.current = null; setError(msg('결제가 완료되지 않았어요. 카드에서 빠져나간 금액이 있으면 자동으로 취소돼요.')); setState('failed') }
+      else { purchase.current = null; setError(msg('결제가 완료되지 않았어요. 카드에서 빠져나간 금액이 있으면 자동으로 취소돼요.')); setState('failed'); toBank = confirmed.status === 'failed' || confirmed.status === 'cancelled' }
     } catch { if (token === epoch.current) { setError(msg('결제 상태를 확인하지 못했어요. 잠시 후 잔액을 확인해 주세요.')); setState('failed') } }
     finally { if (token === epoch.current) locked.current = false }
+    if (toBank && token === epoch.current) { toast(t('카드 결제가 되지 않아 계좌이체로 안내해 드려요.')); await checkout(choice) }
   }
 
   async function checkout(choice = selected) {
