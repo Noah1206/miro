@@ -107,6 +107,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <TransitionLink href="/explore?sort=all">{t('전부 보기')}</TransitionLink>
         <TransitionLink href="/explore?sort=latest">{t('방금 나온 신작')}</TransitionLink>
         <TransitionLink href="/explore">{t('인기 순위')}</TransitionLink>
+        {/* 12/12 사용자: 팔로우한 크리에이터의 작품 모음(/following — 로그인 전에는 로그인으로 보낸다). */}
+        <TransitionLink href="/following">{t('팔로우')}</TransitionLink>
         {/* 12/12 사용자: 장르 바로가기도 같은 줄에 — 탐색 화면을 그 장르 태그로 연다. 지금 보이는 작품 중에 걸리는 게 없는 장르는 뺀다. */}
         {HOME_GENRES.filter(g => g.tags.some(tag => liveMoods.has(tag))).map(g =>
           <TransitionLink key={g.label} href={`/explore?${g.tags.map(tag => `tag=${encodeURIComponent(`mood:${tag}`)}`).join('&')}`}>{t(g.label)}</TransitionLink>)}

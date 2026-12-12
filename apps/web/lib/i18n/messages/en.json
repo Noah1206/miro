@@ -2621,6 +2621,8 @@
  "일간": "Daily",
  "월간": "Monthly",
  "주간": "Weekly",
+ "아직 팔로우한 크리에이터가 없어요. 작품을 만든 사람의 프로필에서 팔로우하면 그 사람의 작품이 여기에 모여요.": "You don't follow any creators yet. Follow a creator from their profile and their works will gather here.",
+ "팔로우한 크리에이터가 공개한 작품이 아직 없어요.": "The creators you follow have no public works yet.",
  "아포칼립스": "Apocalypse",
  "학원/오피스": "School/Office",
  "일상/코믹": "Daily/Comedy",
