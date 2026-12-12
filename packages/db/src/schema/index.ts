@@ -1294,6 +1294,16 @@ export const characterLikes = pgTable('character_likes', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({ uniq: uniqueIndex('character_likes_uniq').on(t.characterId, t.userId) }))
 
+/** 12/12 문의 채팅 — 회원 한 명 = 대화 하나(방 표를 따로 두지 않는다). sender 'user' | 'operator', readAt = 상대가 읽은 시각. */
+export const supportMessages = pgTable('support_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  sender: text('sender').$type<'user' | 'operator'>().notNull(),
+  body: text('body').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  readAt: timestamp('read_at', { withTimezone: true }),
+}, (t) => ({ byUser: index('support_messages_user_idx').on(t.userId, t.createdAt) }))
+
 /** 11/12 크리에이터 팔로우 — creator_key 는 회원 id(uuid) 또는 운영 작품 필명('pen:달무리', lib/creator-name). 자기 자신은 서버가 막는다. */
 export const creatorFollows = pgTable('creator_follows', {
   followerId: uuid('follower_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
