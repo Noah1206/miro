@@ -6,6 +6,7 @@ import { getT } from '@/lib/i18n/server'
 import { MAX_USER_VOICES, issueVoicePrompt, myVoices } from '@/lib/voice'
 import styles from '../characters/characters.module.css'
 import { MakeTabs } from '../characters/make-tabs'
+import { DesktopChrome } from '../../home/home-chrome'
 import { VoiceStudio } from './voice-studio'
 import { voiceRewardSummary, VOICE_REWARD_RATE } from '@/lib/usage/creator-reward'
 
@@ -21,6 +22,8 @@ export default async function MyVoices() {
   const [voices, reward] = await Promise.all([ready ? myVoices(user.id) : [], voiceRewardSummary(user.id)])
   return (
     <Page wide className={styles.page}>
+      {/* 12/16 사용자: 만들기 탭도 홈과 똑같은 PC 머리. */}
+      <DesktopChrome user={user} sideActive="/my/characters" />
       <div className={styles.frame}>
         <header className={styles.header}><h1 className="sr-only">{t('내 음성')}</h1><MakeTabs active="voices" /></header>
         {/* 11/12 목소리 보상 — 다른 사람이 내가 공개한 목소리로 답을 들으면 그 턴에 쓴 토큰의 일부가 쌓인다(작품 보상과 같은 지갑). */}

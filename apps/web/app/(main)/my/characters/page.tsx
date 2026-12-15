@@ -9,6 +9,7 @@ import { getT } from '@/lib/i18n/server'
 import styles from './characters.module.css'
 import { MakeTabs } from './make-tabs'
 import { CreatorNotice } from './creator-notice'
+import { DesktopChrome } from '../../home/home-chrome'
 
 type Filter = 'all' | 'public' | 'private' | 'draft'
 const FILTERS: Array<{ key: Filter; label: string }> = [
@@ -43,6 +44,8 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
 
   return (
     <Page wide className={styles.page}>
+      {/* 12/16 사용자: 만들기 탭도 홈과 똑같은 PC 머리(사이드바·바로가기 줄·검색창·오른쪽 도구). 휴대폰은 그대로. */}
+      <DesktopChrome user={user} sideActive="/my/characters" />
       <div className={styles.frame}>
       <header className={styles.header}><h1 className="sr-only">{t('내 캐릭터')}</h1><MakeTabs active="characters" /></header>
       {/* 11/20 사용자: 창작 보상·작품별 수익·작품별 대화 통계 카드를 이 화면에서 뺐다(수익 지갑은 지갑 화면의 "자세히"로 간다). */}

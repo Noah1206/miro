@@ -1,4 +1,8 @@
-import type { AccountProfile } from '@/lib/account-profile'
+import { accountProfile, type AccountProfile } from '@/lib/account-profile'
+import { homeCatalog } from '@/lib/home'
+import { homeUnveilEnabled } from '@/lib/home-mode'
+import { availableDiscoveryGroups } from '@/lib/discovery-filters'
+import { ChatSide } from '@/components/chat-side'
 import { TransitionLink } from '@/components/ui'
 import { HeaderWallet } from '@/components/header-wallet'
 import { HeaderSearchBox } from '@/components/header-search-box'
@@ -96,4 +100,32 @@ export async function HeaderTools({ signedIn, unveil, profile }: { signedIn: boo
 /** 탐색의 PC 오른쪽 도구 — 홈 머리와 같은 자리(위 헤더 오른쪽 끝)에, 휴대폰에선 숨긴다(휴대폰 탐색은 제 머리가 있다). */
 export function DesktopToolsHeader({ children }: { children: React.ReactNode }) {
   return <header className={`${styles.header} ${styles.desktopOnlyHeader}`}>{children}</header>
+}
+
+/** 작품 목록에서 지금 작품이 있는 분위기 태그(바로가기 줄 장르 칸을 거른다). */
+export const liveMoodsOf = (items: Parameters<typeof availableDiscoveryGroups>[0]) =>
+  new Set(availableDiscoveryGroups(items, true).find(g => g.id === 'mood')?.tags.map(tag => tag.slice(tag.indexOf(':') + 1)) ?? [])
+
+/** ponytail: 장르 칸 거르기에 전체 목록을 매번 읽지 않게 이 서버 프로세스에 10분 기억(공개 목록 기준) — 서버가 여러 대가 되면 공용 캐시로. */
+let moodMemo: { at: number; moods: Promise<Set<string>> } | null = null
+function liveMoodsCached(): Promise<Set<string>> {
+  if (!moodMemo || Date.now() - moodMemo.at > 10 * 60_000) {
+    const moods = homeCatalog(null, { sort: 'ranking' }).then(({ items }) => liveMoodsOf(items))
+    moods.catch(() => { moodMemo = null })
+    moodMemo = { at: Date.now(), moods }
+  }
+  return moodMemo.moods
+}
+
+/**
+ * 12/16 사용자: 홈과 똑같은 PC 머리 한 벌 — 왼쪽 사이드바(주요 메뉴·채팅 목록), 위 헤더의 바로가기 줄(+검색창)·오른쪽 도구. 휴대폰에선 아무것도 안 보인다.
+ * sideActive: 사이드바 주요 메뉴에서 진하게 보일 칸. list: 사이드바에 채팅 목록도(본문이 채팅 목록인 화면은 false).
+ */
+export async function DesktopChrome({ user, sideActive = '', subnavActive = '', list = true }: { user: Parameters<typeof accountProfile>[0]; sideActive?: string; subnavActive?: SubnavActive; list?: boolean }) {
+  const [unveil, profile, liveMoods] = await Promise.all([homeUnveilEnabled(user.id), accountProfile(user), liveMoodsCached().catch(() => new Set<string>())])
+  return <>
+    <ChatSide userId={user.id} active={sideActive} list={list} />
+    <DesktopToolsHeader><HeaderTools signedIn unveil={unveil} profile={profile} /></DesktopToolsHeader>
+    <HomeSubnav active={subnavActive} liveMoods={liveMoods} desktopOnly />
+  </>
 }
