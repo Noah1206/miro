@@ -70,10 +70,11 @@
 /* 12/16 사용자: 만들기 — 메뉴 줄 바로 밑에 붙은 버튼. 안의 정렬(그림·글자 왼쪽, 간격·여백)은 메뉴 줄과 같고 높이만 조금 낮게(52 → 46),
    바탕은 짙은 라벤더에서 흰빛으로 번지는 그라데이션(글자가 있는 왼쪽은 짙게), 글씨는 순수 흰색. */
 /* 12/16 사용자: 바탕은 라벤더를 입힌 짙은 색, 투명도를 조금 키워 뒤가 살짝 비치게(흰빛 끝은 옅게 남김). */
-.makeButton { display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 0 14px; box-sizing: border-box; border-radius: 14px;
+/* 12/16 사용자: 만들기는 가운데 정렬, 글씨는 더 가늘게(700 → 500). */
+.makeButton { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 0 14px; box-sizing: border-box; border-radius: 14px;
   border: 1px solid rgba(160, 135, 244, .28);
   background: rgba(112, 70, 206, .45);   /* 12/16 사용자: 그라데이션 없이 한 색 */
-  color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; transition: filter .15s; }
+  color: #fff; font-size: 17px; font-weight: 500; text-decoration: none; transition: filter .15s; }
 .makeButton:hover, .makeButton[aria-current='page'] { filter: brightness(1.12); }
 .makeButton > svg { flex: none; }
 /* 라이트 모드: 흰 바탕 위라 같은 반투명 라벤더가 옅어진다 — 조금 더 짙게, 글씨는 흰색 대신 짙은 라벤더(흰 글씨가 묻히지 않게). */
