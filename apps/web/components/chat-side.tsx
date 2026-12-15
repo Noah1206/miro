@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { listSessions } from '@/lib/ops/archive'
 import { TransitionLink } from '@/components/ui'
+import { NAV_ITEMS } from '@/components/ui/nav-items'
 import { getT } from '@/lib/i18n/server'
 import { ChatSideTop } from './chat-side-top'
 import styles from './chat-side.module.css'
@@ -11,11 +12,17 @@ import styles from './chat-side.module.css'
  */
 export async function ChatSide({ userId, current, children, list = true }: { userId: string; current?: string; children?: ReactNode; /** 12/8 사용자: 대화방 사이드바엔 채팅 목록 없이 메뉴만. */ list?: boolean }) {
   const [{ items }, t] = await Promise.all([list ? listSessions(userId, { channel: 'chat' }) : { items: [] }, getT()])
-  if (!items.length && !children) return null
   return (
     <aside className={`${styles.side} ${children ? '' : styles.narrow}`} aria-label={t('채팅 목록')}>
       {children && <ChatSideTop />}
       {children}
+      {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(홈·탐색·만들기·대화·프로필)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
+      {!children && <nav aria-label={t('주요')} className={styles.mainNav}>
+        {NAV_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === '/home' ? 'page' : undefined}>
+          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
+          <span>{t(it.label)}</span>
+        </TransitionLink>)}
+      </nav>}
       {items.length > 0 && <>
         {/* 12/8 사용자: 제목은 위 메뉴(홈·탐색)와 같은 굵은 글씨로 더 크게, '전체' 글자는 삭제. */}
         <h2 className={styles.head}>{t('채팅 목록')}</h2>

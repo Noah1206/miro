@@ -54,6 +54,13 @@
   .narrow .last { font-size: 13px; }
 }
 
+/* 12/16 사용자: 홈 사이드바 위 주요 메뉴 — 넉넉한 여백의 큰 줄, 아래 채팅 목록과는 선 하나로 나눈다. */
+.mainNav { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--color-border); }
+.navRow { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 12px 14px; box-sizing: border-box; border-radius: 14px; color: var(--color-text-secondary); font-size: 17px; font-weight: 700; text-decoration: none; transition: color .15s, background .15s; }
+.navRow > svg { flex: none; }
+.navRow:hover { color: var(--color-text-primary); background: var(--color-surface-2); }
+.navRow[aria-current='page'] { color: var(--color-text-primary); background: var(--color-surface-2); }
+
 /* 12/8 사용자: 채팅 목록 위쪽 선 삭제 — 홈은 위 메뉴 줄의 아래 선을 지운다(사이드바가 있을 때만). */
 @media (min-width: 1024px) { :global(.app-shell):has(.side.narrow) :global([data-desktop-header]) { border-bottom-color: transparent; } }
 
