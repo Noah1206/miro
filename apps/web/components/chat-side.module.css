@@ -71,14 +71,14 @@
 /* 12/16 사용자: 바탕은 라벤더를 입힌 짙은 색, 투명도를 조금 키워 뒤가 살짝 비치게(흰빛 끝은 옅게 남김). */
 .makeButton { display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 0 14px; box-sizing: border-box; border-radius: 14px;
   border: 1px solid rgba(160, 135, 244, .28);
-  background: linear-gradient(100deg, rgba(89, 53, 166, .62) 0%, rgba(112, 70, 206, .5) 45%, rgba(160, 135, 244, .3) 80%, rgba(236, 229, 255, .16) 100%);
+  background: rgba(112, 70, 206, .45);   /* 12/16 사용자: 그라데이션 없이 한 색 */
   color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; transition: filter .15s; }
 .makeButton:hover, .makeButton[aria-current='page'] { filter: brightness(1.12); }
 .makeButton > svg { flex: none; }
 /* 라이트 모드: 흰 바탕 위라 같은 반투명 라벤더가 옅어진다 — 조금 더 짙게, 글씨는 흰색 대신 짙은 라벤더(흰 글씨가 묻히지 않게). */
 :global(html[data-theme='light']) .makeButton {
-  border-color: rgba(112, 70, 206, .22);
-  background: linear-gradient(100deg, rgba(112, 70, 206, .3) 0%, rgba(132, 96, 232, .22) 50%, rgba(184, 166, 255, .16) 80%, rgba(246, 243, 255, .5) 100%);
+  border-color: rgba(112, 70, 206, .16);
+  background: rgba(132, 96, 232, .12);   /* 12/16 사용자: 라이트 모드는 더 연한 라벤더 한 색 */
   color: #432A7B;
 }
 :global(html[data-theme='light']) .makeButton:hover, :global(html[data-theme='light']) .makeButton[aria-current='page'] { filter: brightness(.96); }
