@@ -65,7 +65,7 @@ export function exploreActive(sort: string | undefined, tags: string[]): SubnavA
 export async function HomeSubnav({ active, liveMoods, desktopOnly = false }: { active: SubnavActive; liveMoods: Set<string>; desktopOnly?: boolean }) {
   const t = await getT()
   const current = (key: SubnavActive) => key === active ? 'page' as const : undefined
-  return <nav aria-label={t('바로가기')} className={`${styles.subnav} ${desktopOnly ? styles.subnavDesktopOnly : ''}`}>
+  return <nav aria-label={t('바로가기')} className={`${styles.subnav} ${desktopOnly ? styles.subnavDesktopOnly : ''}`} data-chrome>
     {/* 12/16 사용자: PC 위 헤더에선 줄 바로 오른쪽에 검색창 — 줄이 넘치면 줄만 옆으로 넘기고 검색창은 남게 링크를 한 묶음으로(휴대폰에선 묶음이 없는 것처럼, display: contents). */}
     <div className={styles.subnavLinks}>
     {/* 12/12 사용자: 딱 보고 알 수 있는 말로 — 지금 뜨는(홈)·전부 보기·방금 나온 신작·인기 순위. 크리에이터는 뺐다. */}
@@ -99,7 +99,7 @@ export async function HeaderTools({ signedIn, unveil, profile }: { signedIn: boo
 
 /** 탐색의 PC 오른쪽 도구 — 홈 머리와 같은 자리(위 헤더 오른쪽 끝)에, 휴대폰에선 숨긴다(휴대폰 탐색은 제 머리가 있다). */
 export function DesktopToolsHeader({ children }: { children: React.ReactNode }) {
-  return <header className={`${styles.header} ${styles.desktopOnlyHeader}`}>{children}</header>
+  return <header className={`${styles.header} ${styles.desktopOnlyHeader}`} data-chrome>{children}</header>
 }
 
 /** 작품 목록에서 지금 작품이 있는 분위기 태그(바로가기 줄 장르 칸을 거른다). */

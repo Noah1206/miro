@@ -40,7 +40,8 @@ export function NavigationFeedback({ children }: { children: ReactNode }) {
   // 11/21 사용자: 뼈대 화면 대신 통통 튀는 점만 — 새 화면이 다 올 때까지.
   return <>
     <RouteProgress />
-    <div style={visible ? { display: 'none' } : undefined} aria-hidden={visible} inert={visible}>{children}</div>
+    {/* 12/16 사용자 "헤더가 다르게 나타난다": 내용을 없애지(display: none) 않고 안 보이게만 — PC 머리(사이드바·바로가기 줄·오른쪽 도구, [data-chrome])는 이동하는 동안에도 그대로 보인다(globals.css). */}
+    <div data-nav-pending={visible || undefined} aria-hidden={visible} inert={visible}>{children}</div>
     {visible && <LoadingDots />}
   </>
 }

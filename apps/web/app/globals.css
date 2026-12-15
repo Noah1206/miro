@@ -851,3 +851,8 @@ html[data-theme='light']:has([data-light]) .character-detail-theme { --color-sur
 @media (prefers-reduced-motion: reduce) { .chat-fx { display: none; } }
 .create-more > summary::-webkit-details-marker { display: none; }
 .create-more[open] > summary svg { transform: rotate(180deg); }
+
+/* 12/16 사용자 "헤더가 다르게 나타난다": 화면을 옮기는 동안(navigation-feedback) 내용은 안 보이게만 하고, PC 머리([data-chrome] — 사이드바·바로가기 줄·오른쪽 도구)는 그대로 보인다.
+   휴대폰은 전처럼 내용 전체를 숨긴다(머리가 내용 안에 섞여 있어 하나만 남으면 어색하다). */
+[data-nav-pending] { visibility: hidden; }
+@media (min-width: 1024px) { [data-nav-pending] [data-chrome] { visibility: visible; } }
