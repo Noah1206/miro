@@ -10,7 +10,7 @@ import styles from './chat-side.module.css'
  * 12/8 사용자: PC 왼쪽 사이드바 — 홈은 채팅 목록만(크랙식), 대화방은 위에 방 메뉴(children)를 두고 아래 채팅 목록(에덴식).
  * 휴대폰(1024px 아래)에선 CSS 로 숨긴다.
  */
-export async function ChatSide({ userId, current, children, list = true }: { userId: string; current?: string; children?: ReactNode; /** 12/8 사용자: 대화방 사이드바엔 채팅 목록 없이 메뉴만. */ list?: boolean }) {
+export async function ChatSide({ userId, current, children, list = true, active = '/home' }: { userId: string; current?: string; children?: ReactNode; /** 12/8 사용자: 대화방 사이드바엔 채팅 목록 없이 메뉴만. */ list?: boolean; /** 12/16 주요 메뉴에서 진하게 보일 칸(홈·탐색). */ active?: string }) {
   const [{ items }, t] = await Promise.all([list ? listSessions(userId, { channel: 'chat' }) : { items: [] }, getT()])
   return (
     <aside className={`${styles.side} ${children ? '' : styles.narrow}`} aria-label={t('채팅 목록')}>
@@ -18,7 +18,7 @@ export async function ChatSide({ userId, current, children, list = true }: { use
       {children}
       {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(홈·탐색·만들기·대화·프로필)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
-        {NAV_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === '/home' ? 'page' : undefined}>
+        {NAV_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
           <span>{t(it.label)}</span>
         </TransitionLink>)}
