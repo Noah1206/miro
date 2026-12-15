@@ -48,30 +48,48 @@
 .panel:has(+ .item) { margin-bottom: 0; }
 .panel + .item { margin-top: -40px; }
 
-/* 대사 — 흰 타원, 검은 테두리. */
-.say {
-  padding: 26px 30px;
+/* 대사·속마음 묶음 — 풍선은 테두리 없는 면만 그리고, 묶음(.run) 전체에 그림자 네 겹으로 테두리를 한 번 두른다.
+   그래서 같은 사람의 풍선끼리 겹친 곳은 선이 사라지고 바깥선만 이어진다(꼬리·생각 동그라미도 같은 선). */
+.run {
+  width: auto;
+  max-width: none;
+  text-align: initial;
+}
+.sayRun { filter: drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000); }
+.thinkRun { filter: drop-shadow(1.5px 0 0 #8a8a8a) drop-shadow(-1.5px 0 0 #8a8a8a) drop-shadow(0 1.5px 0 #8a8a8a) drop-shadow(0 -1.5px 0 #8a8a8a); }
+
+.bubble {
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 60%;
   min-width: 96px;
-  border: 2px solid #000;
   border-radius: 50%;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 대사 — 흰 타원. */
+.sayRun .bubble {
+  padding: 26px 30px;
   background: #fff;
   font-size: clamp(17px, 4.9vw, 22px);
   font-weight: 700;
   line-height: 1.4;
 }
-/* 같은 사람이 이어 말하면 풍선끼리 붙는다. */
-.join { margin-top: -12px; }
-/* 다음이 컷이면 꼬리로 그림을 가리킨다. */
-.tail::before, .tail::after {
+/* 같은 사람이 이어 말하면 풍선끼리 겹친다. */
+.join { margin-top: -24px; }
+/* 다음이 컷이면 꼬리로 그림을 가리킨다(면만 — 테두리는 묶음이 두른다). */
+.tail::after {
   content: '';
   position: absolute;
+  left: 40%;
+  bottom: -16px;
   border-style: solid;
-  border-color: transparent;
+  border-color: #fff transparent transparent;
+  border-width: 18px 6px 0 9px;
 }
-.tail::before { left: 40%; bottom: -18px; border-width: 18px 7px 0 9px; border-top-color: #000; }
-.tail::after  { left: calc(40% + 3px); bottom: -13px; border-width: 14px 5px 0 6px; border-top-color: #fff; }
-.r.tail::before { left: auto; right: 40%; border-width: 18px 9px 0 7px; }
-.r.tail::after  { left: auto; right: calc(40% + 3px); border-width: 14px 6px 0 5px; }
+.r.tail::after { left: auto; right: 40%; border-width: 18px 9px 0 6px; }
 
 /* 외침 — 각진 풍선. */
 .shout {
@@ -91,27 +109,23 @@
 .shout::before { inset: 0; background: #000; }
 .shout::after { inset: 2.5px; background: #fff; }
 
-/* 속마음 — 반투명 회색 생각 풍선 + 작은 동그라미 꼬리. */
-.think {
+/* 속마음 — 회색 생각 풍선 + 마지막 풍선 아래 작은 동그라미 둘(면만 — 테두리는 묶음이 두른다). */
+.thinkRun .bubble {
   padding: 22px 32px;
-  min-width: 96px;
-  border: 1.5px solid #8a8a8a;
-  border-radius: 50%;
-  background: rgba(232, 232, 232, .94);
+  background: #e8e8e8;
   color: #1a1a1a;
   font-size: clamp(15px, 4.1vw, 19px);
   font-weight: 400;
   line-height: 1.45;
 }
-.think::before, .think::after {
+.thinkRun .bubble:last-child::before, .thinkRun .bubble:last-child::after {
   content: '';
   position: absolute;
-  border: 1.5px solid #8a8a8a;
   border-radius: 50%;
-  background: rgba(232, 232, 232, .94);
+  background: #e8e8e8;
 }
-.think::after  { left: 24%; bottom: -20px; width: 16px; height: 12px; }
-.think::before { left: 18%; bottom: -34px; width: 9px; height: 7px; }
+.thinkRun .bubble:last-child::after  { left: 24%; bottom: -20px; width: 16px; height: 12px; }
+.thinkRun .bubble:last-child::before { left: 18%; bottom: -34px; width: 9px; height: 7px; }
 
 /* 서술·행동 — 검은 상자에 흰 글씨. */
 .cap {

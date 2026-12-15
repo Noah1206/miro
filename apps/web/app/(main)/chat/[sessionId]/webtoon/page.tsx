@@ -128,6 +128,13 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
     }
   }
   const bubble = (x?: Item): x is Bubble => !!x && 'key' in x
+  // 같은 사람이 이어서 한 대사(또는 속마음)는 한 묶음 — 풍선끼리 겹치고, 묶음 전체에 테두리를 한 번만 둘러 겹친 곳의 선이 없어진다(CSS .run).
+  const blocks: Array<Item | Bubble[]> = []
+  for (const it of items) {
+    const last = blocks[blocks.length - 1]
+    if (bubble(it) && it.t !== 'shout' && Array.isArray(last) && last[0]!.key === it.key && last[0]!.t === it.t) last.push(it)
+    else blocks.push(bubble(it) && it.t !== 'shout' ? [it] : it)
+  }
   let panelNo = 0
 
   return (
@@ -135,17 +142,22 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
       <PageHeader back={`/chat/${sessionId}`} title={t('웹툰으로 보기')} lead={t('대화와 그때 나온 사진을 웹툰처럼 이어 봐요.')} />
       {!cuts.some(c => c.kind === 'photo') && <p className="t-caption" style={{ marginBottom: 16 }}>{t('아직 대화에 나온 사진이 없어요. 사진이 나오면 컷으로 들어가요.')}</p>}
       <article className={`${styles.strip} ${lettering.className}`}>
-        {items.map((it, i) => {
+        {blocks.map((it, i) => {
+          if (Array.isArray(it)) {
+            const tail = it[0]!.t === 'say' && !Array.isArray(blocks[i + 1]) && (blocks[i + 1] as Item | undefined)?.t === 'panel'
+            return <div key={i} className={`${styles.item} ${styles.run} ${it[0]!.t === 'say' ? styles.sayRun : styles.thinkRun}`}>
+              {it.map((b, k) => <div key={k} className={[styles.bubble, styles[b.side], k > 0 && styles.join, tail && k === it.length - 1 && styles.tail].filter(Boolean).join(' ')}>
+                {b.who && k === 0 && <b className={styles.who}>{b.who}</b>}
+                <Emphasis text={b.text} />
+              </div>)}
+            </div>
+          }
           if (it.t === 'panel') {
             // eslint-disable-next-line @next/next/no-img-element
             return <img key={i} {...characterImageSources(it.src, 'detail')} sizes="(max-width: 760px) 100vw, 720px" alt="" className={`${styles.panel} ${panelNo++ % 2 ? styles.inset : ''}`} loading={panelNo > 3 ? 'lazy' : undefined} decoding="async" />
           }
           if (!bubble(it)) return <p key={i} className={`${styles.item} ${styles[it.t]}`}><Emphasis text={it.text} /></p>
-          const prev = items[i - 1], joined = bubble(prev) && prev.key === it.key
-          return <div key={i} className={[styles.item, styles[it.t], styles[it.side], joined && styles.join, it.t === 'say' && items[i + 1]?.t === 'panel' && styles.tail].filter(Boolean).join(' ')}>
-            {it.who && !joined && <b className={styles.who}>{it.who}</b>}
-            <Emphasis text={it.text} />
-          </div>
+          return <div key={i} className={`${styles.item} ${styles.shout} ${styles[it.side]}`}><Emphasis text={it.text} /></div>
         })}
       </article>
     </Page>
