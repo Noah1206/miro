@@ -1,19 +1,12 @@
 /**
- * 12/15 웹툰 보기 — 대사·서술 글을 풍선·상자 크기로 끊고, 효과음·신음을 찾아 종류를 붙인다.
+ * 12/15 웹툰 보기 — 대사·서술 글을 풍선·상자 크기로 끊고, 신음·몸 소리를 찾아 종류를 붙인다(12/16 사용자: 판타지 효과음은 뺐다).
  * 1) AI 가 블록에 적은 sfx 칸(새 답부터) → 2) 없으면 글자 꼴로 추정(예전 대화).
- * 추정은 낱말 목록이 아니라 '소리 음절'로 한다 — 판타지마다 새 의성어가 나와도(콰과광·쿠구궁·파아앗) 음절이 모두 소리 음절이면 효과음,
- * 종류는 첫 음절로 정한다. ponytail: 첫 음절 규칙이라 섞인 소리(쾅챙)는 앞소리 종류로 — 빗나가면 AI 칸이 바로잡는다.
+ * 추정은 낱말 목록이 아니라 '소리 음절'로 한다 — 새 의성어가 나와도(찌거걱·쮸으읍) 첫 음절이 몸 소리이고 음절이 모두 소리 음절이면 몸 소리.
  */
 import type { SfxKind } from '@miro/engine'
 
-const FIRST: Record<string, SfxKind> = {}
-const add = (kind: SfxKind, syllables: string) => { for (const s of syllables) FIRST[s] = kind }
-add('impact', '쾅콰광꽝꽈과쿵쿠궁꿍구둥두드득펑퍽빡뻑탕텅쿤퉁탁딱똑툭톡쿡뚝우')
-add('slash', '챙창칭깡캉쨍쩡촤좌촥샥삭서')
-add('motion', '슥스쉭슉쓱휙휘슈훅획휭')
-add('magic', '파팟번지징위치칙직빠밧반츠즈')
-// 12/16 사용자: 19 소리(찌걱·츄릅·쮸읍·낼름·꿀럭·뷰릇·팡팡·질컥·푸슉 등)도 — 몸 소리 첫 음절.
-add('body', '철찰척짝츄츕쪽쪼할쭙쯥질꿀꺽흡쮸찌찔쯔쭈낼뷰퓨쀼푸쑤팡찹첩찍')
+/** 몸 소리 첫 음절 — 19 소리(찌걱·츄릅·쮸읍·낼름·꿀럭·뷰릇·팡팡·질컥·푸슉·철퍽 등). */
+const FIRST: Record<string, SfxKind> = Object.fromEntries([...'철찰척짝츄츕쪽쪼할쭙쯥질꿀꺽흡쮸찌찔쯔쭈낼뷰퓨쀼푸쑤팡찹첩찍'].map(s => [s, 'body' as const]))
 /** 소리 음절 — 첫 음절 말고 뒤에 오는 음절(늘임·받침 꼴)까지. */
 const SOUND = new Set([...Object.keys(FIRST), ...'아앙앗어엉으윽응익잉웅욱옥르릉걱썩싹쩍짝각칵락릭직각덕둑뚝쿵궁광왕릅읍름럭렁컥릇슉팍꺽즙퍽쿨큭븃릉'])
 /** 신음 음절. */
@@ -83,20 +76,18 @@ export function pieces(text: string, max: number, mode: 'narr' | 'speech', tagge
 if (process.argv[1]?.endsWith('webtoon-sfx.ts')) {
   const assert = (ok: boolean, what: string) => { if (!ok) throw new Error(what) }
   const kinds = (t: string, mode: 'narr' | 'speech' = 'narr', tagged?: Tagged) => pieces(t, 40, mode, tagged).map(p => p.sfx ?? '-').join(' ')
-  assert(soundKind('콰과광!') === 'impact' && soundKind('쿠구궁—') === 'impact', 'impact')
-  assert(soundKind('서걱.') === 'slash' && soundKind('챙!') === 'slash', 'slash')
-  assert(soundKind('파아앗!') === 'magic' && soundKind('지잉…') === 'magic', 'magic')
-  assert(soundKind('휘익—') === 'motion' && soundKind('철썩.') === 'body', 'motion/body')
-  assert(soundKind('그래.') === null && soundKind('문이 열렸다.') === null, 'not sound')
+  assert(soundKind('콰과광!') === null && soundKind('서걱.') === null && soundKind('파아앗!') === null && soundKind('휘익—') === null, 'fantasy sounds are plain text now')
+  assert(soundKind('철썩.') === 'body' && soundKind('그래.') === null && soundKind('문이 열렸다.') === null, 'not sound')
   assert(moanKind('하읏…') === 'moan' && moanKind('흐윽, 아앙') === 'moan' && moanKind('앗♡') === 'moan', 'moan')
   assert(moanKind('응.') === null && moanKind('아.') === null && moanKind('응응') === null, 'answers are not moans')
   assert(moanKind('하하.') === null && moanKind('흐흐흐') === null && moanKind('아앗!') === null && moanKind('헉!') === null, 'laugh/surprise are not moans')
   assert(moanKind('하앙♡') === 'moan' && moanKind('흐으읏…') === 'moan' && moanKind('응읏, 하앗') === 'moan' && moanKind('후우, 하아…') === 'moan', 'more moans')
   for (const s of ['찌걱찌걱.', '찌걱, 찌걱—', '츄릅.', '쮸읍…', '낼름.', '꿀럭꿀럭', '뷰릇—', '팡팡팡!', '질컥.', '푸슉.', '쪼옥.', '할짝.', '철퍽, 철퍽.', '찔꺽.'])
     assert(soundKind(s) === 'body', `body ${s}`)
-  assert(kinds('콰광! 문이 부서졌다. 먼지가 일었다.') === 'impact -', 'narr split')
+  assert(kinds('콰광! 문이 부서졌다. 먼지가 일었다.') === '-', 'fantasy stays in the caption')
+  assert(kinds('찌걱, 찌걱. 소리가 방을 채웠다.') === 'body -', 'narr split')
   assert(kinds('하읏… 거기는 안 돼.', 'speech') === 'moan -', 'speech moan')
-  assert(kinds('그 순간 쩌정 하는 소리가 울렸다.', 'narr', [{ text: '쩌정', kind: 'slash' }]) === 'slash -', 'tagged inline')
+  assert(kinds('그 순간 쯔읍 하는 소리가 났다.', 'narr', [{ text: '쯔읍', kind: 'body' }]) === 'body -', 'tagged inline')
   assert(pieces('…집에 안 가?', 40, 'speech').length === 1 && pieces('….', 40, 'speech')[0]!.text === '….', 'punctuation kept')
   console.log('webtoon-sfx ok')
 }

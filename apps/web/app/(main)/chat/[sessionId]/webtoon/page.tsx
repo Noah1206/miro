@@ -1,6 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
-import type { CSSProperties } from 'react'
-import { East_Sea_Dokdo, Gaegu, Nanum_Gothic } from 'next/font/google'
+import { Gaegu, Nanum_Gothic } from 'next/font/google'
 import type { SfxKind } from '@miro/engine'
 import { pieces, type Tagged } from '@/lib/webtoon-sfx'
 import { and, asc, eq, isNull } from 'drizzle-orm'
@@ -26,11 +25,8 @@ import styles from './webtoon.module.css'
  * 12/15 사용자: 웹툰 뷰어 기본 형식 — 흰 바탕, 컷은 붙여서, 검은 테두리 말풍선, 글씨는 나눔고딕(SIL OFL, 무료 글꼴).
  */
 const lettering = Nanum_Gothic({ weight: ['400', '800'], subsets: ['latin'], preload: false, display: 'swap' })
-/** 12/16 사용자 참고 자료(판타지 효과음): 붓으로 긁은 듯 가늘고 날카로운 획 — 거친 붓글씨 무료 글꼴(SIL OFL). */
-const sfxFont = East_Sea_Dokdo({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
-/** 12/16 사용자 참고 자료: 몸 소리·신음·숨소리는 손글씨(SIL OFL 무료 글꼴). */
+/** 12/16 사용자 참고 자료: 몸 소리·신음·숨소리는 손글씨(SIL OFL 무료 글꼴). 판타지 효과음은 12/16 사용자 결정으로 뺐다(일반 글로 나온다). */
 const handFont = Gaegu({ weight: '700', subsets: ['latin'], preload: false, display: 'swap' })
-const HAND = new Set(['body', 'moan', 'breath'])
 
 type Cut = { kind: 'photo'; src: string } | { kind: 'segment'; seg: Segment } | { kind: 'me'; who: string; text: string } | { kind: 'scene'; text: string }
 
@@ -116,8 +112,9 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
   }
   let zig = 0
   const side = (key: string) => key === 'me' ? 'r' as const : zig++ % 2 ? 'c' as const : 'l' as const
-  // 12/15 효과음·신음: 블록의 sfx 칸(AI 가 적은 것) → 없으면 글자 꼴로 추정(lib/webtoon-sfx). 효과음은 큰 글씨, 대사 속 신음은 신음 풍선.
-  const tags = (block?: Record<string, unknown>): Tagged => Array.isArray(block?.sfx) ? (block.sfx as Tagged).filter(x => typeof x?.text === 'string') : []
+  // 12/15 신음·몸 소리: 블록의 sfx 칸(AI 가 적은 것) → 없으면 글자 꼴로 추정(lib/webtoon-sfx). 몸 소리는 손글씨, 대사 속 신음은 신음 풍선.
+  // 12/16 판타지 효과음을 빼기 전 답에 적힌 종류(impact 등)는 무시한다 — 그 소리는 일반 글로 남는다.
+  const tags = (block?: Record<string, unknown>): Tagged => Array.isArray(block?.sfx) ? (block.sfx as Tagged).filter(x => typeof x?.text === 'string' && (x.kind === 'body' || x.kind === 'moan')) : []
   const speak = (raw: string, kind: 'say' | 'think', key: string, who?: string, block?: Record<string, unknown>) => {
     for (const p of pieces(clean(raw), kind === 'think' ? 48 : 40, 'speech', tags(block))) {
       if (p.sfx && p.sfx !== 'moan') { items.push({ t: 'sfx', text: p.text, kind: p.sfx, side: side(key) }); continue }
@@ -173,16 +170,9 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
             return <img key={i} {...characterImageSources(it.src, 'detail')} sizes="(max-width: 760px) 100vw, 720px" alt="" className={styles.panel} loading={++panelNo > 3 ? 'lazy' : undefined} decoding="async" />
           }
           if (it.t === 'sfx') {
-            const hand = HAND.has(it.kind)
-            // 손글씨 몸 소리·신음은 짧으면 세로쓰기(참고 자료 '츕.. 츄읍'·'하아..'). 효과음 글꼴엔 '…' 글자가 없어 점으로 바꾼다.
-            const vert = (it.kind === 'body' || it.kind === 'moan') && it.text.replace(/[^가-힣]/g, '').length <= 4
-            const text = it.text.replace(/…/g, hand ? '..' : '...')
-            if (hand) return <p key={i} className={[styles.item, styles.sfx, styles[`sfx_${it.kind}`], styles[it.side], vert && styles.vert, handFont.className].filter(Boolean).join(' ')}>{text}</p>
-            // 판타지 효과음은 글자마다 대각선 계단으로 흩고(참고 자료 '콰/쾅'·'파/지/직'), 글자 수가 많을수록 작게(--n).
-            const chars = [...text.replace(/\s+/g, '')]
-            return <p key={i} className={[styles.item, styles.fx, styles[`sfx_${it.kind}`], styles[it.side], sfxFont.className].join(' ')} style={{ '--n': chars.length } as CSSProperties} aria-label={it.text}>
-              {chars.map((c, k) => <span key={k} aria-hidden style={{ '--i': k } as CSSProperties}>{c}</span>)}
-            </p>
+            // 손글씨 몸 소리·신음은 짧으면 세로쓰기(참고 자료 '츕.. 츄읍'·'하아..'), 말줄임표는 참고 자료처럼 '..'.
+            const vert = it.kind !== 'breath' && it.text.replace(/[^가-힣]/g, '').length <= 4
+            return <p key={i} className={[styles.item, styles.sfx, styles[`sfx_${it.kind}`], styles[it.side], vert && styles.vert, handFont.className].filter(Boolean).join(' ')}>{it.text.replace(/…/g, '..')}</p>
           }
           if (!bubble(it)) return <p key={i} className={`${styles.item} ${styles[it.t]}`}><Emphasis text={it.text} /></p>
           return <div key={i} className={`${styles.item} ${styles.shout} ${styles[it.side]}`}><Emphasis text={it.text} /></div>

@@ -16,8 +16,8 @@ export const VoiceDeliverySchema = z.object({
 
 const RP_BLOCK_TYPES = ['dialogue', 'action', 'narrative', 'npc', 'world', 'thought'] as const
 
-/** 12/15 웹툰 보기: 블록 글 속 효과음·신음의 종류(글자는 블록 text 그대로 — 화면·음성·기억은 이 칸을 읽지 않는다). */
-export const SFX_KINDS = ['impact', 'slash', 'magic', 'motion', 'body', 'moan', 'other'] as const
+/** 12/15 웹툰 보기: 블록 글 속 신음·몸 소리의 종류(글자는 블록 text 그대로 — 화면·음성·기억은 이 칸을 읽지 않는다). 12/16 사용자: 판타지 효과음은 뺐다. */
+export const SFX_KINDS = ['body', 'moan', 'other'] as const
 export type SfxKind = (typeof SFX_KINDS)[number]
 
 /**

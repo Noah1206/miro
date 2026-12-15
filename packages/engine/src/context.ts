@@ -1617,6 +1617,6 @@ Reality intent: {channel:message|push|photo|voice_message|status|missed_call|voi
 const DIALOGUE_CONTRACT = `JSON contract (all state fields are proposals; relationshipDelta must be null):
 {"images":[],"rp":{"blocks":[{BLOCKS}]},"worldDelta":null,"relationshipDelta":null,"sceneDelta":null,"memoryCandidates":[],"eventCandidates":[],"eventUpdates":[],"npcIntroductions":[],"npcActions":[],"realityIntent":null}
 Block type: dialogue|action|narrative|npc|world|thought; speaker is a name or null (thought: this character's own unspoken inner voice). text: 1..2000 characters.
-Optional block field sfx: only when that block's text already contains sound effects or moans, list each exactly as written there — "sfx":[{"text":"콰광!","kind":"impact"}]; kind: impact|slash|magic|motion|body (wet, slapping, sucking, kissing and other bodily sounds)|moan|other. Never add sounds to the text just to fill this.
+Optional block field sfx: only when that block's text already contains moans or bodily sounds (wet, slapping, sucking, kissing), list each exactly as written there — "sfx":[{"text":"하앙♡","kind":"moan"}]; kind: body|moan. Never add sounds to the text just to fill this.
 World: {currentLocation?:string,currentTime?:string,worldStatus?:string}.
 Scene: {location?:string,time?:string,mood?:string,weather?:string}.${LEGACY_STATE_CONTRACT}`;
