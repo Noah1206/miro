@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
-import { Black_Han_Sans, Nanum_Gothic } from 'next/font/google'
+import { Black_Han_Sans, Gaegu, Nanum_Gothic } from 'next/font/google'
 import type { SfxKind } from '@miro/engine'
 import { pieces, type Tagged } from '@/lib/webtoon-sfx'
 import { and, asc, eq, isNull } from 'drizzle-orm'
@@ -27,6 +27,9 @@ import styles from './webtoon.module.css'
 const lettering = Nanum_Gothic({ weight: ['400', '800'], subsets: ['latin'], preload: false, display: 'swap' })
 /** 효과음 글씨 — 굵은 무료 글꼴(SIL OFL, 앱 배너도 같은 글꼴). */
 const sfxFont = Black_Han_Sans({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
+/** 12/16 사용자 참고 자료: 몸 소리·신음·숨소리는 손글씨(SIL OFL 무료 글꼴). */
+const handFont = Gaegu({ weight: '700', subsets: ['latin'], preload: false, display: 'swap' })
+const HAND = new Set(['body', 'moan', 'breath'])
 
 type Cut = { kind: 'photo'; src: string } | { kind: 'segment'; seg: Segment } | { kind: 'me'; who: string; text: string } | { kind: 'scene'; text: string }
 
@@ -117,6 +120,8 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
   const speak = (raw: string, kind: 'say' | 'think', key: string, who?: string, block?: Record<string, unknown>) => {
     for (const p of pieces(clean(raw), kind === 'think' ? 48 : 40, 'speech', tags(block))) {
       if (p.sfx && p.sfx !== 'moan') { items.push({ t: 'sfx', text: p.text, kind: p.sfx, side: side(key) }); continue }
+      // 12/16 참고 자료: 짧은 숨소리(하아·흐읏)는 풍선 없이 말풍선 옆 작은 손글씨, 긴 신음(하아앗... 흡...)은 들쭉날쭉한 풍선.
+      if (p.sfx === 'moan' && p.text.replace(/[^가-힣]/g, '').length <= 2) { items.push({ t: 'sfx', text: p.text, kind: 'breath', side: side(key) }); continue }
       const t = p.sfx === 'moan' ? 'moan' : kind === 'say' && /!["”’]*$/.test(p.text) && p.text.length <= 24 ? 'shout' : kind
       items.push({ t, text: p.text, key, side: side(key), ...(who ? { who } : {}) })
     }
@@ -154,7 +159,7 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
       <article className={`${styles.strip} ${lettering.className}`}>
         {blocks.map((it, i) => {
           if (Array.isArray(it)) {
-            const tail = it[0]!.t === 'say' && !Array.isArray(blocks[i + 1]) && (blocks[i + 1] as Item | undefined)?.t === 'panel'
+            const tail = (it[0]!.t === 'say' || it[0]!.t === 'moan') && !Array.isArray(blocks[i + 1]) && (blocks[i + 1] as Item | undefined)?.t === 'panel'
             return <div key={i} className={`${styles.item} ${styles.run} ${styles[`${it[0]!.t}Run`]}`}>
               {it.map((b, k) => <div key={k} className={[styles.bubble, styles[b.side], k > 0 && styles.join, tail && k === it.length - 1 && styles.tail].filter(Boolean).join(' ')}>
                 {b.who && k === 0 && <b className={styles.who}>{b.who}</b>}
@@ -166,7 +171,12 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
             // eslint-disable-next-line @next/next/no-img-element
             return <img key={i} {...characterImageSources(it.src, 'detail')} sizes="(max-width: 760px) 100vw, 720px" alt="" className={styles.panel} loading={++panelNo > 3 ? 'lazy' : undefined} decoding="async" />
           }
-          if (it.t === 'sfx') return <p key={i} className={`${styles.item} ${styles.sfx} ${styles[`sfx_${it.kind}`]} ${styles[it.side]} ${sfxFont.className}`}>{it.text.replace(/…/g, '...') /* 효과음 글꼴에 '…' 글자가 없어 네모로 나온다 */}</p>
+          if (it.t === 'sfx') {
+            const hand = HAND.has(it.kind)
+            // 손글씨 몸 소리·신음은 짧으면 세로쓰기(참고 자료 '츕.. 츄읍'·'하아..'). 효과음 글꼴엔 '…' 글자가 없어 점으로 바꾼다.
+            const vert = (it.kind === 'body' || it.kind === 'moan') && it.text.replace(/[^가-힣]/g, '').length <= 4
+            return <p key={i} className={[styles.item, styles.sfx, styles[`sfx_${it.kind}`], styles[it.side], vert && styles.vert, hand ? handFont.className : sfxFont.className].filter(Boolean).join(' ')}>{it.text.replace(/…/g, hand ? '..' : '...')}</p>
+          }
           if (!bubble(it)) return <p key={i} className={`${styles.item} ${styles[it.t]}`}><Emphasis text={it.text} /></p>
           return <div key={i} className={`${styles.item} ${styles.shout} ${styles[it.side]}`}><Emphasis text={it.text} /></div>
         })}
@@ -176,4 +186,4 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
 }
 
 type Bubble = { t: 'say' | 'shout' | 'think' | 'moan'; text: string; key: string; side: 'l' | 'c' | 'r'; who?: string }
-type Item = { t: 'panel'; src: string } | { t: 'cap' | 'scene'; text: string } | { t: 'sfx'; text: string; kind: SfxKind; side: 'l' | 'c' | 'r' } | Bubble
+type Item = { t: 'panel'; src: string } | { t: 'cap' | 'scene'; text: string } | { t: 'sfx'; text: string; kind: SfxKind | 'breath'; side: 'l' | 'c' | 'r' } | Bubble
