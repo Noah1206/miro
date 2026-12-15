@@ -28,7 +28,7 @@ import styles from './room-menu.module.css'
 import sheetStyles from './push-subscribe.module.css'
 
 type Panel = 'persona' | 'theme' | 'model' | 'memory' | 'note'
-export type IconName = Panel | 'voice' | 'length' | 'pace' | 'display' | 'fresh' | 'message' | 'archive' | 'character' | 'settings' | 'download' | 'exit'
+export type IconName = Panel | 'voice' | 'length' | 'pace' | 'display' | 'fresh' | 'message' | 'archive' | 'character' | 'settings' | 'download' | 'webtoon' | 'exit'
 export function MenuIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, ReactNode> = {
     persona: <><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></>,
@@ -46,6 +46,7 @@ export function MenuIcon({ name }: { name: IconName }) {
     character: <><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="9" r="3"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></>,
     settings: <><path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M9 15v6"/></>,
     download: <><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></>,
+    webtoon: <><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 9h14M5 15h14"/></>,
     exit: <><path d="M9 4h11v16H9M13 12H2m4-4-4 4 4 4"/></>,
   }
   return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
@@ -278,6 +279,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
         {/* 11/24 사용자: 같은 캐릭터로 새 대화방 — 지금 방은 대화 목록에 남는다 */}
         {!messenger && <button type="button" className={styles.row} onClick={() => go('fresh')}><MenuIcon name="fresh"/><span>{t('대화방')}</span><Chevron/></button>}
         {row(`/chat/${sessionId}/novel`, 'download', t('웹소설로 만들기'))}
+        {row(`/chat/${sessionId}/webtoon`, 'webtoon', t('웹툰으로 보기'))}
       </section>
       <section className={`${styles.section} ${styles.actions}`} aria-label={t('환경')}>
         <InstallAppButton className={styles.row} onOpen={back}><MenuIcon name="download"/><span>{t('홈 화면에 추가')}</span><Chevron/></InstallAppButton>

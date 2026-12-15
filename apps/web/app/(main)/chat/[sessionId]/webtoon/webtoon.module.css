@@ -1,0 +1,63 @@
+/* 12/15 웹툰으로 보기 — 사진은 화면 폭 꽉 찬 컷, 사이 여백에 말풍선·내레이션 상자. */
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0 calc(-1 * var(--space-4, 16px));
+  padding-bottom: 64px;
+}
+
+.panel {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 82%;
+  margin: 0 16px;
+  padding: 12px 16px;
+  border-radius: 22px 22px 22px 6px;
+  background: #fff;
+  color: #111;
+  font-size: 15px;
+  line-height: 1.6;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .12);
+}
+.bubble b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: #6b6b6b;
+}
+.bubble p { margin: 0; font-weight: 600; }
+.bubble p + p { margin-top: 6px; }
+.bubble .action { font-weight: 400; font-style: italic; color: #555; }
+.bubble .thought { font-weight: 400; font-style: italic; color: #6a5a8c; }
+
+.mine {
+  align-self: flex-end;
+  border-radius: 22px 22px 6px 22px;
+  background: #e9e4ff;
+}
+
+.caption {
+  margin: 0 16px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface-1);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.caption p { margin: 0; }
+.caption p + p { margin-top: 8px; }
+
+.scene {
+  margin: 8px 16px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: var(--color-text-secondary);
+}

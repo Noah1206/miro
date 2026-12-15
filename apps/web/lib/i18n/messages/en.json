@@ -2847,5 +2847,8 @@
  "함께하는 세계": "Shared world",
   "음성 모드는 켜 둔 시간만큼 워든이 차감돼요 (1시간 {n} 워든)": "Voice mode uses Warden for the time it stays on ({n} Warden per hour)",
   "워든이 부족해 음성 모드를 껐어요": "Voice mode was turned off because you are out of Warden",
-  "결제에 실패하였습니다.": "Payment failed."
+  "결제에 실패하였습니다.": "Payment failed.",
+  "웹툰으로 보기": "View as webtoon",
+  "대화와 그때 나온 사진을 웹툰처럼 이어 봐요.": "Read your chat and the photos from it as a webtoon.",
+  "아직 대화에 나온 사진이 없어요. 사진이 나오면 컷으로 들어가요.": "No photos in this chat yet. Photos become panels once they appear."
 }
