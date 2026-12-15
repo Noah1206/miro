@@ -154,7 +154,7 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
           }
           if (it.t === 'panel') {
             // eslint-disable-next-line @next/next/no-img-element
-            return <img key={i} {...characterImageSources(it.src, 'detail')} sizes="(max-width: 760px) 100vw, 720px" alt="" className={`${styles.panel} ${panelNo++ % 2 ? styles.inset : ''}`} loading={panelNo > 3 ? 'lazy' : undefined} decoding="async" />
+            return <img key={i} {...characterImageSources(it.src, 'detail')} sizes="(max-width: 760px) 100vw, 720px" alt="" className={styles.panel} loading={++panelNo > 3 ? 'lazy' : undefined} decoding="async" />
           }
           if (!bubble(it)) return <p key={i} className={`${styles.item} ${styles[it.t]}`}><Emphasis text={it.text} /></p>
           return <div key={i} className={`${styles.item} ${styles.shout} ${styles[it.side]}`}><Emphasis text={it.text} /></div>
