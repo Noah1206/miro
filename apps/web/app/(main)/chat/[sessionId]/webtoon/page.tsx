@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
-import { Black_Han_Sans, Gaegu, Nanum_Gothic } from 'next/font/google'
+import type { CSSProperties } from 'react'
+import { East_Sea_Dokdo, Gaegu, Nanum_Gothic } from 'next/font/google'
 import type { SfxKind } from '@miro/engine'
 import { pieces, type Tagged } from '@/lib/webtoon-sfx'
 import { and, asc, eq, isNull } from 'drizzle-orm'
@@ -25,8 +26,8 @@ import styles from './webtoon.module.css'
  * 12/15 사용자: 웹툰 뷰어 기본 형식 — 흰 바탕, 컷은 붙여서, 검은 테두리 말풍선, 글씨는 나눔고딕(SIL OFL, 무료 글꼴).
  */
 const lettering = Nanum_Gothic({ weight: ['400', '800'], subsets: ['latin'], preload: false, display: 'swap' })
-/** 효과음 글씨 — 굵은 무료 글꼴(SIL OFL, 앱 배너도 같은 글꼴). */
-const sfxFont = Black_Han_Sans({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
+/** 12/16 사용자 참고 자료(판타지 효과음): 붓으로 긁은 듯 가늘고 날카로운 획 — 거친 붓글씨 무료 글꼴(SIL OFL). */
+const sfxFont = East_Sea_Dokdo({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
 /** 12/16 사용자 참고 자료: 몸 소리·신음·숨소리는 손글씨(SIL OFL 무료 글꼴). */
 const handFont = Gaegu({ weight: '700', subsets: ['latin'], preload: false, display: 'swap' })
 const HAND = new Set(['body', 'moan', 'breath'])
@@ -175,7 +176,13 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
             const hand = HAND.has(it.kind)
             // 손글씨 몸 소리·신음은 짧으면 세로쓰기(참고 자료 '츕.. 츄읍'·'하아..'). 효과음 글꼴엔 '…' 글자가 없어 점으로 바꾼다.
             const vert = (it.kind === 'body' || it.kind === 'moan') && it.text.replace(/[^가-힣]/g, '').length <= 4
-            return <p key={i} className={[styles.item, styles.sfx, styles[`sfx_${it.kind}`], styles[it.side], vert && styles.vert, hand ? handFont.className : sfxFont.className].filter(Boolean).join(' ')}>{it.text.replace(/…/g, hand ? '..' : '...')}</p>
+            const text = it.text.replace(/…/g, hand ? '..' : '...')
+            if (hand) return <p key={i} className={[styles.item, styles.sfx, styles[`sfx_${it.kind}`], styles[it.side], vert && styles.vert, handFont.className].filter(Boolean).join(' ')}>{text}</p>
+            // 판타지 효과음은 글자마다 대각선 계단으로 흩고(참고 자료 '콰/쾅'·'파/지/직'), 글자 수가 많을수록 작게(--n).
+            const chars = [...text.replace(/\s+/g, '')]
+            return <p key={i} className={[styles.item, styles.fx, styles[`sfx_${it.kind}`], styles[it.side], sfxFont.className].join(' ')} style={{ '--n': chars.length } as CSSProperties} aria-label={it.text}>
+              {chars.map((c, k) => <span key={k} aria-hidden style={{ '--i': k } as CSSProperties}>{c}</span>)}
+            </p>
           }
           if (!bubble(it)) return <p key={i} className={`${styles.item} ${styles[it.t]}`}><Emphasis text={it.text} /></p>
           return <div key={i} className={`${styles.item} ${styles.shout} ${styles[it.side]}`}><Emphasis text={it.text} /></div>
