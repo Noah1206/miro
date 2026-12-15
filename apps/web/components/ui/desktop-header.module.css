@@ -1,5 +1,5 @@
 .bar { display: none; }
-/* 12/16 사용자: 헤더 검색창 — 메뉴 바로 오른쪽. 오른쪽 끝엔 화면마다 도구(잔액·언베일·프로필)가 얹히니 좁은 화면(1280 아래)에선 숨긴다(홈은 돋보기가 남는다). */
+/* 12/16 사용자: 헤더 검색창(모양은 header-search-box) — 메뉴 바로 오른쪽. 오른쪽 끝엔 화면마다 도구(잔액·언베일·프로필)가 얹히니 좁은 화면(1280 아래)에선 숨긴다. */
 .search { display: none; }
 @media (min-width: 1024px) {
   .bar { display: flex; align-items: center; gap: 40px; position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: var(--top-h); padding: 0 var(--edge, 32px); box-sizing: border-box; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
@@ -11,10 +11,5 @@
   .login { margin-left: auto; height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--color-accent); color: var(--color-accent-on); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 }
 @media (min-width: 1280px) {
-  .search { display: flex; align-items: center; gap: 8px; flex: 0 1 300px; min-width: 180px; height: 42px; padding: 0 16px; box-sizing: border-box; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface-1); }
-  .search:focus-within { border-color: var(--color-text-secondary); }
-  .search svg { flex: none; color: var(--color-text-tertiary); }
-  .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--color-text-primary); font: inherit; font-size: 15px; }
-  .search input::placeholder { color: var(--color-text-tertiary); }
-  .search input::-webkit-search-cancel-button { display: none; }
+  .search { display: flex; flex: 0 1 300px; min-width: 180px; }
 }

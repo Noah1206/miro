@@ -1,0 +1,7 @@
+/* 12/16 PC 헤더 검색창 모양(보일지 말지는 쓰는 쪽 className). */
+.box { align-items: center; gap: 8px; height: 42px; padding: 0 16px; box-sizing: border-box; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface-1); }
+.box:focus-within { border-color: var(--color-text-secondary); }
+.box svg { flex: none; color: var(--color-text-tertiary); }
+.box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--color-text-primary); font: inherit; font-size: 15px; font-weight: 400; }
+.box input::placeholder { color: var(--color-text-tertiary); }
+.box input::-webkit-search-cancel-button { display: none; }
