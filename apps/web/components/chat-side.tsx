@@ -4,6 +4,10 @@ import { TransitionLink } from '@/components/ui'
 import { NAV_ITEMS } from '@/components/ui/nav-items'
 import { getT } from '@/lib/i18n/server'
 import { ChatSideTop } from './chat-side-top'
+
+/** 12/16 사용자: 만들기는 사이드바 맨 아래 버튼으로 따로. */
+const MAKE_HREF = '/my/characters'
+const make = NAV_ITEMS.find(it => it.href === MAKE_HREF)
 import styles from './chat-side.module.css'
 
 /**
@@ -18,7 +22,7 @@ export async function ChatSide({ userId, current, children, list = true, active 
       {children}
       {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(홈·탐색·만들기·대화·프로필)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
-        {NAV_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>
+        {NAV_ITEMS.filter(it => it.href !== MAKE_HREF).map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
           <span>{t(it.label)}</span>
         </TransitionLink>)}
@@ -42,6 +46,11 @@ export async function ChatSide({ userId, current, children, list = true, active 
           ))}
         </ul>
       </>}
+      {/* 12/16 사용자: 만들기는 메뉴 줄이 아니라 사이드바 맨 아래의 짙은 라벤더 버튼으로(목록이 길어도 아래에 붙어 있다). */}
+      {!children && make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
+        <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{make.icon}</svg>
+        <span>{t(make.label)}</span>
+      </TransitionLink>}
     </aside>
   )
 }
