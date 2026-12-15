@@ -66,7 +66,18 @@
 .navRow[aria-current='page'] { color: var(--color-text-primary); background: var(--color-surface-2); }
 
 /* 12/8 사용자: 채팅 목록 위쪽 선 삭제 — 홈은 위 메뉴 줄의 아래 선을 지운다(사이드바가 있을 때만). */
-@media (min-width: 1024px) { :global(.app-shell):has(.side.narrow) :global([data-desktop-header]) { border-bottom-color: transparent; } }
+/* 12/16 사용자: 헤더 밑 선을 다시 — 12/8 의 '선 삭제'를 되돌림. 사이드바 오른쪽 선은 헤더 밑 선부터 화면 맨 아래까지 한 줄로 이어진다. */
+@media (min-width: 1024px) {
+  :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { border-bottom: 1px solid var(--color-border); }
+  .side.narrow { top: var(--top-h, 72px); bottom: 0; border-right: 1px solid var(--color-border); }
+}
+/* 12/16 사용자: 사이드바·헤더를 뺀 본문 바탕만 조금 짙은 흰색(라이트 모드) — 사이드바·헤더는 흰색 그대로. */
+@media (min-width: 1024px) {
+  :global(html[data-theme='light']) :global(.app-shell):has(.mainNav) > :global(div:last-child) { --color-bg: #f5f6f8; background: #f5f6f8; }
+  :global(html[data-theme='light']) :global(body):has(.mainNav) { background: #f5f6f8; }
+  :global(html[data-theme='light']) .side.narrow { background: #ffffff; }
+  :global(html[data-theme='light']) :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { background: #ffffff; }
+}
 
 /* 12/8 대화방 나가기 — 올리면 은은한 빨강 */
 .row.exit { transition: color .15s, background .15s; }
