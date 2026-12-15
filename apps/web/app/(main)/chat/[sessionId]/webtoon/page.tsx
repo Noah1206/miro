@@ -99,34 +99,71 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
   // 웹툰은 말풍선에 이름을 달지 않는다 — 말할 사람이 여럿인 작품이거나 조연(NPC)일 때만 말풍선 위에 작게.
   const named = (speaker: string) => cast.length > 1 || (speaker !== name && !cast.includes(speaker))
 
+  // 12/15 사용자 참고 자료(references/) 형식: 대사는 짧게 끊어 여러 풍선(같은 사람이면 붙은 풍선), 외침은 각진 풍선, 속마음은 회색 생각 풍선,
+  // 서술·행동은 검은 상자. 컷 바로 앞뒤 글은 컷 경계에 걸쳐 그림 위에 겹친다(CSS).
+  const items: Item[] = []
+  const clean = (raw: string) => {
+    const s = fill(raw).replace(/^["“]+|["”]+$/g, '').trim()
+    return (s.match(/\*/g)?.length ?? 0) % 2 ? s.replace(/\*/g, '') : s
+  }
+  let zig = 0
+  const speak = (raw: string, kind: 'say' | 'think', key: string, who?: string) => {
+    for (const text of chunks(clean(raw), kind === 'think' ? 48 : 40)) {
+      const t = kind === 'say' && /!["”’]*$/.test(text) && text.length <= 24 ? 'shout' : kind
+      items.push({ t, text, key, side: key === 'me' ? 'r' : zig++ % 2 ? 'c' : 'l', ...(who ? { who } : {}) })
+    }
+  }
+  const narrate = (raw: string) => { for (const text of chunks(clean(raw), 80)) items.push({ t: 'cap', text }) }
+  for (const c of cuts) {
+    if (c.kind === 'photo') items.push({ t: 'panel', src: c.src })
+    else if (c.kind === 'scene') items.push({ t: 'scene', text: fill(c.text) })
+    else if (c.kind === 'me') speak(c.text, 'say', 'me')
+    else if (c.seg.kind === 'narration') c.seg.paragraphs.forEach(p => narrate(p.text))
+    else {
+      const who = named(c.seg.speaker) ? fill(c.seg.speaker) : undefined
+      for (const p of c.seg.paragraphs) {
+        if (p.kind === 'action') narrate(p.text)
+        else speak(p.text, p.kind === 'thought' ? 'think' : 'say', c.seg.speaker, who)
+      }
+    }
+  }
+  const bubble = (x?: Item): x is Bubble => !!x && 'key' in x
+  let panelNo = 0
+
   return (
     <Page style={{ maxWidth: 720 }}>
       <PageHeader back={`/chat/${sessionId}`} title={t('웹툰으로 보기')} lead={t('대화와 그때 나온 사진을 웹툰처럼 이어 봐요.')} />
       {!cuts.some(c => c.kind === 'photo') && <p className="t-caption" style={{ marginBottom: 16 }}>{t('아직 대화에 나온 사진이 없어요. 사진이 나오면 컷으로 들어가요.')}</p>}
       <article className={`${styles.strip} ${lettering.className}`}>
-        {cuts.map((c, i) => {
-          if (c.kind === 'photo') {
+        {items.map((it, i) => {
+          if (it.t === 'panel') {
             // eslint-disable-next-line @next/next/no-img-element
-            return <img key={i} {...characterImageSources(c.src, 'detail')} sizes="(max-width: 760px) 100vw, 720px" alt="" className={styles.panel} loading={i > 6 ? 'lazy' : undefined} decoding="async" />
+            return <img key={i} {...characterImageSources(it.src, 'detail')} sizes="(max-width: 760px) 100vw, 720px" alt="" className={`${styles.panel} ${panelNo++ % 2 ? styles.inset : ''}`} loading={panelNo > 3 ? 'lazy' : undefined} decoding="async" />
           }
-          if (c.kind === 'scene') return <p key={i} className={styles.scene}>{fill(c.text)}</p>
-          if (c.kind === 'me') return <div key={i} className={`${styles.say} ${styles.right}`}><p><Emphasis text={fill(c.text)} /></p></div>
-          const seg = c.seg
-          if (seg.kind === 'narration') return <div key={i} className={styles.caption}>{seg.paragraphs.map((p, k) => <p key={k}><Emphasis text={fill(p.text)} /></p>)}</div>
-          // 한 인물의 덩어리를 대사·속마음·행동 묶음으로 나눈다 — 대사는 말풍선, 속마음은 생각 풍선, 행동은 풍선 밖 작은 글.
-          const runs: Array<typeof seg.paragraphs> = []
-          for (const p of seg.paragraphs) {
-            const last = runs[runs.length - 1]
-            if (last && last[0]!.kind === p.kind) last.push(p); else runs.push([p])
-          }
-          return <div key={i} className={styles.group}>
-            {named(seg.speaker) && <b className={styles.name}>{fill(seg.speaker)}</b>}
-            {runs.map((run, k) => <div key={k} className={run[0]!.kind === 'dialogue' ? styles.say : run[0]!.kind === 'thought' ? styles.think : styles.action}>
-              {run.map((p, n) => <p key={n}><Emphasis text={fill(p.text)} /></p>)}
-            </div>)}
+          if (!bubble(it)) return <p key={i} className={`${styles.item} ${styles[it.t]}`}><Emphasis text={it.text} /></p>
+          const prev = items[i - 1], joined = bubble(prev) && prev.key === it.key
+          return <div key={i} className={[styles.item, styles[it.t], styles[it.side], joined && styles.join, it.t === 'say' && items[i + 1]?.t === 'panel' && styles.tail].filter(Boolean).join(' ')}>
+            {it.who && !joined && <b className={styles.who}>{it.who}</b>}
+            <Emphasis text={it.text} />
           </div>
         })}
       </article>
     </Page>
   )
+}
+
+type Bubble = { t: 'say' | 'shout' | 'think'; text: string; key: string; side: 'l' | 'c' | 'r'; who?: string }
+type Item = { t: 'panel'; src: string } | { t: 'cap' | 'scene'; text: string } | Bubble
+
+/** 긴 대사·서술을 풍선 크기로 — 문장 단위로 끊고 max 글자까지 이어 붙인다('….' 같은 문장부호만 있는 줄도 남긴다). */
+function chunks(text: string, max: number): string[] {
+  const out: string[] = []
+  for (const line of text.split('\n')) {
+    for (const s of (line.match(/[^.!?…~]+[.!?…~]*["”’)]*|[.!?…~]+["”’)]*/g) ?? []).map(x => x.trim()).filter(Boolean)) {
+      const last = out[out.length - 1]
+      if (last && last.length + s.length + 1 <= max) out[out.length - 1] = `${last} ${s}`
+      else out.push(s)
+    }
+  }
+  return out
 }
