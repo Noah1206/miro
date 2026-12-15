@@ -278,7 +278,6 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
         {messengerHref && row(messengerHref, 'message', t('메시지 창으로 이동'))}
         {/* 11/24 사용자: 같은 캐릭터로 새 대화방 — 지금 방은 대화 목록에 남는다 */}
         {!messenger && <button type="button" className={styles.row} onClick={() => go('fresh')}><MenuIcon name="fresh"/><span>{t('대화방')}</span><Chevron/></button>}
-        {row(`/chat/${sessionId}/novel`, 'download', t('웹소설로 만들기'))}
         {row(`/chat/${sessionId}/webtoon`, 'webtoon', t('웹툰으로 보기'))}
       </section>
       <section className={`${styles.section} ${styles.actions}`} aria-label={t('환경')}>

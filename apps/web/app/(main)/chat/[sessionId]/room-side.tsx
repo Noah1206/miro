@@ -30,7 +30,6 @@ export function RoomSide({ sessionId, characterHref, messengerHref, hasModels }:
       {link(`/chat/${sessionId}/note`, 'note', t('유저노트'))}
       <p className={styles.group}>{t('채팅')}</p>
       {btn('display', 'display', t('화면 설정'))}
-      {link(`/chat/${sessionId}/novel`, 'download', t('웹소설로 만들기'))}
       {link(`/chat/${sessionId}/webtoon`, 'webtoon', t('웹툰으로 보기'))}
       {messengerHref && link(messengerHref, 'message', t('메시지 창으로 이동'))}
       {/* 12/8 사용자: 나가기는 올리면 은은한 빨강(나가는 느낌, 튀지 않게). */}

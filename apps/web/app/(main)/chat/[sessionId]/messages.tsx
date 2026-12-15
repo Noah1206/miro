@@ -4,7 +4,7 @@ import { bindChatComposerFollow } from '@/components/chat-viewport'
 import { AnimatePresence } from 'motion/react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './chat.module.css'
-import { Popover, MenuItem, ButtonLink } from '@/components/ui'
+import { Popover, MenuItem } from '@/components/ui'
 import { Line, SceneMeta } from '@/components/scene/text'
 import { Emphasis } from '@/components/scene/emphasis'
 import { TypedText } from '@/components/scene/typed-text'
@@ -243,7 +243,6 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
                   <strong>{def && <span className={styles.endingGrade} data-grade={def.grade}>{def.grade}</span>}ENDING · {title}</strong>
                   {others.length > 0 && <p>{t('다른 엔딩 {n}개', { n: others.length })}{others.some(e => e.hint) ? ` — ${others.filter(e => e.hint).map(e => e.hint).join(' · ')}` : ''}</p>}
                 </div></> })()}
-              <ButtonLink href={`/chat/${sessionId}/novel`} variant="primary" size="sm">{t('웹소설로 받기')}</ButtonLink>
             </aside>}
             {sessionId && readyName && m.id === lastReply?.id && !live && <aside className={styles.endingCard} aria-label={t('엔딩 조건 달성')}>
               <div className={styles.endingInfo}>
