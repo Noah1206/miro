@@ -73,7 +73,8 @@
    아이콘·글씨만 흰색, 글씨 굵기 500. 높이 46 → 40(12/16 사용자). */
 .makeButton { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 0 14px; box-sizing: border-box; border: 0; border-radius: 10px;
   background: var(--color-lavender-600, #7046CE); color: #fff; font-size: 17px; font-weight: 500; text-decoration: none; transition: filter .15s, background .15s; }
-.makeButton:hover, .makeButton[aria-current='page'] { filter: brightness(1.12); }
+/* 12/16 사용자: 마우스를 올리면(지금 만들기 화면이어도) 더 짙은 라벤더로. */
+.makeButton:hover, .makeButton[aria-current='page'] { background: var(--color-lavender-700, #5935A6); }
 .makeButton > svg { flex: none; }
 
 /* 12/8 사용자: 채팅 목록 위쪽 선 삭제 — 홈은 위 메뉴 줄의 아래 선을 지운다(사이드바가 있을 때만). */
