@@ -121,6 +121,50 @@
 .thinkRun .bubble:last-child::after  { left: 24%; bottom: -20px; width: 16px; height: 12px; }
 .thinkRun .bubble:last-child::before { left: 18%; bottom: -34px; width: 9px; height: 7px; }
 
+/* 신음 — 연분홍 풍선, 분홍 테두리(묶음이 두른다), 살짝 기울인 글씨. */
+.moanRun { filter: drop-shadow(2px 0 0 #d24a7e) drop-shadow(-2px 0 0 #d24a7e) drop-shadow(0 2px 0 #d24a7e) drop-shadow(0 -2px 0 #d24a7e); }
+.moanRun .bubble {
+  padding: 22px 30px;
+  background: #fff0f5;
+  color: #4a0f26;
+  font-size: clamp(17px, 4.9vw, 22px);
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+/* 효과음 — 그림 위 큰 글씨(풍선 없이). 테두리는 그림자 여덟 겹. 종류마다 모양만 다르다. */
+.sfx {
+  --o: #000;
+  --w: 3px;
+  max-width: 90%;
+  margin-top: 26px;
+  color: #fff;
+  font-size: clamp(34px, 10vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -.01em;
+  text-shadow:
+    var(--w) 0 0 var(--o), calc(-1 * var(--w)) 0 0 var(--o), 0 var(--w) 0 var(--o), 0 calc(-1 * var(--w)) 0 var(--o),
+    var(--w) var(--w) 0 var(--o), calc(-1 * var(--w)) var(--w) 0 var(--o), var(--w) calc(-1 * var(--w)) 0 var(--o), calc(-1 * var(--w)) calc(-1 * var(--w)) 0 var(--o);
+  pointer-events: none;
+}
+/* 충격·폭발 — 가장 크고, 기울고, 아래로 그림자. */
+.sfx_impact { --w: 4px; font-size: clamp(42px, 13vw, 72px); transform: rotate(-7deg); filter: drop-shadow(0 5px 0 #000); }
+/* 베기·쇳소리 — 비스듬히 날카롭게. */
+.sfx_slash { transform: skewX(-18deg) rotate(-4deg); letter-spacing: .02em; }
+/* 마법·빛 — 빛나는 테두리. */
+.sfx_magic {
+  color: #f2fdff;
+  text-shadow: 0 0 3px #fff, 0 0 10px #63d8ff, 0 0 22px #2a9dff, 2px 2px 0 #06263f, -2px -2px 0 #06263f, 2px -2px 0 #06263f, -2px 2px 0 #06263f;
+}
+/* 바람·움직임 — 옆으로 늘이고 기울인 회색. */
+.sfx_motion { --o: #333; color: #f4f4f4; transform: skewX(-24deg) scaleX(1.2); font-size: clamp(30px, 9vw, 50px); }
+/* 몸·물기 — 둥근 분홍. */
+.sfx_body { --o: #5a1630; color: #ffdbe7; transform: rotate(5deg); font-size: clamp(30px, 9vw, 50px); }
+/* 서술 속 신음 — 분홍, 작게. */
+.sfx_moan { --o: #6b1838; color: #ffe3ee; transform: rotate(-4deg); font-size: clamp(26px, 8vw, 42px); }
+.sfx_other { font-size: clamp(30px, 9vw, 50px); transform: rotate(-3deg); }
+
 /* 서술·행동 — 검은 상자에 흰 글씨. */
 .cap {
   max-width: 76%;

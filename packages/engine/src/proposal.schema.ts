@@ -16,6 +16,10 @@ export const VoiceDeliverySchema = z.object({
 
 const RP_BLOCK_TYPES = ['dialogue', 'action', 'narrative', 'npc', 'world', 'thought'] as const
 
+/** 12/15 웹툰 보기: 블록 글 속 효과음·신음의 종류(글자는 블록 text 그대로 — 화면·음성·기억은 이 칸을 읽지 않는다). */
+export const SFX_KINDS = ['impact', 'slash', 'magic', 'motion', 'body', 'moan', 'other'] as const
+export type SfxKind = (typeof SFX_KINDS)[number]
+
 /**
  * 실측(2026-09-26, gemini-3.8-flash): 지시가 길어지면 블록을 `{"action":"토마스","text":"…"}` 처럼 종류 이름을 키로,
  * 화자를 값으로 쓴다. 내용은 멀쩡한데 모든 블록이 떨어져 턴이 실패했다. 종류 키가 정확히 하나일 때만 원래 모양으로 옮긴다.
@@ -26,7 +30,7 @@ function normalizeBlock(v: unknown): unknown {
   const keys = RP_BLOCK_TYPES.filter((t) => t in o)
   if (keys.length !== 1) return v
   const speaker = o[keys[0]!]
-  return { type: keys[0], speaker: typeof speaker === 'string' ? speaker : null, text: o.text, delivery: o.delivery, speech: o.speech, photo: o.photo }
+  return { type: keys[0], speaker: typeof speaker === 'string' ? speaker : null, text: o.text, delivery: o.delivery, speech: o.speech, photo: o.photo, sfx: o.sfx }
 }
 
 /** 대사 글에 섞여 나온 영어 괄호 태그([moaning softly]·[breathing heavily] 등). */
@@ -42,6 +46,8 @@ export const RpBlock = z.preprocess(normalizeBlock, z.object({
   speech: z.string().max(2400).optional().catch(undefined),
   /** 11/24 이 블록 뒤에 띄울 사진의 태그(또는 코드) — 블록 글을 다 쓴 뒤에 정한다(글을 쓰기 전에 고르던 최상위 images 는 실제로 쓴 내용과 어긋났다). 화면엔 안 보인다. */
   photo: z.string().max(40).optional().catch(undefined),
+  /** 12/15 이 블록 글에 든 효과음·신음(글에 쓴 그대로) + 종류 — 웹툰 보기만 읽는다. 모양이 틀려도 답은 버리지 않는다. */
+  sfx: z.array(z.object({ text: z.string().min(1).max(24), kind: z.enum(SFX_KINDS).catch('other') })).max(8).optional().catch(undefined),
 }).transform(block => {
   // A malformed optional direction must never discard an otherwise valid reply.
   if (block.type !== 'dialogue') { delete block.delivery; delete block.speech }

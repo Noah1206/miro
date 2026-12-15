@@ -1,5 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
-import { Nanum_Gothic } from 'next/font/google'
+import { Black_Han_Sans, Nanum_Gothic } from 'next/font/google'
+import type { SfxKind } from '@miro/engine'
+import { pieces, type Tagged } from '@/lib/webtoon-sfx'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { db, messages, characters, roleplaySessions } from '@miro/db'
 import { fillCharacterMacros } from '@miro/domain'
@@ -23,6 +25,8 @@ import styles from './webtoon.module.css'
  * 12/15 사용자: 웹툰 뷰어 기본 형식 — 흰 바탕, 컷은 붙여서, 검은 테두리 말풍선, 글씨는 나눔고딕(SIL OFL, 무료 글꼴).
  */
 const lettering = Nanum_Gothic({ weight: ['400', '800'], subsets: ['latin'], preload: false, display: 'swap' })
+/** 효과음 글씨 — 굵은 무료 글꼴(SIL OFL, 앱 배너도 같은 글꼴). */
+const sfxFont = Black_Han_Sans({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
 
 type Cut = { kind: 'photo'; src: string } | { kind: 'segment'; seg: Segment } | { kind: 'me'; who: string; text: string } | { kind: 'scene'; text: string }
 
@@ -107,23 +111,29 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
     return (s.match(/\*/g)?.length ?? 0) % 2 ? s.replace(/\*/g, '') : s
   }
   let zig = 0
-  const speak = (raw: string, kind: 'say' | 'think', key: string, who?: string) => {
-    for (const text of chunks(clean(raw), kind === 'think' ? 48 : 40)) {
-      const t = kind === 'say' && /!["”’]*$/.test(text) && text.length <= 24 ? 'shout' : kind
-      items.push({ t, text, key, side: key === 'me' ? 'r' : zig++ % 2 ? 'c' : 'l', ...(who ? { who } : {}) })
+  const side = (key: string) => key === 'me' ? 'r' as const : zig++ % 2 ? 'c' as const : 'l' as const
+  // 12/15 효과음·신음: 블록의 sfx 칸(AI 가 적은 것) → 없으면 글자 꼴로 추정(lib/webtoon-sfx). 효과음은 큰 글씨, 대사 속 신음은 신음 풍선.
+  const tags = (block?: Record<string, unknown>): Tagged => Array.isArray(block?.sfx) ? (block.sfx as Tagged).filter(x => typeof x?.text === 'string') : []
+  const speak = (raw: string, kind: 'say' | 'think', key: string, who?: string, block?: Record<string, unknown>) => {
+    for (const p of pieces(clean(raw), kind === 'think' ? 48 : 40, 'speech', tags(block))) {
+      if (p.sfx && p.sfx !== 'moan') { items.push({ t: 'sfx', text: p.text, kind: p.sfx, side: side(key) }); continue }
+      const t = p.sfx === 'moan' ? 'moan' : kind === 'say' && /!["”’]*$/.test(p.text) && p.text.length <= 24 ? 'shout' : kind
+      items.push({ t, text: p.text, key, side: side(key), ...(who ? { who } : {}) })
     }
   }
-  const narrate = (raw: string) => { for (const text of chunks(clean(raw), 80)) items.push({ t: 'cap', text }) }
+  const narrate = (raw: string, block?: Record<string, unknown>) => {
+    for (const p of pieces(clean(raw), 80, 'narr', tags(block))) items.push(p.sfx ? { t: 'sfx', text: p.text, kind: p.sfx, side: side('') } : { t: 'cap', text: p.text })
+  }
   for (const c of cuts) {
     if (c.kind === 'photo') items.push({ t: 'panel', src: c.src })
     else if (c.kind === 'scene') items.push({ t: 'scene', text: fill(c.text) })
     else if (c.kind === 'me') speak(c.text, 'say', 'me')
-    else if (c.seg.kind === 'narration') c.seg.paragraphs.forEach(p => narrate(p.text))
+    else if (c.seg.kind === 'narration') c.seg.paragraphs.forEach(p => narrate(p.text, p.block))
     else {
       const who = named(c.seg.speaker) ? fill(c.seg.speaker) : undefined
       for (const p of c.seg.paragraphs) {
-        if (p.kind === 'action') narrate(p.text)
-        else speak(p.text, p.kind === 'thought' ? 'think' : 'say', c.seg.speaker, who)
+        if (p.kind === 'action') narrate(p.text, p.block)
+        else speak(p.text, p.kind === 'thought' ? 'think' : 'say', c.seg.speaker, who, p.block)
       }
     }
   }
@@ -145,7 +155,7 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
         {blocks.map((it, i) => {
           if (Array.isArray(it)) {
             const tail = it[0]!.t === 'say' && !Array.isArray(blocks[i + 1]) && (blocks[i + 1] as Item | undefined)?.t === 'panel'
-            return <div key={i} className={`${styles.item} ${styles.run} ${it[0]!.t === 'say' ? styles.sayRun : styles.thinkRun}`}>
+            return <div key={i} className={`${styles.item} ${styles.run} ${styles[`${it[0]!.t}Run`]}`}>
               {it.map((b, k) => <div key={k} className={[styles.bubble, styles[b.side], k > 0 && styles.join, tail && k === it.length - 1 && styles.tail].filter(Boolean).join(' ')}>
                 {b.who && k === 0 && <b className={styles.who}>{b.who}</b>}
                 <Emphasis text={b.text} />
@@ -156,6 +166,7 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
             // eslint-disable-next-line @next/next/no-img-element
             return <img key={i} {...characterImageSources(it.src, 'detail')} sizes="(max-width: 760px) 100vw, 720px" alt="" className={styles.panel} loading={++panelNo > 3 ? 'lazy' : undefined} decoding="async" />
           }
+          if (it.t === 'sfx') return <p key={i} className={`${styles.item} ${styles.sfx} ${styles[`sfx_${it.kind}`]} ${styles[it.side]} ${sfxFont.className}`}>{it.text.replace(/…/g, '...') /* 효과음 글꼴에 '…' 글자가 없어 네모로 나온다 */}</p>
           if (!bubble(it)) return <p key={i} className={`${styles.item} ${styles[it.t]}`}><Emphasis text={it.text} /></p>
           return <div key={i} className={`${styles.item} ${styles.shout} ${styles[it.side]}`}><Emphasis text={it.text} /></div>
         })}
@@ -164,18 +175,5 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
   )
 }
 
-type Bubble = { t: 'say' | 'shout' | 'think'; text: string; key: string; side: 'l' | 'c' | 'r'; who?: string }
-type Item = { t: 'panel'; src: string } | { t: 'cap' | 'scene'; text: string } | Bubble
-
-/** 긴 대사·서술을 풍선 크기로 — 문장 단위로 끊고 max 글자까지 이어 붙인다('….' 같은 문장부호만 있는 줄도 남긴다). */
-function chunks(text: string, max: number): string[] {
-  const out: string[] = []
-  for (const line of text.split('\n')) {
-    for (const s of (line.match(/[^.!?…~]+[.!?…~]*["”’)]*|[.!?…~]+["”’)]*/g) ?? []).map(x => x.trim()).filter(Boolean)) {
-      const last = out[out.length - 1]
-      if (last && last.length + s.length + 1 <= max) out[out.length - 1] = `${last} ${s}`
-      else out.push(s)
-    }
-  }
-  return out
-}
+type Bubble = { t: 'say' | 'shout' | 'think' | 'moan'; text: string; key: string; side: 'l' | 'c' | 'r'; who?: string }
+type Item = { t: 'panel'; src: string } | { t: 'cap' | 'scene'; text: string } | { t: 'sfx'; text: string; kind: SfxKind; side: 'l' | 'c' | 'r' } | Bubble
