@@ -16,7 +16,7 @@ const PHONE_KEY = 'miro:buyer-phone'
 const phoneOk = (v: string) => /^01[016789]\d{7,8}$/.test(v.replace(/\D/g, ''))
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
 
-export function RechargeCatalog({ available, products, onPick, onClose, busy = false, picking = null, minor = false, card = null, bank = true }: {
+export function RechargeCatalog({ available, products, onPick, onClose, busy = false, picking = null, minor = false, card = null, bank = true, preferBank = false }: {
   available: number; products: RechargeProduct[]; onPick: (id: string, pay: PayChoice) => void; onClose: () => void; busy?: boolean; picking?: string | null
   /** 11/12 만 19세 미만 — 법정대리인 동의 칸에 체크해야 금액 버튼이 눌린다(서버도 같은 확인). */
   minor?: boolean
@@ -24,10 +24,12 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
   card?: { name: string; email: string } | null
   /** 계좌이체를 받는지(운영 계좌가 설정됐는지). */
   bank?: boolean
+  /** 12/15 카드 결제가 실패한 뒤 — 처음부터 계좌이체를 골라 둔다(바뀌면 부모가 key 로 다시 그린다). */
+  preferBank?: boolean
 }) {
   const t = useT(), locale = INTL_LOCALE[useLanguage()]
   const [guardian, setGuardian] = useState(false)
-  const [method, setMethod] = useState<'card' | 'bank'>(card ? 'card' : 'bank')
+  const [method, setMethod] = useState<'card' | 'bank'>(card && !preferBank ? 'card' : 'bank')
   // 휴대폰 번호는 이 기기에만 기억한다(다음 결제 편의) — 서버엔 보내지 않고 결제창으로만 넘긴다.
   const [buyer, setBuyer] = useState<Buyer>(() => {
     let phone = ''

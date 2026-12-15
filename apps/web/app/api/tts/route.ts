@@ -5,7 +5,7 @@ import { resolveTts } from '@miro/providers'
 import { currentUser } from '@/lib/auth'
 import { speechQueueEnabled } from '@/lib/speech/policy'
 import { submitSpeech, speechFailure, quoteSpeech } from '@/lib/speech/http'
-import { speechAmount, speechCreditsEnabled } from '@/lib/speech/credits-policy'
+import { speechAmount, speechCreditsEnabled, voiceHourlyWarden } from '@/lib/speech/credits-policy'
 import { spokenSegments, type SpokenSegment } from '@/lib/voice-text'
 import { feature, voicePaused } from '@miro/config'
 import { voiceColumns } from '@/lib/voice'
@@ -16,6 +16,7 @@ import { accrueVoiceReward } from '@/lib/usage/creator-reward'
 import { liveTurn } from '@/lib/simulation/live-turns'
 import { adultModeGateFor } from '@/lib/ops/safety'
 import { observe } from '@/lib/observe'
+import { commit, reserve, UsageExceededError } from '@/lib/usage/guard'
 
 export const runtime = 'nodejs'
 // The actual native model's cold load exceeded30s in the local comparison.
@@ -66,6 +67,26 @@ function leaveVoice(userId: string) {
     holdVoice(false)
   }, 2000).unref?.()
 }
+/**
+ * 12/15 사용자: 음성은 켜 둔 시간만큼 워든 — 시간당 MIRO_VOICE_HOURLY_WARDEN(없거나 0 이면 차감 없음)을 1분 단위로 뺀다.
+ * 그 회원이 음성 서버를 붙잡아 둔 분마다 한 번: 깨우기·합성, 그리고 마지막 실제 사용 10분 안(서버를 켜 두는 상한, keepVoiceUntil)의 beat.
+ * 같은 분은 두 번 빼지 않는다(멱등 키). 잔액이 모자라면 false — 화면이 음성 모드를 끈다(voice_balance_low).
+ * ponytail: 이 웹 서버 프로세스 메모리(맥 한 대) — 다시 뜨면 비어서 다음 실제 사용부터 센다(덜 빼는 쪽).
+ */
+const voiceUserUse = new Map<string, number>()
+async function chargeVoiceMinute(userId: string, used: boolean): Promise<boolean> {
+  const now = Date.now()
+  if (used) voiceUserUse.set(userId, now)
+  else if (now - (voiceUserUse.get(userId) ?? 0) > 10 * MIN) return true   // 서버를 이 회원 때문에 켜 두는 중이 아니다
+  const hourly = voiceHourlyWarden()
+  if (!hourly) return true
+  try {
+    const r = await reserve({ userId, kind: 'voiceCallPerMinute', tokenAmount: Math.ceil(hourly / 60), idempotencyKey: `voice-min:${userId}:${Math.floor(now / MIN)}` })
+    if (!r.reused) await commit(r.reservationId)
+    return true
+  } catch (e) { if (e instanceof UsageExceededError) return false; throw e }
+}
+const balanceLow = () => Response.json({ error: 'voice_balance_low' }, { status: 402 })
 const g = globalThis as { miroVoiceTimer?: ReturnType<typeof setInterval> }
 g.miroVoiceTimer ??= setInterval(() => {
   const now = Date.now()
@@ -144,6 +165,7 @@ async function handle(req: Request) {
   // 11/19 음성 모드가 켜진 방이 보이는 동안 1분마다 — '아직 듣고 있다'는 신호(서버를 깨우지 않는다, 대기 판단만).
   if (body?.beat === true) {
     voice.lastBeat = Date.now()
+    if (!(await chargeVoiceMinute(user.id, false))) { leaveVoice(user.id); return balanceLow() }
     if (voice.released && Date.now() < voice.lastUse + 10 * MIN) holdVoice(true)
     return new Response(null, { status: 204 })
   }
@@ -152,6 +174,7 @@ async function handle(req: Request) {
   if (body?.wake === true) {
     // 11/24 서버를 놓은 상태(토글을 껐다 다시 켬 등)에서는 2분 한도에 걸려도 깨운다 — 안 그러면 다시 켠 직후 첫 대사가 꺼진 서버를 기다린다.
     if (!(await takeVoiceWake(user.id)) && !voice.released) return Response.json({ error: 'voice_rate_limited' }, { status: 429 })
+    if (!(await chargeVoiceMinute(user.id, true))) return balanceLow()
     // 11/12 방을 함께 주면 그 방의 목소리 기억도 미리 불러온다(본인 방인지는 따로 보지 않는다 — 기억을 읽어 둘 뿐 아무것도 돌려주지 않는다).
     const room = typeof body.sessionId === 'string' && /^[0-9a-f-]{36}$/i.test(body.sessionId) ? body.sessionId : undefined
     voiceUsed(!room)
@@ -188,6 +211,7 @@ async function handle(req: Request) {
     if (lines.some(l => !l.voice)) return new Response(null, { status: 204 })
     // 한 턴을 여러 번에 나눠 부르므로 한 턴 통째 요청(voice_speak)과 따로 센다.
     if (!(await takeUserQuota(user.id, 'voice_early', [{ ms: 60_000, max: 60 }, { ms: 86_400_000, max: 3000 }]))) return Response.json({ error: 'voice_rate_limited' }, { status: 429 })
+    if (!(await chargeVoiceMinute(user.id, true))) return balanceLow()
     const release = takeVoiceSlot()
     if (!release) return voiceBusy()
     voiceUsed()
@@ -234,6 +258,7 @@ async function handle(req: Request) {
   }
   // 11/10 동기 합성(운영 기본 경로)은 회원당 분당 30회·하루 600회.
   if (!(await takeUserQuota(user.id, 'voice_speak', [{ ms: 60_000, max: 30 }, { ms: 86_400_000, max: 600 }]))) return Response.json({ error: 'voice_rate_limited' }, { status: 429 })
+  if (!(await chargeVoiceMinute(user.id, true))) return balanceLow()
   // 11/11 한 턴 통째(사용자: 묶음이 아니라 1턴당 바로) — 대화 순서의 묶음과 각 목소리를 넘기면 서버가 목소리마다 한 번에 합성해 잘라 순서대로 흘려보낸다.
   // 11/11 감정은 줄마다(parts) — 서버가 바뀌는 줄 앞에 지시를 끼운다. 목소리 결은 한 번에 합성해 그대로.
   const release = takeVoiceSlot()

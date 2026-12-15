@@ -11,8 +11,8 @@ import styles from './wallet.module.css'
 import { INTL_LOCALE } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 
-export function Wallet({ initial, children, showOrder = false }: { initial: WalletSnapshot; children?: ReactNode; showOrder?: boolean }) {
-  const { wallet, seed, openRecharge, busy } = useWallet()
+export function Wallet({ initial, children, showOrder = false, cardFailed = false }: { initial: WalletSnapshot; children?: ReactNode; showOrder?: boolean; cardFailed?: boolean }) {
+  const { wallet, seed, openRecharge, busy, cardFailed: failCard } = useWallet()
   const t = useT()
   const locale = INTL_LOCALE[useLanguage()]
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -23,7 +23,7 @@ export function Wallet({ initial, children, showOrder = false }: { initial: Wall
   const [help, setHelp] = useState(false)
   useEffect(() => { seed(initial) }, [initial, seed])
   // Legacy server actions can still return to /recharge?order=created.
-  useEffect(() => { if (showOrder) openRecharge() }, [])
+  useEffect(() => { if (cardFailed) failCard(); else if (showOrder) openRecharge() }, [])   // 12/15 모바일 결제창에서 실패로 돌아옴 → 실패 토스트 + 계좌이체 시트
   const value = wallet ?? initial
 
   async function loadHistory(more = false) {

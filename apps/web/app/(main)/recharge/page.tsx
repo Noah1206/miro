@@ -23,7 +23,8 @@ export default async function RechargePage({ searchParams }: { searchParams: Pro
   const result = card ? CARD_RESULT[card] : undefined
   return <Page style={{ maxWidth: 480 }}>
     <PageHeader back="/my/subscription" title="Miro Pay" />
-    {result && <Notice tone={result[1]} role={result[1] ? 'alert' : 'status'}>{t(result[0])}</Notice>}
-    <Wallet initial={wallet} showOrder={!!order} />
+    {result && !result[1] && <Notice role="status">{t(result[0])}</Notice>}
+    {/* 12/15 실패·닫힘은 안내 박스 대신 위에서 내려오는 실패 토스트 + 계좌이체를 골라 둔 충전 시트(Wallet) */}
+    <Wallet initial={wallet} showOrder={!!order} cardFailed={!!result?.[1]} />
   </Page>
 }

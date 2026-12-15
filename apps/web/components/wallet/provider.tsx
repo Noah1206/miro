@@ -19,6 +19,8 @@ type WalletContext = {
   live: 'connecting' | 'connected' | 'unavailable'
   sync: (wallet: WalletSnapshot) => void; seed: (wallet: WalletSnapshot) => void
   refreshBalance: (force?: boolean) => Promise<WalletSnapshot | null>; openRecharge: () => void
+  /** 12/15 모바일 결제창에서 실패로 돌아왔을 때(충전 페이지) — 실패 토스트 + 계좌이체를 골라 둔 충전 시트. */
+  cardFailed: () => void
   requireBalance: (cost: number, action: Pending['action'], label?: string) => Promise<void>
 }
 const Context = createContext<WalletContext | null>(null)
@@ -49,6 +51,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
   const [selected, setSelected] = useState('')
   const [checking, setChecking] = useState(false)
   const [cardDone, setCardDone] = useState(false)
+  const [preferBank, setPreferBank] = useState(false)
   const pending = useRef<Pending | null>(null)
   const epoch = useRef(0)
   const locked = useRef(false)
@@ -63,7 +66,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
   const cancel = useCallback(() => {
     if (executing.current) return
     epoch.current++; pending.current = null; locked.current = false
-    setOpen(false); setState('cancelled'); setError(null); setNeeded(null); setCardDone(false)
+    setOpen(false); setState('cancelled'); setError(null); setNeeded(null); setCardDone(false); setPreferBank(false)
     const { order, sync: apply } = live_.current
     if (order?.status === 'awaiting') void cancelPendingOrder(order.id).then(r => { if (r.ok) { purchase.current = null; depositRequest.current = null; apply(r.wallet); setStage('catalog') } }).catch(() => {})
   }, [])
@@ -117,6 +120,9 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
       if (token === epoch.current) { setError(msg('잔액을 불러오지 못했어요. 다시 확인해 주세요.')); setState('failed'); setOpen(true) }
     } finally { if (token === epoch.current) locked.current = false }
   }
+
+  /** 12/15 모바일 결제창에서 실패로 돌아왔을 때 — 고른 금액을 이 화면은 모르므로, 실패 토스트 + 결제 수단을 계좌이체로 골라 둔 충전 시트. (PC 는 cardCheckout 의 toBank 가 같은 금액으로 바로 주문한다) */
+  function failCard() { toast(t('결제에 실패하였습니다.'), 'error'); setPreferBank(true) }
 
   async function openRecharge() {
     if (locked.current || open) return
@@ -199,7 +205,8 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
       else { purchase.current = null; setError(msg('결제가 완료되지 않았어요. 카드에서 빠져나간 금액이 있으면 자동으로 취소돼요.')); setState('failed'); toBank = confirmed.status === 'failed' || confirmed.status === 'cancelled' }
     } catch { if (token === epoch.current) { setError(msg('결제 상태를 확인하지 못했어요. 잠시 후 잔액을 확인해 주세요.')); setState('failed') } }
     finally { if (token === epoch.current) locked.current = false }
-    if (toBank && token === epoch.current) { toast(t('카드 결제가 되지 않아 계좌이체로 안내해 드려요.')); await checkout(choice) }
+    // 12/15 사용자: 실패는 위에서 내려오는 실패 토스트로 알리고, 같은 금액의 계좌이체 주문을 바로 연다.
+    if (toBank && token === epoch.current) { toast(t('결제에 실패하였습니다.'), 'error'); await checkout(choice) }
   }
 
   async function checkout(choice = selected) {
@@ -273,7 +280,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
   const done = (!!order?.settledAt || cardDone) && !pending.current
   const insufficient = stage === 'insufficient' && !waiting && state !== 'failed'
   const krw = (n: number) => t('{n}원', { n: n.toLocaleString(locale) })
-  return <Context.Provider value={{ wallet, state, live, busy: state === 'loading', sync, seed, refreshBalance, openRecharge: () => { void openRecharge() }, requireBalance }}>
+  return <Context.Provider value={{ wallet, state, live, busy: state === 'loading', sync, seed, refreshBalance, openRecharge: () => { void openRecharge() }, cardFailed: () => { failCard(); void openRecharge() }, requireBalance }}>
     {children}
     {/* 잔액 부족은 제목을 아이콘과 함께 본문 가운데에 그린다 — 시트 머리에는 닫기만 남는다. */}
     <Sheet open={open} onClose={cancel} title={insufficient ? undefined : t('충전')} label={insufficient ? t('워든이 부족해요') : undefined}>
@@ -316,7 +323,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
           <Button full variant="primary" onClick={cancel}>{t('확인')}</Button>
         </> : <>
           {wallet && !wallet.account && !wallet.card && <Notice>{t('지금은 충전을 받지 않고 있어요.')}</Notice>}
-          {(wallet?.account || wallet?.card) && <RechargeCatalog available={wallet.available} products={wallet.products} card={wallet.card ?? null} bank={!!wallet.account}
+          {(wallet?.account || wallet?.card) && <RechargeCatalog key={preferBank ? 'bank' : 'card'} preferBank={preferBank && !!wallet.account} available={wallet.available} products={wallet.products} card={wallet.card ?? null} bank={!!wallet.account}
             onPick={(id: string, pay: PayChoice) => void (pay.method === 'card' ? cardCheckout(id, pay.buyer) : checkout(id))} onClose={cancel} busy={state === 'loading'} picking={state === 'loading' ? selected : null} minor={!!wallet.minor} />}
           {!wallet && <Button onClick={() => void refresh()} status={checking ? 'loading' : 'idle'} full>{t('잔액 다시 불러오기')}</Button>}
         </>}

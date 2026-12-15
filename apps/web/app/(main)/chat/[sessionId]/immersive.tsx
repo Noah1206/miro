@@ -91,6 +91,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
       report('preparing')
       const res=await post(body)
       if(res.status===204)return   // 11/23 읽을 게 남지 않았다(첫 줄을 미리 읽었고 그게 전부)
+      if(res.status===402){outOfWarden();return}
       lastVoice.current=res.headers.get('x-voice')   // 11/23 히로인 목소리 — 빠는 소리를 그 목소리 판으로
       // 11/18 음성 서버가 바쁘면(503 voice_busy) 기다리지 않는다 — 글은 바로 보이고, 안내는 방마다 한 번.
       if(res.status===503&&(await res.clone().json().catch(()=>null))?.error==='voice_busy'&&!busyNoticed.current){busyNoticed.current=true;toast(t('지금 목소리를 듣는 사람이 많아요. 이번 답은 글로 먼저 보여 드려요'))}
@@ -128,6 +129,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
                   })
                   ended=fed.ended
                 }
+                else if(res.status===402){outOfWarden();break}
                 else if(res.status!==204)break   // 바쁨·한도·실패 — 미리 읽기는 그만두고 저장 뒤 한 턴 요청에 맡긴다
                 sent=n
               }
@@ -153,9 +155,13 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   }
   // 음성 분량 차감이 켜진 운영(유료)에선 저절로 읽지 않는다 — 지금처럼 골라 듣는 패널(묻지 않고 차감하지 않게).
   const [free,setFree]=useState<boolean|null>(null)
+  // 12/15 음성 모드는 켜 둔 시간만큼 워든(시간당 voiceHourly) — 켤 때 한 번 알리고, 잔액이 모자라면 서버가 402 를 주고 화면이 음성을 끈다.
+  const priceNoticed=useRef(false)
   useEffect(()=>{if(!on)return;setFree(null);const a=new AbortController()
-    void fetch('/api/tts/credits',{cache:'no-store',signal:a.signal}).then(r=>r.ok?r.json():null).then((b:{enabled?:boolean}|null)=>setFree(!!b&&!b.enabled)).catch(()=>{})
+    void fetch('/api/tts/credits',{cache:'no-store',signal:a.signal}).then(r=>r.ok?r.json():null).then((b:{enabled?:boolean;voiceHourly?:number}|null)=>{setFree(!!b&&!b.enabled)
+      if(b?.voiceHourly&&!priceNoticed.current){priceNoticed.current=true;toast(t('음성 모드는 켜 둔 시간만큼 워든이 차감돼요 (1시간 {n} 워든)').replace('{n}',b.voiceHourly.toLocaleString()))}}).catch(()=>{})
     return()=>a.abort()},[on])
+  const outOfWarden=()=>{setOn(false);try{localStorage.setItem(key,'0')}catch{/* 이번엔 꺼진다 */}stop();toast(t('워든이 부족해 음성 모드를 껐어요'))}
   const enqueue=(id:string,parts:number[]|null)=>{
     const key=`${id}:${parts?.join(',')??'all'}`
     if(current.current===key||queue.current.some(j=>j.key===key))return
@@ -168,7 +174,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // 11/24 사용자(Modal 비용을 최대한 아끼며 빠르게): 음성이 꺼진 방에 들어올 때는 더 깨우지 않는다(11/23엔 음성을 써 본 사람이면 깨웠다 — 그날 방 깨우기 26번 중 대부분이 음성 없이 끝났다).
   // 대신 음성이 켜진 방에서 '곧 쓸 때'만 깨운다 — 들어올 때·켤 때(아래), 글을 쓰기 시작할 때·보낼 때(wake). 서버가 꺼져 있으면 켜지는 데 약 30초라, 글 쓰는 시간과 답이 만들어지는 시간에 겹쳐 둔다.
   const lastWake=useRef(0)
-  const sendWake=()=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId}),keepalive:true}).catch(()=>{})}
+  const sendWake=()=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId}),keepalive:true}).then(r=>{if(r.status===402)outOfWarden()}).catch(()=>{})}
   const wake=()=>{if(on&&!soon&&Date.now()-lastWake.current>120_000)sendWake()}
   // 11/24 사용자: 토글을 끄거나 브라우저를 닫으면 Modal 을 유지하지 않는다 — 끌 때·방을 나갈 때·탭을 닫을 때 서버에 알린다(탭이 닫히는 중에도 가도록 sendBeacon).
   const leave=()=>{lastWake.current=0;const body=JSON.stringify({leave:true})
@@ -186,7 +192,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // 11/19 음성 모드가 켜져 있고 화면이 보이는 동안 1분마다 '아직 듣는 중' — 신호가 끊기면 서버가 몇 분 안에 꺼진다(api/tts route).
   useEffect(()=>{
     if(!on)return
-    const beat=()=>{if(document.visibilityState==='visible')void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({beat:true}),keepalive:true}).catch(()=>{})}
+    const beat=()=>{if(document.visibilityState==='visible')void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({beat:true}),keepalive:true}).then(r=>{if(r.status===402)outOfWarden()}).catch(()=>{})}
     const id=setInterval(beat,60_000)
     document.addEventListener('visibilitychange',beat)
     return()=>{clearInterval(id);document.removeEventListener('visibilitychange',beat)}

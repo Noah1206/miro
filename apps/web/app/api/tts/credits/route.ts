@@ -1,11 +1,12 @@
 import { currentUser } from '@/lib/auth'
 import { purchaseSpeech, speechBalance } from '@/lib/speech/credits'
 import { speechFailure } from '@/lib/speech/http'
+import { voiceHourlyWarden } from '@/lib/speech/credits-policy'
 import { UsageExceededError } from '@/lib/usage/guard'
 export const runtime='nodejs'
 export async function GET() {
   const user=await currentUser();if(!user)return new Response(null,{status:401})
-  try{return Response.json(await speechBalance(user.id),{headers:{'cache-control':'private, no-store'}})}catch(e){return speechFailure(e)}
+  try{return Response.json({...await speechBalance(user.id),voiceHourly:voiceHourlyWarden()},{headers:{'cache-control':'private, no-store'}})}catch(e){return speechFailure(e)}
 }
 export async function POST(req:Request) {
   const user=await currentUser();if(!user)return new Response(null,{status:401})

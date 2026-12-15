@@ -2,6 +2,8 @@ import { SpeechError } from './policy'
 import { feature } from '@miro/config'
 
 export const speechCreditsEnabled = () => feature('characterVoice') && process.env.MIRO_SPEECH_CREDITS_ENABLED === '1'
+/** 12/15 음성 모드 시간당 워든(1분 단위로 뺀다, api/tts route). 없거나 0 이면 차감 없음. */
+export const voiceHourlyWarden = () => Math.max(0, Math.floor(Number(process.env.MIRO_VOICE_HOURLY_WARDEN ?? 0)) || 0)
 export type SpeechAmount = 'standard' | 'extended'
 export function speechAmount(value: unknown): SpeechAmount {
   if (value === undefined || value === 'standard') return 'standard'
