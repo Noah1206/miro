@@ -17,7 +17,7 @@ export async function ChatSide({ userId, current, children, list = true }: { use
       {children && <ChatSideTop />}
       {children}
       {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(홈·탐색·만들기·대화·프로필)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
-      {!children && <nav aria-label={t('주요')} className={styles.mainNav}>
+      {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
         {NAV_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === '/home' ? 'page' : undefined}>
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
           <span>{t(it.label)}</span>

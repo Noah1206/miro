@@ -58,6 +58,8 @@
 .mainNav { display: flex; flex-direction: column; gap: 4px; margin-bottom: 24px; }
 /* 12/16 사용자: 사이드바에 메뉴가 있으면 위 헤더의 같은 메뉴는 지운다(로고·검색창·오른쪽 도구는 그대로). */
 @media (min-width: 1024px) { :global(.app-shell):has(.mainNav) :global([data-desktop-header] > nav) { display: none; } }
+/* 12/16 사용자: 그 자리엔 홈 바로가기 줄(home.module.css .subnav)이 들어오고, 검색창은 오른쪽 도구 바로 왼쪽으로 민다(도구 폭 ≈ 345px). */
+@media (min-width: 1280px) { :global(.app-shell):has(.mainNav) :global([data-desktop-header] > form) { margin-left: auto; margin-right: 362px; } }
 .navRow { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 12px 14px; box-sizing: border-box; border-radius: 14px; color: var(--color-text-secondary); font-size: 17px; font-weight: 700; text-decoration: none; transition: color .15s, background .15s; }
 .navRow > svg { flex: none; }
 .navRow:hover { color: var(--color-text-primary); background: var(--color-surface-2); }

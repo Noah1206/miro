@@ -179,6 +179,16 @@
 .subnav a { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-tertiary); }
 .subnav svg { width: 16px; height: 16px; }
 .subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
+/* 12/16 사용자: PC 에서 사이드바에 주요 메뉴가 있으면(로그인) 이 바로가기 줄을 위 헤더로 — 로고 오른쪽부터 검색창 앞까지, 넘치면 옆으로 넘긴다. */
+@media (min-width: 1024px) {
+  :global(.app-shell:has([data-side-nav])) .subnav {
+    position: fixed; top: 0; left: 176px; right: calc(var(--edge, 24px) + 370px); z-index: 41;
+    width: auto; height: var(--top-h); margin: 0; padding: 0 8px; box-sizing: border-box; gap: 22px; font-size: 16px;
+  }
+}
+@media (min-width: 1280px) {
+  :global(.app-shell:has([data-side-nav])) .subnav { right: calc(var(--edge, 24px) + 370px + 300px + 24px); }
+}
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 :global(:where(html[data-theme='light']:has([data-light]))) .cardCreator {
