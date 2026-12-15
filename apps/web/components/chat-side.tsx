@@ -26,6 +26,11 @@ export async function ChatSide({ userId, current, children, list = true, active 
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
           <span>{t(it.label)}</span>
         </TransitionLink>)}
+        {/* 12/16 사용자: 만들기는 메뉴 줄 바로 밑에 붙은 라벤더 그라데이션 버튼 — 안의 정렬은 메뉴 줄과 같게, 높이는 조금 낮게. */}
+        {make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
+          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{make.icon}</svg>
+          <span>{t(make.label)}</span>
+        </TransitionLink>}
       </nav>}
       {items.length > 0 && <>
         {/* 12/8 사용자: 제목은 위 메뉴(홈·탐색)와 같은 굵은 글씨로 더 크게, '전체' 글자는 삭제. */}
@@ -46,11 +51,6 @@ export async function ChatSide({ userId, current, children, list = true, active 
           ))}
         </ul>
       </>}
-      {/* 12/16 사용자: 만들기는 메뉴 줄이 아니라 사이드바 맨 아래의 짙은 라벤더 버튼으로(목록이 길어도 아래에 붙어 있다). */}
-      {!children && make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
-        <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{make.icon}</svg>
-        <span>{t(make.label)}</span>
-      </TransitionLink>}
     </aside>
   )
 }
