@@ -12,6 +12,8 @@
 .eventImage { display: block; width: 100%; height: 100%; object-fit: cover; }
 .eventPicture { display: block; width: 100%; height: 100%; }
 .eventBackdrop { display: none; }
+/* 12/17 그림 한 장짜리 작품 배너(제목이 그림 안) — PC·휴대폰 모두 꽉 채움(휴대폰은 16:9 그림이라 위아래만 조금). */
+.workBanner { display: block; width: 100%; height: 100%; object-fit: cover; }
 .work { position: relative; }
 .backdrop { position: absolute; inset: -30px; background-size: cover; background-position: center 30%; filter: blur(18px) saturate(1.1); }
 .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(20 14 26 / .72) 0, rgb(20 14 26 / .5) 45%, rgb(20 14 26 / 0) 75%); }
