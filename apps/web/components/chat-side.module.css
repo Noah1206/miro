@@ -91,7 +91,7 @@
   :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { border-bottom: 1px solid var(--color-border); }
   .side.narrow { top: 0; bottom: 0; padding-top: 0; border-right: 1px solid var(--color-border); }
   /* 12/16 사용자: 사이드바가 화면 맨 위부터(로고는 사이드바 맨 위 줄), 위 헤더는 사이드바 오른쪽부터 — 헤더의 로고는 숨긴다. */
-  .narrow .top { height: var(--top-h, 72px); min-height: 0; margin: 0 0 16px; padding: 0 4px; }
+  .narrow .top { flex: none; /* 채팅이 많아 사이드바가 넘치면 0 으로 눌리던 것 */ height: var(--top-h, 72px); min-height: 0; margin: 0 0 16px; padding: 0 4px; }
   :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { left: 252px; }
   :global(.app-shell):has(.mainNav) :global([data-desktop-header] > a) { display: none; }
 }
