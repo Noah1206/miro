@@ -1,4 +1,4 @@
-import { Jua } from 'next/font/google'
+import { Do_Hyeon } from 'next/font/google'
 import { accountProfile, type AccountProfile } from '@/lib/account-profile'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { ChatSide } from '@/components/chat-side'
@@ -33,8 +33,8 @@ const NAV_ICONS = {
   city: 'M3 21h18M5 21V8l6-4v17M11 10h8v11M8 9v.01M8 13v.01M8 17v.01M15 14v.01M15 18v.01',
 } as const
 const NavIcon = ({ name }: { name: keyof typeof NAV_ICONS }) => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={NAV_ICONS[name]} /></svg>
-/** 12/17 사용자: 바로가기 줄 글씨를 예쁘고 독특한 폰트로 — 둥글고 도톰한 주아체(굵기 한 가지라 굵기는 CSS 에서 400). */
-const navFont = Jua({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
+/** 12/17 사용자: 바로가기 줄 글씨를 예쁘고 독특한 폰트로 — 각지고 굵은 도현체(같은 날 주아체 → 도현체, 굵기 한 가지라 굵기는 CSS 에서 400). */
+const navFont = Do_Hyeon({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
 
 /** 12/12 홈 바로가기 줄의 장르 — 한 칸이 탐색 태그 여러 개(같은 분류 안에서는 '또는')를 묶는다. */
 const HOME_GENRES: Array<{ label: string; tags: string[]; icon: keyof typeof NAV_ICONS }> = [
