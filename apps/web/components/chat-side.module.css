@@ -65,7 +65,7 @@
 }
 
 /* 12/16 사용자: 홈 사이드바 위 주요 메뉴 — 넉넉한 여백의 큰 줄(채팅 목록과 사이 선 없이). */
-.mainNav { display: flex; flex-direction: column; gap: 4px; margin-bottom: 24px; }
+.mainNav { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; } /* 12/16 사용자: 최근 대화 섹션(선) 위 공백 24 → 12 */
 /* 12/16 사용자: 사이드바에 메뉴가 있으면 위 헤더의 같은 메뉴는 지운다(로고·검색창·오른쪽 도구는 그대로). */
 @media (min-width: 1024px) { :global(.app-shell):has(.mainNav) :global([data-desktop-header] > nav) { display: none; } }
 /* 12/16 사용자: 그 자리엔 홈 바로가기 줄(home.module.css .subnav)이 들어오고, 검색창은 그 줄 바로 오른쪽에 따로 있으니 헤더 것은 숨긴다. */
