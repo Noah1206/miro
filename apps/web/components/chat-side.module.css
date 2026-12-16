@@ -95,10 +95,8 @@
   :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { left: var(--side-w, 252px); }
   :global(.app-shell):has(.mainNav) :global([data-desktop-header] > a) { display: none; }
 }
-/* 12/16 사용자: 사이드바·헤더를 뺀 본문 바탕만 조금 짙은 흰색(라이트 모드) — 사이드바·헤더는 흰색 그대로. */
+/* 12/16 사용자: 라이트 모드는 사이드바·헤더·본문 모두 흰색(본문만 회색이던 것 지움). */
 @media (min-width: 1024px) {
-  :global(html[data-theme='light']) :global(.app-shell):has(.mainNav) > :global(div:last-child) { --color-bg: #f5f6f8; background: #f5f6f8; }
-  :global(html[data-theme='light']) :global(body):has(.mainNav) { background: #f5f6f8; }
   :global(html[data-theme='light']) .side.narrow { --side-bg: #ffffff; background: #ffffff; }
   :global(html[data-theme='light']) :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { background: #ffffff; }
 }

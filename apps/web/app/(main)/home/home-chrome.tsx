@@ -1,7 +1,5 @@
 import { accountProfile, type AccountProfile } from '@/lib/account-profile'
-import { homeCatalog } from '@/lib/home'
 import { homeUnveilEnabled } from '@/lib/home-mode'
-import { availableDiscoveryGroups } from '@/lib/discovery-filters'
 import { ChatSide } from '@/components/chat-side'
 import { TransitionLink } from '@/components/ui'
 import { HeaderWallet } from '@/components/header-wallet'
@@ -52,19 +50,10 @@ const genreHref = (tags: string[]) => `/explore?${tags.map(tag => `tag=${encodeU
 /** 지금 화면이 바로가기 줄의 어느 칸인지 — 'hot'(홈)·'all'·'latest'·'ranking'·'following' 또는 장르 이름. */
 export type SubnavActive = 'hot' | 'all' | 'latest' | 'ranking' | 'following' | string
 
-/** 탐색 주소(sort·tag)로 지금 칸을 고른다 — 장르 칸의 태그와 주소 태그가 같으면 그 장르, 아니면 정렬(기본 인기 순위). */
-export function exploreActive(sort: string | undefined, tags: string[]): SubnavActive {
-  const moods = tags.filter(t => t.startsWith('mood:')).map(t => t.slice(5)).sort().join('|')
-  const genre = moods && HOME_GENRES.find(g => [...g.tags].sort().join('|') === moods)
-  if (genre) return genre.label
-  return sort === 'all' ? 'all' : sort === 'latest' ? 'latest' : 'ranking'
-}
-
-/** desktopOnly: 휴대폰·로그인 전에는 숨기고 PC 에서만(탐색·팔로우 — 휴대폰 탐색은 제 거름 화면이 있다). */
-export async function HomeSubnav({ active, liveMoods, desktopOnly = false }: { active: SubnavActive; liveMoods: Set<string>; desktopOnly?: boolean }) {
+export async function HomeSubnav({ active, liveMoods }: { active: SubnavActive; liveMoods: Set<string> }) {
   const t = await getT()
   const current = (key: SubnavActive) => key === active ? 'page' as const : undefined
-  return <nav aria-label={t('바로가기')} className={`${styles.subnav} ${desktopOnly ? styles.subnavDesktopOnly : ''}`} data-chrome>
+  return <nav aria-label={t('바로가기')} className={styles.subnav} data-chrome>
     {/* 12/12 사용자: 딱 보고 알 수 있는 말로 — 지금 뜨는(홈)·전부 보기·방금 나온 신작·인기 순위. 크리에이터는 뺐다. */}
     <TransitionLink href="/home" aria-current={current('hot')}><NavIcon name="fire" />{t('지금 뜨는')}</TransitionLink>
     <TransitionLink href="/explore?sort=all" aria-current={current('all')}><NavIcon name="grid" />{t('전부 보기')}</TransitionLink>
@@ -96,30 +85,14 @@ export function DesktopToolsHeader({ children }: { children: React.ReactNode }) 
   return <header className={`${styles.header} ${styles.desktopOnlyHeader}`} data-chrome>{children}</header>
 }
 
-/** 작품 목록에서 지금 작품이 있는 분위기 태그(바로가기 줄 장르 칸을 거른다). */
-export const liveMoodsOf = (items: Parameters<typeof availableDiscoveryGroups>[0]) =>
-  new Set(availableDiscoveryGroups(items, true).find(g => g.id === 'mood')?.tags.map(tag => tag.slice(tag.indexOf(':') + 1)) ?? [])
-
-/** ponytail: 장르 칸 거르기에 전체 목록을 매번 읽지 않게 이 서버 프로세스에 10분 기억(공개 목록 기준) — 서버가 여러 대가 되면 공용 캐시로. */
-let moodMemo: { at: number; moods: Promise<Set<string>> } | null = null
-function liveMoodsCached(): Promise<Set<string>> {
-  if (!moodMemo || Date.now() - moodMemo.at > 10 * 60_000) {
-    const moods = homeCatalog(null, { sort: 'ranking' }).then(({ items }) => liveMoodsOf(items))
-    moods.catch(() => { moodMemo = null })
-    moodMemo = { at: Date.now(), moods }
-  }
-  return moodMemo.moods
-}
-
 /**
- * 12/16 사용자: 홈과 똑같은 PC 머리 한 벌 — 왼쪽 사이드바(주요 메뉴·채팅 목록), 위 헤더의 바로가기 줄(+검색창)·오른쪽 도구. 휴대폰에선 아무것도 안 보인다.
+ * 12/16 사용자: 홈과 똑같은 PC 머리 한 벌 — 왼쪽 사이드바(주요 메뉴·채팅 목록), 위 헤더의 오른쪽 도구(바로가기 줄은 홈에만). 휴대폰에선 아무것도 안 보인다.
  * sideActive: 사이드바 주요 메뉴에서 진하게 보일 칸. list: 사이드바에 채팅 목록도(본문이 채팅 목록인 화면은 false).
  */
-export async function DesktopChrome({ user, sideActive = '', subnavActive = '', list = true }: { user: Parameters<typeof accountProfile>[0]; sideActive?: string; subnavActive?: SubnavActive; list?: boolean }) {
-  const [unveil, profile, liveMoods] = await Promise.all([homeUnveilEnabled(user.id), accountProfile(user), liveMoodsCached().catch(() => new Set<string>())])
+export async function DesktopChrome({ user, sideActive = '', list = true }: { user: Parameters<typeof accountProfile>[0]; sideActive?: string; list?: boolean }) {
+  const [unveil, profile] = await Promise.all([homeUnveilEnabled(user.id), accountProfile(user)])
   return <>
     <ChatSide userId={user.id} active={sideActive} list={list} />
     <DesktopToolsHeader><HeaderTools signedIn unveil={unveil} profile={profile} /></DesktopToolsHeader>
-    <HomeSubnav active={subnavActive} liveMoods={liveMoods} desktopOnly />
   </>
 }

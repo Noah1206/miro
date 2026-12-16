@@ -32,7 +32,7 @@ export default async function Following() {
   return (
     <Page wide>
       {/* 12/16 사용자: 홈·탐색과 똑같이(PC) — 왼쪽 사이드바, 위 헤더에 바로가기 줄('팔로우' 진하게)·검색창·오른쪽 도구. 휴대폰은 그대로. */}
-      <DesktopChrome user={user} subnavActive="following" />
+      <DesktopChrome user={user} />
       <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'var(--space-2) var(--gutter)' }}><Back href="/home" /><h1 className="t-title-2" style={{ margin: 0 }}>{t('팔로우')}</h1></header>
       {cards.length === 0
         ? <p className="empty-state" style={{ padding: 'var(--space-7) var(--gutter)' }}>{follows.length === 0 ? t('아직 팔로우한 크리에이터가 없어요. 작품을 만든 사람의 프로필에서 팔로우하면 그 사람의 작품이 여기에 모여요.') : t('팔로우한 크리에이터가 공개한 작품이 아직 없어요.')}</p>

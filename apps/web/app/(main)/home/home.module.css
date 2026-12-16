@@ -179,11 +179,9 @@
 .subnav a { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-tertiary); }
 .subnav svg { width: 16px; height: 16px; }
 .subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
-/* 12/16 탐색·팔로우: 바로가기 줄(본문 맨 위)·오른쪽 도구(위 헤더)는 PC 에만(휴대폰 탐색은 제 머리·거름 화면이 있다).
-   12/16 사용자: 바로가기 줄은 다시 본문(배너 위)에 — 위 헤더에 올렸던 것을 되돌림. */
-.subnav.subnavDesktopOnly, .desktopOnlyHeader { display: none; }
+/* 12/16 탐색·팔로우: 오른쪽 도구(위 헤더)는 PC 에만(휴대폰 탐색은 제 머리가 있다). 바로가기 줄은 홈에만(배너 위). */
+.desktopOnlyHeader { display: none; }
 @media (min-width: 1024px) {
-  :global(.app-shell:has([data-side-nav])) .subnav.subnavDesktopOnly { display: flex; }
   .desktopOnlyHeader { display: flex; align-items: center; }
 }
 
