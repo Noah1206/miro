@@ -18,8 +18,12 @@
   :global(.app-shell:has([data-side-nav])) .header { right: 24px; }
   /* 12/16 사용자: 위 헤더에 검색창이 있으니 돋보기 아이콘은 지우고, 도구 사이 간격은 좁게(4 → 0, 프로필 앞 6 → 4). */
   :global(.app-shell:has([data-side-nav])) .headerSearchIcon { display: none !important; }
-  :global(.app-shell:has([data-side-nav])) .headerTools { gap: 0 !important; }
-  :global(.app-shell:has([data-side-nav])) .headerProfile { margin-left: 4px; }
+  /* 12/17 사용자: 도구 사이 간격 다시 넓힘(0 → 10, zoom 1.25 라 보이는 건 약 12px). */
+  :global(.app-shell:has([data-side-nav])) .headerTools { gap: 10px !important; }
+  :global(.app-shell:has([data-side-nav])) .headerProfile { margin-left: 0; }
+  /* 12/17 사용자: 바로가기 줄을 배너 기준 가운데로 — 넘칠 때는 auto 여백이 0 이 되어 왼쪽부터 스크롤된다. */
+  .subnav > :first-child { margin-left: auto; }
+  .subnav > :last-child { margin-right: auto; }
 }
 /* 12/16 사용자: 프로필 메뉴의 다크 모드 칸 — 위아래 가는 선으로 나누고, 오른쪽 끝에 토글. */
 .menuSection { display: block; margin: 4px 0; padding: 4px 0; border-block: 1px solid var(--color-border); }
