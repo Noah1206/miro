@@ -17,7 +17,7 @@
 .count b { color: #fff; font-weight: 600; }
 .side, .arrow { display: none; }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   /* 옆 카드는 걸쳐 보이게 — 가운데 1.65 : 옆 1. 옆 카드는 어둡게 눌러 가운데에 눈이 가게. */
   .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; /* 11/21 사용자: 공백 없앴다가 원래대로(20px, 모서리도 다시 모두 둥글게) */ height: 400px; margin-bottom: var(--space-6); }
   .main { aspect-ratio: auto; height: 100%; border-radius: 16px; }
@@ -61,12 +61,12 @@
 :global(:where(html[data-theme='light']:has([data-light]))) .count b {
     color: hsl(215 18% 10%)
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
     :global(:where(html[data-theme='light']:has([data-light]))) .side {
         background: hsl(210 35% 96.6%)
     }
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
     :global(:where(html[data-theme='light']:has([data-light]))) .arrow {
         color: hsl(215 18% 10%)
     }

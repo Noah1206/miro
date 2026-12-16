@@ -54,7 +54,7 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
       <TransitionLink key={key} href={`/character/${c.slug ?? c.id}`} aria-hidden={clone || undefined} tabIndex={clone ? -1 : undefined} className={`${styles.slide} ${styles.work}`}>
         {thumb && <span aria-hidden className={styles.backdrop} style={{ backgroundImage: `url(${JSON.stringify(thumb)})` }} />}
         <span aria-hidden className={styles.shade} />
-        {art && <img {...art} sizes="(max-width: 1023px) 50vw, 600px" alt="" className={styles.art} loading="lazy" decoding="async" />}
+        {art && <img {...art} sizes="(max-width: 767px) 50vw, 600px" alt="" className={styles.art} loading="lazy" decoding="async" />}
         <div className={styles.copy}>
           <p className={styles.title}>{coverTitle(c)}</p>
           <p className={styles.blurb}>{cardBlurb(c)}</p>

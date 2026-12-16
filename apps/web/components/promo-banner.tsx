@@ -21,7 +21,7 @@ export function PromoBanner({ art, eyebrow, title, body, cta, textWidth, artX, l
   return (
     <section className={styles.banner} style={vars}>
       <picture>
-        <source media="(min-width: 1024px)" srcSet={`/${art}.webp`} width={2304} height={384} />
+        <source media="(min-width: 768px)" srcSet={`/${art}.webp`} width={2304} height={384} />
         {/* 꾸밈이라 읽지 않는다. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- 배너 한 장, next/image 최적화가 필요 없다 */}
         <img src={`/${art}-m.webp`} alt="" aria-hidden width={1152} height={384} decoding="async" className={styles.art} />

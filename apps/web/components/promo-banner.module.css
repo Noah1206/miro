@@ -14,7 +14,7 @@
 .body { display: none; margin: 0; color: rgba(255,255,255,.78); text-shadow: 0 1px 6px rgba(0,0,0,.35); }
 /* 버튼 크기는 Button 이 인라인으로 정하므로 폭별 크기를 !important 로 준다. 폰에서 보이는 높이는 낮아도 .hit 가 누르는 영역을 44px 로 넓힌다. */
 .cta { margin-top: 8px; min-height: 30px !important; padding: 0 12px !important; font-size: 12px !important; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   /* 높이는 약 190(9/30 요청으로 줄인 높이) — 버튼이 없는 선물 배너도 같은 높이. 폭이 줄면 오른쪽을 잘라 인물이 글 옆에 남는다. */
   .banner { aspect-ratio: auto; min-height: 190px; margin: 0 var(--gutter) var(--space-6); padding: 20px 48px; border-radius: 16px; clip-path: inset(0 round 16px); }
   .art { object-position: var(--banner-art-x, 0%) center; }

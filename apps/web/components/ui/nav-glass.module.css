@@ -22,7 +22,7 @@
 /* 11/12 사용자: 지금 탭 아이콘·글자는 옅은 라벤더. */
 .bar :global(.nav__item[aria-current="page"]) { color: var(--color-lavender-300) !important; }
 /* 11/20 사용자 스크린샷: 휴대폰은 떠 있는 유리 알약 대신 바닥에 붙은 진한 단색 바(위 모서리만 둥글게), 아이콘 크게·글자 아래, 지금 탭만 색. */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .bar.bar { left: 0; right: 0; bottom: calc(0px - var(--vv-shift, 0px)); width: 100%; max-width: var(--shell-w, 480px); height: auto;
     padding: 8px 8px calc(18px + env(safe-area-inset-bottom, 0px)); /* 11/20 사용자: 아래 여백 더 */ border: 0; border-radius: 22px 22px 0 0;
     background: #1b1b1b; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 -6px 20px #0005; }
@@ -34,7 +34,7 @@
   .bar :global(.nav__inner) > span { font-size: 12px !important; margin-top: 4px !important; }
 }
 /* 12/4 라이트 모드 1단계: 휴대폰 바닥 탭 — 흰 바, 옅은 위 선, 탭 글자 회청·지금 탭 짙은 보라(다크 값은 위 그대로). */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   :global(html[data-theme='light']:has([data-light])) .bar.bar { background: #ffffff; border-top: 1px solid var(--color-border); box-shadow: 0 -4px 16px rgb(15 23 42 / .06); }
   :global(html[data-theme='light']:has([data-light])) .bar :global(.nav__item) { color: #94a3b8 !important; }
   :global(html[data-theme='light']:has([data-light])) .bar :global(.nav__item[aria-current="page"]) { color: var(--color-lavender-600) !important; }
@@ -61,12 +61,12 @@
 :global(:where(html[data-theme='light']:has([data-light]))) .indicator::before {
     background: hsl(222 12% 10% / 0.07)
 }
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
     :global(:where(html[data-theme='light']:has([data-light]))) .bar.bar {
         background: hsl(210 35% 96.8%)
     }
 }
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
     :global(:where(html[data-theme='light']:has([data-light]))) .bar :global(.nav__item) {
         color: hsl(215 18% 51.3%) !important
     }

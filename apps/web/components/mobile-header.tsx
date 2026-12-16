@@ -11,7 +11,7 @@ const SCENE = /^\/create(?:\/|$)|^\/(chat|messages|live|call)\/|^\/character\/[^
 
 /**
  * 11/27 사용자: 휴대폰에서 헤더는 늘 위에 고정. 화면에 헤더가 있으면 그 헤더를 고정하고, 없으면 이 공통 헤더(로고·잔액·테마·검색)를 넣는다.
- * 흐름 안에 sticky 로 두어 헤더 높이만큼 본문이 자연히 내려간다. 컴퓨터(1024px 이상)에서는 아무것도 하지 않는다(globals.css 가 숨긴다).
+ * 흐름 안에 sticky 로 두어 헤더 높이만큼 본문이 자연히 내려간다. 컴퓨터(768px 이상)에서는 아무것도 하지 않는다(globals.css 가 숨긴다).
  * ponytail: 화면이 그려진 뒤 DOM 에서 header 를 찾는다(바로 + 0.6초 뒤 한 번 더). 늦게 뜨는 화면이 많아지면 화면마다 명시하게 바꾼다.
  */
 export function MobileHeader({ signedIn }: { signedIn: boolean }) {
@@ -21,7 +21,7 @@ export function MobileHeader({ signedIn }: { signedIn: boolean }) {
   const [missing, setMissing] = useState(false)
   useEffect(() => {
     setMissing(false)
-    if (SCENE.test(pathname) || !matchMedia('(max-width: 1023px)').matches) return
+    if (SCENE.test(pathname) || !matchMedia('(max-width: 767px)').matches) return
     const check = () => {
       const header = self.current?.parentElement?.querySelector<HTMLElement>('header:not([data-mobile-header])')
       if (!header) { setMissing(true); return }

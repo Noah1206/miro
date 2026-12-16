@@ -252,7 +252,7 @@ export function StepNav({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t
 
 /**
  * 12/8 사용자: 만들기는 따로 된 작업 화면 — 데스크톱은 왼쪽 사이드바(항목 목록) · 가운데 편집 · 오른쪽 미리보기.
- * 휴대폰은 위쪽 탭 그대로(이 사이드바는 CSS 로 1024px 이상에서만 보인다).
+ * 휴대폰은 위쪽 탭 그대로(이 사이드바는 CSS 로 768px 이상에서만 보인다).
  */
 const SIDEBAR_HINT: Partial<Record<CreateTab, string>> = {
   profile: msg('이름·사진·캐릭터 설정'), intro: msg('인트로·시작 상황·페르소나'), lore: msg('세계관·설정집·상태창'),

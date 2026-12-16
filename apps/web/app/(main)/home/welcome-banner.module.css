@@ -14,7 +14,7 @@
 .spark { position: absolute; z-index: 1; left: 49%; top: 11%; width: 14px; height: 24px; pointer-events: none; }
 .tap { position: absolute; inset: 0; z-index: 2; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tap:focus-visible { outline: 2px solid #7144ce; outline-offset: -4px; border-radius: inherit; }
-@media (min-width: 600px) and (max-width: 1023px) {
+@media (min-width: 600px) and (max-width: 767px) {
   .banner { padding: 20px 26px; }
   .copy { gap: 5px; }
   .eyebrow { font-size: 11px; }
@@ -22,7 +22,7 @@
   .offer { font-size: 13px; }
   .terms { font-size: 10px; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .banner { aspect-ratio: auto; min-height: 190px; margin-bottom: var(--space-6); padding: 20px 36px; border-radius: 14px; }
   .copy { gap: 5px; width: 52%; }
   .eyebrow { font-size: 11px; }
@@ -32,4 +32,4 @@
   .spark { left: 47%; width: 22px; height: 36px; }
 }
 :global(html[lang='en']) .title, :global(html[lang='ja']) .title { font-size: clamp(16px, 4.5vw, 24px); letter-spacing: -.04em; }
-@media (min-width: 1024px) { :global(html[lang='en']) .title, :global(html[lang='ja']) .title { font-size: 38px; } }
+@media (min-width: 768px) { :global(html[lang='en']) .title, :global(html[lang='ja']) .title { font-size: 38px; } }

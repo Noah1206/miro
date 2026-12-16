@@ -80,7 +80,7 @@
   --gutter: 16px;
 }
 /* 11/20 휴대폰 하단 탭이 바닥에 붙은 바(아래 여백 18)로 바뀌어 높이가 늘었다 — 본문 아래 여백도 같이. */
-@media (max-width: 1023px) { :root { --nav-h: calc(68px + env(safe-area-inset-bottom, 0px)); } }  /* 12/11 사용자: 아이콘·바 높이 줄임(76 → 70 → 68) */
+@media (max-width: 767px) { :root { --nav-h: calc(68px + env(safe-area-inset-bottom, 0px)); } }  /* 12/11 사용자: 아이콘·바 높이 줄임(76 → 70 → 68) */
 
 *, *::before, *::after { box-sizing: border-box; }
 /* Keep scrolling available while hiding scrollbars across pages and panels. */
@@ -325,11 +325,11 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
  */
 /* 12/12 사용자(레퍼런스처럼 반응형으로 꽉 차게): 휴대폰보다 넓고 컴퓨터보다 좁은 창(481~1023px)에서도 넓은 화면(<Page wide> — 홈·탐색·대화·프로필…)은
    480px 기둥에 가두지 않고 창 폭을 다 쓴다. 채팅·상세 같은 나머지 화면과 시트·토스트는 폰 폭 그대로. */
-@media (min-width: 481px) and (max-width: 1023px) {
+@media (min-width: 481px) and (max-width: 767px) {
   .app-shell:has(.page--wide) { --shell-w: 100%; }
   .page--wide { max-width: none; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .app-shell:has(.page--wide) { --shell-w: var(--app-w-wide); }
   .page--wide { --gutter: 24px; max-width: none; }
   .page--wide .grid-2 { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
@@ -357,13 +357,13 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .create-intro-editor { height: min(560px, 70dvh); }
 .create-photo-row { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 /* 10/28: 데스크톱 전(1024 미만)엔 미리보기 버튼은 오른쪽에 고정, 입력 탭 7개만 옆으로 밀린다 — 앞 4개 + '인트로' 반만 보인다. */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .create-tabs { overflow: visible !important; }
   .create-tabs > div { flex: 1 1 0 !important; min-width: 0; overflow-x: auto; scrollbar-width: none; container-type: inline-size; gap: 0 !important; justify-content: flex-start !important; }
   /* 11/21 사용자: 처음 보이는 탭은 정확히 4개 — 탭 하나 = 탭 줄 폭의 1/4(그 전 1/5.5 최소 폭이라 5개 넘게 보였다). */
   .create-tabs > div > button { flex: 0 0 calc(100cqw / 4) !important; min-width: 0; justify-content: center; white-space: nowrap; padding-inline: 8px !important; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .app-shell:has(.create-page) { --shell-w: 1200px; }
   .create-page { max-width: 1200px; }
   /* 10/28(위프·베이비챗식): 머리는 가로 전체, 왼쪽 폼 · 오른쪽 고정 미리보기(소개 페이지/테스트 채팅). 미리보기 탭은 숨긴다. */
@@ -423,7 +423,7 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .feedback-fab { position: fixed; right: 12px; bottom: calc(var(--nav-h) + 14px); z-index: 29; display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 20px; background: var(--color-lavender-300); color: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / .25); cursor: pointer; }
 .feedback-fab svg { width: 38px; height: 38px; }  /* 12/12 사용자: 바탕은 그대로, 안의 말풍선만 크게(28 → 38, 컴퓨터 36 → 48) */
 .feedback-dot { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%; background: #F15B62; border: 2px solid var(--color-bg); }
-@media (min-width: 1024px) { .feedback-fab { right: 32px; bottom: 32px; width: 68px; height: 68px; border-radius: 24px; } .feedback-fab svg { width: 48px; height: 48px; } }
+@media (min-width: 768px) { .feedback-fab { right: 32px; bottom: 32px; width: 68px; height: 68px; border-radius: 24px; } .feedback-fab svg { width: 48px; height: 48px; } }
 
 /* 12/12 사용자: 문의 창 — 휴대폰은 화면 전체, 넓은 화면은 오른쪽 아래에 뜨는 작은 창(380×640). 머리(이름·운영 시간) · 본문 · 아래 탭 셋. */
 .support-panel { position: fixed; inset: 0; z-index: 62; display: flex; flex-direction: column; background: var(--color-bg); color: var(--color-text-primary); padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
@@ -486,13 +486,13 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
   .support-panel { inset: auto 12px calc(var(--nav-h) + 82px) auto; width: 400px; height: min(700px, calc(100dvh - var(--nav-h) - 106px)); border: 0; border-radius: 28px; box-shadow: 0 12px 44px rgb(0 0 0 / .4); }
   .support-head > button { display: none; }
 }
-@media (min-width: 1024px) { .support-panel { inset: auto 24px 112px auto; height: min(700px, calc(100dvh - 136px)); } }
+@media (min-width: 768px) { .support-panel { inset: auto 24px 112px auto; height: min(700px, calc(100dvh - 136px)); } }
 
 /* nav */
 /* 화면 가장자리에서 띄운 글래스 바. 홈 바 여백은 바깥에 두어 탭 높이를 유지한다. */
 /* 11/19 iOS 크롬: 아래 도구 막대가 접혀도 fixed 기준이 늦게 따라와 탭 밑에 빈칸이 생겼다 — nav.tsx 가 그 차이(--vv-shift)만큼 내린다. */
 /* 11/21 사용자: 데스크톱은 메뉴가 왼쪽 사이드바에 있어 하단 탭을 숨긴다(사이드바가 있는 화면만, nav--side). DOM 은 남겨 .app-shell:has(.nav) 배치는 그대로. */
-@media (min-width: 1024px) { .nav.nav--side { display: none !important; } }
+@media (min-width: 768px) { .nav.nav--side { display: none !important; } }
 .nav { position: fixed; left: 16px; right: 16px; bottom: calc(var(--nav-bottom) - var(--vv-shift, 0px)); z-index: 30;
   width: calc(100% - 32px); max-width: min(var(--nav-w), calc(var(--shell-w) - 32px)); margin: 0 auto; height: 56px;
   display: flex; align-items: center; justify-content: space-around; padding-inline: 8px;
@@ -623,7 +623,7 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
 /* Desktop browsing uses the viewport; mobile retains its original shell. */
 /* 12/4 사용자(에덴챗처럼): 왼쪽 사이드바 → 위쪽 고정 헤더(desktop-header.tsx). 본문은 헤더 높이만큼 내려 화면 가운데. 예전 사이드바가 있던 화면은 넓게([data-desktop-wide]). */
 :root { --top-h: 0px; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   :root:has([data-desktop-header]) { --top-h: 72px; } /* 12/8 사용자: 위아래 4px씩 더(64 → 72) */
   :root:has([data-side-nav]) { --top-h: 84px; } /* 12/16 사용자: 사이드바 메뉴가 있는 화면은 위아래 6px씩 더(72 → 84) */
   .app-shell:has(.nav), .app-shell:has(> [data-desktop-wide]) { max-width: none; padding-left: 0; }
@@ -647,7 +647,7 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
 .detail-more > summary::-webkit-details-marker { display: none; }
 
 /* 11/5 사용자: 휴대폰도 데스크톱처럼 — 사진을 여백 둔 둥근 카드로(뒤로 가기 버튼은 사진 위 여백에). */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   /* 11/6: 위 '< 프로필 상세' 줄이 이미 자리를 차지하므로 사진 위 여백은 조금만. */
   .detail-top-media { margin: 8px var(--gutter) 0; border-radius: 16px; overflow: hidden; }
 }
@@ -673,7 +673,7 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
 .create-step-prev, .create-step-next { min-height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: var(--font-caption, 14px); cursor: pointer; }
 .create-step-prev { border: 1px solid var(--color-border); background: transparent; color: var(--color-text-primary); } /* 11/21 사용자: ← 화살표는 흰색(그 전 회색 secondary) */
 .create-step-next { border: 0; background: var(--color-accent); color: var(--color-accent-on, #fff); font-weight: 600; }
-@media (min-width: 1024px) { .create-stepnav { padding-right: 40px; } }
+@media (min-width: 768px) { .create-stepnav { padding-right: 40px; } }
 
 /* 11/12 사용자: 초점 링을 어디에서도 그리지 않는다(개별 컴포넌트의 :focus-visible outline 포함). */
 *:focus-visible, *:focus { outline: none !important; }
@@ -764,7 +764,7 @@ html[data-theme='light']:has([data-light]) .character-detail-theme { --color-sur
 /* 11/27 사용자: 휴대폰 공통 헤더(헤더 없는 화면에만 들어간다, components/mobile-header.tsx). 컴퓨터에서는 숨긴다. */
 .mobile-header-slot { display: contents; }
 .mobile-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; min-height: 60px; padding: calc(env(safe-area-inset-top) + 6px) var(--gutter) 6px; background: var(--color-bg); }
-@media (min-width: 1024px) { .mobile-header { display: none; } }
+@media (min-width: 768px) { .mobile-header { display: none; } }
 /* 11/27 사용자: 버튼을 누르면 작게 줄었다가 돌아온다. :where 라 화면마다 따로 정한 누름 효과가 있으면 그쪽이 이긴다. */
 :where(button, [role='button'], a.hit, .mobile-header a, header a) { transition: transform .16s var(--ease-standard, ease); }
 :where(button, [role='button'], a.hit, .mobile-header a, header a):active { transform: scale(.92); }
@@ -856,4 +856,4 @@ html[data-theme='light']:has([data-light]) .character-detail-theme { --color-sur
 /* 12/16 사용자 "헤더가 다르게 나타난다": 화면을 옮기는 동안(navigation-feedback) 내용은 안 보이게만 하고, PC 머리([data-chrome] — 사이드바·바로가기 줄·오른쪽 도구)는 그대로 보인다.
    휴대폰은 전처럼 내용 전체를 숨긴다(머리가 내용 안에 섞여 있어 하나만 남으면 어색하다). */
 [data-nav-pending] { visibility: hidden; }
-@media (min-width: 1024px) { [data-nav-pending] [data-chrome] { visibility: visible; } }
+@media (min-width: 768px) { [data-nav-pending] [data-chrome] { visibility: visible; } }

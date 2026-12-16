@@ -101,7 +101,7 @@
 /* @light-auto:end */
 
 /* 12/16 사용자: PC(사이드바에 메뉴)는 탐색·팔로우처럼 본문 폭에 딱 맞게 — 목록 줄(구분선)이 양옆으로 12px 삐져나오던 것을 맞춘다. */
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   :global(.app-shell:has([data-side-nav])) .list { margin-inline: 0; }
   :global(.app-shell:has([data-side-nav])) .row { padding-inline: 0; }
 }

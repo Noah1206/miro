@@ -1,7 +1,7 @@
 .bar { display: none; }
 /* 12/16 사용자: 헤더 검색창(모양은 header-search-box) — 메뉴 바로 오른쪽. 오른쪽 끝엔 화면마다 도구(잔액·언베일·프로필)가 얹히니 좁은 화면(1280 아래)에선 숨긴다. */
 .search { display: none; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .bar { display: flex; align-items: center; gap: 40px; position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: var(--top-h); padding: 0 var(--edge, 32px); box-sizing: border-box; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
   .brand { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 900; letter-spacing: .04em; color: var(--color-text-primary); }
   .menu { display: flex; align-items: center; gap: 4px; }

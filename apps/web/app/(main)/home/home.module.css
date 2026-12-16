@@ -8,7 +8,7 @@
 /* 12/16 사용자: 헤더 프로필 — 휴대폰은 사진만, PC 는 둥근 네모 안에 사진 + 이름 + ⌄ (도구 줄은 PC 에서 zoom 1.25 라 값은 1/1.25). */
 .headerProfile { display: flex; align-items: center; border: 0; padding: 0; background: none; color: var(--color-text-primary); font: inherit; cursor: pointer; }
 .headerProfileName, .headerProfileChevron { display: none; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .headerProfile { gap: 6px; height: 36px; margin-left: 6px; padding: 0 8px 0 4px; border-radius: 10px; background: var(--color-surface-2); transition: background .15s; }
   .headerProfile:hover, .headerProfile[aria-expanded='true'] { background: var(--color-surface-3); }
   .headerProfile .headerAvatar { width: 28px; height: 28px; margin-left: 0; }
@@ -63,7 +63,7 @@
 .newContact { color: #F15B62; font-weight: 600; }
 
 /* 11/12 사용자(베이비챗 스크린샷): 휴대폰 헤더 줄은 48px, 아이콘은 줄이지 않고 원래 크기. 위 여백은 상태 표시줄(safe-area)만. 인라인 패딩을 덮어야 해서 !important. */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .header { min-height: 60px !important; padding-top: calc(env(safe-area-inset-top) + 6px) !important; padding-bottom: 6px !important; }
   /* 11/12 사용자(베이비챗 휴대폰 헤더를 재서 맞춤): 로고·토큰 알약·19 토글·종 그림·프로필 모두 높이 24px, 사이 20px, 오른쪽 여백 18px. */
   .header { align-items: center !important; padding-right: 8px !important; }  /* 11/12 사용자: 오른쪽 끝에 더 붙게 */
@@ -81,7 +81,7 @@
 }
 
 /* 컴퓨터(2026-09-30 요청): 카드 모양은 그대로, 한 줄 칸 수만 늘린다 — .grid-2 의 넓은 화면 규칙(globals.css)과 같다. */
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .headerLogo { display: none !important; }
   /* 11/6 요청: 컴퓨터에서 헤더를 키운다 — 높이 64, 안의 언베일 스위치·알림 종도 같은 비율로(1.25배). 인라인 높이를 덮어야 해서 !important. */
   .header { min-height: 64px !important; }
@@ -161,24 +161,24 @@
 .bellDot { position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ff6352; pointer-events: none; }
 
 /* 11/21 사용자: 데스크톱은 홈 검색창을 지운다(머리의 검색 아이콘으로). 취향 고르기는 남긴다. */
-@media (min-width: 1024px) { .searchBar { display: none; } }
+@media (min-width: 768px) { .searchBar { display: none; } }
 
 /* 11/27 사용자: 홈 추천 아래 작품 격자는 한 줄 5개로 줄이고(전엔 화면 폭만큼 7~8개, 처음엔 6개) 카드를 키운다 — 카드 사이 간격도 넓게. 탐색·장르 격자(.grid)는 그대로. */
 .homeGrid { gap: 24px 12px; }
 /* 12/4 사용자: 카드를 키움 — 컴퓨터 한 줄 5개 → 4개(홈 격자·탐색 탭 공통). */
 /* 12/8 사용자: 카드가 너무 큼 — 한 줄 4개 → 5개(가로·세로 약 20% 작게). */
-@media (min-width: 1024px) { .homeGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 36px 18px; } }
+@media (min-width: 768px) { .homeGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 36px 18px; } }
 /* 11/27 사용자: 홈 격자는 세 줄까지(컴퓨터 15개, 휴대폰 6개) — 그 밑에 탐색 탭으로 가는 버튼. */
 .more { display: flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; margin: 28px auto 0; padding: 0 28px; border-radius: 999px; border: 1px solid var(--color-border); color: var(--color-text-primary); font-size: 14px; font-weight: 600; text-decoration: none; }
 /* 11/27 사용자: 순위와 작품 격자 사이 제목 '탐색' — 순위 제목과 같은 크기. */
 .exploreTitle { padding: 0 var(--gutter); margin: 56px 0 14px;  /* 12/9 사용자: 랭킹과 탐색 사이를 크게 띄움(20→56, 컴퓨터 40→96) */ font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
-@media (min-width: 1024px) { .exploreTitle { margin: 96px 0 18px; } }
+@media (min-width: 768px) { .exploreTitle { margin: 96px 0 18px; } }
 /* 11/27 사용자: 홈 탐색은 한 줄만 온전히, 둘째 줄은 위 3분의 1쯤만 흐리게 비치고 그 밑에 탐색 탭 버튼. (표지 2:3 → 칸 너비의 절반 높이 = 표지의 1/3) */
 /* 12/11 사용자: 휴대폰 탐색 격자 카드를 더 크게 — 양옆 여백 16 → 8, 칸 사이 12 → 8(두 칸 그대로). */
 @media (max-width: 599px) { .homeGrid { padding: 0 8px !important; gap: 22px 8px; } }
 @media (max-width: 599px) { .peekGrid > :nth-child(n+5) { display: none; } .peekGrid > :nth-child(n+3) { aspect-ratio: 2 / 1; min-height: 0; overflow: hidden; filter: blur(3px); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); pointer-events: none; } }
-@media (min-width: 600px) and (max-width: 1023px) { .homeGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .peekGrid > :nth-child(n+9) { display: none; } .peekGrid > :nth-child(n+5) { aspect-ratio: 2 / 1; min-height: 0; overflow: hidden; filter: blur(3px); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); pointer-events: none; } }
-@media (min-width: 1024px) { .peekGrid > :nth-child(n+11) { display: none; } .peekGrid > :nth-child(n+6) { aspect-ratio: 2 / 1; min-height: 0; overflow: hidden; filter: blur(3px); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); pointer-events: none; } }
+@media (min-width: 600px) and (max-width: 767px) { .homeGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .peekGrid > :nth-child(n+9) { display: none; } .peekGrid > :nth-child(n+5) { aspect-ratio: 2 / 1; min-height: 0; overflow: hidden; filter: blur(3px); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); pointer-events: none; } }
+@media (min-width: 768px) { .peekGrid > :nth-child(n+11) { display: none; } .peekGrid > :nth-child(n+6) { aspect-ratio: 2 / 1; min-height: 0; overflow: hidden; filter: blur(3px); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); pointer-events: none; } }
 
 /* 11/27 사용자: 헤더 검색 아이콘도 테마 버튼처럼 동그란 테두리 */
 /* 12/11 사용자: 테마·검색 아이콘 테두리 없앰. 테마 버튼도 같은 상자(32px 원)라 휴대폰에서 24px 로 눌려 타원이 되지 않는다. */
@@ -191,7 +191,7 @@
 .noticeText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
 
 /* 12/12 사용자(레퍼런스): 휴대폰·좁은 창 헤더 — 아이콘을 크게(검색·테마 18 → 24px, 로고 24 → 28, 프로필 30 → 34), 헤더 밑에 가는 선으로 본문과 구분. */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .header { border-bottom: 1px solid var(--color-border); }
   .headerTools > .headerCircle { width: 44px; height: 44px !important; }
   .headerCircle svg { width: 32px; height: 32px; }  /* 12/12 사용자: 테마·검색 아이콘 더 크게(24 → 28 → 32) */
@@ -207,7 +207,7 @@
 .subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
 /* 12/16 탐색·팔로우: 오른쪽 도구(위 헤더)는 PC 에만(휴대폰 탐색은 제 머리가 있다). 바로가기 줄은 홈에만(배너 위). */
 .desktopOnlyHeader { display: none; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .desktopOnlyHeader { display: flex; align-items: center; }
 }
 
@@ -215,7 +215,7 @@
 .followHead { display: flex; align-items: center; gap: 8px; padding: var(--space-2) var(--gutter); }
 .followGrid { padding: 0 var(--gutter); }
 .followEmpty { padding: var(--space-7) var(--gutter); }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   :global(.app-shell:has([data-side-nav])) :is(.followHead, .followGrid, .followEmpty) { padding-inline: 0; }
   :global(.app-shell:has([data-side-nav])) .followHead > a { display: none !important; } /* Back 의 인라인 display 를 덮는다 */
 }
@@ -256,4 +256,4 @@
 }
 /* @light-auto:end */
 /* 12/4 사용자: 컴퓨터 카드가 너무 크다 — 한 줄 4개는 그대로, 표지만 2:3 → 3:4 로 짧게(홈 격자·탐색 탭). 비율은 카드 안 인라인 스타일이라 덮어쓴다. */
-@media (min-width: 1024px) { .homeGrid [style*="aspect-ratio"] { aspect-ratio: 3 / 4 !important; } }
+@media (min-width: 768px) { .homeGrid [style*="aspect-ratio"] { aspect-ratio: 3 / 4 !important; } }

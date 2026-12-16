@@ -419,7 +419,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .tray.tray > button, .tray.tray > div > button { flex: 0 0 28px; width: 28px; height: 28px; border: 1px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text-secondary); }
 .tray.tray > button svg, .tray.tray > div > button svg { width: 15px; height: 15px; }
 /* 컴퓨터에서는 크게(36px), 휴대폰은 위의 28px 그대로. */
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .tray { gap: 8px; margin-bottom: 8px; }
   .tray.tray > button, .tray.tray > div > button { flex-basis: 36px; width: 36px; height: 36px; }
   .tray.tray > button svg, .tray.tray > div > button svg { width: 18px; height: 18px; }
@@ -617,7 +617,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .endingView { border:0; background:var(--color-accent); color:var(--color-white, #fff); }
 /* 11/10 대화방 사이트 헤더(크랙 참고) — 데스크톱에서만. 모바일은 화면이 좁아 숨긴다. */
 .siteHeader { display: none; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   /* 11/10 사용자: 헤더는 대화 칸 폭이 아니라 화면 전체(사이드바 오른쪽 끝까지) — 위에 고정하고 대화 칸은 그만큼 아래에서 시작한다. */
   /* 12/4 사용자: 위쪽 고정 헤더(desktop-header)가 모든 화면에 — 방의 도구(잔액·언베일·프로필)는 그 줄 오른쪽 끝에 얹고, 대화 칸은 헤더 높이만큼 아래에서. */
   .siteHeader { display: flex; align-items: center; gap: 16px; position: fixed; top: 0; right: 32px; z-index: 41; height: 64px; } /* 12/8 위 머리를 숨겨도(--top-h 0) 잔액·19·프로필은 오른쪽 위에 */
@@ -845,11 +845,11 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .blockedToastWrap .errorPoster .blockedText span { font-size: 14.5px; line-height: 1.4; color: #fff; }
 /* 11/22 사용자: 휴대폰 채팅방 머리의 19 토글 — 컴퓨터는 사이트 머리에 있어 숨긴다. */
 .headerUnveil { flex: none; display: flex; align-items: center; }
-@media (min-width: 1024px) { .headerUnveil { display: none; } }
+@media (min-width: 768px) { .headerUnveil { display: none; } }
 /* 11/22 사용자: 답 기다리는 말풍선 위로 훑고 지나가던 빛은 지운다(점 물결만). */
 :global([data-chat-theme='miro']) .typingBubble { background: rgba(255,255,255,.06); animation: none; }
 /* 11/22 사용자: 컴퓨터 채팅방 폭을 베이비챗과 같게 — 칸 840·양옆 여백 36(글 폭 768), 입력창은 양옆 48 들여 744. */
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .transcript, :global([data-chat-theme]) .transcript { padding-left: 36px; padding-right: 36px; }
   .composer, :global([data-chat-theme]) .composer { padding-left: 48px; padding-right: 48px; }
 }

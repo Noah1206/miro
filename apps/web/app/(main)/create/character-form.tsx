@@ -260,7 +260,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   // 데스크톱(10/28, 위프·베이비챗식): 왼쪽 폼 + 오른쪽 고정 미리보기. 미리보기는 탭이 아니라 늘 보이고, 고칠 때마다(0.6초 뒤) 새로 그린다.
   const [desktop, setDesktop] = useState(false)
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 1024px)')
+    const media = window.matchMedia('(min-width: 768px)')
     const on = () => setDesktop(media.matches)
     on(); media.addEventListener('change', on)
     return () => media.removeEventListener('change', on)

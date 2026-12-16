@@ -13,7 +13,7 @@ import styles from './chat-side.module.css'
 
 /**
  * 12/8 사용자: PC 왼쪽 사이드바 — 홈은 채팅 목록만(크랙식), 대화방은 위에 방 메뉴(children)를 두고 아래 채팅 목록(에덴식).
- * 휴대폰(1024px 아래)에선 CSS 로 숨긴다.
+ * 휴대폰(768px 아래)에선 CSS 로 숨긴다.
  */
 export async function ChatSide({ userId, current, children, list = true, active = '/home' }: { userId: string; current?: string; children?: ReactNode; /** 12/8 사용자: 대화방 사이드바엔 채팅 목록 없이 메뉴만. */ list?: boolean; /** 12/16 주요 메뉴에서 진하게 보일 칸(홈·탐색). */ active?: string }) {
   const [{ items }, t] = await Promise.all([list ? listSessions(userId, { channel: 'chat' }) : { items: [] }, getT()])
