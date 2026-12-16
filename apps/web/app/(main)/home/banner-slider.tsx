@@ -21,6 +21,13 @@ export type EventBanner = { href: string; src: string; label: string }
  */
 const WORK_BANNERS: Record<string, string> = {
   'official-m-frustrated-madam': 'frustrated-madam',
+  'official-m-crush-roommate': 'crush-roommate',
+  'official-m-oracle-mail': 'oracle-mail',
+  'official-m-baby-contract': 'baby-contract',
+  'official-m-mother-daughter': 'mother-daughter',
+  'official-m-moon-app': 'moon-app',
+  'official-m-bully-bj': 'bully-bj',
+  'official-m-wall-friend': 'wall-friend',
 }
 export function BannerSlider({ works, events }: { works: HomeCard[]; events: EventBanner[] }) {
   const t = useT()
