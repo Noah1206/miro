@@ -81,5 +81,5 @@
 @media (min-width: 481px) {
   .section .head { padding-inline: 0; }
   /* 12/12 사용자: 창이 좁아져 넷째 카드가 잘릴 정도가 되면 옆으로 넘기지 않는다 — 들어가는 칸 수만큼만 놓고 그 칸들이 폭을 꽉 채우며 커지고, 나머지 카드는 아랫줄로 내려간다(본문 최대 폭에서 4칸). */
-  .section .pager { grid-template-columns: repeat(auto-fill, minmax(min(280px, 45%), 1fr)); overflow: visible; }
+  .section .pager { grid-template-columns: repeat(auto-fill, minmax(min(260px, 45%), 1fr)); overflow: visible; }  /* 12/17 본문 양옆 여유로 폭이 줄어 한 줄 칸 수가 줄지 않게 280 → 260 */
 }
