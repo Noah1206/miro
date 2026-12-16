@@ -17,7 +17,6 @@
   /* 12/16 사용자: 오른쪽 도구 묶음을 오른쪽 끝으로(넓은 화면에서 본문 폭 기준 --edge 로 안쪽에 있던 것). */
   :global(.app-shell:has([data-side-nav])) .header { right: 24px; }
   /* 12/16 사용자: 위 헤더에 검색창이 있으니 돋보기 아이콘은 지우고, 도구 사이 간격은 좁게(4 → 0, 프로필 앞 6 → 4). */
-  :global(.app-shell:has([data-side-nav])) .headerSearchIcon { display: none !important; }
   /* 12/17 사용자: 도구 사이 간격 다시 넓힘(0 → 10, zoom 1.25 라 보이는 건 약 12px). */
   :global(.app-shell:has([data-side-nav])) .headerTools { gap: 10px !important; }
   :global(.app-shell:has([data-side-nav])) .headerProfile { margin-left: 0; }
@@ -25,6 +24,8 @@
   .subnav > :first-child { margin-left: auto; }
   .subnav > :last-child { margin-right: auto; }
 }
+/* 12/17 태블릿(768~1023)은 헤더에 검색창 자리가 없어(도구와 겹침) 돋보기 아이콘을 남기고, 1024 부터 검색창 + 아이콘 숨김. */
+@media (min-width: 1024px) { :global(.app-shell:has([data-side-nav])) .headerSearchIcon { display: none !important; } }
 /* 12/16 사용자: 프로필 메뉴의 다크 모드 칸 — 위아래 가는 선으로 나누고, 오른쪽 끝에 토글. */
 .menuSection { display: block; margin: 4px 0; padding: 4px 0; border-block: 1px solid var(--color-border); }
 .switch { position: relative; flex: none; width: 34px; height: 20px; margin-left: auto; border-radius: 999px; background: var(--color-surface-3); transition: background .15s; }
