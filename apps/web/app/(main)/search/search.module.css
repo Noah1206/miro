@@ -101,3 +101,9 @@
 
 /* 11/21 사용자: 뒤로 버튼에 마우스를 올리면 생기는 40px 네모가 옆 입력칸에 가려졌다 — 버튼 칸을 44px 로 넓혀 네모가 칸 안에 들어가게. */
 .backSearch > a.back-press { flex: none; width: 44px; justify-content: center; }
+
+/* 12/16 사용자: PC 탐색(로그인 — 사이드바에 메뉴)은 < ·검색창 줄 없이, 내용은 홈처럼 본문 폭 끝까지(안쪽 여백을 한 번 더 두지 않는다). */
+@media (min-width: 1024px) {
+  :global(.app-shell:has([data-side-nav])) .exploreBar { display: none; }
+  :global(.app-shell:has([data-side-nav])) .page .resultsScreen { padding-inline: 0; }
+}

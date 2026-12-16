@@ -144,7 +144,8 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
   return <div className={`${styles.screen} ${isResults ? styles.resultsScreen : ''}`}>
     {/* 11/20 사용자: 탐색·검색은 하단 탭 없이 위쪽 화살표로 돌아간다. */}
     {/* 11/20 사용자: 탐색·결과 화면도 < 옆에 검색창 — 누르면 지금 필터에 검색어를 더한다. */}
-    {isResults && <div className={`${styles.backRow} ${styles.backSearch}`}><Back href={resultsPath === '/explore' ? '/home' : '/search'} />{field}</div>}
+    {/* 12/16 사용자: PC 탐색(사이드바에 메뉴가 있을 때)은 < 와 검색창 줄을 숨긴다 — 사이드바·위 헤더 검색창이 있다. */}
+    {isResults && <div className={`${styles.backRow} ${styles.backSearch} ${resultsPath === '/explore' ? styles.exploreBar : ''}`}><Back href={resultsPath === '/explore' ? '/home' : '/search'} />{field}</div>}
     {/* 11/20 사용자: 검색 화면도 < 와 검색창을 한 줄로(탐색 화면과 같은 모양). */}
     {!isResults && <header className={`sticky-head ${styles.header}`}>
       <div className={`${styles.backRow} ${styles.backSearch}`}><Back href="/home" />{field}</div>
