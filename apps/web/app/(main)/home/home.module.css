@@ -191,7 +191,7 @@
 .followEmpty { padding: var(--space-7) var(--gutter); }
 @media (min-width: 1024px) {
   :global(.app-shell:has([data-side-nav])) :is(.followHead, .followGrid, .followEmpty) { padding-inline: 0; }
-  :global(.app-shell:has([data-side-nav])) .followHead > a { display: none; }
+  :global(.app-shell:has([data-side-nav])) .followHead > a { display: none !important; } /* Back 의 인라인 display 를 덮는다 */
 }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
