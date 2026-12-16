@@ -6,7 +6,16 @@
   :global(.app-shell):has(.side) { --shell-w: 100%; }
   :global(.app-shell):has(.side) > :global(div:last-child) { margin-left: 256px; max-width: none; }
 }
-.head { margin: 0; padding: 4px 8px 12px; font-size: 19px; font-weight: 800; color: var(--color-text-primary); }
+/* 12/16 사용자: 채팅 내역은 위 메뉴와 선으로 나눈 '최근 대화' 섹션(<details> 로 접고 편다). */
+.recent { border-top: 1px solid var(--color-border); padding-top: 24px; }
+.recentHead { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 16px; list-style: none; cursor: pointer; }
+.recentHead::-webkit-details-marker { display: none; }
+.recentTitle { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+.recentTitle > svg { width: 16px; height: 16px; transition: transform .15s; }
+.recent:not([open]) .recentTitle > svg { transform: rotate(-90deg); }
+.recentAll { font-size: 14px; color: var(--color-text-secondary); text-decoration: none; }
+.recentAll:hover { color: var(--color-text-primary); }
+.empty { margin: 0; padding: 0 8px; font-size: 14px; color: var(--color-text-tertiary); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .item { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; text-decoration: none; color: var(--color-text-primary); }
 .item:hover { background: var(--color-surface-2); }
@@ -34,7 +43,7 @@
   :global(html[data-side-collapsed]) .side { width: 72px; padding-inline: 8px; overflow-x: hidden; }
   :global(html[data-side-collapsed]) :global(.app-shell):has(.side) > :global(div:last-child) { margin-left: 72px; }
   :global(html[data-side-collapsed]) .top { flex-direction: column; gap: 8px; padding: 0; }
-  :global(html[data-side-collapsed]) :is(.brand span, .row span, .group, .head, .copy, .dot) { display: none; }
+  :global(html[data-side-collapsed]) :is(.brand span, .row span, .group, .recentHead, .empty, .copy, .dot) { display: none; }
   :global(html[data-side-collapsed]) :is(.row, .item) { justify-content: center; padding-inline: 0; }
   :global(html[data-side-collapsed]) .menu { border-bottom: 0; }
 }
@@ -45,7 +54,6 @@
   /* 12/16 사용자: 사이드바 폭 272 → 236, 안쪽 요소는 양옆 여백 16 → 20 으로 더 좁게(240 → 196). */
   .side.narrow { width: 252px; padding: 24px 20px 32px; }   /* 12/16 사용자: 236 → 252 로 조금 넓게 */
   :global(.app-shell):has(.side.narrow) > :global(div:last-child) { margin-left: 252px; }
-  .narrow .head { padding: 0 8px 16px; font-weight: 600; }   /* 12/16 사용자: 라이트하게 800 → 600 */
   .narrow .list { gap: 6px; }
   .narrow .avatar { width: 44px; height: 44px; }
   /* 12/16 사용자: 선택·hover 때 칠해지는 칸 높이를 조금 낮게(메뉴 줄 52 → 44, 채팅 목록 위아래 10 → 7). */

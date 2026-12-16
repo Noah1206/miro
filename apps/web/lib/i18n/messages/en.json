@@ -2850,5 +2850,7 @@
   "결제에 실패하였습니다.": "Payment failed.",
   "웹툰으로 보기": "View as webtoon",
   "대화와 그때 나온 사진을 웹툰처럼 이어 봐요.": "Read your chat and the photos from it as a webtoon.",
-  "아직 대화에 나온 사진이 없어요. 사진이 나오면 컷으로 들어가요.": "No photos in this chat yet. Photos become panels once they appear."
+  "아직 대화에 나온 사진이 없어요. 사진이 나오면 컷으로 들어가요.": "No photos in this chat yet. Photos become panels once they appear.",
+  "최근 대화": "Recent chats",
+  "표시할 최근 대화가 없어요": "No recent chats to show"
 }
