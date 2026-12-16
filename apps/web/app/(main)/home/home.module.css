@@ -26,6 +26,8 @@
 }
 /* 12/17 태블릿(768~1023)은 헤더에 검색창 자리가 없어(도구와 겹침) 돋보기 아이콘을 남기고, 1024 부터 검색창 + 아이콘 숨김. */
 @media (min-width: 1024px) { :global(.app-shell:has([data-side-nav])) .headerSearchIcon { display: none !important; } }
+/* 12/17 태블릿 대화방은 방 사이드바 + 방 제목에 자리가 모자라 프로필 상자를 사진 + ⌄ 만. */
+@media (max-width: 1023px) { :global(body:has([data-room-side])) .headerProfileName { display: none !important; } }
 /* 12/16 사용자: 프로필 메뉴의 다크 모드 칸 — 위아래 가는 선으로 나누고, 오른쪽 끝에 토글. */
 .menuSection { display: block; margin: 4px 0; padding: 4px 0; border-block: 1px solid var(--color-border); }
 .switch { position: relative; flex: none; width: 34px; height: 20px; margin-left: auto; border-radius: 999px; background: var(--color-surface-3); transition: background .15s; }
