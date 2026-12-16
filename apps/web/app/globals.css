@@ -628,6 +628,8 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
   .app-shell:has(.nav), .app-shell:has(> [data-desktop-wide]) { max-width: none; padding-left: 0; }
   /* 채팅·문자·스토리 방(.chat-main)은 높이 100dvh 라 방이 스스로 헤더만큼 내려간다(chat·messages.module.css). */
   .app-shell:has(> [data-desktop-header]):not(:has(.chat-main)) > div:last-child { padding-top: var(--top-h); }
+  /* 12/16 사용자: 사이드바 메뉴가 있는 화면은 헤더와 본문(배너) 사이 +24px. */
+  .app-shell:has(> [data-desktop-header]):has([data-side-nav]):not(:has(.chat-main)) > div:last-child { padding-top: calc(var(--top-h) + 24px); }
   .app-shell:has(> [data-desktop-header]) .sticky-head { top: var(--top-h); }
   /* 11/27 사용자: 탭 화면 본문 폭 1440. 12/4 사용자: 너무 벌어져 모음 — 1200·1320 은 좁다 해서 1380 → 살짝 줄여 1350(헤더 양끝도 본문 안쪽 끝에 맞춤, --edge). */
   /* 12/4 사용자: 모든 메인 화면 폭을 홈과 같게 — 폭은 --page-w 하나만 고치면 된다(홈·탭 화면·탐색·검색·헤더 양끝). */

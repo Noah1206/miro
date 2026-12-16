@@ -94,8 +94,6 @@
   .narrow .top { height: var(--top-h, 72px); min-height: 0; margin: 0 0 16px; padding: 0 4px; }
   :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { left: 252px; }
   :global(.app-shell):has(.mainNav) :global([data-desktop-header] > a) { display: none; }
-  /* 12/16 사용자: 헤더 아래 본문과 사이 간격 +24px(globals.css 의 padding-top: var(--top-h) 를 덮게 .app-shell 두 번). */
-  :global(.app-shell.app-shell):has(.mainNav) > :global(div:last-child) { padding-top: calc(var(--top-h, 72px) + 24px); }
 }
 /* 12/16 사용자: 사이드바·헤더를 뺀 본문 바탕만 조금 짙은 흰색(라이트 모드) — 사이드바·헤더는 흰색 그대로. */
 @media (min-width: 1024px) {
