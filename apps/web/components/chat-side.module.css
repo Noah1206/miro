@@ -89,7 +89,11 @@
 /* 12/16 사용자: 헤더 밑 선을 다시 — 12/8 의 '선 삭제'를 되돌림. 사이드바 오른쪽 선은 헤더 밑 선부터 화면 맨 아래까지 한 줄로 이어진다. */
 @media (min-width: 1024px) {
   :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { border-bottom: 1px solid var(--color-border); }
-  .side.narrow { top: var(--top-h, 72px); bottom: 0; border-right: 1px solid var(--color-border); }
+  .side.narrow { top: 0; bottom: 0; padding-top: 0; border-right: 1px solid var(--color-border); }
+  /* 12/16 사용자: 사이드바가 화면 맨 위부터(로고는 사이드바 맨 위 줄), 위 헤더는 사이드바 오른쪽부터 — 헤더의 로고는 숨긴다. */
+  .narrow .top { height: var(--top-h, 72px); min-height: 0; margin: 0 0 16px; padding: 0 4px; }
+  :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { left: 252px; }
+  :global(.app-shell):has(.mainNav) :global([data-desktop-header] > a) { display: none; }
 }
 /* 12/16 사용자: 사이드바·헤더를 뺀 본문 바탕만 조금 짙은 흰색(라이트 모드) — 사이드바·헤더는 흰색 그대로. */
 @media (min-width: 1024px) {
