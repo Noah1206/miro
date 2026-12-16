@@ -73,7 +73,7 @@ export async function HeaderTools({ signedIn, unveil, profile }: { signedIn: boo
   return <div className={styles.headerTools} style={{ display: 'flex', alignItems: 'center', gap: 4, marginRight: -8, marginLeft: 'auto' }}>
     {signedIn && <HeaderWallet />}
     <ThemeToggle className={`hit ${styles.headerItem} ${styles.headerCircle}`} />
-    <HeaderSearch signedIn={signedIn} label={t('검색')} className={`hit ${styles.headerItem} ${styles.headerCircle}`} />
+    <HeaderSearch signedIn={signedIn} label={t('검색')} className={`hit ${styles.headerItem} ${styles.headerCircle} ${styles.headerSearchIcon}`} />
     <HomeUnveilToggle key={String(unveil)} enabled={unveil} signedIn={signedIn} />
     {profile ? <HeaderProfile initial={profile} /> : !signedIn && <HeaderProfileGuest />}
     {/* 헤더에 로그인 버튼·내 정보 표시는 두지 않는다 — 로그인은 로그인이 필요한 곳(만들기·대화·나·알림)에 들어갈 때 시트로 묻는다(2026-09-30 요청). */}

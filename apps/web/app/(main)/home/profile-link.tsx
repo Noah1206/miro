@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { logout } from '@/app/(main)/my/actions'
 import { ProfileIcon } from '@/app/(main)/my/profile-icon'
 import { useAccountProfile } from '@/components/account-profile-provider'
+import { useLightTheme } from '@/components/theme-toggle'
 import { CharacterPhoto } from '@/components/character-visual'
 import { LogoMark, TransitionLink, useLoginSheet, PersonMark } from '@/components/ui'
 import type { AccountProfile } from '@/lib/account-profile'
@@ -14,6 +15,7 @@ export function HeaderProfile({ initial }: { initial: AccountProfile }) {
   const t = useT()
   const { profile } = useAccountProfile(initial)
   const [open, setOpen] = useState(false)
+  const [light, toggleTheme] = useLightTheme()
   const box = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (!open) return
@@ -31,8 +33,16 @@ export function HeaderProfile({ initial }: { initial: AccountProfile }) {
         <svg aria-hidden className={styles.headerProfileChevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {open && (
-        <span role="menu" style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 50, minWidth: 140, padding: '6px 0', borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-surface-2)', boxShadow: '0 8px 24px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column' }}>
+        <span role="menu" style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 50, minWidth: 180, padding: '6px 0', borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-surface-2)', boxShadow: '0 8px 24px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column' }}>
           <TransitionLink href="/my" prefetch={true} role="menuitem" onClick={() => setOpen(false)} style={item}><ProfileIcon name="persona" size={18} />{t('프로필')}</TransitionLink>
+          {/* 12/16 사용자: 프로필 메뉴에 다크 모드 토글 칸(누르면 바로 바뀌고 메뉴는 열린 채). */}
+          <span className={styles.menuSection}>
+            <button type="button" role="menuitemcheckbox" aria-checked={!light} onClick={toggleTheme} style={item}>
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+              {t('다크 모드')}
+              <span aria-hidden className={styles.switch} data-on={!light || undefined} />
+            </button>
+          </span>
           <form action={logout} style={{ margin: 0 }}><button type="submit" role="menuitem" className={styles.menuLogout} style={item}><ProfileIcon name="logout" size={18} />{t('로그아웃')}</button></form>
         </span>
       )}
