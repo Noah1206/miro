@@ -28,7 +28,8 @@ export async function ChatSide({ userId, current, children, list = true, active 
         </TransitionLink>)}
         {/* 12/16 사용자: 만들기는 메뉴 줄 바로 밑에 붙은 라벤더 그라데이션 버튼 — 안의 정렬은 메뉴 줄과 같게, 높이는 조금 낮게. */}
         {make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
-          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{make.icon}</svg>
+          {/* 12/16 사용자: 아이콘은 흰 네모 바탕 없이 + 만. */}
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
           <span>{t(make.label)}</span>
         </TransitionLink>}
       </nav>}
