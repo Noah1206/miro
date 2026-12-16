@@ -191,7 +191,8 @@
   }
   :global(.app-shell:has([data-side-nav])) .subnavLinks { display: flex; align-items: center; gap: 20px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   :global(.app-shell:has([data-side-nav])) .subnavLinks::-webkit-scrollbar { display: none; }
-  :global(.app-shell:has([data-side-nav])) .subnavSearch { display: flex; flex: 0 0 240px; }
+  /* 12/16 사용자: 검색창은 줄 오른쪽 끝(오른쪽 도구 바로 앞)으로. */
+  :global(.app-shell:has([data-side-nav])) .subnavSearch { display: flex; flex: 0 0 240px; margin-left: auto; }
 }
 /* 12/16 탐색: 바로가기 줄·오른쪽 도구는 PC 위 헤더에만(휴대폰 탐색은 제 머리·거름 화면이 있다). */
 .subnav.subnavDesktopOnly, .desktopOnlyHeader { display: none; }
