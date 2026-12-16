@@ -51,7 +51,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   const [t, language] = await Promise.all([getT(), getLanguage()])
   // 11/25 사용자: 배너 아래 '지금 가장 핫한' — 기간별 대화한 사람 수 순, 탭마다 10개(11/27 사용자: 1~10위까지만).
   const pool = sections.all.filter(c => c.isPublic || c.isOfficial)
-  const hot = await hotCounts(pool.map(c => c.id))
+  // 12/17 사용자: 배너는 19 토글과 상관없이 성인 인기 작품도(목록에서 뺀 것까지).
+  const bannerPool = [...pool, ...sections.hiddenAdult.filter(c => c.isPublic || c.isOfficial)]
+  const hot = await hotCounts(bannerPool.map(c => c.id))
   const liveMoods = new Set(availableDiscoveryGroups(pool, true).find(g => g.id === 'mood')?.tags.map(tag => tag.slice(tag.indexOf(':') + 1)) ?? [])
   const cutoff = new Date(Date.now() - 21 * 864e5).toISOString()
   const rank = (key: 'live' | 'day' | 'week' | 'month' | 'all', pick: (c: HomeCard) => boolean = c => (hot.get(c.id)?.[key] ?? 0) > 0) =>
@@ -91,7 +93,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
       {/* 12/4 사용자: 배너 작품 카드는 언세이프(성인 전용) 인기 작품 4장 — 표지 그림은 그대로 보여 준다(누르면 상세에서 19 인증). 표지 그림 자체가 노출(coverExplicit)인 작품은 언베일 켠 사람에게만. 12/17 사용자: 19 토글과 상관없이 넣는다 — 노출 표지는 19 를 안 켠 사람에게 배너 안에서 가림(남색 + 19). */}
       {/* 12/4 사용자: 랭킹과 겹치지 않게 — 인기 랭킹(전체·신작)에 나온 작품은 빼고 그다음 인기순. */}
-      <BannerSlider works={pool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
+      <BannerSlider works={bannerPool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
         { href: '/create', src: '/events/creator-carbon-wide-5.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') },
       ]} />
       {/* 12/12 사용자: 배너 밑 공지 한 줄(컴퓨터만 — 휴대폰은 배너가 없다). 글을 바꾸려면 이 줄만 고친다. */}

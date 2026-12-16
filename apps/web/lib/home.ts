@@ -198,7 +198,9 @@ export const homeCatalog = async (userId: string | null, filter: CardFilter = {}
   const [raw, adultOn] = await Promise.all([cardPage('reality', userId, null, true, filter, false, true), homeUnveilEnabled(userId)])
   // 12/10~11 사용자(베이비챗 '성인작 탐색'처럼): 성인 전용 작품은 성인 인증 + 헤더 19 토글(언베일)을 켠 사람에게만 목록에 보인다(홈·배너·탐색·검색·장르·사이트맵). 로그인 전엔 항상 숨김.
   const page = adultOn ? raw : { ...raw, items: raw.items.filter(c => !c.adultOnly) }
-  return filter.audience ? page : { ...page, items: mixAudience(page.items) }
+  // 12/17 사용자: 홈 배너만은 19 토글과 상관없이 성인 작품도 — 목록에서 뺀 것을 따로 넘긴다(배너가 고른다).
+  const hiddenAdult = adultOn ? [] : raw.items.filter(c => c.adultOnly)
+  return { ...(filter.audience ? page : { ...page, items: mixAudience(page.items) }), hiddenAdult }
 }
 /** 11/27 사용자: 홈·탐색에서 남성향 무리·여성향 무리로 나뉘지 않게 — 여성향을 남성향 사이에 고르게 끼운다(어느 정렬이든). 각 쪽 안의 순서(고정 작품·정렬)는 그대로. */
 /** 12/4 사용자: 여성향은 홈·탐색 위쪽에 나오지 않게 — 고르게 끼우던 것을 뒤집어 맨 뒤로(각 쪽 안의 순서는 그대로). */
@@ -237,9 +239,9 @@ export const miroCatalog = (userId: string | null) => cardPage('reality', userId
 const MIRO_OFFICIAL = ['official-m-miro', 'official-m-veil', 'official-m-fairies', 'official-m-librarian', 'official-m-painter', 'official-m-exchange', 'official-m-artisan', 'official-m-tailor']
 const PINNED_TOP = ['official-m-boarding-wife']
 const pinRank = (c: { slug: string }) => { const i = PINNED_TOP.indexOf(c.slug); return i < 0 ? PINNED_TOP.length : i }
-export type HomeSections = { rising: HomeCard[]; popularMale: HomeCard[]; popularFemale: HomeCard[]; originals: HomeCard[]; forYou: HomeCard[]; fresh: HomeCard[]; safety: HomeCard[]; tags: string[]; others: HomeCard[]; /** 11/20 사용자: 홈 '전체 캐릭터'는 위 줄에 나온 것까지 전부(탐색과 같은 수) — others 는 줄에 안 뽑힌 나머지라 수가 달랐다. */ all: HomeCard[]; filters: DiscoveryGroup[] }
+export type HomeSections = { rising: HomeCard[]; popularMale: HomeCard[]; popularFemale: HomeCard[]; originals: HomeCard[]; forYou: HomeCard[]; fresh: HomeCard[]; safety: HomeCard[]; tags: string[]; others: HomeCard[]; /** 11/20 사용자: 홈 '전체 캐릭터'는 위 줄에 나온 것까지 전부(탐색과 같은 수) — others 는 줄에 안 뽑힌 나머지라 수가 달랐다. */ all: HomeCard[]; filters: DiscoveryGroup[]; /** 12/17 19 토글이 꺼져 목록에서 뺀 성인 작품(홈 배너용). */ hiddenAdult: HomeCard[] }
 export async function homeSections(userId: string | null, audience?: Audience): Promise<HomeSections> {
-  const [{ items: raw }, chattedRows, unveil] = await Promise.all([
+  const [{ items: raw, hiddenAdult }, chattedRows, unveil] = await Promise.all([
     homeCatalog(userId, { sort: 'latest', audience }),
     userId ? db.selectDistinct({ id: roleplaySessions.characterId }).from(roleplaySessions)
       .where(and(eq(roleplaySessions.userId, userId), isNull(roleplaySessions.deletedAt))) : Promise.resolve([]),
@@ -276,7 +278,7 @@ export async function homeSections(userId: string | null, audience?: Audience): 
   // 태그 줄: 대화가 많은 캐릭터에 붙은 태그부터(각 묶음의 인기 태그), 없으면 묶음 앞 태그.
   const tags = [...new Set(filters.flatMap(g => g.popularTags ?? g.tags.slice(0, 2)))].slice(0, 16)
   // 11/9 사용자: 한 캐릭터는 홈에서 한 섹션에만 — 아래 격자도 위 줄에 안 나온 캐릭터만(10/28 '전부 보여 주기'를 뒤집음).
-  return { rising, popularMale, popularFemale, originals, forYou, fresh, safety, tags, others: pool, all: items, filters }
+  return { rising, popularMale, popularFemale, originals, forYou, fresh, safety, tags, others: pool, all: items, filters, hiddenAdult }
 }
 
 function shuffle<T>(xs: T[]): T[] {
