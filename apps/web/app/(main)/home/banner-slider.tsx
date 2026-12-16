@@ -15,13 +15,6 @@ import styles from './banner-slider.module.css'
  * 12/17 사용자(반응형·인터랙티브): 창·사이드바 폭이 바뀌면 지금 배너를 다시 가운데로, PC 는 마우스로 끌어 넘기고(40px 넘게 끌면 한 장) 올려 두면 자동 넘김을 멈춘다.
  */
 export type EventBanner = { href: string; src: string; label: string }
-/**
- * 12/17 사용자(레퍼런스 배너처럼): 작품 배너를 글자 얹기 대신 그림 한 장으로 — 제목·한 줄 소개·해시태그가 그림 안에(Gemini 이미지 생성).
- * public/banners/<이름>-wide.webp(PC 2.8:1) · -mobile.webp(휴대폰 16:9). 여기 없는 작품은 예전 모양(흐린 표지 + 제목 글자).
- */
-const WORK_BANNERS: Record<string, string> = {
-  'official-m-frustrated-madam': 'frustrated-madam',
-}
 export function BannerSlider({ works, events }: { works: HomeCard[]; events: EventBanner[] }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
@@ -102,15 +95,6 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
   )
   // 11/27 사용자: 작품 배너도 이벤트 배너처럼 한 장의 그림으로 — 표지를 흐리게 깐 배경 + 오른쪽에 표지가 번지듯 이어지고 그 위에 제목.
   const work = (c: HomeCard, key: string, clone = false) => {
-    const banner = c.slug ? WORK_BANNERS[c.slug] : undefined
-    if (banner) return (
-      <TransitionLink key={key} href={`/character/${c.slug}`} aria-label={coverTitle(c)} aria-hidden={clone || undefined} tabIndex={clone ? -1 : undefined} className={styles.slide}>
-        <picture className={styles.eventPicture}>
-          <source media="(max-width: 767px)" srcSet={`/banners/${banner}-mobile.webp`} />
-          <img src={`/banners/${banner}-wide.webp`} alt="" width={1344} height={480} draggable={false} className={styles.workBanner} loading="lazy" decoding="async" />
-        </picture>
-      </TransitionLink>
-    )
     const art = c.images[0] ? characterImageSources(c.images[0], 'detail') : null
     const thumb = c.images[0] ? characterImageSources(c.images[0], 'thumbnail').src : null
     return (
