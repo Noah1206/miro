@@ -5,8 +5,13 @@
 .slide[data-active] { opacity: 1; }
 /* 12/12 배너가 한 장뿐이면 넘길 게 없어 '가운데' 표시(data-active)가 붙지 않아 늘 35% 로 어둡게 보였다 — 한 장일 땐 항상 밝게. */
 .slide:only-child { opacity: 1; }
+/* 12/17 사용자: 한 장뿐일 때 왼쪽에 붙어 쏠려 보였다 — 가운데로. 끌어 넘기는 동안 글자·그림이 선택·끌리지 않게. */
+.slide:only-child { margin-inline: auto; }
+.track { user-select: none; -webkit-user-select: none; }
+.track img { -webkit-user-drag: none; }
 .eventImage { display: block; width: 100%; height: 100%; object-fit: cover; }
 .eventPicture { display: block; width: 100%; height: 100%; }
+.eventBackdrop { display: none; }
 .work { position: relative; }
 .backdrop { position: absolute; inset: -30px; background-size: cover; background-position: center 30%; filter: blur(18px) saturate(1.1); }
 .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(20 14 26 / .72) 0, rgb(20 14 26 / .5) 45%, rgb(20 14 26 / 0) 75%); }
@@ -19,7 +24,14 @@
 /* 12/11 사용자: 휴대폰에서는 배너를 안 보이게. 12/12 사용자: 배너도 반응형 — 휴대폰보다 넓은 창(481px~)부터 보이고 창 폭을 따라 늘고 준다. */
 /* 12/12 사용자(레퍼런스): 창이 좁아지면(767px 이하, 휴대폰 포함) 배너는 정사각형 한 장이 가운데에 오고 양옆으로 이전·다음 배너가 걸쳐 보인다 — 창 끝까지 쓴다. */
 /* 12/12 사용자: 정사각형은 그대로, 폭만 아래 공지 줄과 같게(화면 폭 − 양옆 여백) — 양옆 걸침은 없앤다. */
-@media (max-width: 767px) { .track { --slide-w: 100%; width: calc(100% - 2 * var(--gutter)); margin-inline: var(--gutter); border-radius: 16px; gap: 10px; } .slide { aspect-ratio: 1 / 1; border-radius: 16px; } }
+/* 12/17 사용자(레퍼런스 사이트 실측, 휴대폰): 한 장이 틀을 꽉 채움, 틀 358:190·모서리 12·사이 8, 넘기는 중에도 옆 배너는 흐리지 않음. 가로 그림은 다 보이게 넣고 위아래는 같은 그림을 흐리게. */
+@media (max-width: 767px) {
+  .track { --slide-w: 100%; width: calc(100% - 2 * var(--gutter)); margin-inline: var(--gutter); border-radius: 12px; gap: 8px; }
+  .slide { aspect-ratio: 358 / 190; border-radius: 12px; opacity: 1; }
+  .eventPicture { position: relative; overflow: hidden; }
+  .eventBackdrop { display: block; position: absolute; inset: -20px; background: center / cover; filter: blur(16px) brightness(.55); }
+  .eventImage { position: relative; object-fit: contain; }
+}
 /* 768px~: 배너 폭 = 아래 랭킹 네 칸 폭(1156px), 왼쪽 끝도 랭킹과 같은 자리. 창이 그보다 좁으면 창 폭(양옆 여백 빼고)을 따른다. */
 @media (min-width: 768px) { .track { width: calc(100% - 2 * var(--gutter)); /* 12/12 사용자: 배너를 본문 폭 끝까지(1156px 상한 없앰) */ margin-inline: auto; /* 12/12 사용자: 왼쪽에 쏠려 보여 가운데로 */ } }
 /* 12/17 사용자(레퍼런스 사이트 실측): 틀 1340:400, 가운데 배너 83.582%·사이 1.194%(배너 자체는 약 2.8:1), 모서리 24, 양옆 배너 투명도 40%, 틀 끝은 곧게 잘림(12/12 걸침 없앤 것 되돌림). */
@@ -42,3 +54,13 @@
   .prev { left: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .0346); translate: -50% -50%; }
   .next { right: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .0346); translate: 50% -50%; }
 }
+@media (min-width: 768px) and (hover: hover) {
+  .track { cursor: grab; }
+  .track[data-dragging] { cursor: grabbing; }
+  .track[data-dragging] .slide { pointer-events: none; }
+}
+/* 12/17 사용자(레퍼런스, 휴대폰): 오른쪽 아래 '지금 / 전체' 장수 — 반투명 검은 알약, 지금 번호만 라벤더. */
+.count { position: absolute; right: calc(var(--gutter) + 10px); bottom: calc(var(--space-2) + 10px); z-index: 2; display: flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: rgb(21 23 20 / .6); color: rgb(255 255 255 / .85); font-size: 12px; line-height: 16px; pointer-events: none; }
+.count b { color: #c4b2ff; font-weight: 700; }
+.count i { margin: 0 4px; font-style: normal; color: rgb(255 255 255 / .7); }
+@media (min-width: 768px) { .count { display: none; } }
