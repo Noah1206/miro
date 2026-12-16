@@ -185,6 +185,15 @@
   .desktopOnlyHeader { display: flex; align-items: center; }
 }
 
+/* 12/16 팔로우 화면 머리·목록 — PC(사이드바에 메뉴)는 탐색처럼 < 없이 본문 폭 끝까지(Page 안쪽 여백을 한 번 더 두지 않는다). */
+.followHead { display: flex; align-items: center; gap: 8px; padding: var(--space-2) var(--gutter); }
+.followGrid { padding: 0 var(--gutter); }
+.followEmpty { padding: var(--space-7) var(--gutter); }
+@media (min-width: 1024px) {
+  :global(.app-shell:has([data-side-nav])) :is(.followHead, .followGrid, .followEmpty) { padding-inline: 0; }
+  :global(.app-shell:has([data-side-nav])) .followHead > a { display: none; }
+}
+
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 :global(:where(html[data-theme='light']:has([data-light]))) .cardCreator {
     color: var(--color-text-tertiary, hsl(215 18% 47.8%))
