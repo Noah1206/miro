@@ -1,11 +1,8 @@
 /* 12/16 PC 헤더 검색창 모양(보일지 말지는 쓰는 쪽 className).
-   12/16 사용자 "더 예쁘게": 테두리 대신 옅은 면 · 조금 각진 모서리 · 돋보기는 오른쪽 버튼, 누르면(포커스) 라벤더 테두리와 은은한 빛. */
-.box { align-items: center; gap: 6px; height: 44px; padding: 0 6px 0 18px; box-sizing: border-box; border: 1px solid transparent; border-radius: 14px; background: var(--color-surface-2); transition: background .15s, border-color .15s, box-shadow .15s; }
-.box:hover { border-color: var(--color-border); }
-.box:focus-within { border-color: var(--color-lavender-500, #8B5CF6); background: var(--color-bg); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-lavender-500, #8B5CF6) 16%, transparent); }
-.box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--color-text-primary); font: inherit; font-size: 15px; font-weight: 400; letter-spacing: -.01em; }
+   12/16 사용자 레퍼런스: 바탕 없이 가는 테두리 · 모서리 10 · 돋보기는 왼쪽(글자색), 누르면 테두리만 조금 진하게. */
+.box { align-items: center; gap: 10px; height: 40px; padding: 0 16px; box-sizing: border-box; border: 1px solid var(--color-border); border-radius: 10px; background: transparent; transition: border-color .15s; }
+.box:focus-within { border-color: var(--color-text-tertiary); }
+.box svg { flex: none; color: var(--color-text-primary); }
+.box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--color-text-primary); font: inherit; font-size: 15px; font-weight: 400; }
 .box input::placeholder { color: var(--color-text-tertiary); }
 .box input::-webkit-search-cancel-button { display: none; }
-.go { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--color-text-secondary); cursor: pointer; transition: color .15s, background .15s; }
-.go:hover { color: var(--color-text-primary); background: var(--color-surface-3); }
-.box:focus-within .go { color: var(--color-lavender-500, #8B5CF6); }
