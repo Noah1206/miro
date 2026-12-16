@@ -64,3 +64,7 @@
 .count b { color: #c4b2ff; font-weight: 700; }
 .count i { margin: 0 4px; font-style: normal; color: rgb(255 255 255 / .7); }
 @media (min-width: 768px) { .count { display: none; } }
+/* 12/17 사용자: 이벤트 배너만 '조금 넘어가다 끊김' — 배너가 틀보다 좁아(78%) 맨 끝 복제 배너는 더 스크롤할 자리가 없어 가운데까지 못 오고 멈췄다가 진짜 자리로 튀었다.
+   양 끝에 걸침만큼 빈 자리를 둬서 끝 배너도 가운데까지 오게 하고, 복제 → 진짜로 옮기는 순간엔 흐림 전환을 끈다. */
+@media (min-width: 768px) { .track::before, .track::after { content: ''; flex: 0 0 calc((100% - var(--slide-w)) / 2 - 1.194%); } }
+.track[data-instant] .slide { transition: none; }

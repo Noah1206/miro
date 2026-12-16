@@ -31,7 +31,11 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
     const clamp = (i: number) => Math.max(0, Math.min(n + 1, i))
     let active = 1
     const mark = (i: number) => { active = i; slides.forEach((s, k) => s.toggleAttribute('data-active', k === i)); setCur(i === 0 ? n : i === n + 1 ? 1 : i) }
-    const jump = (i: number) => { el.style.scrollBehavior = 'auto'; el.scrollLeft = left(i); el.style.scrollBehavior = ''; mark(i) }
+    // 12/17 사용자: 복제에서 진짜 자리로 옮길 때 흐림(40%) → 밝음 전환이 보여 '끊겼다 다시 나오는' 것처럼 보였다 — 옮기는 순간만 전환을 끈다.
+    const jump = (i: number) => {
+      el.toggleAttribute('data-instant', true); el.style.scrollBehavior = 'auto'; el.scrollLeft = left(i); el.style.scrollBehavior = ''; mark(i)
+      void el.offsetWidth; requestAnimationFrame(() => el.removeAttribute('data-instant'))
+    }
     const slideTo = (i: number) => el.scrollTo({ left: left(clamp(i)), behavior: 'smooth' })
     jump(1)
     go.current = d => slideTo(active + d)
