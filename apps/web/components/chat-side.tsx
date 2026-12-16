@@ -4,6 +4,7 @@ import { LogoMark, TransitionLink } from '@/components/ui'
 import { NAV_ITEMS } from '@/components/ui/nav-items'
 import { getT } from '@/lib/i18n/server'
 import { ChatSideTop } from './chat-side-top'
+import { SideResizer } from './side-resizer'
 
 /** 12/16 사용자: 만들기는 사이드바 맨 아래 버튼으로 따로. */
 const MAKE_HREF = '/my/characters'
@@ -21,6 +22,7 @@ export async function ChatSide({ userId, current, children, list = true, active 
       {children && <ChatSideTop />}
       {children}
       {/* 12/16 사용자: 로고는 사이드바 맨 위로 — 위 헤더는 사이드바 오른쪽부터(chat-side.module.css). */}
+      {!children && <SideResizer />}
       {!children && <div className={styles.top}><TransitionLink href="/home" className={styles.brand} aria-label={t('홈')}><LogoMark size={26} /><span>MIRO</span></TransitionLink></div>}
       {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(홈·탐색·만들기·대화·프로필)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>

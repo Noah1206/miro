@@ -186,7 +186,7 @@
    줄 바로 오른쪽에 검색창, 오른쪽 도구(≈ 345px) 앞까지. 링크가 넘치면 링크 묶음만 옆으로 넘긴다. */
 @media (min-width: 1024px) {
   :global(.app-shell:has([data-side-nav])) .subnav {
-    position: fixed; top: 0; left: calc(252px + 32px); /* 12/16 사용자: 사이드바(252) 오른쪽부터 */ right: calc(var(--edge, 24px) + 370px); z-index: 41;
+    position: fixed; top: 0; left: calc(var(--side-w, 252px) + 32px); /* 12/16 사용자: 사이드바 오른쪽부터 */ right: calc(var(--edge, 24px) + 370px); z-index: 41;
     width: auto; height: var(--top-h); margin: 0; padding: 0; box-sizing: border-box; gap: 20px; overflow: visible; font-size: 16px;
   }
   :global(.app-shell:has([data-side-nav])) .subnavLinks { display: flex; align-items: center; gap: 20px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
