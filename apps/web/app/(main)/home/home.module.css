@@ -11,6 +11,9 @@
 @media (min-width: 768px) {
   .headerProfile { gap: 6px; height: 36px; margin-left: 6px; padding: 0 8px 0 4px; border-radius: 10px; background: var(--color-surface-2); transition: background .15s; }
   .headerProfile:hover, .headerProfile[aria-expanded='true'] { background: var(--color-surface-3); }
+  /* 12/17 사용자: 잔액·19 토글·프로필 높이를 제일 큰 프로필(36)로 통일 — 잔액 32 → 36(인라인 높이라 !important), 토글은 24 → 36 으로 통째 1.5배. */
+  .headerTools > [data-header-wallet] { height: 36px !important; border-radius: 18px !important; }
+  .headerTools > :has([role='switch']) { zoom: 1.5; }
   .headerProfile .headerAvatar { width: 28px; height: 28px; margin-left: 0; }
   .headerProfileName { display: block; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
   .headerProfileChevron { display: block; flex: none; width: 13px; height: 13px; color: var(--color-text-secondary); }
