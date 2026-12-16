@@ -210,10 +210,10 @@
   .headerAvatar { width: 34px !important; height: 34px !important; }
 }
 /* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄. */
-.subnav { display: flex; align-items: center; gap: 14px; /* 12/12 사용자: 배너 폭 안에서 양옆을 똑같이 비운다 — 안쪽 여백(padding)은 옆으로 넘기는 줄에서 오른쪽이 안 비어 보여, 줄 상자 자체를 양쪽에서 같은 만큼 들여놓는다 */ --inset: clamp(12px, 4vw, 48px); width: calc(100% - 2 * var(--gutter) - 2 * var(--inset)); margin: 0 auto; padding: 14px 0 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 20px; /* 12/12 사용자: 16 → 18, 12/17 사용자: 18 → 20 */ font-weight: 600; }
+.subnav { display: flex; align-items: center; gap: 14px; /* 12/12 사용자: 배너 폭 안에서 양옆을 똑같이 비운다 — 안쪽 여백(padding)은 옆으로 넘기는 줄에서 오른쪽이 안 비어 보여, 줄 상자 자체를 양쪽에서 같은 만큼 들여놓는다 */ --inset: clamp(12px, 4vw, 48px); width: calc(100% - 2 * var(--gutter) - 2 * var(--inset)); margin: 0 auto; padding: 14px 0 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 22px; /* 12/12 사용자: 16 → 18, 12/17 사용자: 18 → 20 → 22 */ font-weight: 600; }
 .subnav::-webkit-scrollbar { display: none; }
-.subnav a { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-tertiary); }
-.subnav svg { width: 16px; height: 16px; }
+.subnav a { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-tertiary); }
+.subnav svg { width: 20px; height: 20px; }  /* 12/17 채운 그림·글씨 22 에 맞춰 16 → 20, 글씨와 사이 4 → 6 */
 .subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
 /* 12/17 바로가기 줄 폰트(도현체)는 굵기가 한 가지 — 억지 굵게가 뭉개져 400 으로, 지금 칸은 색으로만 구분. */
 .subnav, .subnav a[aria-current='page'] { font-weight: 400; }

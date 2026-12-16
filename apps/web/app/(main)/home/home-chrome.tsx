@@ -16,23 +16,24 @@ import styles from './home.module.css'
  * 12/16 사용자: PC 도 바로가기 줄은 배너 위(본문)에 — 검색창은 위 헤더(desktop-header)에.
  */
 
-/** 12/12 사용자: 바로가기 줄의 글자 왼쪽 작은 그림(선 그림, 글자색을 따른다). */
+/** 12/12 사용자: 바로가기 줄의 글자 왼쪽 작은 그림(글자색을 따른다). 12/17 사용자: 선 그림 → 안이 채워진 그림, 뜻에 맞게 칸마다 다르게(팔로우·로맨스가 같은 하트였다). */
 const NAV_ICONS = {
-  fire: 'M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-1.5.6-2.6 1.4-3.6C9.6 10.6 11 9 12 3ZM12 21a6.5 6.5 0 0 0 6.5-6.5',
-  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
-  crown: 'M4 18h16M4 18 3 8l5 4 4-6 4 6 5-4-1 10',
-  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z',
-  wand: 'M5 19 16 8M14 6l4 4M18 3v3M16.5 4.5h3M6 6v2M5 7h2',
-  pad: 'M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15.5 14h-7l-1.1 1.8A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4ZM8 11v3M6.5 12.5h3M16 12h.01',
-  sword: 'M19 3l-9 9M19 3h-4M19 3v4M8 10l6 6M5 19l4-4M4 20l2-2',
-  book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2ZM4 21V5M8 7h7',
-  smile: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
-  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
-  bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
-  city: 'M3 21h18M5 21V8l6-4v17M11 10h8v11M8 9v.01M8 13v.01M8 17v.01M15 14v.01M15 18v.01',
+  fire: 'M12 2C13 5.5 18 7.5 18 14A6 6 0 0 1 6 14C6 10.8 7.8 9 9.3 7.6 9.5 9.6 10.4 10.8 11.6 11.3 11 8 11 4.8 12 2Z',
+  grid: 'M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM15 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM5 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2ZM15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Z',
+  spark: 'M10 2C10.6 6.5 12.5 8.4 17 9 12.5 9.6 10.6 11.5 10 16 9.4 11.5 7.5 9.6 3 9 7.5 8.4 9.4 6.5 10 2ZM18 13C18.3 15 19 15.7 21 16 19 16.3 18.3 17 18 19 17.7 17 17 16.3 15 16 17 15.7 17.7 15 18 13ZM5 16.5C5.2 17.7 5.6 18.1 6.8 18.3 5.6 18.5 5.2 18.9 5 20.1 4.8 18.9 4.4 18.5 3.2 18.3 4.4 18.1 4.8 17.7 5 16.5Z',
+  crown: 'M2.5 8 7.5 12 12 4.5 16.5 12 21.5 8 19.5 18H4.5L2.5 8ZM4.5 19.5h15V21h-15Z',
+  follow: 'M10 3.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM2 20.5c0-3.9 3.6-6.8 8-6.8s8 2.9 8 6.8v.5H2v-.5ZM19 5.5h1.6V8H23v1.6h-2.4V12H19V9.6h-2.4V8H19Z',
+  heart: 'M12 21C12 21 4.5 16.4 2.5 11.7 1.2 8.4 3.3 4.5 7 4.5 9 4.5 10.4 5.6 12 7.5 13.6 5.6 15 4.5 17 4.5 20.7 4.5 22.8 8.4 21.5 11.7 19.5 16.4 12 21 12 21Z',
+  wand: 'M3.4 19 14.6 7.8 16.2 9.4 5 20.6ZM18 1.5C18.4 3.9 19.1 4.6 21.5 5 19.1 5.4 18.4 6.1 18 8.5 17.6 6.1 16.9 5.4 14.5 5 16.9 4.6 17.6 3.9 18 1.5ZM8.5 3.5C8.7 4.6 9 4.9 10.1 5.1 9 5.3 8.7 5.6 8.5 6.7 8.3 5.6 8 5.3 6.9 5.1 8 4.9 8.3 4.6 8.5 3.5ZM20 12.5C20.2 13.6 20.5 13.9 21.6 14.1 20.5 14.3 20.2 14.6 20 15.7 19.8 14.6 19.5 14.3 18.4 14.1 19.5 13.9 19.8 13.6 20 12.5Z',
+  sword: 'M20.5 3.5 19.6 6.6 10.6 15.6 8.4 13.4 17.4 4.4ZM6.2 12.9 7.3 11.8 12.2 16.7 11.1 17.8ZM8.8 16.4 7.6 15.2 3.9 18.9 5.1 20.1ZM3.6 19a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z',
+  cap: 'M12 3 1.5 8.5 12 14 22.5 8.5ZM5.5 11.6V16c0 1.9 2.9 3.5 6.5 3.5s6.5-1.6 6.5-3.5v-4.4L12 15Z M20.8 9.6V16h1.5V8.8Z',
+  smile: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM8.5 8a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2ZM15.5 8a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2ZM7.3 13.5h9.4a4.7 4.7 0 0 1-9.4 0Z',
+  search: 'M10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15ZM10 5.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4ZM15.4 17.3 17.3 15.4 22 20.1 20.1 22Z',
+  skull: 'M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.4 3 5.4V19a1 1 0 0 0 1 1h1.5v-2h1.2v2h2.6v-2h1.2v2H16a1 1 0 0 0 1-1v-3.6c1.8-1 3-2.8 3-5.4 0-4.5-3-8-8-8ZM8.8 8.8a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2ZM15.2 8.8a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2ZM12 13.3l1.1 2.2h-2.2Z',
+  city: 'M2.5 21V9.5L9 6v15ZM10.5 21V2.5h11V21ZM13 5.5h2.2v2.2H13ZM17.3 5.5h2.2v2.2h-2.2ZM13 9.8h2.2V12H13ZM17.3 9.8h2.2V12h-2.2ZM13 14.1h2.2v2.2H13ZM17.3 14.1h2.2v2.2h-2.2ZM4.8 11.5h2v1.7h-2ZM4.8 15h2v1.7h-2Z',
+  pad: 'M7 6.5h10a5 5 0 0 1 4.9 6l-.8 4a2.8 2.8 0 0 1-4.9 1.2L14.5 15.5h-5l-1.7 2.2a2.8 2.8 0 0 1-4.9-1.2l-.8-4A5 5 0 0 1 7 6.5ZM7 9h1.5v1.5H10V12H8.5v1.5H7V12H5.5v-1.5H7ZM15.6 9.4a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2ZM17.9 11.7a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z',
 } as const
-const NavIcon = ({ name }: { name: keyof typeof NAV_ICONS }) => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={NAV_ICONS[name]} /></svg>
+const NavIcon = ({ name }: { name: keyof typeof NAV_ICONS }) => <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd"><path d={NAV_ICONS[name]} /></svg>
 /** 12/17 사용자: 바로가기 줄 글씨를 예쁘고 독특한 폰트로 — 각지고 굵은 도현체(같은 날 주아체 → 도현체, 굵기 한 가지라 굵기는 CSS 에서 400). */
 const navFont = Do_Hyeon({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
 
@@ -42,10 +43,10 @@ const HOME_GENRES: Array<{ label: string; tags: string[]; icon: keyof typeof NAV
   { label: '판타지', tags: ['판타지', '현대 판타지', '이세계물'], icon: 'wand' },
   { label: '시뮬레이션', tags: ['시뮬레이션'], icon: 'pad' },
   { label: '무협/사극', tags: ['무협', '사극'], icon: 'sword' },
-  { label: '학원/오피스', tags: ['캠퍼스물', '오피스물'], icon: 'book' },
+  { label: '학원/오피스', tags: ['캠퍼스물', '오피스물'], icon: 'cap' },
   { label: '일상/코믹', tags: ['일상', '개그', '힐링물'], icon: 'smile' },
-  { label: '미스터리/스릴러', tags: ['미스터리', '스릴러'], icon: 'eye' },
-  { label: '아포칼립스', tags: ['아포칼립스', '서바이벌'], icon: 'bolt' },
+  { label: '미스터리/스릴러', tags: ['미스터리', '스릴러'], icon: 'search' },
+  { label: '아포칼립스', tags: ['아포칼립스', '서바이벌'], icon: 'skull' },
   { label: '현대물', tags: ['현대물'], icon: 'city' },
 ]
 const genreHref = (tags: string[]) => `/explore?${tags.map(tag => `tag=${encodeURIComponent(`mood:${tag}`)}`).join('&')}`
@@ -63,7 +64,7 @@ export async function HomeSubnav({ active, liveMoods }: { active: SubnavActive; 
     <TransitionLink href="/explore?sort=latest" aria-current={current('latest')}><NavIcon name="spark" />{t('방금 나온 신작')}</TransitionLink>
     <TransitionLink href="/explore" aria-current={current('ranking')}><NavIcon name="crown" />{t('인기 순위')}</TransitionLink>
     {/* 12/12 사용자: 팔로우한 크리에이터의 작품 모음(/following — 로그인 전에는 로그인으로 보낸다). */}
-    <TransitionLink href="/following" aria-current={current('following')}><NavIcon name="heart" />{t('팔로우')}</TransitionLink>
+    <TransitionLink href="/following" aria-current={current('following')}><NavIcon name="follow" />{t('팔로우')}</TransitionLink>
     {/* 12/12 사용자: 장르 바로가기도 같은 줄에 — 탐색 화면을 그 장르 태그로 연다. 지금 보이는 작품 중에 걸리는 게 없는 장르는 뺀다. */}
     {HOME_GENRES.filter(g => g.tags.some(tag => liveMoods.has(tag))).map(g =>
       <TransitionLink key={g.label} href={genreHref(g.tags)} aria-current={current(g.label)}><NavIcon name={g.icon} />{t(g.label)}</TransitionLink>)}
