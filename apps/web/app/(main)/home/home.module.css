@@ -9,20 +9,24 @@
 .headerProfile { display: flex; align-items: center; border: 0; padding: 0; background: none; color: var(--color-text-primary); font: inherit; cursor: pointer; }
 .headerProfileName, .headerProfileChevron { display: none; }
 @media (min-width: 768px) {
-  .headerProfile { gap: 6px; height: 36px; margin-left: 6px; padding: 0 8px 0 4px; border-radius: 10px; background: var(--color-surface-2); transition: background .15s; }
-  .headerProfile:hover, .headerProfile[aria-expanded='true'] { background: var(--color-surface-3); }
-  /* 12/17 사용자: 잔액·19 토글·프로필 높이를 제일 큰 프로필(36)로 통일 — 잔액 32 → 36(인라인 높이라 !important), 토글은 24 → 36 으로 통째 1.5배. */
-  .headerTools > [data-header-wallet] { height: 36px !important; border-radius: 18px !important; }
-  .headerTools > :has([role='switch']) { zoom: 1.5; }
-  .headerProfile .headerAvatar { width: 28px; height: 28px; margin-left: 0; }
-  .headerProfileName { display: block; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
-  .headerProfileChevron { display: block; flex: none; width: 13px; height: 13px; color: var(--color-text-secondary); }
+  /* 12/17 사용자(트렌디한 규칙으로): 잔액·19 토글·프로필을 한 가지 모양으로 — 헤더 검색창과 같은 '가는 테두리 + 모서리 10 + 바탕 없음',
+     높이 36(보이는 건 45), 안쪽 여백 같은 비율, 올리면 옅은 면. 토글은 키우지 않고(44×24 그대로) 같은 상자 안에 넣는다. 인라인 스타일이 있어 !important. */
+  .headerTools > [data-header-wallet], .headerTools > :has([role='switch']), .headerProfile {
+    box-sizing: border-box; height: 36px !important; margin: 0 !important; border: 1px solid var(--color-border) !important; border-radius: 10px !important;
+    background: transparent !important; transition: background .15s, border-color .15s;
+  }
+  .headerTools > [data-header-wallet]:hover, .headerTools > :has([role='switch']):hover, .headerProfile:hover, .headerProfile[aria-expanded='true'] {
+    background: var(--color-surface-2) !important; border-color: var(--color-text-tertiary) !important;
+  }
+  .headerTools > [data-header-wallet] { gap: 6px !important; padding: 0 12px 0 10px !important; font-size: 13px !important; font-weight: 600 !important; font-variant-numeric: tabular-nums; }
+  .headerTools > :has([role='switch']) { display: inline-flex !important; align-items: center; padding: 0 5px; }
+  .headerProfile { gap: 8px; padding: 0 10px 0 4px; }
+  .headerProfile .headerAvatar { width: 26px; height: 26px; margin-left: 0; }
+  .headerProfileName { display: block; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+  .headerProfileChevron { display: block; flex: none; width: 14px; height: 14px; color: var(--color-text-tertiary); }
+  .headerTools { gap: 10px !important; }
   /* 12/16 사용자: 오른쪽 도구 묶음을 오른쪽 끝으로(넓은 화면에서 본문 폭 기준 --edge 로 안쪽에 있던 것). */
   :global(.app-shell:has([data-side-nav])) .header { right: 24px; }
-  /* 12/16 사용자: 위 헤더에 검색창이 있으니 돋보기 아이콘은 지우고, 도구 사이 간격은 좁게(4 → 0, 프로필 앞 6 → 4). */
-  /* 12/17 사용자: 도구 사이 간격 다시 넓힘(0 → 10, zoom 1.25 라 보이는 건 약 12px). */
-  :global(.app-shell:has([data-side-nav])) .headerTools { gap: 10px !important; }
-  :global(.app-shell:has([data-side-nav])) .headerProfile { margin-left: 0; }
   /* 12/17 사용자: 바로가기 줄을 배너 기준 가운데로 — 넘칠 때는 auto 여백이 0 이 되어 왼쪽부터 스크롤된다. */
   .subnav > :first-child { margin-left: auto; }
   .subnav > :last-child { margin-right: auto; }
