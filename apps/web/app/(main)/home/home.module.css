@@ -12,15 +12,16 @@
   /* 12/17 사용자(트렌디한 규칙으로): 잔액·19 토글·프로필을 한 가지 모양으로 — 헤더 검색창과 같은 '가는 테두리 + 모서리 10 + 바탕 없음',
      높이 36(보이는 건 45), 안쪽 여백 같은 비율, 올리면 옅은 면. 토글은 키우지 않고(44×24 그대로) 같은 상자 안에 넣는다. 인라인 스타일이 있어 !important. */
   .headerTools > [data-header-wallet], .headerTools > :has([role='switch']), .headerProfile {
-    box-sizing: border-box; height: 36px !important; margin: 0 !important; border: 1px solid var(--color-border) !important; border-radius: 10px !important;
-    background: transparent !important; transition: background .15s, border-color .15s;
+    box-sizing: border-box; height: 36px !important; margin: 0 !important; border: 0 !important; border-radius: 10px !important;
+    background: transparent !important; transition: background .15s;
   }
+  /* 12/17 사용자: 테두리는 지우고, 올렸을 때 바탕만 — 바탕은 한 단계 더 짙게(surface-2 → surface-3). */
   .headerTools > [data-header-wallet]:hover, .headerTools > :has([role='switch']):hover, .headerProfile:hover, .headerProfile[aria-expanded='true'] {
-    background: var(--color-surface-2) !important; border-color: var(--color-text-tertiary) !important;
+    background: var(--color-surface-3) !important;
   }
   .headerTools > [data-header-wallet] { gap: 6px !important; padding: 0 12px 0 10px !important; font-size: 13px !important; font-weight: 600 !important; font-variant-numeric: tabular-nums; }
   .headerTools > :has([role='switch']) { display: inline-flex !important; align-items: center; padding: 0 5px; }
-  .headerProfile { gap: 8px; padding: 0 10px 0 4px; }
+  .headerProfile { gap: 8px; padding: 0 10px 0 8px; }  /* 12/17 사용자: 사진 왼쪽 여백 4 → 8 */
   .headerProfile .headerAvatar { width: 26px; height: 26px; margin-left: 0; }
   .headerProfileName { display: block; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
   .headerProfileChevron { display: block; flex: none; width: 14px; height: 14px; color: var(--color-text-tertiary); }
