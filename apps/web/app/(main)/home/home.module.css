@@ -179,22 +179,8 @@
 .subnav a { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-tertiary); }
 .subnav svg { width: 16px; height: 16px; }
 .subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
-/* 링크 묶음 — 휴대폰(과 로그인 전)에선 묶음이 없는 것처럼 링크가 줄에 바로 놓이고, 검색창은 숨는다. */
-.subnavLinks { display: contents; }
-.subnavSearch { display: none; }
-/* 12/16 사용자: PC 에서 사이드바에 주요 메뉴가 있으면(로그인) 이 바로가기 줄을 위 헤더로 — 로고 바로 오른쪽부터(왼쪽으로 당김),
-   줄 바로 오른쪽에 검색창, 오른쪽 도구(≈ 345px) 앞까지. 링크가 넘치면 링크 묶음만 옆으로 넘긴다. */
-@media (min-width: 1024px) {
-  :global(.app-shell:has([data-side-nav])) .subnav {
-    position: fixed; top: 0; left: calc(var(--side-w, 252px) + 32px); /* 12/16 사용자: 사이드바 오른쪽부터 */ right: calc(var(--edge, 24px) + 370px); z-index: 41;
-    width: auto; height: var(--top-h); margin: 0; padding: 0; box-sizing: border-box; gap: 20px; overflow: visible; font-size: 16px;
-  }
-  :global(.app-shell:has([data-side-nav])) .subnavLinks { display: flex; align-items: center; gap: 20px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  :global(.app-shell:has([data-side-nav])) .subnavLinks::-webkit-scrollbar { display: none; }
-  /* 12/16 사용자: 검색창은 줄 왼쪽 끝(로고 바로 오른쪽, 바로가기 링크 앞)으로. */
-  :global(.app-shell:has([data-side-nav])) .subnavSearch { display: flex; flex: 0 0 240px; order: -1; }
-}
-/* 12/16 탐색: 바로가기 줄·오른쪽 도구는 PC 위 헤더에만(휴대폰 탐색은 제 머리·거름 화면이 있다). */
+/* 12/16 탐색·팔로우: 바로가기 줄(본문 맨 위)·오른쪽 도구(위 헤더)는 PC 에만(휴대폰 탐색은 제 머리·거름 화면이 있다).
+   12/16 사용자: 바로가기 줄은 다시 본문(배너 위)에 — 위 헤더에 올렸던 것을 되돌림. */
 .subnav.subnavDesktopOnly, .desktopOnlyHeader { display: none; }
 @media (min-width: 1024px) {
   :global(.app-shell:has([data-side-nav])) .subnav.subnavDesktopOnly { display: flex; }

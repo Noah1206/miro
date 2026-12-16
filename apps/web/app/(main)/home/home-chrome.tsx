@@ -5,7 +5,6 @@ import { availableDiscoveryGroups } from '@/lib/discovery-filters'
 import { ChatSide } from '@/components/chat-side'
 import { TransitionLink } from '@/components/ui'
 import { HeaderWallet } from '@/components/header-wallet'
-import { HeaderSearchBox } from '@/components/header-search-box'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { getT } from '@/lib/i18n/server'
 import { HomeUnveilToggle } from './unveil-toggle'
@@ -15,7 +14,7 @@ import styles from './home.module.css'
 
 /**
  * 12/16 사용자: 홈과 탐색이 같은 머리 — 바로가기 줄(지금 뜨는·전부 보기·신작·인기 순위·팔로우·장르)과 오른쪽 도구(잔액·테마·검색·언베일·프로필).
- * PC 에서 사이드바에 주요 메뉴가 있으면(로그인) 바로가기 줄은 위 헤더로 올라간다(home.module.css .subnav).
+ * 12/16 사용자: PC 도 바로가기 줄은 배너 위(본문)에 — 검색창은 위 헤더(desktop-header)에.
  */
 
 /** 12/12 사용자: 바로가기 줄의 글자 왼쪽 작은 그림(선 그림, 글자색을 따른다). */
@@ -61,13 +60,11 @@ export function exploreActive(sort: string | undefined, tags: string[]): SubnavA
   return sort === 'all' ? 'all' : sort === 'latest' ? 'latest' : 'ranking'
 }
 
-/** desktopOnly: 휴대폰·로그인 전에는 숨기고 PC 위 헤더에만(탐색 — 휴대폰 탐색은 제 거름 화면이 있다). */
+/** desktopOnly: 휴대폰·로그인 전에는 숨기고 PC 에서만(탐색·팔로우 — 휴대폰 탐색은 제 거름 화면이 있다). */
 export async function HomeSubnav({ active, liveMoods, desktopOnly = false }: { active: SubnavActive; liveMoods: Set<string>; desktopOnly?: boolean }) {
   const t = await getT()
   const current = (key: SubnavActive) => key === active ? 'page' as const : undefined
   return <nav aria-label={t('바로가기')} className={`${styles.subnav} ${desktopOnly ? styles.subnavDesktopOnly : ''}`} data-chrome>
-    {/* 12/16 사용자: PC 위 헤더에선 줄 바로 오른쪽에 검색창 — 줄이 넘치면 줄만 옆으로 넘기고 검색창은 남게 링크를 한 묶음으로(휴대폰에선 묶음이 없는 것처럼, display: contents). */}
-    <div className={styles.subnavLinks}>
     {/* 12/12 사용자: 딱 보고 알 수 있는 말로 — 지금 뜨는(홈)·전부 보기·방금 나온 신작·인기 순위. 크리에이터는 뺐다. */}
     <TransitionLink href="/home" aria-current={current('hot')}><NavIcon name="fire" />{t('지금 뜨는')}</TransitionLink>
     <TransitionLink href="/explore?sort=all" aria-current={current('all')}><NavIcon name="grid" />{t('전부 보기')}</TransitionLink>
@@ -78,9 +75,6 @@ export async function HomeSubnav({ active, liveMoods, desktopOnly = false }: { a
     {/* 12/12 사용자: 장르 바로가기도 같은 줄에 — 탐색 화면을 그 장르 태그로 연다. 지금 보이는 작품 중에 걸리는 게 없는 장르는 뺀다. */}
     {HOME_GENRES.filter(g => g.tags.some(tag => liveMoods.has(tag))).map(g =>
       <TransitionLink key={g.label} href={genreHref(g.tags)} aria-current={current(g.label)}><NavIcon name={g.icon} />{t(g.label)}</TransitionLink>)}
-    </div>
-    {/* PC 위 헤더(사이드바에 주요 메뉴가 있을 때 = 로그인)에서만 보인다. */}
-    <HeaderSearchBox signedIn className={styles.subnavSearch} />
   </nav>
 }
 
