@@ -37,11 +37,10 @@ export async function ChatSide({ userId, current, children, list = true, active 
           <span>{t(make.label)}</span>
         </TransitionLink>}
       </nav>}
-      {/* 12/16 사용자: 채팅 내역은 선 아래 따로 '최근 대화' 섹션 — 접기(⌄)·오른쪽 '전체'(대화 탭), 없으면 빈 안내. */}
+      {/* 12/16 사용자: 채팅 내역은 선 아래 따로 '최근 대화' 섹션 — 접기(⌄), 없으면 빈 안내(12/17 오른쪽 '전체' 링크는 지움). */}
       {list && <details className={styles.recent} open>
         <summary className={styles.recentHead}>
           <span className={styles.recentTitle}>{t('최근 대화')}<svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span>
-          <TransitionLink href="/archive" className={styles.recentAll}>{t('전체')}</TransitionLink>
         </summary>
         {items.length === 0 ? <p className={styles.empty}>{t('표시할 최근 대화가 없어요')}</p> : <ul className={styles.list}>
           {items.map(c => (
