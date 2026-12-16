@@ -625,6 +625,7 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
 :root { --top-h: 0px; }
 @media (min-width: 1024px) {
   :root:has([data-desktop-header]) { --top-h: 72px; } /* 12/8 사용자: 위아래 4px씩 더(64 → 72) */
+  :root:has([data-side-nav]) { --top-h: 84px; } /* 12/16 사용자: 사이드바 메뉴가 있는 화면은 위아래 6px씩 더(72 → 84) */
   .app-shell:has(.nav), .app-shell:has(> [data-desktop-wide]) { max-width: none; padding-left: 0; }
   /* 채팅·문자·스토리 방(.chat-main)은 높이 100dvh 라 방이 스스로 헤더만큼 내려간다(chat·messages.module.css). */
   .app-shell:has(> [data-desktop-header]):not(:has(.chat-main)) > div:last-child { padding-top: var(--top-h); }
