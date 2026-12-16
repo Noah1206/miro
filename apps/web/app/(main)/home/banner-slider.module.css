@@ -22,11 +22,23 @@
 @media (max-width: 767px) { .track { --slide-w: 100%; width: calc(100% - 2 * var(--gutter)); margin-inline: var(--gutter); border-radius: 16px; gap: 10px; } .slide { aspect-ratio: 1 / 1; border-radius: 16px; } }
 /* 768px~: 배너 폭 = 아래 랭킹 네 칸 폭(1156px), 왼쪽 끝도 랭킹과 같은 자리. 창이 그보다 좁으면 창 폭(양옆 여백 빼고)을 따른다. */
 @media (min-width: 768px) { .track { width: calc(100% - 2 * var(--gutter)); /* 12/12 사용자: 배너를 본문 폭 끝까지(1156px 상한 없앰) */ margin-inline: auto; /* 12/12 사용자: 왼쪽에 쏠려 보여 가운데로 */ } }
-/* 12/17 사용자(레퍼런스): 가운데 배너(84%) 양옆으로 이전·다음 배너가 흐리게 걸쳐 보이게(12/12 걸침 없앤 것 되돌림), 틀 끝은 곧게 잘림. 비율은 배너 그림 원본(1800×510)과 같은 3.5:1 — 잘리지 않는다. */
-@media (min-width: 768px) { .track { --slide-w: 84%; border-radius: 0; /* 12/12 사용자: 배너 폭을 공지 줄과 똑같이(본문의 87%) — 양옆에 이전·다음 배너가 걸쳐 보이지 않게 틀 자체를 좁힌다 */ gap: 14px; }  /* 12/9 사용자: 컴퓨터(사이드바 없음)는 배너를 본문 전체 폭으로(74% → 100%) */ .slide { border-radius: 18px; aspect-ratio: 3.5 / 1; /* 12/12 사용자: 컴퓨터 배너가 너무 큼 — 3.4:1 → 4.4:1 → 5:1(이벤트 그림은 위아래가 잘림) */ } .title { font-size: 32px; } .blurb { font-size: 15px; } .copy { padding: 0 48px; gap: 12px; } }
+/* 12/17 사용자(레퍼런스 사이트 실측): 틀 1340:400, 가운데 배너 83.582%·사이 1.194%(배너 자체는 약 2.8:1), 모서리 24, 양옆 배너 투명도 40%, 틀 끝은 곧게 잘림(12/12 걸침 없앤 것 되돌림). */
+@media (min-width: 768px) { .track { --slide-w: 83.582%; border-radius: 0; aspect-ratio: 1340 / 400; gap: 1.194%; } .slide { border-radius: 24px; aspect-ratio: auto; opacity: .4; } .title { font-size: 32px; } .blurb { font-size: 15px; } .copy { padding: 0 48px; gap: 12px; } }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 :global(:where(html[data-theme='light']:has([data-light]))) .slide {
     color: hsl(215 18% 10%)
 }
 /* @light-auto:end */
+
+/* 12/17 사용자(레퍼런스): PC 는 마우스를 올리면 양옆 걸친 배너 한가운데에 이전·다음 동그라미(44, 흰 90%·그림자). 휴대폰·터치에선 없음. */
+.box { position: relative; }
+.arrow { display: none; }
+@media (min-width: 768px) and (hover: hover) {
+  .arrow { position: absolute; top: calc((100% - var(--space-2)) / 2); z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .9); color: #1e1e1e; box-shadow: 0 2px 8px rgb(0 0 0 / .35); cursor: pointer; opacity: 0; transition: opacity .2s; }
+  .arrow svg { width: 20px; height: 20px; }
+  .box:hover .arrow, .arrow:focus-visible { opacity: 1; }
+  /* 걸친 부분의 가운데 = 틀 폭 × (100 − 83.582 − 2×1.194)% ÷ 4 */
+  .prev { left: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .0346); translate: -50% -50%; }
+  .next { right: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .0346); translate: 50% -50%; }
+}
