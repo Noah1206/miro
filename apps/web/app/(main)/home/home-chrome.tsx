@@ -1,3 +1,4 @@
+import { Jua } from 'next/font/google'
 import { accountProfile, type AccountProfile } from '@/lib/account-profile'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { ChatSide } from '@/components/chat-side'
@@ -32,6 +33,8 @@ const NAV_ICONS = {
   city: 'M3 21h18M5 21V8l6-4v17M11 10h8v11M8 9v.01M8 13v.01M8 17v.01M15 14v.01M15 18v.01',
 } as const
 const NavIcon = ({ name }: { name: keyof typeof NAV_ICONS }) => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={NAV_ICONS[name]} /></svg>
+/** 12/17 사용자: 바로가기 줄 글씨를 예쁘고 독특한 폰트로 — 둥글고 도톰한 주아체(굵기 한 가지라 굵기는 CSS 에서 400). */
+const navFont = Jua({ weight: '400', subsets: ['latin'], preload: false, display: 'swap' })
 
 /** 12/12 홈 바로가기 줄의 장르 — 한 칸이 탐색 태그 여러 개(같은 분류 안에서는 '또는')를 묶는다. */
 const HOME_GENRES: Array<{ label: string; tags: string[]; icon: keyof typeof NAV_ICONS }> = [
@@ -53,7 +56,7 @@ export type SubnavActive = 'hot' | 'all' | 'latest' | 'ranking' | 'following' | 
 export async function HomeSubnav({ active, liveMoods }: { active: SubnavActive; liveMoods: Set<string> }) {
   const t = await getT()
   const current = (key: SubnavActive) => key === active ? 'page' as const : undefined
-  return <nav aria-label={t('바로가기')} className={styles.subnav} data-chrome>
+  return <nav aria-label={t('바로가기')} className={`${styles.subnav} ${navFont.className}`} data-chrome>
     {/* 12/12 사용자: 딱 보고 알 수 있는 말로 — 지금 뜨는(홈)·전부 보기·방금 나온 신작·인기 순위. 크리에이터는 뺐다. */}
     <TransitionLink href="/home" aria-current={current('hot')}><NavIcon name="fire" />{t('지금 뜨는')}</TransitionLink>
     <TransitionLink href="/explore?sort=all" aria-current={current('all')}><NavIcon name="grid" />{t('전부 보기')}</TransitionLink>
