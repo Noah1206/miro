@@ -4,7 +4,6 @@ import type { HomeCard } from '@/lib/home'
 import { TransitionLink } from '@/components/ui'
 import { characterImageSources } from '@/components/character-visual'
 import { cardBlurb } from '@/components/character-card'
-import { UnveilCover } from '@/components/unveil-badge'
 import { coverTitle } from '@/lib/editorial/cover-title'
 import { useT } from '@/lib/i18n/client'
 import styles from './banner-slider.module.css'
@@ -95,17 +94,14 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
     </TransitionLink>
   )
   // 11/27 사용자: 작품 배너도 이벤트 배너처럼 한 장의 그림으로 — 표지를 흐리게 깐 배경 + 오른쪽에 표지가 번지듯 이어지고 그 위에 제목.
-  // 12/17 사용자: 19 토글과 상관없이 작품은 나온다 — 표지 자체가 노출(coverExplicit)인데 19 를 안 켠 사람에겐 카드와 같은 가림(남색 + 19).
   const work = (c: HomeCard, key: string, clone = false) => {
-    const veil = !!(c.coverExplicit && c.veiled)
-    const art = c.images[0] && !veil ? characterImageSources(c.images[0], 'detail') : null
-    const thumb = veil ? '/unveil-veiled.jpg' : c.images[0] ? characterImageSources(c.images[0], 'thumbnail').src : null
+    const art = c.images[0] ? characterImageSources(c.images[0], 'detail') : null
+    const thumb = c.images[0] ? characterImageSources(c.images[0], 'thumbnail').src : null
     return (
       <TransitionLink key={key} href={`/character/${c.slug ?? c.id}`} aria-hidden={clone || undefined} tabIndex={clone ? -1 : undefined} className={`${styles.slide} ${styles.work}`}>
         {thumb && <span aria-hidden className={styles.backdrop} style={{ backgroundImage: `url(${JSON.stringify(thumb)})` }} />}
         <span aria-hidden className={styles.shade} />
         {art && <img {...art} sizes="(max-width: 767px) 50vw, 600px" alt="" draggable={false} className={styles.art} loading="lazy" decoding="async" />}
-        {veil && <span className={styles.art}><UnveilCover veiled label={t('언베일')} hideLabel /></span>}
         <div className={styles.copy}>
           <p className={styles.title}>{coverTitle(c)}</p>
           <p className={styles.blurb}>{cardBlurb(c)}</p>
