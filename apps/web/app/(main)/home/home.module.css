@@ -17,8 +17,9 @@
   }
   .headerTools > [data-header-wallet], .headerProfile { background: var(--color-surface-2) !important; }
   .headerTools > [data-header-wallet]:hover, .headerProfile:hover, .headerProfile[aria-expanded='true'] { background: var(--color-surface-3) !important; }
-  .headerTools [role='switch'] > span > span:last-child { transition: box-shadow .15s; }
-  .headerTools [role='switch']:hover > span > span:last-child { box-shadow: 0 0 0 4px var(--color-surface-3); }
+  /* 12/18 사용자: 19 토글은 올렸을 때 둘레 띠(바탕) 없이 스위치 안쪽 색만 한 단계 짙게. */
+  .headerTools [role='switch'] > span > span:last-child { transition: filter .15s; }
+  .headerTools [role='switch']:hover > span > span:last-child { filter: brightness(.85); }
   .headerTools > [data-header-wallet] { gap: 5px !important; padding: 0 12px 0 10px !important; font-size: 13px !important; font-weight: 600 !important; font-variant-numeric: tabular-nums; }
   .headerTools > :has([role='switch']) { position: relative; display: inline-flex !important; align-items: center; padding: 0 2px; margin-right: 8px !important; }
   .headerTools > :has([role='switch'])::after { content: ''; position: absolute; top: 50%; right: -9px; width: 1px; height: 16px; translate: 0 -50%; background: var(--color-border); }
