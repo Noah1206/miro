@@ -16,7 +16,9 @@
 .name { font-size: 20px; /* 12/11 사용자: 이름 크게(17 → 20) */ font-weight: 700; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .creator { font-size: 14px; color: var(--color-text-secondary); white-space: nowrap; }
 .blurb { font-size: 14px; line-height: 1.45; color: var(--color-text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.tags { font-size: 14px; color: var(--color-text-secondary); white-space: nowrap; }
+.tags { display: flex; flex-wrap: nowrap; gap: 4px; overflow: hidden; white-space: nowrap; }
+/* 12/18 사용자: 탐색 카드 해시태그와 같은 분홍 칩 */
+.tags span { padding: 2px 6px; border-radius: 6px; background: var(--color-surface-3); color: #ff7eb6; font-size: 10px; font-weight: 400; line-height: 1.4; white-space: nowrap; }
 .stats { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--color-text-secondary); white-space: nowrap; }
 .stats i { font-style: normal; margin: 0 2px; }
 .arrow { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; border: 1px solid var(--color-border); border-radius: 50%; background: color-mix(in srgb, var(--color-bg) 85%, transparent); color: var(--color-icon); box-shadow: 0 2px 8px rgb(0 0 0 / .12); cursor: pointer; }

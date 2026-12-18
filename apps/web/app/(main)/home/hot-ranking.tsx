@@ -54,7 +54,7 @@ export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
                 <p className={styles.name}>{coverTitle(c)}</p>
                 {c.creator && <p className={styles.creator}>{c.creator}</p>}
                 <p className={styles.blurb}>{cardBlurb(c)}</p>
-                <p className={styles.tags}><AfterMount>{tags.slice(0, 3).map(tag => `#${tag}`).join(' ')}</AfterMount></p>
+                <p className={styles.tags}><AfterMount>{tags.slice(0, 3).map(tag => <span key={tag}>#{tag}</span>)}</AfterMount></p>
                 <p className={styles.stats}>
                   {/* 12/18 사용자: 사람 수 대신 누적 대화 수만, 100 미만이면 NEW */}
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4.5 21l4.3-2.3c1 .2 2.1.3 3.2.3 5.5 0 10-3.6 10-8s-4.5-8-10-8z" /></svg><span>{(c.chats ?? 0) >= MIN_SHOWN_CHATS ? fmt.format(c.chats!) : 'NEW'}</span>
