@@ -33,7 +33,8 @@ export const maxDuration = 600
  * ponytail: 이 웹 서버 프로세스 안 숫자(맥 한 대) — 웹 서버가 다시 뜨면 상태가 비어 1분 안에 대기를 낮춘다(다음 요청이 되돌린다).
  */
 const MIN = 60_000
-const voice = { lastUse: 0, lastBeat: 0, lastWarm: 0, homeUntil: 0, released: false }
+// 12/18 사용자(Modal 호출 11회): 웹 서버가 다시 뜰 때마다 첫 타이머가 /hold 를 보내 꺼져 있던 Modal 을 깨웠다 — 처음엔 '이미 놓아 둔 상태'로 시작한다(쓰기 시작하면 voiceUsed 가 다시 잡는다).
+const voice = { lastUse: 0, lastBeat: 0, lastWarm: 0, homeUntil: 0, released: true }
 // 11/24 사용자(Modal 비용): 마지막 실제 사용(깨우기·합성) 뒤 켜 두는 상한을 30분 → 10분 — 음성을 켠 채 화면만 띄워 둔 방이 30분씩 GPU 를 잡았다.
 // 다시 쓰려고 글을 쓰기 시작하면 화면이 깨운다(immersive.tsx wake).
 const keepVoiceUntil = () => Math.min(Math.max(voice.lastBeat + 3 * MIN, voice.lastUse + 3 * MIN, voice.homeUntil), voice.lastUse + 10 * MIN)
