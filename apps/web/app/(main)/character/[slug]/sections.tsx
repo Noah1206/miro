@@ -12,6 +12,7 @@ import type { ContactCapabilities } from '@/lib/reality/channels'
 import { useLanguage, useT } from '@/lib/i18n/client'
 import { INTL_LOCALE, msg } from '@/lib/i18n'
 import { likeCharacter, bookmark, deleteComment, likeComment } from './social-actions'
+import { MIN_SHOWN_LIKES } from '@/lib/count-display'
 
 /**
  * 한 덩이.
@@ -276,6 +277,6 @@ export function LikeButton({ overlay = false, cta = false, slug, signedIn = true
     onClick={onClick}
     style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, border: 0, fontSize: 'var(--font-caption)', lineHeight: 1.5, background: 'none', color: state.liked && !overlay ? 'var(--color-text-primary)' : overlay ? 'var(--color-white)' : 'var(--color-text-secondary)', cursor: pending ? 'wait' : 'pointer', ...(overlay ? { height: 36, padding: '0 12px', borderRadius: 999, background: 'rgba(0,0,0,.65)', fontSize: 14 } : {}) }}>
     <svg aria-hidden width={overlay ? 14 : 16} height={overlay ? 14 : 16} viewBox="0 0 24 24" fill={state.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{THUMB}</svg>
-    {state.count.toLocaleString('ko-KR')}
+    {state.count >= MIN_SHOWN_LIKES && state.count.toLocaleString('ko-KR')}
   </button>
 }
