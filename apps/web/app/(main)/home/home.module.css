@@ -277,7 +277,7 @@
 /* 12/18 사용자: PC 홈 본문(배너·공지·작품 목록) 폭 1500 — 사이드바 오른쪽 남은 칸의 가운데에 두고, 위 헤더 양끝(검색창·오른쪽 도구)도 본문 기둥 끝에 맞춘다(반응형). */
 @media (min-width: 768px) {
   :global(.app-shell):has(:global(.nav)):has(.header) { --home-pad: max(clamp(12px, 2.5vw, 40px), calc((100vw - var(--side-w, 252px) - 1500px) / 2)); }
-  :global(.app-shell):has(:global(.nav)):has(.header) > :global(div:last-child) { max-width: none; padding-inline: var(--home-pad); }
+  :global(.app-shell):has(:global(.nav)):has(:global([data-side-nav])):has(.header) > :global(div:last-child) { max-width: none; padding-inline: var(--home-pad); }
   :global(.app-shell):has(:global(.nav)):has(:global([data-side-nav])):has(.header) :global([data-desktop-header]) { --edge: calc(var(--home-pad) + 24px); }
   :global(.app-shell):has(:global([data-side-nav])) .header { right: calc(var(--home-pad, 0px) + 24px); }
 }
