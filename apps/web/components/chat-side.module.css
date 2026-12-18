@@ -113,3 +113,14 @@
   .grip { position: absolute; top: 50%; left: 6px; translate: -50% -50%; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-text-primary); color: var(--color-bg); opacity: 0; transition: opacity .15s; pointer-events: none; }
   .resizer:hover::before, .resizer:hover .grip, .resizer[data-dragging]::before, .resizer[data-dragging] .grip, .resizer:focus-visible::before, .resizer:focus-visible .grip { opacity: 1; }
 }
+
+/* 12/18 사용자(반응형): 1280 아래 PC 창에서는 홈 사이드바가 아이콘만 남는 좁은 줄(72px)로 — 끌어 바꾼 폭(--side-w)보다 우선. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  :global(.app-shell):has(.side.narrow) { --side-w: 72px; }
+  .side.narrow { padding-inline: 8px; overflow-x: hidden; }
+  .narrow :is(.brand span, .navRow span, .makeButton span, .recentHead, .empty, .copy, .dot) { display: none; }
+  .narrow :is(.brand, .navRow, .makeButton, .item) { justify-content: center; padding-inline: 0; }
+  .narrow .top { justify-content: center; padding: 0; }
+  .narrow .recent { padding-top: 16px; }
+  .narrow .resizer { display: none; }
+}
