@@ -127,8 +127,11 @@ export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultVa
               placeholder={t('키워드 (선택, 쉼표로) 예) 비, 우산')}
               style={{ ...box(false), padding: '10px 12px', fontSize: fieldFont, color: 'var(--color-text-primary)', outline: 'none', width: '100%' }} />
             <input value={r.tagging ? '' : r.tags} onChange={e => patch(r.id, { tags: e.target.value })} aria-label={t('사진 태그')} maxLength={60} disabled={r.tagging} className="small-placeholder"
-              placeholder={r.tagging ? t('태그 붙이는 중…') : t('태그 (사진을 올리면 자동으로 붙어요, 쉼표로 고칠 수 있어요)')}
+              placeholder={r.tagging ? t('태그 붙이는 중…') : t('태그 (선택, 쉼표로)')}
               style={{ ...box(false), padding: '10px 12px', fontSize: fieldFont, color: 'var(--color-text-primary)', outline: 'none', width: '100%' }} />
+            {/* 12/19 설명·키워드·태그·코드가 모두 비면 서버가 그 사진을 저장하지 않는다(대화에서 고를 근거가 없다) — 말없이 사라지지 않게 알린다. 자동 태그는 꺼져 있다(11/24). */}
+            {r.image && !r.uploading && !r.tagging && !r.situation.trim() && !r.keywords.trim() && !r.tags.trim() && !r.code?.trim()
+              && <p role="note" className="t-caption" style={{ margin: 0, color: 'var(--color-danger)' }}>{t('설명·키워드·태그 중 하나는 적어야 저장돼요.')}</p>}
             {/* 12/8 다른 플랫폼 이식 — 이미지 코드·비공개·배경·시작 설정은 '더보기' 안에(칸이 많으면 피로하다). */}
             <details><summary style={{ cursor: 'pointer', fontSize: 13, color: 'var(--color-text-secondary)' }}>{t('더보기')}{(r.code || r.hidden || r.background || r.scene) ? ' •' : ''}</summary>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>

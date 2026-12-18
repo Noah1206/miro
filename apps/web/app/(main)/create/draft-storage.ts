@@ -29,6 +29,11 @@ export function restoreDraft(entries: Array<[string, string]>, type: 'chat' | 'r
     jealousy: c.jealousy, initiative: c.initiative, emotionalExpression: c.emotionalExpression,
     relationshipKeywords: c.relationshipKeywords, startingContext: c.startingContext ?? '', startingTime: p.startingTime ?? '',
     worldSetting: p.world.worldSetting ?? '', worldLocation: p.world.location ?? '', sampleDialogue: c.sampleDialogue, lore: c.lore, situationImages: c.situationImages, bgm: c.bgm, photoScenes: c.photoScenes ?? [], presetPersonas: c.presetPersonas ?? [], personaGuide: c.personaGuide ?? '', personaRequired: c.personaRequired, recommendedModel: c.recommendedChat?.model ?? '', recommendedLength: c.recommendedChat?.length ?? 'scene', recommendedThinking: c.recommendedChat?.thinking ?? 'low', adultOnly: c.adultOnly,
+    // 12/19 새로고침·탭 복원 때 아래 칸들이 빠져 비워졌다(다음 입력에서 로컬 초안까지 덮였다) — 편집 화면(my/characters/[id]/edit)이 채우는 것과 같게.
+    loreLimit: c.loreLimit, statusFormat: c.statusFormat, stats: c.stats, playGuide: c.playGuide, firstReplies: c.firstReplies, endings: c.endings, archive: c.archive, rules: c.rules,
+    creatorComment: c.creatorComment, commentsEnabled: c.commentsEnabled, sceneExtras: c.sceneExtras, uiComponents: c.uiComponents, promptStyle: c.promptStyle, promptTemplate: c.promptTemplate,
+    profileDetails: c.profileDetails, audienceAll: c.audienceAll, recommendedPerModel: c.recommendedChat?.perModel ?? {}, archiveLink: c.archiveLink ?? '',
+    archiveSite: c.archiveSite ? { id: c.archiveSite, url: process.env.NODE_ENV === 'production' ? `https://w-${c.archiveSite}.miroapp.app/` : `/work-site/${c.archiveSite}/` /* lib/work-site siteUrl 과 같다(그 파일은 서버 전용이라 여기서 못 부른다) */ } : null, intimacy: c.intimacy ?? '', linkShared: p.linkSharedOn,
     commands: c.commands, media: contact.presentation.media ?? 'text',
     stage: r.stage, trust: r.trust, attraction: r.attraction, relJealousy: r.jealousy,
     protectiveness: r.protectiveness, emotionalDistance: r.emotionalDistance, attachment: r.attachment,

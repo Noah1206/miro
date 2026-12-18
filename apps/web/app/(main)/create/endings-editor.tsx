@@ -75,7 +75,8 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
           <textarea value={r.epilogue} maxLength={1000} rows={2} aria-label={t('에필로그')} placeholder={t('에필로그 분위기 (선택) — AI가 결말 장면을 이 느낌으로 맺어요.')}
             onChange={e => patch(r.id, { epilogue: e.target.value })} style={area} />
           {/* 12/8 크랙식 스탯 조건 — 스탯 값이 맞아야 이 엔딩으로 끝난다(모두 / 하나라도). */}
-          <div className="stack" style={{ gap: 6 }}>
+          {/* 12/19 스탯을 정하는 칸이 화면에서 빠져 있어(12/8) 새 조건은 값이 늘 0 — 그 엔딩이 영영 안 나왔다. 이미 넣어 둔 조건만 보이고 뺄 수 있게 한다. ponytail: 스탯 칸을 되살리면 이 조건을 푼다. */}
+          {r.rules.length > 0 && <div className="stack" style={{ gap: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)' }}>
               {t('스탯 조건 (선택)')}
               {r.rules.length > 1 && <select value={r.logic} onChange={e => patch(r.id, { logic: e.target.value === 'or' ? 'or' : 'and' })} aria-label={t('조건 묶기')} style={{ ...input, minHeight: 32 }}>
@@ -91,7 +92,7 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
               <button type="button" aria-label={t('조건 빼기')} onClick={() => patch(r.id, { rules: r.rules.filter((_, j) => j !== k) })} style={{ width: 32, flex: 'none', border: 0, background: 'var(--color-surface-3)', borderRadius: 12, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>×</button>
             </div>)}
             {r.rules.length < 7 && <button type="button" onClick={() => patch(r.id, { rules: [...r.rules, { stat: '', op: '>=', value: '' }] })} style={{ alignSelf: 'flex-start', border: 0, background: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 13 }}>{t('+ 스탯 조건')}</button>}
-          </div>
+          </div>}
           <input value={r.hint} maxLength={20} placeholder={t('엔딩 힌트 (선택, 사용자에게 보여요)')} aria-label={t('엔딩 힌트')} onChange={e => patch(r.id, { hint: e.target.value })} style={input} />
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <label htmlFor={`${uid}-${r.id}`} style={{ position: 'relative', display: 'grid', placeItems: 'center', width: 72, height: 96, flex: 'none', borderRadius: 8, overflow: 'hidden', cursor: 'pointer',

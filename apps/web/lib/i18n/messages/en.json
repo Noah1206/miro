@@ -2858,5 +2858,9 @@
   "사이드바 폭 조절": "Resize sidebar",
   "다크 모드": "Dark mode",
   "이전 배너": "Previous banner",
-  "다음 배너": "Next banner"
+  "다음 배너": "Next banner",
+  "같은 이름의 명령어가 이미 있어요.": "A command with this name already exists.",
+  "태그 (선택, 쉼표로)": "Tags (optional, comma-separated)",
+  "설명·키워드·태그 중 하나는 적어야 저장돼요.": "Add a description, keyword, or tag — otherwise this photo won't be saved.",
+  "{n}개 파일은 200KB를 넘어 빠졌어요.": "{n} file(s) over 200KB were skipped."
 }

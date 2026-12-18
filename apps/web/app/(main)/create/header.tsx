@@ -165,7 +165,8 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
   useEffect(() => { document.querySelector(`.create-tabs [aria-controls="panel-${tab}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }) }, [tab])
   return (
     <header style={{
-      position: 'sticky', top: 'var(--top-h, 0px)', zIndex: 20, margin: '0 calc(-1 * var(--gutter))',
+      // 12/19 20 → 30: PC 에서 끝까지 내리면 미리보기(z 21)가 이 줄 위로 올라와 임시저장·게시가 안 눌렸고, 이 줄 안에 그려지는 도우미·옮겨오기 시트도 '다음' 막대(z 20)에 가려졌다.
+      position: 'sticky', top: 'var(--top-h, 0px)', zIndex: 30, margin: '0 calc(-1 * var(--gutter))',
       background: 'var(--color-bg)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '0 var(--gutter)' }}>

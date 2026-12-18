@@ -1,5 +1,5 @@
 'use client'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { shrinkImage } from '@/lib/shrink-image'
 import { uploadSituationImage } from './actions'
 import { useT } from '@/lib/i18n/client'
@@ -107,14 +107,18 @@ export function CastProfiles({ cast, onChange, heading, adultAllowed = false }: 
   const uid = useId()
   const [busy, setBusy] = useState<number | null>(null)
   const set = (i: number, patch: Partial<CastMember>) => onChange(cast.map((c, j) => j === i ? { ...c, ...patch } : c))
+  // 12/19 사진이 올라가는 동안 적은 이름·소개가 되돌아갔다 — 올리기 시작할 때의 목록으로 덮어썼기 때문. 끝났을 때의 목록에 사진만 얹는다.
+  const latest = useRef(cast); latest.current = cast
+  const [failed, setFailed] = useState<{ i: number; msg: string } | null>(null)
   const pick = async (i: number, file: File | undefined) => {
     if (!file) return
-    setBusy(i)
+    setBusy(i); setFailed(null)
     try {
       const fd = new FormData(); fd.set('file', await shrinkImage(file))
       const r = await uploadSituationImage(fd)
-      if ('url' in r) set(i, { photo: r.url })
-    } finally { setBusy(null) }
+      if ('url' in r) onChange(latest.current.map((c, j) => j === i ? { ...c, photo: r.url } : c))
+      else setFailed({ i, msg: r.error })
+    } catch { setFailed({ i, msg: t('사진을 올리지 못했어요.') }) } finally { setBusy(null) }
   }
   return <>
     {cast.map((c, i) => {
@@ -127,7 +131,9 @@ export function CastProfiles({ cast, onChange, heading, adultAllowed = false }: 
             {c.photo ? <img src={c.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : busy === i ? '…' : '+'}
           </label>
           <input id={`${uid}-${i}`} type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void pick(i, f) }} />
-          <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-tertiary)' }}>{t('PNG·JPG·WebP·HEIC 형식만 올릴 수 있어요')}<br />{t('정사각형(1:1)이 가장 좋고, 장당 5MB까지예요')}</p>
+          {failed?.i === i
+            ? <p role="alert" className="t-caption" style={{ margin: 0, color: 'var(--color-danger)' }}>{failed.msg}</p>
+            : <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-tertiary)' }}>{t('PNG·JPG·WebP·HEIC 형식만 올릴 수 있어요')}<br />{t('정사각형(1:1)이 가장 좋고, 장당 5MB까지예요')}</p>}
         </div>
         <LabeledField label={t('이름')} required><Field label={t('이름')} value={c.name} max={20} big onChange={v => set(i, { name: v })} /></LabeledField>
         <LabeledField label={t('캐릭터 소개')} required hint={t('이 인물의 성격·가치관·말투, 주인공·사용자와의 관계를 적어 주세요.')}>

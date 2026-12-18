@@ -49,6 +49,8 @@ function split(turns: Turn[]): { pairs: Pair[]; extra: Turn[] } {
   for (let i = 0; i < turns.length; i++) {
     const a = turns[i]!, b = turns[i + 1]
     if (pairs.length < LIMIT && a.role === 'user' && b?.role === 'character') { pairs.push({ id: pairs.length, user: a.text, character: b.text }); i++ }
+    // 12/19 한쪽만 적은 예시도 칸으로 보인다 — 숨은 값으로만 남아 화면에서 지울 수 없었다.
+    else if (pairs.length < LIMIT && a.role !== 'narrator') pairs.push({ id: pairs.length, user: a.role === 'user' ? a.text : '', character: a.role === 'character' ? a.text : '' })
     else extra.push(a)
   }
   return { pairs, extra }

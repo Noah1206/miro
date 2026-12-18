@@ -45,7 +45,7 @@ export function CommandEditor({ name, defaultValue = [], adultAllowed = false }:
         <button type="button" style={btn} disabled={full} onClick={() => setMaking(v => !v)} aria-expanded={making}>{t('직접 만들기')}</button>
       </div>
       <p className="t-micro" style={{ textAlign: 'right', textTransform: 'none', letterSpacing: 0, color: full ? 'var(--color-danger)' : 'var(--color-text-tertiary)' }}>{items.length}/{COMMAND_LIMITS.count}</p>
-      {making && <NewCommand adultAllowed={adultAllowed} onDone={cmd => { add(cmd); setMaking(false) }} />}
+      {making && <NewCommand adultAllowed={adultAllowed} taken={n => items.some(i => i.name === n)} onDone={cmd => { add(cmd); setMaking(false) }} />}
     </div>
   )
 }
@@ -56,7 +56,9 @@ const field: React.CSSProperties = { width: '100%', background: 'none', border: 
 /** 이 편집기는 캐릭터 폼 안에 있다 — 한 줄 입력에서 Enter 가 캐릭터를 게시해 버리지 않게. */
 const noSubmit = (e: React.KeyboardEvent) => { if (e.key === 'Enter') e.preventDefault() }
 
-export function NewCommand({ onDone, adultAllowed, initialName = '' }: { onDone: (cmd: CharacterCommand) => void; adultAllowed: boolean; initialName?: string }) {
+export function NewCommand({ onDone, adultAllowed, initialName = '', taken }: { onDone: (cmd: CharacterCommand) => void; adultAllowed: boolean; initialName?: string
+  /** 12/19 이미 붙어 있는 이름인지 — 같은 이름을 또 만들면 목록엔 안 붙고 라이브러리에만 쌓였다(안내도 없이). */
+  taken?: (name: string) => boolean }) {
   const t = useT()
   // 11/22 채팅방 `/일기` 처럼 친 이름을 이어받는다(다시 치지 않게).
   const [name, setName] = useState(initialName.replace(/^\//, '').replace(/\s+/g, '').slice(0, COMMAND_LIMITS.name))
@@ -70,6 +72,7 @@ export function NewCommand({ onDone, adultAllowed, initialName = '' }: { onDone:
   const ok = name.trim() && prompt.trim()
   const submit = async () => {
     if (!ok || pending) return
+    if (taken?.(name.trim())) { setError(t('같은 이름의 명령어가 이미 있어요.')); return }
     setPending(true); setError('')
     const plain = hint.replace(/^\[언베일\]\s*/, '')
     try { onDone(await saveCommand({ name, hint: adultOnly ? `[언베일] ${plain}`.slice(0, COMMAND_LIMITS.hint) : plain, prompt, isPublic })) }

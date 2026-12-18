@@ -170,7 +170,7 @@ export async function describeSituationImage(url: string): Promise<PhotoTagging 
 }
 
 /** 12/8 대화방 화면 zip 올리기 — index.html 사이트면 화면 하나(사이트), 아니면 .jsx·.html 파일마다 화면 하나. 하루 20번. */
-export async function uploadScreensZip(form: FormData): Promise<{ screens: Array<{ name: string; kind: 'html' | 'jsx' | 'site'; code: string }> } | { error: string }> {
+export async function uploadScreensZip(form: FormData): Promise<{ screens: Array<{ name: string; kind: 'html' | 'jsx' | 'site'; code: string }>; skipped?: number } | { error: string }> {
   const user = await requireUser()
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: msg('zip 파일을 고르지 못했어요.') }
@@ -179,7 +179,7 @@ export async function uploadScreensZip(form: FormData): Promise<{ screens: Array
   const r = readScreensZip(new Uint8Array(await file.arrayBuffer()))
   if ('error' in r) return { error: msg(r.error) }
   if ('site' in r) return { screens: [{ name: r.title || msg('화면'), kind: 'site', code: await writeSite(r.site, user.id) }] }
-  return { screens: r.files }
+  return { screens: r.files, ...(r.skipped ? { skipped: r.skipped } : {}) }
 }
 
 /** 11/19 상황별 BGM 파일 하나 올리기 — 사진과 같은 서버 디스크(공개 읽기). */

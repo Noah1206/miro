@@ -63,7 +63,8 @@ export function stripAdult(p: ParsedCharacter) {
  * 비워 둔 칸은 스키마 기본값이 메운다 — 빈칸 때문에 저장이 막히면 안 된다.
  */
 export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'reality') {
-  const s = (k: string): string => String(form.get(k) ?? '').trim()
+  // 12/19 브라우저는 폼을 보낼 때 줄바꿈을 \r\n 으로 바꾼다 — 화면 카운터(1자)와 달리 2자로 세어, 줄바꿈 많은 긴 글이 저장 실패하거나 끝이 잘렸다.
+  const s = (k: string): string => String(form.get(k) ?? '').replace(/\r\n?/g, '\n').trim()
   const orNull = (v: string): string | null => (v.length > 0 ? v : null)
   const clamp = (k: string, fallback: number): number => {
     if (!s(k)) return fallback
@@ -180,7 +181,8 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     // 12/8 기록관 사이트 id — 형식만 여기서, 본인이 올린 것인지는 저장(actions)에서 ownedSite 로.
     archiveSite: /^[a-z0-9]{12}$/.test(s('archiveSite')) ? s('archiveSite') : null,
     // 12/8 공식 사이트 링크 — https 만.
-    archiveLink: /^https:\/\/[^\s]{4,300}$/.test(s('archiveLink').trim()) ? s('archiveLink').trim() : null,
+    // 12/19 'mysite.com'·'http://…' 처럼 적어도 받는다(https 로 맞춤) — 전에는 말없이 버렸다.
+    archiveLink: (() => { const v = s('archiveLink').replace(/^http:\/\//i, 'https://'); const u = v && !/^https:\/\//i.test(v) ? `https://${v}` : v; return /^https:\/\/[^\s]{4,300}$/.test(u) ? u : null })(),
     playGuide: s('playGuide').slice(0, 500),
     firstReplies: form.getAll('firstReplies').map(v => String(v).trim().slice(0, 200)).filter(Boolean).slice(0, 3),
     tagline: orNull(s('title')),
@@ -212,7 +214,8 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     intimacy: s('intimacy').trim().slice(0, INTIMACY_LIMIT),
     // 권장 대화 설정(10/28) — 모델을 비우면 저장하지 않는다(서버 기본).
     // 생각(10/28) — 낮음은 지금 기본과 같아서 싣지 않는다. 모델을 비워도 생각만 고를 수 있다.
-    recommendedChat: s('recommendedModel') || THINK.includes(s('recommendedThinking')) || s('recommendedPerModel').length > 2 ? {
+    // 12/19 출력량만 바꿔도 저장한다 — 모델·생각이 기본이면 통째로 버려 다시 열면 '보통 장면'이었다.
+    recommendedChat: s('recommendedModel') || THINK.includes(s('recommendedThinking')) || s('recommendedPerModel').length > 2 || ['short', 'plus', 'long', 'saga'].includes(s('recommendedLength')) ? {
       model: s('recommendedModel').slice(0, 120), length: (['short', 'plus', 'long', 'saga'].includes(s('recommendedLength')) ? s('recommendedLength') : 'scene') as 'short' | 'scene' | 'plus' | 'long' | 'saga',
       ...(THINK.includes(s('recommendedThinking')) ? { thinking: s('recommendedThinking') as 'medium' | 'high' | 'xhigh' | 'max' } : {}),
       // 12/8 모델별 권장 출력량(베이비챗 개별 설정) — { 모델: 길이 }.

@@ -38,7 +38,6 @@ import { CastProfiles, CastVoices, MBTI_TYPES, castJson, castPhotosJson, castPro
 import { CommandEditor } from './command-editor'
 import type { CharacterCommand } from '@miro/db'
 import type { CharacterMedia } from '@miro/config'
-import { CATEGORIES } from '@/lib/genres'
 // 11/12 해시태그 고르기 = 탐색 페이지 필터와 같은 목록(고른 태그가 탐색에서 그대로 걸린다).
 import { DISCOVERY_GROUPS } from '@/lib/discovery-filters'
 import { activeDraftKey, draftStorageKey, restoreDraft, serializableDraft } from './draft-storage'
@@ -199,7 +198,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   // 필수 판정에 쓰는 값만 통제한다. 나머지는 uncontrolled — 제출 때 FormData 가 모은다.
   const [name, setName] = useState(i.name)
   // 캐릭터 소개 한 칸(10/19) — 저장은 그대로 둘(tagline·personality)로 나뉜다: 첫 줄이 40자 이내이고 아래에 글이 더 있으면 첫 줄이 카드의 한 줄 소개.
-  const [intro, setIntro] = useState(() => joinIntro(i.title, i.personality))
+  // 12/19 소개 없이 임시저장하면 서버가 채워 두는 문장(parse.ts)은 소개가 아니다 — 그대로 두면 필수 검사를 통과해 그 문장으로 게시됐다.
+  const [intro, setIntro] = useState(() => joinIntro(i.title, i.personality === `${i.name}에 대한 설명은 아직 적히지 않았다.` ? '' : i.personality))
   const { title, personality } = splitIntro(intro)
   const [startingContext, setStartingContext] = useState(i.startingContext)
   const [mbti, setMbti] = useState<string>(i.mbti)
@@ -217,7 +217,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const [castMode, setCastMode] = useState<'single' | 'multi'>(cast.length ? 'multi' : 'single')
   const [advanced, setAdvanced] = useState(false)
   // 11/21 사용자: 탭은 6개(프로필·시작·설정·사진·음악·등록·고급) — 명령어·먼저 연락하기·엔딩은 '고급' 탭에, 상태창은 '설정' 탭에(header.tsx TABS).
-  const [isPublic, setIsPublic] = useState(i.isPublic)
+  // 12/19 초안을 처음 게시하는 것은 새 작품과 같다(11/20: 새 작품은 공개) — 초안에 저장된 '비공개'가 그대로 실려 게시해도 나만 보였다.
+  const [isPublic, setIsPublic] = useState(draft ? true : i.isPublic)
   const [linkShared, setLinkShared] = useState(!!i.linkShared)
   const [media, setMedia] = useState<CharacterMedia>(i.media)
   const audience = i.audience
@@ -279,8 +280,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
   // 게시가 잠긴 이유를 이름으로 보여 준다(10/19) — 어느 칸이 비었는지 탭을 뒤지지 않게.
   // 분류·설정 탭(10/28) — 장르 칸의 첫 값이 카테고리 목록에 있으면 카테고리, 나머지 장르와 관계 태그는 해시태그.
-  const category = (CATEGORIES as readonly string[]).includes(i.mood[0] ?? '') ? i.mood[0]! : ''
-  const initialHashtags = useMemo(() => [...i.mood.filter(m => m !== category), ...(genTags.relationshipKeywords ?? i.relationshipKeywords)].slice(0, 10),
+  // 12/19 카테고리 칸은 화면에 없다 — 첫 장르('로맨스' 등)를 숨은 카테고리로 돌리면 해시태그에서 사라져, 하나만 고른 작품은 다시 열 때 '해시태그 필요'로 막혔다. 전부 해시태그로 보인다.
+  const category = ''
+  const initialHashtags = useMemo(() => [...i.mood, ...(genTags.relationshipKeywords ?? i.relationshipKeywords)].slice(0, 10),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [])
   const [hashtags, setHashtags] = useState<string[]>(initialHashtags)
@@ -338,7 +340,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   return (
     // Page 는 transform 을 걸어 sticky 를 깨뜨리므로 쓰지 않는다.
     <main id="main" tabIndex={-1} className="page create-page" style={{ paddingTop: 0, ...(mode === 'create' ? { paddingBottom: 0 } : {}) /* 11/21 사용자: 이전·다음 줄 밑 빈칸이 커서 뺐다 — 아래 여백·안전 영역은 그 줄(create-stepnav)이 갖는다. */, outline: 'none' }}>
-      <form ref={formRef} onSubmit={submit} className="stack" style={{ gap: 0 }}>
+      {/* 12/19 한 줄 칸에서 Enter 를 치면 임시저장이 눌려 화면이 넘어갔다 — 막는다(태그·키워드 칸의 Enter 는 그 칸이 먼저 처리한다).
+          noValidate: 안 보이는 탭의 칸(사이트 주소 등)이 브라우저 검증에 걸리면 버튼이 무반응이었다 — 값은 서버가 다듬는다. */}
+      <form ref={formRef} onSubmit={submit} noValidate onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) e.preventDefault() }} className="stack" style={{ gap: 0 }}>
 
         <CreateHeader tab={tab} onTab={openTab} experienceType={experienceType} canSubmit={canSubmit}
           onBlocked={() => toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') }))} canDraft={!!name.trim()} pending={pending}
