@@ -331,6 +331,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     pendingRef.current = true
     const submitter = (event.nativeEvent as SubmitEvent).submitter
     const formEl = event.currentTarget
+    const intent = submitter instanceof HTMLButtonElement && submitter.name ? [submitter.name, submitter.value] as const : null
     setPending(true)
     setSaveError('')
     try {
@@ -340,7 +341,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         await uploadsDone()
         await new Promise(resolve => setTimeout(resolve, 80))   // 올린 주소가 숨은 칸에 그려질 틈
       }
-      const form = submitter instanceof HTMLButtonElement ? new FormData(formEl, submitter) : new FormData(formEl)
+      const form = new FormData(formEl)
+      // 누른 버튼의 값(intent=draft)은 직접 싣는다 — 기다리는 동안 버튼이 잠겨(pending) FormData 가 그 값을 빼면 임시저장이 게시로 나간다.
+      if (intent) form.set(intent[0], intent[1])
       const submittedDraft = storageKey ? JSON.stringify(serializableDraft(formEl)) : null
       const destination = await action(form)
       // 12/19 고칠 수 있는 실패는 무엇을 고칠지 말해 준다.
