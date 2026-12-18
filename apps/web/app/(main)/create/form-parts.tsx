@@ -375,8 +375,10 @@ export function ChoiceChips({ name, options, value, onChange, columns, pill = fa
  * 상황 예시 — 채팅처럼 쌓는다. 아래에서 화자(내레이터·유저·캐릭터)를 고르고 한 마디씩 올린다.
  * 올린 말은 말풍선으로 보이고, 연필로 고치고 휴지통으로 지운다. 상세 페이지가 같은 모양으로 보여준다.
  */
-export function DialogueEditor({ name, characterName, defaultValue = [], fill = false, header, onCharacterCountChange, intro = false }: {
+export function DialogueEditor({ name, characterName, defaultValue = [], fill = false, header, onCharacterCountChange, intro = false, emptyHint }: {
   name: string; characterName: string; defaultValue?: Turn[]
+  /** 12/19 한 줄도 없을 때 보일 안내(추가 시작 설정: 인트로가 없으면 그 설정이 저장되지 않는다). */
+  emptyHint?: string
   /** 전체 화면: 목록이 남는 높이를 채우며 스크롤되고, 입력은 바닥에 붙는다. */
   fill?: boolean
   /** 목록 위에 얹을 것 (첫 장면). */
@@ -442,9 +444,11 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
 
   return (
     <div className="stack" style={{ gap: 12, ...(fill ? { height: '100%' } : {}) }}>
-      <input type="hidden" name={name} value={JSON.stringify(turns)} />
+      {/* 12/19 입력창에 적고 올리기(↑)를 안 누른 글도 저장값에 싣는다 — 전에는 말없이 빠졌고, 그 줄뿐인 추가 시작 설정은 통째로 사라졌다. */}
+      <input type="hidden" name={name} value={JSON.stringify(draft.trim() && !full && !(intro && draft.trim().length > remaining) ? [...turns, { role, text: draft.trim().slice(0, 500) }] : turns)} />
       <div style={fill ? { flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehaviorY: 'contain', paddingBottom: 8 } : undefined}>
       {header}
+      {emptyHint && turns.length === 0 && !draft.trim() && <p role="note" className="t-caption" style={{ margin: '0 0 8px', color: 'var(--color-danger)' }}>{emptyHint}</p>}
 
       <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 12 }}>
         {turns.map((turn, i) => {

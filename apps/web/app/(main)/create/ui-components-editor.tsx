@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n/client'
 import { UiFrame } from '@/components/ui-frame'
 import { box, fieldFont } from './form-parts'
 import { uploadScreensZip } from './actions'
+import { tracked } from './upload-tracker'
 
 type Row = UiComponent & { id: number; preview?: boolean }
 const KIND_LABEL: Record<UiComponent['kind'], string> = { site: '사이트', jsx: 'JSX', html: 'HTML' }
@@ -27,7 +28,7 @@ export function UiComponentsEditor({ defaultValue }: { defaultValue: UiComponent
     setBusy(true); setError(null)
     const fd = new FormData(); fd.set('file', file)
     try {
-      const r = await uploadScreensZip(fd)
+      const r = await tracked(uploadScreensZip(fd))
       if ('error' in r) setError(r.error)
       else { setRows(rs => [...rs, ...r.screens.map((s, i) => ({ id: nextId + i, ...s }))].slice(0, 10)); setNextId(n => n + r.screens.length); if (r.skipped) setError(t('{n}개 파일은 200KB를 넘어 빠졌어요.', { n: r.skipped })) }
     } catch { setError(t('올리지 못했어요. 30MB 이하 zip인지 확인해 주세요.')) } finally { setBusy(false) }

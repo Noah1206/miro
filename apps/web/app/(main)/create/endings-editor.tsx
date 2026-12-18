@@ -6,6 +6,7 @@ import { shrinkImage } from '@/lib/shrink-image'
 import { box, fieldFont } from './form-parts'
 import { REQUIRED_MARK } from './command-editor'
 import { uploadSituationImage } from './actions'
+import { tracked } from './upload-tracker'
 
 export const ENDING_LIMIT = 10
 type Rule = { stat: string; op: '>=' | '<=' | '='; value: string }
@@ -30,7 +31,7 @@ export function EndingsEditor({ defaultValue }: { defaultValue: CharacterEnding[
     const fd = new FormData()
     fd.set('file', await shrinkImage(file))
     try {
-      const r = await uploadSituationImage(fd)
+      const r = await tracked(uploadSituationImage(fd))
       patch(id, 'url' in r ? { image: r.url, uploading: false } : { error: r.error, uploading: false })
     } catch { patch(id, { error: t('사진을 올리지 못했어요.'), uploading: false }) }
   }

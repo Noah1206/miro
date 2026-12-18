@@ -5,6 +5,7 @@ import { shrinkImage } from '@/lib/shrink-image'
 import { SITUATION_LIMITS, type SituationImage } from '@/lib/situation-images'
 import { box, fieldFont } from './form-parts'
 import { describeSituationImage, tagSituationImage, uploadSituationImage } from './actions'
+import { tracked } from './upload-tracker'
 
 const iconBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: 12, border: 0, display: 'grid', placeItems: 'center', cursor: 'pointer', background: 'rgba(var(--color-bg-rgb),0.75)', color: 'var(--color-white)' }
 
@@ -34,7 +35,7 @@ export function SituationImagesEditor({ defaultValue, scenes = [] }: { defaultVa
     const fd = new FormData()
     fd.set('file', await shrinkImage(file))
     try {
-      const r = await uploadSituationImage(fd)
+      const r = await tracked(uploadSituationImage(fd))
       patch(id, 'url' in r ? { image: r.url, uploading: false, tagging: true, tags: '', outfit: undefined } : { error: r.error, uploading: false })
       if (!('url' in r)) return
       // 11/23 사용자: 사진을 올리면 태그가 자동으로 — 비전 AI 가 사진을 보고 태그·옷차림을 붙이고, 상황 설명이 비어 있으면 한 줄을 채운다. 꺼져 있거나 실패하면 조용히 넘어간다.

@@ -7,7 +7,7 @@ import { currentUser } from '@/lib/auth'
 import { db, characters } from '@miro/db'
 import { and, eq, isNull } from 'drizzle-orm'
 import { CharacterForm } from './character-form'
-import { saveCharacter } from './actions'
+import { saveCharacterForm } from './actions'
 import { CreateTypePicker } from './type-picker'
 import { CREATE_CHARACTER_OPTIONS } from '@/lib/create-character-types'
 import { isMinor } from '@/lib/payments/minor'
@@ -41,5 +41,5 @@ export default async function CreatePage({ searchParams }: {
   }
 
   return <CharacterForm key={`${user.id}:${params.type}:${params.draft}`} mode="create" experienceType={params.type} creationId={params.draft}
-    userId={user.id} action={saveCharacter} closeHref="/home" capabilities={features()} voices={feature('characterVoice')?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} />
+    userId={user.id} action={saveCharacterForm} closeHref="/home" capabilities={features()} voices={feature('characterVoice')?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} />
 }

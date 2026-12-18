@@ -2,6 +2,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { shrinkImage } from '@/lib/shrink-image'
 import { uploadSituationImage } from './actions'
+import { tracked } from './upload-tracker'
 import { useT } from '@/lib/i18n/client'
 import { VoiceList, type VoiceOption } from './voice-list'
 import type { CastProfile } from '@miro/domain'
@@ -115,7 +116,7 @@ export function CastProfiles({ cast, onChange, heading, adultAllowed = false }: 
     setBusy(i); setFailed(null)
     try {
       const fd = new FormData(); fd.set('file', await shrinkImage(file))
-      const r = await uploadSituationImage(fd)
+      const r = await tracked(uploadSituationImage(fd))
       if ('url' in r) onChange(latest.current.map((c, j) => j === i ? { ...c, photo: r.url } : c))
       else setFailed({ i, msg: r.error })
     } catch { setFailed({ i, msg: t('사진을 올리지 못했어요.') }) } finally { setBusy(null) }

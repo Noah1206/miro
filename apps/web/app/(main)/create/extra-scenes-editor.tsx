@@ -39,7 +39,7 @@ export function ExtraScenesEditor({ defaultValue, characterName, castNames = [] 
               style={{ ...box(false), minWidth: 0, minHeight: 40, padding: '0 10px', borderRadius: 8, fontSize: fieldFont, outline: 'none' }} />
           </div>
           <div style={{ height: 360 }}>
-            <DialogueEditor intro fill name="extraSceneDialogue" characterName={characterName} defaultValue={r.lines} />
+            <DialogueEditor intro fill name="extraSceneDialogue" characterName={characterName} defaultValue={r.lines} emptyHint={t('인트로 대화를 한 줄 이상 적어야 이 시작 설정이 저장돼요.')} />
           </div>
           {/* 11/12 이 장면의 인트로 상태창 — 값까지 채워 적은 글이 인트로 마지막 글 아래 카드로 깔린다. */}
           <textarea name="extraSceneStatus" defaultValue={r.status ?? ''} maxLength={2000} rows={4} aria-label={t('인트로 상태창')}

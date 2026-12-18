@@ -2862,5 +2862,14 @@
   "같은 이름의 명령어가 이미 있어요.": "A command with this name already exists.",
   "태그 (선택, 쉼표로)": "Tags (optional, comma-separated)",
   "설명·키워드·태그 중 하나는 적어야 저장돼요.": "Add a description, keyword, or tag — otherwise this photo won't be saved.",
-  "{n}개 파일은 200KB를 넘어 빠졌어요.": "{n} file(s) over 200KB were skipped."
+  "{n}개 파일은 200KB를 넘어 빠졌어요.": "{n} file(s) over 200KB were skipped.",
+  "올리는 중인 파일이 끝나면 바로 저장할게요.": "We'll save as soon as your uploads finish.",
+  "글자 수가 넘는 칸이 있어요. 캐릭터 소개는 10,000자, 첫 장면은 1,000자까지예요.": "Something is too long. Character intro can be up to 10,000 characters and the first scene up to 1,000.",
+  "인트로 대화에 비어 있거나 500자를 넘는 줄이 있어요.": "An intro line is empty or longer than 500 characters.",
+  "인트로 대화는 모두 합쳐 2,000자까지예요.": "Intro lines can total up to 2,000 characters.",
+  "필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.": "A required field is empty. Please check the name, intro, and first scene.",
+  "쓰던 작품 「{name}」이 남아 있어요.": "You have an unsaved work: “{name}”.",
+  "쓰던 작품이 남아 있어요.": "You have an unsaved work.",
+  "이어서 쓰기": "Continue",
+  "인트로 대화를 한 줄 이상 적어야 이 시작 설정이 저장돼요.": "Add at least one intro line or this start won't be saved."
 }

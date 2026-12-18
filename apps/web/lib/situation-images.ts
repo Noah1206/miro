@@ -21,7 +21,8 @@ export const SITUATION_LIMITS = { entries: 1000, keywords: 5, keywordLength: 20,
  * (lib/storage/media.ts 는 서버 전용이라 같은 규칙을 글자로 본다 — 클라이언트 편집기도 이 파일을 읽는다.)
  */
 export const isStoredImageUrl = (u: unknown): u is string =>
-  typeof u === 'string' && u.length <= 1000 && (u.startsWith('https://') || (u.startsWith('/media/character-images/') && !u.includes('..')))
+  // 12/19 아무 https 주소나 받던 것을 우리 저장소로 좁혔다 — 조작한 요청으로 남의 서버 그림을 대화방에 띄울 수 있었다(접속 기록이 그 서버로 샌다). 운영 데이터는 전부 /media/… 이고, 옛 공개 버킷 주소만 함께 받는다.
+  typeof u === 'string' && u.length <= 1000 && !u.includes('..') && (u.startsWith('/media/character-images/') || u.startsWith('https://rmuirlqxuxzpqoqeceej.supabase.co/storage/v1/object/public/'))
 
 /** 폼 JSON → 저장할 목록. 상황 설명도 키워드도 없는 줄·받지 않는 주소의 사진은 버린다. */
 export function normalizeSituationImages(input: unknown): SituationImage[] {

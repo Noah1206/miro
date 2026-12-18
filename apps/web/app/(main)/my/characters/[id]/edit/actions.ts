@@ -12,7 +12,7 @@ import { isMinor } from '@/lib/payments/minor'
 import { getOwnedCharacter } from '@/lib/owned'
 import { track } from '@/lib/analytics/track'
 import { resolveCharacterImages } from '@/lib/storage/images'
-import { parseCharacterForm, stripAdult } from '@/app/(main)/create/parse'
+import { parseCharacterForm, saveErrorOf, stripAdult, type SaveError } from '@/app/(main)/create/parse'
 import { captureAgencyRevision, pinAgencyRevision, scheduleAgencyCompilation } from '@/lib/agency/revisions'
 import { inWrittenOrder } from '@/lib/simulation/commit'
 import { selectableEnsemble, selectableVoice } from '@/lib/voice'
@@ -25,6 +25,11 @@ import { scheduleVoiceCast } from '@/lib/voice-cast'
  * - 이미 등록한 캐릭터는 저장 후 소개 페이지로 돌아간다.
  * - 외형이 바뀌면 version 을 올려 이전 외형으로 만든 이미지를 재사용하지 않는다.
  */
+/** 12/19 편집 폼이 부르는 저장 — 고칠 수 있는 실패는 오류 코드로 돌려준다(만들기의 saveCharacterForm 과 같다). */
+export async function updateCharacterForm(characterId: string, form: FormData): Promise<string | { error: SaveError }> {
+  try { return await updateCharacter(characterId, form) } catch (e) { const code = saveErrorOf(e); if (code) return { error: code }; throw e }
+}
+
 export async function updateCharacter(characterId: string, form: FormData): Promise<string> {
   const user = await requireUser()
   const owned = await getOwnedCharacter(characterId, user.id)

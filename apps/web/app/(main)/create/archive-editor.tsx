@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n/client'
 import { shrinkImage } from '@/lib/shrink-image'
 import { box, fieldFont } from './form-parts'
 import { uploadArchiveSite, uploadSituationImage } from './actions'
+import { tracked } from './upload-tracker'
 
 const LIMIT = 20
 type Row = { id: number; title: string; body: string; image: string; spoiler: boolean; uploading?: boolean; error?: string }
@@ -25,7 +26,7 @@ export function ArchiveEditor({ defaultValue, defaultSite }: { defaultValue: Arc
     setSiteBusy(true); setSiteError(null)
     const fd = new FormData()
     fd.set('file', file)
-    try { const r = await uploadArchiveSite(fd); if ('id' in r) setSite(r); else setSiteError(r.error) }
+    try { const r = await tracked(uploadArchiveSite(fd)); if ('id' in r) setSite(r); else setSiteError(r.error) }
     catch { setSiteError(t('사이트를 올리지 못했어요. 30MB 이하 zip인지 확인해 주세요.')) }
     finally { setSiteBusy(false) }
   }
@@ -39,7 +40,7 @@ export function ArchiveEditor({ defaultValue, defaultSite }: { defaultValue: Arc
     const fd = new FormData()
     fd.set('file', await shrinkImage(file))
     try {
-      const r = await uploadSituationImage(fd)
+      const r = await tracked(uploadSituationImage(fd))
       patch(id, 'url' in r ? { image: r.url, uploading: false } : { error: r.error, uploading: false })
     } catch { patch(id, { error: t('사진을 올리지 못했어요.'), uploading: false }) }
   }

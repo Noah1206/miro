@@ -62,6 +62,14 @@ export function stripAdult(p: ParsedCharacter) {
  * 만들기·편집이 같은 폼을 쓰므로 읽는 법도 하나다.
  * 비워 둔 칸은 스키마 기본값이 메운다 — 빈칸 때문에 저장이 막히면 안 된다.
  */
+/** 12/19 사용자가 고칠 수 있는 저장 실패 — 운영에서는 던진 오류의 글이 가려져 화면이 원인을 몰랐다. 폼용 저장 액션이 이 코드로 돌려준다. */
+export const SAVE_ERRORS = ['CHARACTER_FIELD_TOO_LONG', 'INTRO_INVALID', 'INTRO_TOO_LONG', 'IMAGE_UPLOAD_FAILED', 'NAME_REQUIRED', 'TITLE_REQUIRED', 'STARTING_CONTEXT_REQUIRED', 'PERSONALITY_REQUIRED'] as const
+export type SaveError = (typeof SAVE_ERRORS)[number]
+export const saveErrorOf = (e: unknown): SaveError | null => {
+  const code = e instanceof Error ? e.message.split(':')[0]! : ''
+  return (SAVE_ERRORS as readonly string[]).includes(code) ? code as SaveError : null
+}
+
 export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'reality') {
   // 12/19 브라우저는 폼을 보낼 때 줄바꿈을 \r\n 으로 바꾼다 — 화면 카운터(1자)와 달리 2자로 세어, 줄바꿈 많은 긴 글이 저장 실패하거나 끝이 잘렸다.
   const s = (k: string): string => String(form.get(k) ?? '').replace(/\r\n?/g, '\n').trim()

@@ -4,6 +4,7 @@ import { useT } from '@/lib/i18n/client'
 import { BGM_LIMITS, type Bgm } from '@/lib/bgm'
 import { box, fieldFont } from './form-parts'
 import { uploadBgm } from './actions'
+import { tracked } from './upload-tracker'
 
 /** 12/8 분위기 칩 — 누르면 상황 칸이 그 분위기 설명으로 채워진다(고르는 AI 는 상황 글을 그대로 읽는다). 다시 누르면 비운다. */
 const MOODS = [
@@ -27,7 +28,7 @@ export function BgmEditor({ defaultValue }: { defaultValue: Bgm[] }) {
       const id = next.current++
       setRows(rs => [...rs, { id, url: '', name: file.name.replace(/\.[^.]+$/, '').slice(0, BGM_LIMITS.nameLength), situation: '', uploading: true }])
       const fd = new FormData(); fd.set('file', file)
-      try { const r = await uploadBgm(fd); patch(id, 'url' in r ? { url: r.url, uploading: false } : { error: r.error, uploading: false }) }
+      try { const r = await tracked(uploadBgm(fd)); patch(id, 'url' in r ? { url: r.url, uploading: false } : { error: r.error, uploading: false }) }
       catch { patch(id, { error: '음악을 올리지 못했어요.', uploading: false }) }
     }
   }

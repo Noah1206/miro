@@ -2,6 +2,7 @@
 import { useId, useState } from 'react'
 import { useT } from '@/lib/i18n/client'
 import { uploadArchiveSite } from './actions'
+import { tracked } from './upload-tracker'
 import { box, fieldFont } from './form-parts'
 
 /**
@@ -19,7 +20,7 @@ export function WebsiteBlock({ defaultLink, defaultSite, onSite }: { defaultLink
     if (!file) return
     setBusy(true); setError(null)
     const fd = new FormData(); fd.set('file', file)
-    try { const r = await uploadArchiveSite(fd); if ('id' in r) setSite(r); else setError(r.error) } catch { setError(t('올리지 못했어요. 30MB 이하 zip인지 확인해 주세요.')) } finally { setBusy(false) }
+    try { const r = await tracked(uploadArchiveSite(fd)); if ('id' in r) setSite(r); else setError(r.error) } catch { setError(t('올리지 못했어요. 30MB 이하 zip인지 확인해 주세요.')) } finally { setBusy(false) }
   }
   const btn = { minHeight: 40, padding: '0 14px', borderRadius: 10, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', fontSize: 14 } as const
   return (

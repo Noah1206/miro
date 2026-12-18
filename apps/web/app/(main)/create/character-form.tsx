@@ -41,6 +41,8 @@ import type { CharacterMedia } from '@miro/config'
 // 11/12 해시태그 고르기 = 탐색 페이지 필터와 같은 목록(고른 태그가 탐색에서 그대로 걸린다).
 import { DISCOVERY_GROUPS } from '@/lib/discovery-filters'
 import { activeDraftKey, draftStorageKey, restoreDraft, serializableDraft } from './draft-storage'
+import { uploadsDone, uploadsPending } from './upload-tracker'
+import type { SaveError } from './parse'
 import { msg } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/client'
 
@@ -150,7 +152,7 @@ type CharacterFormProps = {
   models?: Array<{ id: string; name: string }>
   draft?: boolean
   initial?: Partial<FormInitial>
-  action: (form: FormData) => Promise<string>
+  action: (form: FormData) => Promise<string | { error: SaveError }>
   closeHref: string
   /** 11/20 성인 인증(또는 생년월일로 성인)을 마친 사람만 '언베일 전용'·'성적 설정'을 쓴다. */
   adultAllowed?: boolean
@@ -163,22 +165,49 @@ export function CharacterForm(props: CharacterFormProps) {
   const t = useT()
   const key = mode === 'create' && userId && creationId ? draftStorageKey(userId, experienceType, creationId) : null
   const [restored, setRestored] = useState<Partial<FormInitial> | null>(mode === 'edit' ? {} : null)
+  const [resume, setResume] = useState<Resume | null>(null)
   useEffect(() => {
     if (!key || !userId || !creationId) return
     try {
       localStorage.setItem(activeDraftKey(userId, experienceType), creationId)
       const raw = localStorage.getItem(key)
       setRestored(raw ? restoreDraft(JSON.parse(raw) as Array<[string, string]>, experienceType) : {})
+      // 12/19 빈 폼으로 들어왔는데 저장 안 한 다른 글이 이 기기에 남아 있으면 이어 쓸지 묻는다(이름이나 소개를 적은 것만).
+      if (!raw) {
+        const prefix = draftStorageKey(userId, experienceType, '')
+        for (const other of Object.keys(localStorage)) {
+          if (!other.startsWith(prefix) || other === key) continue
+          const entries = JSON.parse(localStorage.getItem(other) ?? '[]') as Array<[string, string]>
+          const value = (name: string) => entries.find(([k]) => k === name)?.[1]?.trim() ?? ''
+          if (!value('name') && !value('characterIntro')) continue
+          setResume({ id: other.slice(prefix.length), name: value('name').slice(0, 20), discard: () => { try { localStorage.removeItem(other) } catch { /* 저장소를 못 쓰면 그대로 둔다 */ } } })
+          break
+        }
+      }
     } catch { setRestored({}) }
   }, [key, userId, creationId, experienceType])
   // 11/21 사용자: 글자 대신 가운데에 통통 튀는 점 세 개(인트로 '입력 중' 점과 같은 모양). 글자는 낭독기에만.
   if (mode === 'create' && restored === null) return <main id="main" className="page" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
     <p role="status" style={{ margin: 0 }}><span className="sr-only">{t('작성 중인 내용을 불러오는 중...')}</span><span className="intro-typing" aria-hidden><span /><span /><span /></span></p>
   </main>
-  return <CharacterFormBody {...props} initial={mode === 'create' ? restored ?? {} : props.initial} storageKey={key} />
+  return <CharacterFormBody {...props} initial={mode === 'create' ? restored ?? {} : props.initial} storageKey={key} resume={resume} />
 }
 
-function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete }: CharacterFormProps & { storageKey: string | null }) {
+/** 저장 실패 코드 → 무엇을 고칠지(12/19). */
+const SAVE_ERROR_COPY: Record<SaveError, string> = {
+  CHARACTER_FIELD_TOO_LONG: msg('글자 수가 넘는 칸이 있어요. 캐릭터 소개는 10,000자, 첫 장면은 1,000자까지예요.'),
+  INTRO_INVALID: msg('인트로 대화에 비어 있거나 500자를 넘는 줄이 있어요.'),
+  INTRO_TOO_LONG: msg('인트로 대화는 모두 합쳐 2,000자까지예요.'),
+  IMAGE_UPLOAD_FAILED: msg('사진을 올리지 못했어요. 5MB 이하 사진으로 다시 골라 주세요.'),
+  NAME_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),
+  TITLE_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),
+  STARTING_CONTEXT_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),
+  PERSONALITY_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),
+}
+type Resume = { id: string; name: string; discard: () => void }
+
+function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, resume }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null }) {
+  const [resumeHidden, setResumeHidden] = useState(false)
   const router = useRouter(), toast = useToast()
   const t = useT()
   const i: FormInitial = { ...EMPTY, ...initial }
@@ -301,14 +330,21 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     if (pendingRef.current) return
     pendingRef.current = true
     const submitter = (event.nativeEvent as SubmitEvent).submitter
-    const form = submitter instanceof HTMLButtonElement
-      ? new FormData(event.currentTarget, submitter)
-      : new FormData(event.currentTarget)
-    const submittedDraft = storageKey ? JSON.stringify(serializableDraft(event.currentTarget)) : null
+    const formEl = event.currentTarget
     setPending(true)
     setSaveError('')
     try {
+      // 12/19 올리는 중인 사진·음악·zip 이 있으면 끝날 때까지 기다렸다가 그 값까지 담아 보낸다 — 전에는 안 끝난 파일이 빠진 채 화면이 넘어갔다.
+      if (uploadsPending()) {
+        toast(msg('올리는 중인 파일이 끝나면 바로 저장할게요.'))
+        await uploadsDone()
+        await new Promise(resolve => setTimeout(resolve, 80))   // 올린 주소가 숨은 칸에 그려질 틈
+      }
+      const form = submitter instanceof HTMLButtonElement ? new FormData(formEl, submitter) : new FormData(formEl)
+      const submittedDraft = storageKey ? JSON.stringify(serializableDraft(formEl)) : null
       const destination = await action(form)
+      // 12/19 고칠 수 있는 실패는 무엇을 고칠지 말해 준다.
+      if (typeof destination !== 'string') { if (mountedRef.current) setSaveError(SAVE_ERROR_COPY[destination.error]); return }
       if (storageKey) {
         try {
           const currentDraft = localStorage.getItem(storageKey)
@@ -349,6 +385,14 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           missingHint={canSubmit ? (isPublic ? t('공개 게시') : linkShared ? t('링크로만 공유') : t('나만 보기')) : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
           buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref} />
         <CreateSidebar tab={tab} onTab={openTab} />
+        {/* 12/19 만들기에 다시 들어오면 늘 빈 폼이라 저장 안 한 글에 닿을 길이 없었다 — 남아 있으면 물어본다(자동으로 덮지 않는다: 새로 쓰려는 사람도 있다). */}
+        {resume && !resumeHidden && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px var(--gutter) 0', padding: '10px 12px', borderRadius: 10, background: 'var(--color-surface-2)', fontSize: 14 }}>
+          <span style={{ flex: '1 1 160px', minWidth: 0 }}>{resume.name ? t('쓰던 작품 「{name}」이 남아 있어요.', { name: resume.name }) : t('쓰던 작품이 남아 있어요.')}</span>
+          <button type="button" className="hit" onClick={() => router.replace(`/create?type=${experienceType}&draft=${resume.id}`)}
+            style={{ minHeight: 36, padding: '0 14px', borderRadius: 8, border: 0, background: 'var(--color-text-primary)', color: 'var(--color-bg)', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}>{t('이어서 쓰기')}</button>
+          <button type="button" className="hit" onClick={() => { resume.discard(); setResumeHidden(true) }}
+            style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', font: 'inherit' }}>{t('지우기')}</button>
+        </div>}
         {saveError && <p role="alert" className="t-caption" style={{ padding: '8px var(--gutter)', color: 'var(--color-danger)' }}>{t(saveError)}</p>}
         {mode === 'create' && <CreatePolicySheet />}
 

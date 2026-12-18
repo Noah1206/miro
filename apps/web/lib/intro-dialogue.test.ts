@@ -15,7 +15,7 @@ describe('intro dialogue', () => {
     expect(introMessages('session', all, 'explicit opening')).toHaveLength(1)
   })
   it('puts an intro scene photo before its line and keeps it through the editor', () => {
-    const img = 'https://x.supabase.co/storage/v1/object/public/character-images/a.jpg'
+    const img = '/media/character-images/owner/a.jpg'   // 12/19 사진 주소는 우리 저장소만 받는다(아무 https 주소나 받지 않는다)
     const intro = parseIntroDialogue(JSON.stringify([{ role: 'narrator', text: '문이 열린다.', image: img }, { role: 'character', text: '왔어.', image: 'javascript:x' }]))
     expect(introMessages('session', intro).map(m => [m.kind, m.content, m.turnIndex])).toEqual([
       ['photo', img, -3], ['text', '문이 열린다.', -2], ['text', '왔어.', -1],

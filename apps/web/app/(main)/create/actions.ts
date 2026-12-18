@@ -18,7 +18,7 @@ import { tagPhoto, type PhotoTagging } from '@/lib/photo-tags'
 import { carbonPassActive } from '@/lib/usage/creator-reward'
 import { takeUserQuota } from '@/lib/usage/user-quota'
 import { BGM_LIMITS, BGM_TYPES } from '@/lib/bgm'
-import { parseCharacterForm, stripAdult } from './parse'
+import { parseCharacterForm, saveErrorOf, stripAdult, type SaveError } from './parse'
 import { captureAgencyRevision, pinAgencyRevision, scheduleAgencyCompilation } from '@/lib/agency/revisions'
 import { inWrittenOrder } from '@/lib/simulation/commit'
 import { selectableEnsemble, selectableVoice } from '@/lib/voice'
@@ -36,6 +36,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * 사진은 트랜잭션 밖에서 먼저 올린다 — Storage 업로드는 롤백할 수 없어서, DB 실패 시
  * 고아 파일이 남을지언정(드문 경우) 반대로 사진 없이 저장되는 쪽보다 안전하다.
  */
+/** 12/19 만들기 폼이 부르는 저장 — 고칠 수 있는 실패는 오류 코드로 돌려준다(그 밖은 그대로 던진다). */
+export async function saveCharacterForm(form: FormData): Promise<string | { error: SaveError }> {
+  try { return await saveCharacter(form) } catch (e) { const code = saveErrorOf(e); if (code) return { error: code }; throw e }
+}
+
 export async function saveCharacter(form: FormData): Promise<string> {
   const user = await requireUser()
   const p = parseCharacterForm(form)

@@ -6,7 +6,7 @@ import { getOwnedCharacter } from '@/lib/owned'
 import { genreValues } from '@/lib/genres'
 import { voiceOptions } from '@/lib/voice'
 import { CharacterForm, type FormInitial } from '@/app/(main)/create/character-form'
-import { deleteCharacter, updateCharacter } from './actions'
+import { deleteCharacter, updateCharacterForm } from './actions'
 import { isMinor } from '@/lib/payments/minor'
 import { profileStatus } from '@/lib/relationship-profile'
 import { siteUrl } from '@/lib/work-site'
@@ -58,7 +58,7 @@ export default async function EditCharacter({ params }: { params: Promise<{ id: 
   }
 
   return (
-    <CharacterForm mode="edit" experienceType={c.experienceType} creationId={id} userId={user.id} capabilities={features()} voices={feature('characterVoice')?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} onDelete={deleteCharacter.bind(null, id)} draft={c.isDraft} initial={initial} action={updateCharacter.bind(null, id)}
+    <CharacterForm mode="edit" experienceType={c.experienceType} creationId={id} userId={user.id} capabilities={features()} voices={feature('characterVoice')?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} onDelete={deleteCharacter.bind(null, id)} draft={c.isDraft} initial={initial} action={updateCharacterForm.bind(null, id)}
       closeHref={c.isDraft ? '/my/characters?filter=draft' : `/character/${id}`} />
   )
 }
