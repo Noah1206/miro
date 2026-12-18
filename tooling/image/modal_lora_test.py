@@ -57,7 +57,7 @@ GLOSS_TAG = '(glossy skin:1.4), (shiny skin:1.3), (skin highlights:1.2), (glossy
 # 단부루 학습 태그(sweat·shiny skin·wet·steaming body)라 LoRA 들이 알아듣는다. ponytail: 작품마다 세기가 다르면 프롬프트에 직접 쓰면 이게 빠진다.
 MOIST = (', (wet skin:1.5), (soaking wet body:1.4), (shiny skin:1.6), (glossy skin:1.5), (heavy sweat:1.4), sweat drops, '
          'water droplets on skin, steaming body, flushed cheeks')
-moist = lambda p, unveil: MOIST if (unveil or 'nsfw' in p) and not re.search(r'wet skin|soaking wet|dripping wet', p) else ''
+moist = lambda p, unveil: MOIST if (unveil or 'nsfw' in p) and not re.search(r'wet skin|soaking wet|dripping wet|soft sheen', p) else ''   # 11/23 'soft sheen' = 광택 약하게(청담동 과외 사용자: 광택 과함) — 촉촉함도 뺀다
 # 11/22 사용자: 절정 사진은 그림체 상관없이 물이 아주 세게(분수처럼 뿜는 물줄기+튀는 물방울). 프롬프트에 orgasm/climax/ahegao/squirt 가 있으면 자동.
 CLIMAX_POS = ', (female ejaculation:1.6), (squirting:1.7), (pussy juice spray:1.5), (liquid arc:1.4), (splashing:1.5), (spraying:1.4), (pussy juice:1.5), (pussy juice puddle:1.3), (wet sheets:1.3), (trembling:1.3), (orgasm:1.4)'
 climax = lambda p: CLIMAX_POS if re.search(r'orgasm|climax|ahegao|squirt', p) else ''
@@ -87,9 +87,9 @@ PROMPTS = [   # modal_image_gen.py 의 시험 프롬프트와 같다 — 성인 
 ]
 
 
-# 11/11 꺼진 서버 73초 vs 켜진 서버 17초(실측) — 마지막 사진 뒤 5분 켜 둔다(이어 찍는 사진이 빠르게). ponytail: 그림체마다 켜진 채 5분 = A10G 약 $0.09, 사용자가 많아지면 메모리 스냅숏으로 켜는 시간을 줄인다
-@app.cls(gpu=['A10G', 'L4', 'L40S', 'A100-40GB', 'A100-80GB'],   # 11/11 GPU 배정에 90초 기다린 적이 있어 고를 수 있는 종류를 늘림(앞쪽이 우선)
- image=image, volumes={'/cache': cache, '/vol': train_vol}, timeout=900, scaledown_window=300,
+# 11/11 꺼진 서버 73초 vs 켜진 서버 17초(실측). 12/19 사용자: 마지막 사진 뒤 켜 두는 시간 5분 → 1분 — 한 장 값의 80%가 빈 대기였다(한 장 찍고 떠나면 약 $0.11 → $0.04). 1분 넘게 쉬면 다시 켜는 시간(약 70초)이 든다
+@app.cls(gpu=['A10G', 'L4', 'L40S'],   # 앞쪽이 우선. 12/19 A100 뺌 — 11월 GPU 시간의 18%가 A100-40GB(2.2배 값)로 넘어갔다. 배정이 오래 걸리면 다시 넣는다
+ image=image, volumes={'/cache': cache, '/vol': train_vol}, timeout=900, scaledown_window=60,
  max_containers=4)   # 11/18 동시 GPU 상한 — 몰려도 비용·Modal 월 한도가 터지지 않게(앱은 MIRO_PHOTO_MAX_JOBS 로 넘치면 '잠시 후 다시')
 class Gen:
     ckpt: str = modal.parameter(default='siran_v1-step00002000.safetensors')
