@@ -209,7 +209,7 @@ export async function creatorRewardByCharacter(userId: string): Promise<Map<stri
 const ARGON_PASS = { modelId: 'gemini-carbon',   /* 11/27 사용자: 아르곤 대신 카본 */ dailyTurns: Number.MAX_SAFE_INTEGER, from: Date.parse('2026-12-01T00:00:00+09:00'), until: Date.parse('2027-01-01T00:00:00+09:00'), days: 7 }   // 공개 12/1 00:00 ~ 12/31 끝(12/11 사용자: 12/14 → 12/31 연장)
 // 12/8 사용자: 만든 날이 아니라 '공개한 날'부터 7일 — published_at(처음 공개한 시각). 예전에 만든 작품을 기간 안에 공개해도 받는다.
 const passWork = (userId: string) => sql`exists(select 1 from ${characters} where owner_id = ${userId} and is_public and not is_draft and deleted_at is null
-  and published_at >= ${new Date(ARGON_PASS.from)} and published_at < ${new Date(ARGON_PASS.until)} and published_at > now() - make_interval(days => ${ARGON_PASS.days}))`
+  and published_at >= ${new Date(ARGON_PASS.from).toISOString()}::timestamptz and published_at < ${new Date(ARGON_PASS.until).toISOString()}::timestamptz and published_at > now() - make_interval(days => ${ARGON_PASS.days}))`
 /** 공개 완료 안내용 — 지금 카본 무료를 받는 중인지. */
 export async function carbonPassActive(userId: string, now = Date.now()): Promise<boolean> {
   if (now < ARGON_PASS.from || now >= ARGON_PASS.until + ARGON_PASS.days * 86_400_000) return false
