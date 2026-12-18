@@ -281,5 +281,5 @@
   :global(.app-shell):has(:global(.nav)):has(:global([data-side-nav])):has(.header) :global([data-desktop-header]) { --edge: calc(var(--home-pad) + 24px); }
   :global(.app-shell):has(:global([data-side-nav])) .header { right: calc(var(--home-pad, 0px) + 24px); }
 }
-/* 12/18 사용자: 헤더 밑선 ~ 본문 첫 줄(바로가기 줄) 사이 = 사이드바 ~ 본문 사이와 같은 폭(여백 대신 바깥 margin). */
-@media (min-width: 768px) { :global(.app-shell):has(:global([data-side-nav])) .subnav { padding-top: 0; margin-top: calc(var(--home-pad, 16px) + 24px); } }
+/* 12/18 사용자: 헤더 밑선 ~ 본문 첫 줄(바로가기 줄) 사이 = 사이드바 ~ 본문 사이와 같은 폭(여백 대신 바깥 margin) → 같은 날 넓다 해서 그 60%. */
+@media (min-width: 768px) { :global(.app-shell):has(:global([data-side-nav])) .subnav { padding-top: 0; margin-top: calc((var(--home-pad, 16px) + 24px) * .6); } }
