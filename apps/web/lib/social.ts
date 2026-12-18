@@ -92,9 +92,9 @@ export async function countComments(characterId: string): Promise<number> {
   return r?.n ?? 0
 }
 
-/** 12/4 상세 페이지 통계 — 이 작품과 대화방을 연 사람 수(중복 없이). */
-export async function countChatters(characterId: string): Promise<number> {
-  const [r] = await db.select({ n: sql<number>`count(distinct ${roleplaySessions.userId})::int` })
+/** 12/4 상세 페이지 통계. 12/18 사용자: 대화방을 연 사람 수 → 이 작품에서 오간 누적 대화 수(카드와 같은 turnCount 합). */
+export async function countChats(characterId: string): Promise<number> {
+  const [r] = await db.select({ n: sql<number>`coalesce(sum(${roleplaySessions.turnCount}), 0)::int` })
     .from(roleplaySessions).where(eq(roleplaySessions.characterId, characterId))
   return r?.n ?? 0
 }

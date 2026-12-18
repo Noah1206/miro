@@ -12,7 +12,7 @@ import { CharacterSettings } from './settings'
 import { notFound } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
 import { getCharacterByKey } from '@/lib/characters'
-import { characterLikeState, countChatters, countComments, listComments, similarCharacters } from '@/lib/social'
+import { characterLikeState, countChats, countComments, listComments, similarCharacters } from '@/lib/social'
 import { Back, LogoMark, Page, TransitionLink } from '@/components/ui'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { COPY } from '@/lib/copy'
@@ -29,6 +29,7 @@ import { UnveilCover } from '@/components/unveil-badge'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { coverTitle } from '@/lib/editorial/cover-title'
 import { hasActiveRun, reachedEndings } from '@/lib/ending-collection'
+import { MIN_SHOWN_CHATS } from '@/lib/count-display'
 import { characters, db, users } from '@miro/db'
 import { workAssets } from '@/lib/play/assets'
 import { AssetGallery } from './assets'
@@ -75,7 +76,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
     creatorKey ? creatorOf(creatorKey, user?.id ?? null) : Promise.resolve(null),
     // 11/25 '에셋' 칸 — 상황 사진은 커서 기본 조회(getOne)에 안 싣고 상세에서만 따로 읽는다.
     db.select({ images: characters.situationImages }).from(characters).where(eq(characters.id, c.id)).then(r => r[0]?.images ?? []),
-    countChatters(c.id),
+    countChats(c.id),
   ])
   const assets = workAssets(situation, unveil)
   // 장면 안의 독자에게 직접 말하는 2인칭을 유지한다.
@@ -181,7 +182,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
 
         {/* 통계 — 대화한 사람 수·좋아요. 12/4 사용자: 댓글 수 대신 대화방을 연 사람 수, 칩이 아니라 아이콘 + 숫자 글자로. */}
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-          <Stat icon="comment" label={chatters.toLocaleString('ko-KR')} name={t('대화한 사람 {n}', { n: chatters })} />
+          <Stat icon="comment" label={chatters >= MIN_SHOWN_CHATS ? new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(chatters) : 'NEW'} name={chatters >= MIN_SHOWN_CHATS ? t('대화 {n}', { n: chatters }) : t('새 작품')} />
           <LikeButton slug={slug} signedIn={!!user} initial={likes} />
           {/* 11/20 사용자: 응원하기 버튼은 이 화면에서 뺐다. */}
           {/* 11/6 사용자: 남성향/여성향 표시는 좋아요와 같은 줄에. */}
