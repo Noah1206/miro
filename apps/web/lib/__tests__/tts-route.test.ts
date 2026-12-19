@@ -13,6 +13,8 @@ vi.mock('@miro/db', async () => {
   }) } }
 })
 vi.mock('@/lib/auth', () => ({ currentUser: async () => h.user }))
+// 11/10 합성 횟수 한도(분당 30·하루 600)는 DB 트랜잭션으로 센다 — 이 테스트의 가짜 DB 밖이라 늘 통과시킨다.
+vi.mock('@/lib/usage/user-quota', () => ({ takeUserQuota: async () => true, takeVoiceWake: async () => true }))
 vi.mock('@miro/providers', () => ({ resolveTts: () => h.ready ? { speak: h.speak } : null }))
 import { POST } from '../../app/api/tts/route'
 const sessionId = '12345678-1234-1234-1234-123456789012', messageId = '12345678-1234-1234-1234-123456789013'
@@ -38,7 +40,8 @@ describe('authenticated committed dialogue to TTS', () => {
   })
   it('returns only a playback plan, without paid synthesis', async () => {
     const res = await POST(req({ plan: true }))
-    expect(await res.json()).toEqual({ segments: [{ part: 0, pauseAfterMs: 450 }, { part: 1, pauseAfterMs: 100 }] })
+    // 11/11: 같은 사람이 이어 하는 말은 한 덩이로 묶어 한 번에 합성한다 — 쉼은 묶음의 마지막 줄 것.
+    expect(await res.json()).toEqual({ segments: [{ part: 0, pauseAfterMs: 100 }] })
     expect(h.speak).not.toHaveBeenCalled()
     const dialect = new PgDialect()
     const params = h.queries.flatMap(sql => dialect.sqlToQuery(sql).params)
@@ -48,13 +51,15 @@ describe('authenticated committed dialogue to TTS', () => {
     const res = await POST(req({ part: 0, text: 'forged', voice: 'other', delivery: { emotion: 'angry' } }))
     expect(res.status).toBe(200)
     expect(h.speak).toHaveBeenCalledOnce()
-    expect(h.speak.mock.calls[0]![0]).toEqual({ text: '여기 있어.', voice: 'male-a', language: 'ko', style: 'whisper',
-      delivery: { emotion: 'hurt', tone: 'whisper', pace: 'slow', intensity: 'soft', pauseAfterMs: 450 } })
+    // 묶음의 감정·말투는 첫 줄 것, 쉼은 마지막 줄 것(11/11).
+    expect(h.speak.mock.calls[0]![0]).toEqual({ text: '여기 있어. 반가워.', voice: 'male-a', language: 'ko', style: 'whisper',
+      delivery: { emotion: 'hurt', tone: 'whisper', pace: 'slow', intensity: 'soft', pauseAfterMs: 100 } })
     expect(h.speak.mock.calls[0]![1]).toBeInstanceOf(AbortSignal)
   })
-  it('preserves the second utterance instead of giving the entire response the first emotion', async () => {
-    await POST(req({ part: 1 }))
-    expect(h.speak.mock.calls[0]![0]).toMatchObject({ text: '반가워.', style: 'normal', delivery: { emotion: 'happy', tone: 'playful', pauseAfterMs: 100 } })
+  // 11/11: 한 사람의 이어진 두 줄은 한 덩이다 — 둘째 덩이는 없으므로 고를 수 없다(줄마다의 감정은 한 턴 합성의 parts 로 넘어간다, voice-delivery 테스트).
+  it('has no second part to select when one speaker says both lines', async () => {
+    expect((await POST(req({ part: 1 }))).status).toBe(400)
+    expect(h.speak).not.toHaveBeenCalled()
   })
   it('rejects unauthenticated, missing, non-character and out-of-range requests without synthesis', async () => {
     h.user = null; expect((await POST(req())).status).toBe(401); expect(h.selectCalls).toBe(0)
@@ -66,8 +71,11 @@ describe('authenticated committed dialogue to TTS', () => {
   })
   it('does not synthesize narration-only messages and reports backend failures without voice substitution', async () => {
     const saved = h.row
-    h.row = { ...saved, blocks: [{ type: 'thought', text: '속마음' }] }
+    h.row = { ...saved, blocks: [{ type: 'narrative', text: '서술뿐인 답.' }, { type: 'action', text: '고개를 든다.' }] }
     expect((await POST(req({ plan: true }))).status).toBe(204)
+    // 11/17: 속마음은 읽는다 — 속마음뿐인 답도 읽을 덩이가 하나 있다.
+    h.row = { ...saved, blocks: [{ type: 'thought', text: '속마음' }] }
+    expect(await (await POST(req({ plan: true }))).json()).toEqual({ segments: [{ part: 0, pauseAfterMs: 0 }] })
     h.row = saved; h.ready = false; expect((await POST(req({ plan: true }))).status).toBe(503)
     h.ready = true; h.speak.mockRejectedValue(new Error('private provider body'))
     const res = await POST(req({ part: 0 })); expect(res.status).toBe(502)

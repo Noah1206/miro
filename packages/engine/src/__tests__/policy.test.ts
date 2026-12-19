@@ -59,7 +59,9 @@ describe('turn policy', () => {
     const base = resolveTurnPolicy({ experience: 'chat', tier: 'echo', channel: 'scene', agencyMode: 'off', agencyReady: false })
     const policy = { ...base, generation: { ...base.generation, maxOutputTokens: 512 } }
     const r = await runTurn({ llm, snapshot: snapshot({ experienceType: 'chat' }), userInput: '안녕', policy, maxOutputTokens: 4096 })
-    expect(seen).toEqual([512])   // 낱개 옵션(4096)이 아니라 정책이 이긴다
+    // 낱개 옵션(4096)이 아니라 정책이 이긴다 — 11/26 긴 답 이어 쓰기 호출이 붙어도 같은 상한이다.
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every(n => n === 512)).toBe(true)
     expect(r.policy).toBe(policy)
     expect(r.transition.realityIntent).toBeNull()
     expect(r.transition.worldDelta).toBeNull()

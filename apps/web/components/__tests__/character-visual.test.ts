@@ -21,7 +21,7 @@ describe('character image delivery', () => {
     const sources = characterImageSources(original, 'avatar')
     expect(sources.srcSet).toContain('?w=96 96w')
     expect(sources.srcSet).toContain('?w=192 192w')
-    expect(characterImageSources('/media/character-images/owner/photo.jpg?v=1', 'avatar').src).toBe('/media/character-images/owner/photo.jpg?w=96')
+    expect(characterImageSources('/media/character-images/owner/photo.jpg?v=1', 'avatar').src).toBe('/media/character-images/owner/photo.jpg?w=96&v=1')   // 11/23: 사진을 바꾸면 달라지는 ?v= 를 줄인 주소에도 붙인다(예전 사진 캐시 방지)
   })
 
   it('leaves other URLs and non-public paths unchanged', () => {

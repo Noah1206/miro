@@ -45,13 +45,18 @@ describe('AIOrchestrator', () => {
   it('retries a schema violation once, then falls back to the next provider, recording every attempt', async () => {
     const usage: AIUsageRecord[] = []
     const ai = new AIOrchestrator({
-      chain: [fake('a', ['not json', '{"nope":1}']), fake('b', ['```json\n{"message":"hi"}\n```'])],
+      chain: [fake('a', ['{"nope":1}', '{"nope":2}']), fake('b', ['```json\n{"message":"hi"}\n```'])],
       maxRetries: 1, onUsage: (r) => { usage.push(r) }, context: { userId: 'u1', sessionId: 's1' },
     })
     const out = await ai.generateStructured({ schema: Schema, system: 's', prompt: 'p' })
     expect(out).toEqual({ message: 'hi' })
     expect(usage.map((u) => `${u.provider}:${u.ok}`)).toEqual(['a:false', 'a:false', 'b:true'])
     expect(usage[0]).toMatchObject({ userId: 'u1', sessionId: 's1', inputTokens: 10, outputTokens: 5 })
+    // 11/23: JSON 뿌리가 없는 답(조용한 거절)은 같은 모델에 되묻지 않고 바로 예비로 간다.
+    const calls: string[] = []
+    const quiet = new AIOrchestrator({ chain: [fake('a', ['not json']), fake('b', ['{"message":"hi"}'])], maxRetries: 1, onUsage: r => { calls.push(`${r.provider}:${r.ok}`) } })
+    await expect(quiet.generateStructured({ schema: Schema, system: 's', prompt: 'p' })).resolves.toEqual({ message: 'hi' })
+    expect(calls).toEqual(['a:false', 'b:true'])
   })
   it('throws AIUnavailableError when every provider fails, and records the failures', async () => {
     const usage: AIUsageRecord[] = []
@@ -59,10 +64,13 @@ describe('AIOrchestrator', () => {
     await expect(ai.generateText({ system: 's', prompt: 'p' })).rejects.toBeInstanceOf(AIUnavailableError)
     expect(usage).toHaveLength(1); expect(usage[0]!.ok).toBe(false); expect(usage[0]!.error).toBe('provider_error')
   })
-  it('aborts a hanging provider at the timeout', async () => {
+  // 12/7 사용자 결정: 호출마다의 시간 한도는 없다 — 멈춘 호출은 자리 잡기 상한(maxLeaseHoldMs)에서만 끊긴다.
+  it('cuts a hanging provider only at the maximum hold, not at the per-call timeout', async () => {
     const hang: AIProvider = { healthCheck: async () => true, info: { mode: 'live', name: 'slow', notice: null }, generate: (req) => new Promise((_, rej) => req.signal?.addEventListener('abort', () => rej(new Error('aborted')))) }
-    const ai = new AIOrchestrator({ chain: [hang], maxRetries: 0, timeoutMs: 30 })
-    await expect(ai.generateText({ system: 's', prompt: 'p' })).rejects.toThrow(/timeout 30ms/)
+    const ai = new AIOrchestrator({ chain: [hang], maxRetries: 0, timeoutMs: 30, maxLeaseHoldMs: 80 })
+    const started = Date.now()
+    await expect(ai.generateText({ system: 's', prompt: 'p' })).rejects.toThrow(/lease_hold_expired/)
+    expect(Date.now() - started).toBeGreaterThanOrEqual(70)
   })
   it('allows a bounded registry timeout for a slower selected model without changing the default', async () => {
     vi.useFakeTimers()
@@ -77,7 +85,7 @@ describe('AIOrchestrator', () => {
     await vi.advanceTimersByTimeAsync(25001)
     await assertion
   })
-  it('keeps a streaming call alive while text arrives, but still cuts a silent one', async () => {
+  it('keeps a streaming call alive while text arrives, and no longer cuts a silent one (12/7)', async () => {
     const streaming = (gapMs: number, chunks: number): AIProvider => ({ healthCheck: async () => true, info: { mode: 'live', name: 'stream', notice: null },
       generate: async (req) => {
         for (let i = 0; i < chunks; i++) { await new Promise(r => setTimeout(r, gapMs)); if (req.signal?.aborted) throw new Error('aborted'); req.onText?.('x'.repeat(i + 1)) }
@@ -85,7 +93,7 @@ describe('AIOrchestrator', () => {
       } })
     // 조각 사이 15ms, 총 75ms — 전체 시간으로 쟀다면 40ms 한도에 끊겼다.
     await expect(new AIOrchestrator({ chain: [streaming(15, 5)], maxRetries: 0, timeoutMs: 40 }).generateStructured({ schema: z.object({ v: z.string() }), system: 's', prompt: 'p', onText: () => {} })).resolves.toEqual({ v: 'done' })
-    await expect(new AIOrchestrator({ chain: [streaming(80, 2)], maxRetries: 0, timeoutMs: 40 }).generateStructured({ schema: z.object({ v: z.string() }), system: 's', prompt: 'p', onText: () => {} })).rejects.toThrow(/timeout 40ms/)
+    await expect(new AIOrchestrator({ chain: [streaming(80, 2)], maxRetries: 0, timeoutMs: 40 }).generateStructured({ schema: z.object({ v: z.string() }), system: 's', prompt: 'p', onText: () => {} })).resolves.toEqual({ v: 'done' })
   })
   it('resolves the chain from env and falls back to mock when nothing is configured', () => {
     delete process.env.AI_PROVIDER; delete process.env.AI_FALLBACK_PROVIDER
@@ -194,7 +202,7 @@ describe('AIOrchestrator', () => {
       await expect(result).resolves.toEqual(c.structured ? { message: 'ok' } : 'ok')
       expect(generate).toHaveBeenCalledTimes(2)
       expect(generate.mock.calls[1]![0].prompt).toBe(c.expectedRepair
-        ? 'original\nReturn only valid JSON matching the requested schema. The previous output failed validation at: message:invalid_type.' : 'original')
+        ? 'original\nReturn only valid JSON matching the requested schema. The previous output failed validation at: message:invalid_type(number).' : 'original')
     }
   })
 
@@ -212,7 +220,8 @@ describe('AIOrchestrator', () => {
   })
 
   // 10/2: 고른 대화 모델이 공급자 장애로 실패하면 예비(GPT-5.4 mini)로 — 형식 오류는 같은 모델에 한 번 더, 공급자 차단은 예비로 피하지 않는다.
-  it('moves a pinned dialogue to the backup on a provider failure, never on a schema error or a block', async () => {
+  // 12/7 사용자 결정: 고른 모델 하나만 — 실패하면 다른 모델이 몰래 답하지 않고 그 턴은 실패한다(10/2 의 '예비로 넘기기'를 뒤집음).
+  it('never moves a pinned dialogue to the backup: a provider failure fails the turn, a schema error is asked again', async () => {
     vi.useFakeTimers()
     // Other rate-limit tests intentionally leave a short shared-provider cooldown behind.
     await vi.advanceTimersByTimeAsync(1000)
@@ -230,11 +239,15 @@ describe('AIOrchestrator', () => {
       const out = await pending
       return { out, calls, backupUsed: ai.lastFallbackUsed }
     }
-    for (const failure of ['provider_http_429', 'provider_http_400', 'fetch failed']) {
-      expect(await run(fake('flash', [new Error(failure)]))).toEqual({ out: { message: 'backup' }, calls: ['flash', 'backup'], backupUsed: true })
+    for (const failure of ['provider_http_429', 'provider_http_400', 'fetch failed', 'provider_http_503']) {
+      const failed = await run(fake('flash', [new Error(failure)]))
+      expect(failed.out).toBeInstanceOf(AIUnavailableError)
+      expect(failed.calls.length).toBeGreaterThan(0)
+      expect(failed.calls.every(id => id === 'flash')).toBe(true)
+      expect(failed.backupUsed).toBe(false)
     }
-    // 503 은 짧게 두 번 더 보내 본 뒤에 넘어간다 — 부분 장애 때는 같은 모델로 대부분 살아난다.
-    expect((await run(fake('flash', [new Error('provider_http_503')]))).calls).toEqual(['flash', 'flash', 'flash', 'backup'])
+    // 400 은 같은 요청을 다시 보내도 같다 — 한 번만 부른다.
+    expect((await run(fake('flash', [new Error('provider_http_400')]))).calls).toEqual(['flash'])
     expect(await run(fake('flash', ['not json', '{"message":"flash"}']))).toEqual({ out: { message: 'flash' }, calls: ['flash', 'flash'], backupUsed: false })
     const blocked: AIProvider = { ...fake('flash', ['']), generate: async () => ({ blocked: true, text: '', provider: 'flash', model: 'flash', inputTokens: 1, outputTokens: null, latencyMs: 1 }) }
     const refusal = await run(blocked)
@@ -276,7 +289,7 @@ describe('AIOrchestrator', () => {
       generate: async () => ({ text: '{"mood":5,"secret":"model text"}', inputTokens: 1, outputTokens: 1, latencyMs: 1, provider: 'p', model: 'm' }) }
     const ai = new AIOrchestrator({ chain: [provider], maxRetries: 0, onUsage: r => { usage.push(r) } })
     await expect(ai.generateStructured({ task: 'dialogue', system: '', prompt: 'x', schema: z.object({ mood: z.string() }).strict() })).rejects.toThrow('invalid_schema')
-    expect(usage[0]!.error).toBe('invalid_schema mood:invalid_type $:unrecognized_keys')
+    expect(usage[0]!.error).toBe('invalid_schema mood:invalid_type(number) $:unrecognized_keys')
   })
 
   it('caps aggregate provider calls and reserves capacity for interactive work', async () => {
@@ -346,9 +359,12 @@ describe('AIOrchestrator', () => {
       },
     }
     const make = () => new AIOrchestrator({ chain: [provider], maxRetries: 0, timeoutMs: 20, context: { workload: 'background' } })
-    const first = make().generateText({ system: '', prompt: '' })
+    // 12/7 시간 한도가 없어졌다 — 호출이 도중에 끊기는 길은 취소다. 공급자가 취소를 무시해도 실제로 끝날 때까지 자리는 잡혀 있다.
+    const controller = new AbortController()
+    const first = make().execute({ schema: z.string(), task: 'dialogue', system: '', prompt: '', signal: controller.signal })
     await Promise.resolve(); await Promise.resolve()
-    await expect(first).rejects.toMatchObject({ attempts: 1, last: 'timeout 20ms' })
+    controller.abort()
+    await expect(first).rejects.toMatchObject({ attempts: 1, last: 'cancelled' })
     await expect(make().generateText({ system: '', prompt: '' })).rejects.toMatchObject({ attempts: 0, last: 'provider_overloaded' })
     expect(settle).toBeTypeOf('function')
     settle!()
@@ -371,9 +387,12 @@ describe('AIOrchestrator', () => {
     }
     const make = () => new AIOrchestrator({ chain: [provider], maxRetries: 0, timeoutMs: 20,
       maxLeaseHoldMs: 100, leaseHeartbeatMs: 15, leaseGuard: { acquire: async () => ({ heartbeat, release }) } })
-    await expect(make().generateText({ system: '', prompt: '' })).rejects.toMatchObject({ attempts: 1, last: 'timeout 20ms' })
+    // 12/7 시간 한도가 없어져 멈춘 호출은 상한(100ms)까지 자리를 쥔다 — 그동안 다른 호출은 못 들어오고, 상한에서 끊기며 자리를 놓는다.
+    const stuck = make().generateText({ system: '', prompt: '' }).catch((e: unknown) => e)
+    await new Promise(resolve => setTimeout(resolve, 10))
     await expect(make().generateText({ system: '', prompt: '' })).rejects.toMatchObject({ attempts: 0, last: 'provider_overloaded' })
-    await new Promise(resolve => setTimeout(resolve, 130))
+    expect(await stuck).toMatchObject({ attempts: 1, last: 'lease_hold_expired' })
+    await new Promise(resolve => setTimeout(resolve, 30))
     expect(release).toHaveBeenCalledTimes(1)
     const count = heartbeat.mock.calls.length
     await new Promise(resolve => setTimeout(resolve, 45))

@@ -5,15 +5,16 @@ describe('purchase token pricing', () => {
   it('uses the cheapest bonus pack and limits provider cost to 40% of its revenue', () => {
     vi.stubEnv('MIRO_RECHARGE_PRODUCTS', '')
     const p = tokenPricing()
-    expect(p.revenueKRWPerToken).toBe(50000 / 7500)
+    // 11/22 1워든 = 1원: 가장 싼 상품은 50,000원에 70,000(1개 약 0.71원).
+    expect(p.revenueKRWPerToken).toBe(50000 / 70000)
     expect(p.costShare).toBe(.4)
-    expect(tokensForCost(.04448, p)).toBe(26)
-    expect(26 * p.revenueKRWPerToken * .4).toBeGreaterThanOrEqual(.04448 * p.fxKRWPerUSD)
+    expect(tokensForCost(.04448, p)).toBe(234)
+    expect(234 * p.revenueKRWPerToken * .4).toBeGreaterThanOrEqual(.04448 * p.fxKRWPerUSD)
   })
   it('accounts for an even cheaper configured product', () => {
-    vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify([{ id: 'sale', name: 'sale', units: 1000, priceMinor: 1000, currency: 'KRW' }]))
-    expect(tokenPricing().revenueKRWPerToken).toBe(1)
-    expect(tokensForCost(.01)).toBe(38)
+    vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify([{ id: 'sale', name: 'sale', units: 2000, priceMinor: 1000, currency: 'KRW' }]))
+    expect(tokenPricing().revenueKRWPerToken).toBe(.5)
+    expect(tokensForCost(.01)).toBe(75)
   })
   it('clamps output to the registered model limit and reserves analysis/retry allowance', () => {
     const q = tokenQuote({ inputCost: 2, outputCost: 10, maxContextTokens: 200000, maxOutputTokens: 2048 }, 4096)

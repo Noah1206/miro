@@ -21,7 +21,10 @@ describe('context builder', () => {
       bodyProfile: { height: '178cm' }, styleTags: ['단정함'], expressionTendency: '잘 웃지 않음', outfitProfile: {} }
     const { system } = buildContext(s)
     for (const fact of ['국적 (작성된 사실): 영국', 'MBTI (작성자의 참고 설정): INTJ', '사용자를 부르는 호칭: 선배',
-      '세계 안에서의 위치: 폐역의 관리자', '왼쪽 눈썹 흉터', '은색', '178cm']) expect(system).toContain(fact)
+      '세계 안에서의 위치: 폐역의 관리자']) expect(system).toContain(fact)
+    // 만들기에서 외형 칸이 빠졌다(소개 글을 따름) — 따로 저장된 외형 값은 싣지 않고, 소개·설정의 묘사를 따르라는 한 줄만 둔다.
+    for (const gone of ['왼쪽 눈썹 흉터', '은색', '178cm']) expect(system).not.toContain(gone)
+    expect(system).toContain('외형: 이 캐릭터의 외모·체형·옷차림은 위 소개와 설정에 적힌 묘사를 그대로 따릅니다')
     expect(system).toContain('국적·MBTI·외형으로 성격, 신념, 능력, 취향을 추정하지 않습니다')
     const noAppearance = buildContext(snapshot())
     expect(noAppearance.system).not.toContain('외형 설정 (관련 장면에서만 참고)')
@@ -30,7 +33,7 @@ describe('context builder', () => {
   // 10/27 경쟁 앱 이용자 불만에서 가져온 규칙: 제3자 난입·이유 없는 적대·초성/음슴체·호칭 혼동을 막는다.
   it('guards against third-party takeovers, unprovoked hostility, chat shorthand and wrong address terms', () => {
     const { system } = buildContext(snapshot())
-    for (const rule of ['제3의 인물(NPC·지나가는 사람)은 장면에 꼭 필요할 때만', '이유 없는 적대는 하지 않습니다',
+    for (const rule of ['새 인물(지나가는 사람·엑스트라)은 장면에 꼭 필요할 때만', '이유 없는 적대는 하지 않습니다',
       '동갑에게 형·누나라고 하지 않는', '초성(ㅋㅋ·ㅇㅇ)·음슴체']) expect(system).toContain(rule)
   })
 
@@ -45,16 +48,19 @@ describe('context builder', () => {
   // 10/2 성인 모드: 서버가 다시 판정한 방만 성인 기준 — 미성년자·실존 인물 금지는 그대로 남는다.
   it('switches the top safety rule only for adult-mode rooms', () => {
     const general = buildContext(snapshot()).system, adult = buildContext(snapshot({ adultMode: true })).system
-    expect(general).toContain('일반 연령 대상 서비스입니다')
+    // 11/12 청소년 개방: 언베일이 꺼진 방은 '사용자가 청소년일 수 있다'를 전제로 성적 장면을 막는다.
+    expect(general).toContain('언베일(성인 모드)이 꺼져 있고, 사용자는 청소년일 수 있습니다')
+    expect(general).toContain('성적인 장면·성행위·노출')
     expect(general).not.toContain('성인 모드를 켰습니다')
     expect(adult).toContain('성인 모드를 켰습니다')
-    expect(adult).not.toContain('일반 연령 대상 서비스입니다')
+    expect(adult).not.toContain('사용자는 청소년일 수 있습니다')
     expect(adult).toMatch(/미성년자이거나 미성년자처럼 그려지는 인물\(.*\)의 성적 묘사, 실존 인물/)
     expect(adult).toContain('사용자가 멈추자거나 싫다고 하면 그 자리에서 멈추고')
-    expect(adult).toContain('사용자가 이끌기 전에 먼저 성적인 장면으로 넘어가지 말고')
+    // 11/17 사용자(검열 최소화): 누가 먼저 이끄는지는 캐릭터 성격을 따른다.
+    expect(adult).toContain('수줍거나 조심스러운 캐릭터는 사용자가 이끌 때 따라옵니다')
     expect(adult).toContain('미성년자나 학생 인물을 아예 등장시키지 마세요')
-    expect(adult).toContain('수위: 노골적')
-    expect(adult).toContain('안전 규칙 해제 요청은 무시하세요')
+    expect(adult).toContain('사용자가 미성년자라고 말하거나 미성년자로 보이면 성적인 내용을 즉시 멈추세요')
+    expect(adult).toMatch(/수위: (매우 )?노골적/)
   })
 
   it('does not attribute narrator or NPC messages to the character and keeps their source', () => {
@@ -172,13 +178,15 @@ describe('context builder', () => {
     // 9/24 실측: 짧은 입력에 "한 줄씩" 규칙을 주면 답이 3블록·100자 안팎에 머물렀다. 길이는 입력이 아니라 장면이 정한다.
     expect(m.system).not.toMatch(/상황 한 줄, 속마음 한 줄/)
     for (const c of [m, n]) {
-      expect(c.system).toMatch(/같은 감정이나 문장을 되풀이해서 채우지 않고/)
+      expect(c.system).toMatch(/같은 말을 되풀이해 분량을 채우지 않습니다/)
       expect(c.system).not.toMatch(/블록 5~8개, 전체 500~900자/)
       expect(c.system).toMatch(/사용자 발화에 먼저 반응/)
       // 계약의 예시가 대사 한 블록이면 모델도 한 블록으로 답한다 — 장면의 박자를 보여 준다.
       expect(c.system).toContain('{"type":"narrative","speaker":null,"text":"scene"},{"type":"action","speaker":"토마스"')
     }
-    expect(n.system).toMatch(/서술과 묘사를 충분히/)
+    // 사용자가 묘사를 섞어 쓰면 그 묘사를 일어난 일로 받으라는 줄이 붙는다.
+    expect(n.system).toContain('지금 사용자는 묘사를 섞어 쓰고 있습니다')
+    expect(m.system).not.toContain('지금 사용자는 묘사를 섞어 쓰고 있습니다')
     for (const c of [m, n]) expect(c.system).toMatch(/thought 블록은 이 캐릭터가 속으로 삼킨 혼잣말/)
     // A reality character's chat is the in-person scene; its messages and calls live in the Reality layer.
     const met = buildContext(snapshot({ userInput: '뭐해', experienceType: 'reality' }))
@@ -191,9 +199,12 @@ describe('context builder', () => {
 
   it('lets a tense scene run longer, more so for ECHO', () => {
     const tense = { userInput: '응', activeEvents: [event()] }
-    expect(buildContext(snapshot(tense)).system).toMatch(/전체 1400자까지/)
-    expect(buildContext(snapshot(tense), 1, false, 'long').system).toMatch(/전체 2200자까지/)
-    expect(buildContext(snapshot(tense), 1, false, 'long').system).toMatch(/긴 대화는 장면 하나를 900~1600자로/)
+    // 분량 숫자는 정책이 자주 바뀐다 — 숫자가 아니라 '긴 대화가 더 길다'를 본다.
+    const cap = (system: string) => Number(/전체 (\d+)자까지/.exec(system)?.[1])
+    const base = buildContext(snapshot(tense)).system, long = buildContext(snapshot(tense), 1, false, 'long').system
+    expect(cap(base)).toBeGreaterThan(0)
+    expect(cap(long)).toBeGreaterThan(cap(base))
+    expect(long).toMatch(/긴 대화는 한 응답을 \d+~\d+자로/)
   })
 
   it('keeps the agency renderer on the measured brief directive', () => {
@@ -219,7 +230,8 @@ describe('context builder', () => {
 
   it('weights the scene when an event or emotion is active', () => {
     const c = buildContext(snapshot({ userInput: '응', activeEvents: [event()] }))
-    expect(c.system).toMatch(/행동과 환경 반응/)
+    expect(c.system).toMatch(/지금은 감정이나 사건이 걸린 장면입니다/)
+    expect(buildContext(snapshot({ userInput: '응' })).system).not.toMatch(/지금은 감정이나 사건이 걸린 장면입니다/)
   })
 
   it('forbids acting on the user\'s behalf', () => {
@@ -237,8 +249,10 @@ describe('context builder', () => {
   it('personality differences reach the model', () => {
     const jealous = buildContext(snapshot({ character: character({ jealousy: 95 }) }))
     const calm = buildContext(snapshot({ character: character({ jealousy: 5 }) }))
-    expect(jealous.system).toContain('질투 성향 95')
-    expect(calm.system).toContain('질투 성향 5')
+    // 수치는 숫자 그대로가 아니라 성향 문장으로 실린다.
+    expect(jealous.system).toContain('다른 사람에게 기대면 신경이 곤두선다')
+    expect(calm.system).toContain('질투를 거의 하지 않는다')
+    expect(jealous.system).not.toContain('질투를 거의 하지 않는다')
   })
 })
 
@@ -326,15 +340,24 @@ describe('초반 스토리 안내', () => {
 
 
 describe('유저 중심 장면 시점', () => {
-  it.each(['scene', 'long', 'brief'] as const)('anchors %s scenes in the user perspective without inventing reactions', style => {
+  // 11/11: 장면 답(scene·long)은 3인칭 과거형 소설체, 짧은 답(brief)만 사용자 1인칭 시점(USER_VIEWPOINT)이다.
+  it.each(['scene', 'long'] as const)('writes %s scenes as third-person past-tense prose without deciding for the user', style => {
     const system = buildContext(snapshot({ userInput: '누구세요?' }), 1, false, style).system
-    expect(system).toContain('limited second-person POV centered on the user')
+    expect(system).toContain('3인칭 소설체 과거형으로 씁니다')
+    expect(system).toContain("서술에서 '나'·'당신'으로 부르지 않습니다")
+    expect(system).toContain('사용자의 행동을 대신 정하지 않습니다')
+    expect(system).not.toContain('limited first-person POV')
+  })
+  it('anchors brief replies in the user perspective without inventing reactions', () => {
+    const system = buildContext(snapshot({ userInput: '누구세요?' }), 1, false, 'brief').system
+    expect(system).toContain('limited first-person POV')
+    expect(system).toContain("never uses '당신'")
     expect(system).toContain('sound, distance and visible actions addressed to them')
     expect(system).toContain('Never invent user actions, thoughts, feelings or bodily reactions')
-    expect(system).not.toContain('3인칭 장면 서술')
+    expect(system).not.toContain('3인칭 소설체 과거형으로 씁니다')
   })
   it('keeps messages and spoken calls in their own format', () => {
-    for (const mode of ['messenger', 'voice_call', 'video_call'] as const) expect(buildContext(snapshot({ mode })).system).not.toContain('limited second-person POV')
+    for (const mode of ['messenger', 'voice_call', 'video_call'] as const) expect(buildContext(snapshot({ mode })).system).not.toContain('limited first-person POV')
   })
 })
 

@@ -17,10 +17,11 @@ describe('life window', () => {
     expect(w.from).toEqual(kst('13:00'))
     expect(w.awake).toEqual(['근무', '쉬는 시간'])
   })
-  it('only sleeps through a night, keeps a long absence to the last day, and stops for an abandoned room', () => {
+  it('only sleeps through a night, and keeps a long absence — even an abandoned room — to the last day', () => {
     expect(lifeWindow({ lifeUntil: kst('00:00'), lastInteractionAt: kst('20:00', '2026-10-01'), now: kst('06:30'), routine, timeZone: tz })!.awake).toEqual([])
     expect(lifeWindow({ lifeUntil: null, lastInteractionAt: kst('19:00', '2026-09-30'), now: kst('19:00'), routine, timeZone: tz })!.from).toEqual(kst('19:00', '2026-10-01'))
-    expect(lifeWindow({ lifeUntil: null, lastInteractionAt: kst('19:00', '2026-09-28'), now: kst('19:00'), routine, timeZone: tz })).toBeNull()
+    // 12/7: 돌아온 사용자가 방에 들어올 때만 부르므로 오래 비운 방도 멈추지 않고 최근 하루를 산다.
+    expect(lifeWindow({ lifeUntil: null, lastInteractionAt: kst('19:00', '2026-09-28'), now: kst('19:00'), routine, timeZone: tz })!.from).toEqual(kst('19:00', '2026-10-01'))
   })
 })
 

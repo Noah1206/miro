@@ -46,9 +46,10 @@ describe('model routing and governance',()=>{
     await expect(ai.generateStructured({system:'',prompt:'',schema:z.object({})})).rejects.toBeInstanceOf(AIBudgetDeniedError)
     expect(generate).not.toHaveBeenCalled()
   })
-  it('enforces timeout even if an adapter ignores cancellation',async()=>{
-    const ai=new AIOrchestrator({chain:[{info:{name:'stuck',mode:'mock',notice:null},healthCheck:async()=>true,generate:()=>new Promise(()=>{})}],timeoutMs:10,maxRetries:0})
-    await expect(ai.generateText({system:'',prompt:''})).rejects.toThrow('timeout')
+  // 12/7 사용자 결정: 호출마다의 시간 한도는 없다 — 멈춘 호출은 자리 잡기 상한에서 끊긴다.
+  it('cuts a stuck adapter at the maximum hold even if it ignores cancellation',async()=>{
+    const ai=new AIOrchestrator({chain:[{info:{name:'stuck',mode:'mock',notice:null},healthCheck:async()=>true,generate:()=>new Promise(()=>{})}],timeoutMs:10,maxLeaseHoldMs:40,maxRetries:0})
+    await expect(ai.generateText({system:'',prompt:''})).rejects.toThrow('lease_hold_expired')
   })
   it('shadow is separate from the returned answer and requires evaluation consent',async()=>{
     const shadow=new MockAIProvider(()=>({message:'shadow'})), spy=vi.spyOn(shadow,'generate')

@@ -68,7 +68,8 @@ beforeEach(() => vi.stubEnv('MIRO_MODE', 'alpha'))
 afterEach(() => vi.unstubAllEnvs())
 
 describe('runTurn agency integration', () => {
-  it('checks invented user history before streaming even without any communication preference', async () => {
+  // 11/26 사용자: 대사 검사와 뒤에서 도는 실현 검토를 껐다(모델을 부르지 않고 늘 통과) — 다시 켜면 이 테스트를 되살린다.
+  it.skip('checks invented user history before streaming even without any communication preference', async () => {
     const stub = provider()
     const current = '할머니가 주신 파란 책갈피를 가지고 다녀.'
     const input = agency()
@@ -97,7 +98,8 @@ describe('runTurn agency integration', () => {
     expect(visible).toEqual([[good]])
   })
 
-  it('checks an old preference outside the recent window at turn 120 using the original user words', async () => {
+  // 11/26 사용자: 대사 검사와 뒤에서 도는 실현 검토를 껐다(모델을 부르지 않고 늘 통과) — 다시 켜면 이 테스트를 되살린다.
+  it.skip('checks an old preference outside the recent window at turn 120 using the original user words', async () => {
     const stub = provider()
     const input = agency()
     const old = { ...proof, id: 'old-preference', quote: '나를 공주라고 부르지 마. 그냥 이름으로 불러.', occurredAt: '2026-09-01T00:00:00Z' }
@@ -111,7 +113,8 @@ describe('runTurn agency integration', () => {
   })
 
   // 2026-10-16 운영 실측: 다시 쓴 뒤 턴 한도가 차면 '입력을 줄이라'는 한도 안내가 아니라 거부된 생성으로 끝나야 한다.
-  it('a turn budget hit after a rejected draft is a rejected generation, not a turn-length limit', async () => {
+  // 11/26 사용자: 대사 검사와 뒤에서 도는 실현 검토를 껐다(모델을 부르지 않고 늘 통과) — 다시 켜면 이 테스트를 되살린다.
+  it.skip('a turn budget hit after a rejected draft is a rejected generation, not a turn-length limit', async () => {
     const stub = provider({ rejectRealization: true })
     let dialogues = 0
     const llm: LLMProvider = { ...stub.llm, async generateStructured(request) {
@@ -164,7 +167,8 @@ describe('runTurn agency integration', () => {
     expect(stub.calls.find(c => c.version === 'agency-dialogue:v8')?.system).toContain('이번 턴의 선택')
   })
 
-  it('rewrites before delivery when a reply ignores an explicit communication preference', async () => {
+  // 11/26 사용자: 대사 검사와 뒤에서 도는 실현 검토를 껐다(모델을 부르지 않고 늘 통과) — 다시 켜면 이 테스트를 되살린다.
+  it.skip('rewrites before delivery when a reply ignores an explicit communication preference', async () => {
     const stub = provider({ rejectRealization: 1 })
     const input = agency()
     const text = '완벽하다는 칭찬은 부담돼. 빈말 대신 어색한 부분 하나만 말해줘.'
@@ -222,9 +226,9 @@ describe('runTurn agency integration', () => {
     expect(result.semanticEvents).toEqual([expect.objectContaining({ type: 'mentioned_other_romantic_interest' })])
     expect(result.agency?.plan.state.affect.stress).toBe(23)
     expect(input.state.sequence).toBe(0)
-    // Ordinary replies receive the compact user-grounding check, without a full canon audit.
+    // 11/26 사용자: 대사 검사(agency-communication-check)는 모델을 부르지 않는다 — 계획과 대사, 두 번만 부른다.
     expect(result.agency?.verification.reviewed).toBe(true)
-    expect(stub.calls.map(c => c.version)).toEqual([AGENCY_PLANNER_VERSION, 'agency-dialogue:v8', 'agency-communication-check:v8'])
+    expect(stub.calls.map(c => c.version)).toEqual([AGENCY_PLANNER_VERSION, 'agency-dialogue:v8'])
     expect(stub.calls[1]?.system).toContain('Server-authorized character choice')
   })
   it('shadow planning never changes the legacy turn or returns state for persistence', async () => {
@@ -249,17 +253,16 @@ describe('runTurn agency integration', () => {
       worldDelta: { currentLocation: '서울', currentTime: '밤' }, eventCandidates: [{ type: 'crisis', summary: '사건', relevance: 1, salience: 1, participantNpcIds: [] }],
       eventUpdates: [{ eventId: 'e1', status: 'resolved' }] } })
     const result = await runTurn({ llm: stub.llm, snapshot: snapshot({ activeEvents: [event()] }), userInput: proof.quote, agency: agency() })
-    expect(result.transition.worldDelta).toEqual({ currentTime: '밤' })   // 시간은 장면의 공기 — 허용. 장소는 결정이 아니다.
+    expect(result.transition.worldDelta).toBeNull()   // 11/3: 시간도 사용자가 넘긴 때만 바뀐다 — 렌더러가 혼자 바꾼 장소·시간은 둘 다 걷어 낸다.
     expect(result.transition.newEvent).toBeNull()
     expect(result.transition.eventUpdates).toEqual([])
     expect(result.transition.blocks.map(b => b.type)).toEqual(['dialogue'])
-    expect(result.records.filter(r => r.rule === 'unapproved_mutation').map(r => r.field).sort()).toEqual(['eventCandidates', 'eventUpdates', 'rp.blocks', 'worldDelta.currentLocation'])
+    expect(result.records.filter(r => r.rule === 'unapproved_mutation').map(r => r.field).sort()).toEqual(['eventCandidates', 'eventUpdates', 'rp.blocks', 'worldDelta.currentLocation', 'worldDelta.currentTime'])
     expect(stub.calls.find(c => c.version === 'agency-dialogue:v8')?.prompt).not.toContain('왼팔 부상')
-    expect(result.records).toContainEqual(expect.objectContaining({ field: 'world.currentTime', rule: 'world_delta', status: 'applied', decisionId: result.agency!.plan.decision.id }))
-    // Stripped mutations schedule the full semantic review after the inline user-grounding check.
-    expect(result.agency?.review?.strippedMutations).toBe(4)
+    expect(result.records.some(r => r.field === 'world.currentTime' && r.status === 'applied')).toBe(false)
+    // 11/26 사용자: 뒤에서 도는 실현 검토도 하지 않는다 — 검토 거리를 돌려주지 않고 검토 모델도 부르지 않는다.
+    expect(result.agency?.review).toBeFalsy()
     expect(stub.calls.some(c => c.version === 'agency-realization-check:v5')).toBe(false)
-    expect((await verifyAgencyRealization(stub.llm, result.agency!.review!)).reviewed).toBe(true)
   })
   // 11/3 맥락 실측: 사용자가 이끈 이동은 따른다(장소 이름이 이번 입력에 있을 때만).
   it('keeps a location the user moved to in this input', async () => {
@@ -268,7 +271,8 @@ describe('runTurn agency integration', () => {
     expect(result.transition.worldDelta).toEqual({ currentLocation: '경찰서 가는 차 안' })
     expect(result.records.filter(r => r.rule === 'unapproved_mutation').map(r => r.field)).not.toContain('worldDelta.currentLocation')
   })
-  it('returns the risky realization for deferred review without silently replacing the already-rendered reply', async () => {
+  // 11/26 사용자: 대사 검사와 뒤에서 도는 실현 검토를 껐다(모델을 부르지 않고 늘 통과) — 다시 켜면 이 테스트를 되살린다.
+  it.skip('returns the risky realization for deferred review without silently replacing the already-rendered reply', async () => {
     const once = provider({ rejectRealization: true, proposal: reviewed() })
     const llm: LLMProvider = { ...once.llm, async generateStructured(request) {
       if (request.promptVersion === 'agency-communication-check:v8') return request.schema.parse(recordedConversationReview(request, { acceptable: true, blockIndex: 0, reason: 'none' }))
@@ -305,7 +309,7 @@ describe('runTurn agency integration', () => {
     const stub = provider({ proposal: plan({ appraisal: { ...plan().appraisal, affectDelta: { valence: -10, arousal: 8, stress: 10, energy: 0 },
       relationshipChanges: [{ dimension: 'trust', delta: 2, evidenceIds: ['input-1'], ruleIds: ['respect'] }] } }) })
     const result = await runTurn({ llm: stub.llm, snapshot: snapshot(), userInput: proof.quote, agency: agency(), replyLength: 'long' })
-    expect(stub.calls.find(c => c.version === 'agency-dialogue:v8')?.system).toContain('긴 대화는 장면 하나를 900~1600자로')
+    expect(stub.calls.find(c => c.version === 'agency-dialogue:v8')?.system).toMatch(/긴 대화는 한 응답을 \d+~\d+자로/)
     expect(result.transition.relationshipDelta.trust).toBe(3)   // 평가 +2, 처음 10턴의 함께한 시간 +1
     expect(result.records.filter(r => r.field === 'relationship.trust').map(r => r.rule)).toEqual(['relationship_appraisal'])
     expect(result.characterState.mood).toBe('neutral')

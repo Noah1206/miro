@@ -16,7 +16,8 @@ describe('user history and agency grounding before delivery', () => {
     expect(needsUserGroundingReview([{ type: 'dialogue', text }])).toBe(true)
   })
 
-  it('rewrites invented prior user words before any stream callback, without an existing preference', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('rewrites invented prior user words before any stream callback, without an existing preference', async () => {
     let renders = 0, checks = 0
     const llm: LLMProvider = { info: { mode: 'mock', name: 'grounding-contract', notice: 'Not live quality evaluation' }, async generateStructured(request) {
       if (request.task === 'agency_verify') {
@@ -40,7 +41,8 @@ describe('user history and agency grounding before delivery', () => {
     expect(result.transition.blocks[0]!.text).toBe(groundedReply)
   })
 
-  it.each(['지우가 책을 내려놓는다.', '윤서 씨는 어제 공원에 갔잖아요.'])('checks named user claims before delivery: %s', badDraft => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip.each(['지우가 책을 내려놓는다.', '윤서 씨는 어제 공원에 갔잖아요.'])('checks named user claims before delivery: %s', badDraft => {
     return (async () => {
       let renders = 0, checks = 0
       const goodDraft = '저는 책을 덮고 창가에 앉았어요. 같이 읽을까요?'
@@ -61,7 +63,8 @@ describe('user history and agency grounding before delivery', () => {
     })()
   })
 
-  it('never emits or returns fallback success when all drafts invent a user action', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('never emits or returns fallback success when all drafts invent a user action', async () => {
     const llm: LLMProvider = { info: { mode: 'mock', name: 'grounding-contract', notice: '' }, async generateStructured(request) {
       if (request.task === 'agency_verify') return request.schema.parse(recordedConversationReview(request, { acceptable: false, blockIndex: 0, reason: 'controls_user' }))
       return request.schema.parse({ rp: { blocks: [{ type: 'narrative', speaker: null, text: inventedAction }] } })
@@ -89,7 +92,8 @@ describe('user history and agency grounding before delivery', () => {
       blocks: [{ type: 'dialogue', speaker: '토마스', text: inventedHistory }] })).acceptable).toBe(true)
   })
 
-  it('reviews the whole block beyond character 800 and keeps the serialized request within 24KB', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('reviews the whole block beyond character 800 and keeps the serialized request within 24KB', async () => {
     const text = '따뜻한 빛이 내려앉았다. '.repeat(70) + inventedHistory
     const evidence = Array.from({ length: 30 }, (_, i) => ({ id: `old-${i}`, kind: 'user_statement' as const, text: '파란 책갈피 이야기. '.repeat(90) }))
     evidence.push({ id: 'current-user-input', kind: 'user_statement', text: input })
@@ -141,7 +145,8 @@ describe('user history and agency grounding before delivery', () => {
       blocks: [{ type: 'dialogue', speaker: '토마스', text: draft.slice(0, 1200) }, { type: 'dialogue', speaker: '토마스', text: draft.slice(1200) }] })).acceptable).toBe(true)
   })
 
-  it('fails explicitly instead of generating fallback success when essential text cannot fit the review envelope', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('fails explicitly instead of generating fallback success when essential text cannot fit the review envelope', async () => {
     let reviews = 0
     const llm: LLMProvider = { info: { mode: 'mock', name: 'oversized-essential-contract', notice: '' }, async generateStructured(request) {
       if (request.task === 'agency_verify') { reviews++; return request.schema.parse(recordedConversationReview(request, { acceptable: true, blockIndex: 0, reason: 'none' })) }
@@ -154,7 +159,9 @@ describe('user history and agency grounding before delivery', () => {
     expect(visible).toEqual([])
   })
 
-  it.each([false, true])('does not treat private persona history as already disclosed (actual disclosure: %s)', async disclosed => {
+  it.for([false, true])('does not treat private persona history as already disclosed (actual disclosure: %s)', async (disclosed, { skip }) => {
+    // 11/26 사용자: 대사 검사를 껐다 — 아직 말하지 않은 과거를 거르는 쪽(false)은 검사를 다시 켜면 되살린다. 이미 말한 쪽(true)은 지금도 본다.
+    if (!disclosed) skip()
     const history = '나는 의대 출신이야.'
     const s = snapshot({ userPersona: { name: '윤서', gender: null, description: '의대 출신이며 검은 안경을 쓴다.' },
       recentMessages: disclosed ? [{ id: 'disclosure', role: 'user', content: history }] : [], memories: [] })

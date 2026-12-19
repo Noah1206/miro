@@ -16,7 +16,8 @@ describe('experimental conversation review rollout', () => {
     }
   })
 
-  it('retains the deployed small explicit-preference check while the ledger is off', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('retains the deployed small explicit-preference check while the ledger is off', async () => {
     vi.stubEnv('MIRO_FEATURE_STRICT_CONVERSATION_REVIEW', '0')
     const llm: LLMProvider = { info: { mode: 'mock', name: 'rollout-contract', notice: '' }, async generateStructured(request) {
       expect(request.promptVersion).toBe('agency-communication-check:v3')
@@ -31,6 +32,16 @@ describe('experimental conversation review rollout', () => {
       recentUserMessages: [], groundingEvidence: [], blocks: [{ text: '우리 아기 왔어?', type: 'dialogue', speaker: '캐릭터' }],
     })
     expect(result).toMatchObject({ acceptable: false, reason: 'violates_boundary', claimsChecked: 0 })
+  })
+
+  // 11/26 사용자: 대사 검사는 하지 않는다(턴마다 모델 호출이 늘어 느리고 비쌌다) — 모델을 부르지 않고 늘 통과시킨다.
+  it('never calls the model for the communication check and always accepts', async () => {
+    let calls = 0
+    const llm = { info: { mode: 'mock', name: 'review-off', notice: '' }, async generateStructured() { calls++; throw new Error('must not be called') } } as unknown as LLMProvider
+    const result = await verifyCommunicationPreferences(llm, { evidence: [], recentUserMessages: [{ text: '자기야라고 부르지 마.' }],
+      blocks: [{ type: 'dialogue', speaker: '토마스', text: '자기야, 왔어?' }] })
+    expect(result).toMatchObject({ acceptable: true, blocksChecked: 1 })
+    expect(calls).toBe(0)
   })
 
   it('requires an explicit opt-in to run the full source review', () => {

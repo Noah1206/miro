@@ -26,7 +26,9 @@ describe('shared turn cost envelope', () => {
   })
   it('rejects oversized input and all further calls once the delivered turn is closed', () => {
     const meter = new TurnMeter(.1, 1000, 1000)
-    expect(meter.reserve({ ...request, prompt: '가'.repeat(200) }, model)).toBeNull()
+    // 11/10: 입력은 바이트가 아니라 글자 수로 잰다(한국어 1글자 ≈ 1토큰) — 글자 수 + 여유 512 가 한도 1000 을 넘어야 막힌다.
+    expect(meter.reserve({ ...request, prompt: '가'.repeat(200) }, model)).toBeTruthy()
+    expect(new TurnMeter(.1, 1000, 1000).reserve({ ...request, prompt: '가'.repeat(500) }, model)).toBeNull()
     meter.closed = true
     expect(meter.reserve(request, model)).toBeNull()
   })

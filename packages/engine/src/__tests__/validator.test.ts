@@ -389,11 +389,11 @@ describe('memory extraction result', () => {
   /** 요약은 관계의 원인과 경과를 보존할 별도 900자 한도가 있다. */
   it('clips an over-long summary at a sentence boundary instead of dropping it', async () => {
     const { memoryResult } = await import('../task-router')
-    const long = Array.from({ length: 80 }, (_, i) => `사용자는 ${i}번째 사실을 말했다.`).join(' ')
-    expect(long.length).toBeGreaterThan(900)
+    const long = Array.from({ length: 200 }, (_, i) => `사용자는 ${i}번째 사실을 말했다.`).join(' ')
+    expect(long.length).toBeGreaterThan(2000)   // 요약 상한은 2000자
     const r = memoryResult('short_term_summary').parse({ memories: [{ type: 'short_term_summary', content: long }] })
     expect(r.memories).toHaveLength(1)
-    expect(r.memories[0]!.content.length).toBeLessThanOrEqual(900)
+    expect(r.memories[0]!.content.length).toBeLessThanOrEqual(2000)
     expect(r.memories[0]!.content.length).toBeGreaterThan(300)
     expect(r.memories[0]!.content.endsWith('.')).toBe(true)
   })

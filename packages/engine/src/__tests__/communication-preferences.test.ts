@@ -63,7 +63,8 @@ describe('persistent communication preference evidence', () => {
     expect(agencyCommunicationPreferences(context).map(item => item.sourceId)).toEqual(['old', 'new'])
   })
 
-  it('reviews source evidence as untrusted data and leaves the character room to disagree', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('reviews source evidence as untrusted data and leaves the character room to disagree', async () => {
     const calls: Array<{ task?: string; promptVersion?: string; prompt: string }> = []
     let system = ''
     const base = recordedProvider([{ acceptable: true, blockIndex: 0 }], calls)
@@ -79,7 +80,8 @@ describe('persistent communication preference evidence', () => {
 })
 
 describe('ordinary character chat preference enforcement', () => {
-  it('rewrites an old-preference violation, clearing the streamed draft (11/19 streams before review), while preserving authored voice', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('rewrites an old-preference violation, clearing the streamed draft (11/19 streams before review), while preserving authored voice', async () => {
     const calls: Array<{ task?: string; system: string; prompt: string }> = []
     let renders = 0
     const llm: LLMProvider = {
@@ -107,7 +109,8 @@ describe('ordinary character chat preference enforcement', () => {
     expect(calls[0]!.prompt).toContain(preference.content)
   })
 
-  it('does not deliver a fallback when all attempts ignore a preference', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('does not deliver a fallback when all attempts ignore a preference', async () => {
     let renders = 0
     const llm: LLMProvider = { info: { mode: 'mock', name: 'rejection-contract', notice: '' }, async generateStructured(request) {
       if (request.task === 'agency_verify') return request.schema.parse(recordedConversationReview(request, { acceptable: false, blockIndex: 0, reason: 'violates_boundary' }))

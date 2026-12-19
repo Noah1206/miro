@@ -211,7 +211,8 @@ export async function runAgencyTurn(opts: {
       if (proposal.worldDelta?.currentLocation && !fromUser(proposal.worldDelta.currentLocation)) { rejected.push('worldDelta.currentLocation'); proposal.worldDelta = { ...proposal.worldDelta, currentLocation: undefined } }
       // 11/3: 시간도 사용자가 넘긴 때만 바꾼다 — 사용자 말 없이 밤→아침으로 건너뛰던 것.
       if (proposal.worldDelta?.currentTime && !fromUser(proposal.worldDelta.currentTime) && !TIME_CUE.test(opts.userInput)) { rejected.push('worldDelta.currentTime'); proposal.worldDelta = { ...proposal.worldDelta, currentTime: undefined } }
-      if (proposal.worldDelta && !proposal.worldDelta.currentTime && !proposal.worldDelta.worldStatus) proposal.worldDelta = null
+      // 12/19: 장소만 남은 변화도 살린다 — 11/3 에 사용자가 옮긴 장소를 받게 하고도 이 줄이 시간·상태만 봐서, 장소만 옮긴 턴은 통째로 버려졌다(테스트는 그때부터 실패).
+      if (proposal.worldDelta && !proposal.worldDelta.currentLocation && !proposal.worldDelta.currentTime && !proposal.worldDelta.worldStatus) proposal.worldDelta = null
       if (proposal.sceneDelta?.location && !fromUser(proposal.sceneDelta.location)) { rejected.push('sceneDelta.location'); proposal.sceneDelta = { ...proposal.sceneDelta, location: undefined } }
       if (proposal.eventCandidates.length) { rejected.push('eventCandidates'); proposal.eventCandidates = [] }
       if (proposal.eventUpdates.length) { rejected.push('eventUpdates'); proposal.eventUpdates = [] }

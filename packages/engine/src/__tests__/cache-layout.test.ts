@@ -1,3 +1,4 @@
+import { POLICY } from '@miro/config'
 import { describe, expect, it } from 'vitest'
 import { anchoredRecent, buildContext, type RecentMessage } from '../context'
 import { snapshot } from './fixtures'
@@ -31,8 +32,8 @@ describe('cache layout (11/16)', () => {
     for (let turn = 20; turn < 40; turn++) {
       const c = buildContext(snapshot({ recentMessages: room(turn), turnCount: turn, userInput: '다음' }), 1, false, 'scene', true)
       const now = c.history!
-      // 기준 개수(30)보다 짧아지지 않는다.
-      expect(now.length).toBeGreaterThanOrEqual(30)
+      // 기준 개수(POLICY.context.recentMessageCount)보다 짧아지지 않는다.
+      expect(now.length).toBeGreaterThanOrEqual(POLICY.context.recentMessageCount)
       // 앞 턴의 덩이들이 그대로 앞에 있으면 캐시가 걸린다. 첫 덩이는 머리말이 붙어 있어 시작점이 같을 때만 같다.
       if (previous && !previous.every((block, i) => now[i] === block)) breaks++
       previous = now

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AIBudgetDeniedError, AIContentBlockedError } from '@miro/providers'
 import { UnsafeContentError } from '../../safety'
-import { AgencyCompilationError, compileAuthoredCharacter, hashAuthoredCharacter } from '../compiler'
+import { AgencyCompilationError, AUTHORED_LIMITS, compileAuthoredCharacter, hashAuthoredCharacter } from '../compiler'
 import { DOCUMENT, compileProposal, recordedProvider } from './fixtures'
 
 afterEach(() => vi.unstubAllEnvs())
@@ -140,7 +140,9 @@ describe('authored character compilation', () => {
   })
 
   it('rejects unbounded source input before model calls', async () => {
-    expect(() => hashAuthoredCharacter({ fields: { personality: '가'.repeat(12_001) }, explicitFields: ['personality'] })).toThrow()
+    // 상한은 AUTHORED_LIMITS(한 칸 10만 자·전체 50만 자) — 긴 설정을 받도록 올렸다. 상한 바로 위에서 막히고 바로 아래는 받는다.
+    expect(() => hashAuthoredCharacter({ fields: { personality: '가'.repeat(AUTHORED_LIMITS.fieldText + 1) }, explicitFields: ['personality'] })).toThrow()
+    expect(() => hashAuthoredCharacter({ fields: { personality: '가'.repeat(12_001) }, explicitFields: ['personality'] })).not.toThrow()
   })
 
   it('preserves a full indexed lorebook and scenario examples within the aggregate source budget', async () => {

@@ -4,6 +4,11 @@ import { POLICY } from '@miro/config'
 import { chatModelOptions, resolveChatModel } from '../chat-models'
 const plan = vi.hoisted(() => vi.fn(async () => 'free'))
 vi.mock('@/lib/usage/guard', () => ({ effectivePlan: plan }))
+// 11/26 가입 1년 할인: 값을 낼 때 가입일을 DB 에서 읽는다 — 단위 테스트는 DB 없이, '회원 없음'(= 할인 받는 사람, 방문자와 같은 값)으로 답하는 가짜 조회를 쓴다.
+vi.mock('@miro/db', async original => {
+  const query = { from: () => query, where: () => query, limit: async () => [] }
+  return { ...(await original<typeof import('@miro/db')>()), db: { select: () => query } }
+})
 const models = [
   { id: 'basic', provider: 'mock', providerModelId: 'basic', tier: 'small', capabilities: ['dialogue'], maxContextTokens: 32768, inputCost: 0.3, outputCost: 2.5, maxOutputTokens: 8192 },
   { id: 'advanced', provider: 'mock', providerModelId: 'advanced', tier: 'premium', capabilities: ['dialogue'], maxContextTokens: 32768, inputCost: 0.3, outputCost: 2.5, maxOutputTokens: 8192 },

@@ -1,3 +1,4 @@
+import { POLICY } from '@miro/config'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AIOrchestrator, MockAIProvider, type GenerationRequest, type LLMProvider } from '@miro/providers'
 import { runTurn } from '../orchestrator'
@@ -158,7 +159,7 @@ describe('runTurn — state update pipeline', () => {
       seen.push(o.maxTokens); return buildMockProposal(o.prompt, { characterName: '토마스' })
     } }
     await runTurn({ llm: llm as never, snapshot: snapshot(), userInput: '안녕' })
-    expect(seen).toEqual([2048])
+    expect(seen).toEqual([POLICY.chatTier.miro.maxOutputTokens])   // 11/11 분량 확대로 6144
   })
 
   it('writes the longer ECHO scene only when the tier asks for it', async () => {
@@ -168,9 +169,10 @@ describe('runTurn — state update pipeline', () => {
     ] })
     await runTurn({ llm: capturing(), snapshot: snapshot(), userInput: '안녕' })
     await runTurn({ llm: capturing(), snapshot: snapshot(), userInput: '안녕', replyLength: 'long' })
-    expect(systems[0]).toContain('기본 대화는 장면에 필요한 만큼만 씁니다')
-    expect(systems[1]).toContain('긴 대화는 장면 하나를 900~1600자로')
-    expect(versions).toEqual(['dialogue:v1+scene-beats+voice-conversation-v3', 'dialogue:v1+scene-long+voice-conversation-v3'])
+    // 분량 숫자는 정책이 자주 바뀐다 — 어느 분량 지시가 실렸는지만 본다. 긴 답은 모자라면 한 번 이어 쓴다(11/26, 판 이름 끝에 +cont).
+    expect(systems[0]).toMatch(/기본 대화는 한 응답을 \d+~\d+자로/)
+    expect(systems[1]).toMatch(/긴 대화는 한 응답을 \d+~\d+자로/)
+    expect(versions.filter(v => !v?.endsWith('+cont'))).toEqual(['dialogue:v1+scene-beats+voice-conversation-v3', 'dialogue:v1+scene-long+voice-conversation-v3'])
   })
 
   it('asks for the tier output limit, still bounded by what the model allows', async () => {

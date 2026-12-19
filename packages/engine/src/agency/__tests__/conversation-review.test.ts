@@ -98,7 +98,8 @@ describe('server-checked conversation evidence ledger', () => {
       .toMatchObject({ acceptable: false, issue: 'source_quote_mismatch' })
   })
 
-  it('computes the common verifier result from supplied sources rather than the model claiming support', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('computes the common verifier result from supplied sources rather than the model claiming support', async () => {
     const llm: LLMProvider = { info: { mode: 'mock', name: 'proof-contract', notice: 'Synthetic contract only' }, async generateStructured(request) {
       expect(request.maxTokens).toBe(1536)
       expect(request.thinking).toBe('medium')

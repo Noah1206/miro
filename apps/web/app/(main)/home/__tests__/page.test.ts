@@ -1,36 +1,67 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Home from '../page'
-import { homeUnveilEnabled } from '@/lib/home-mode'
 
-vi.mock('@/lib/auth', () => ({ currentUser: async () => ({ id: 'home-viewer' }) }))
-vi.mock('@/lib/home', () => ({ homeSections: async () => ({ ranking: [], genres: [] }) }))
-vi.mock('@/lib/home-mode', () => ({ homeUnveilEnabled: vi.fn() }))
-vi.mock('@/lib/ops/archive', () => ({ unreadContactCount: async () => 0 }))
+// 홈은 여러 번 다시 짜였다(11/25 배너·랭킹·탐색 격자) — 예전 '미로 오리지널 줄·언베일 토글' 테스트 대신 지금 화면의 배너 규칙을 본다.
+type Viewer = { id: string; adultVerifiedAt: Date | null; displayName: null; email: null }
+const h = vi.hoisted(() => ({ user: null as Viewer | null, minor: false }))
+const card = (id: string, over: object = {}) => ({ id, slug: id, name: id, isPublic: true, isOfficial: false, adultOnly: false, coverExplicit: false, veiled: true, plays: 1, relationshipKeywords: [], images: [], ...over })
+
+vi.mock('@/lib/auth', () => ({ currentUser: async () => h.user }))
+vi.mock('@/lib/home', () => ({
+  // 언베일을 안 켠 사람: 목록(all)에는 일반 작품만, 성인 전용은 hiddenAdult 로 따로 온다.
+  homeSections: async () => ({ all: [card('safe')], hiddenAdult: [card('adult', { adultOnly: true }), card('explicit-cover', { adultOnly: true, coverExplicit: true })] }),
+  hotCounts: async () => new Map(),
+  interleaveAudience: (list: unknown[]) => list,
+}))
+vi.mock('@/lib/home-mode', () => ({ homeUnveilEnabled: async () => false }))
+vi.mock('@/lib/payments/minor', () => ({ knownMinor: async () => h.minor }))
+vi.mock('@/lib/account-profile', () => ({ accountProfile: async () => null }))
 vi.mock('@/lib/observe', () => ({ measured: (_: string, task: () => unknown) => task() }))
-vi.mock('@/lib/i18n/server', () => ({ getT: async () => (key: string) => key }))
+vi.mock('@/lib/i18n/server', () => ({ getT: async () => (key: string) => key, getLanguage: async () => 'ko' }))
 vi.mock('@/components/ui', () => ({
   Page: ({ children }: { children: React.ReactNode }) => React.createElement('main', null, children),
   LogoMark: () => null,
   TransitionLink: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement('a', { href }, children),
 }))
 vi.mock('@/components/site-footer', () => ({ SiteFooter: () => null }))
-vi.mock('../audience-select', () => ({ AudienceSelect: () => React.createElement('button', null, '전체') }))
-vi.mock('../row', () => ({ Row: () => null }))
-vi.mock('../banner', () => ({ HomeBanner: () => null }))
-vi.mock('../bell', () => ({ NotificationBell: () => null }))
-vi.mock('../unveil-toggle', () => ({ HomeUnveilToggle: ({ enabled }: { enabled: boolean }) => React.createElement('button', { role: 'switch', 'aria-checked': enabled }) }))
-vi.mock('../../stories/home-row', () => ({ OriginalStoriesRow: () => React.createElement('section', { 'aria-label': '미로 오리지널' }, React.createElement('a', { href: '/stories/published-story' }, '공개 작품')) }))
+vi.mock('@/components/chat-side', () => ({ ChatSide: () => null }))
+vi.mock('@/components/character-card', () => ({ CharacterCard: () => null }))
+vi.mock('../home-chrome', () => ({ HeaderTools: () => null, HomeSubnav: () => null }))
+vi.mock('../view-beacon', () => ({ HomeViewBeacon: () => null, HomeVoiceWake: () => null }))
+vi.mock('../voice-soon-sheet', () => ({ VoiceSoonSheet: () => null }))
+vi.mock('../hot-ranking', () => ({ HotRanking: ({ lists }: { lists: { month: Array<{ id: string }> } }) => React.createElement('section', { 'data-ranking': lists.month.map(c => c.id).join(',') }) }))
+vi.mock('../banner-slider', () => ({ BannerSlider: ({ works, events }: { works: Array<{ id: string }>; events: unknown[] }) =>
+  React.createElement('section', { 'data-banner-works': works.map(c => c.id).join(','), 'data-banner-events': events.length }) }))
 
+const member = (adultVerifiedAt: Date | null = null): Viewer => ({ id: 'home-viewer', adultVerifiedAt, displayName: null, email: null })
+const render = async () => renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }))
+
+beforeEach(() => { vi.stubGlobal('React', React); h.user = null; h.minor = false })
 afterEach(() => vi.unstubAllGlobals())
-describe('home published stories', () => {
-  it.each([false, true])('keeps published works visible when Unveil is %s', async enabled => {
-    vi.stubGlobal('React', React)
-    vi.mocked(homeUnveilEnabled).mockResolvedValue(enabled)
-    const html = renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }))
-    expect(html).toContain('aria-label="미로 오리지널"')
-    expect(html).toContain('href="/stories/published-story"')
-    expect(html).toContain(`aria-checked="${enabled}"`)
+
+describe('home banner', () => {
+  // 12/17 사용자: 배너는 19 토글과 상관없이 성인 인기 작품도 — 단 표지 자체가 노출인 작품은 19 를 안 켠 사람에게 뺀다.
+  it.each([['a visitor', null], ['a member whose age is unknown', member()]])('shows adult-only works with a safe cover to %s', async (_who, user) => {
+    h.user = user
+    const html = await render()
+    expect(html).toContain('data-banner-works="adult"')
+    expect(html).toContain('data-banner-events="1"')
+    expect(html).toContain('data-ranking="safe"')
+  })
+
+  // 12/19 사용자: 미성년으로 확인된 회원에게는 배너의 성인 작품을 뺀다(행사 배너만) — 랭킹·목록은 그대로.
+  it('leaves only the event banner for a member known to be a minor', async () => {
+    h.user = member(); h.minor = true
+    const html = await render()
+    expect(html).toContain('data-banner-works=""')
+    expect(html).toContain('data-banner-events="1"')
+    expect(html).toContain('data-ranking="safe"')
+  })
+
+  it('does not consult the minor check for a member whose adult verification is valid', async () => {
+    h.user = member(new Date()); h.minor = true
+    expect(await render()).toContain('data-banner-works="adult"')
   })
 })

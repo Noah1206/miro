@@ -19,7 +19,8 @@ describe('P0 safety and memory', () => {
     const ok = await runTurn({ llm: live(async o => { tasks.push(o.task); return o.task === 'agency_verify'
       ? recordedConversationReview(o) : buildMockProposal(o.prompt, { characterName: '토마스' }) }), snapshot: snapshot(), userInput: '안녕하세요' })
     expect(ok.providerMode).toBe('live')
-    expect(tasks).toEqual(['dialogue', 'dialogue', 'agency_verify'])
+    // 11/26 사용자: 대사 검사(agency_verify)도 하지 않는다 — 한 턴에 모델을 부르는 일은 대사뿐이다.
+    expect(tasks).toEqual(['dialogue', 'dialogue'])
   })
   it('includes the prior summary and 24 messages in incremental summarization', async () => {
     const s = snapshot({ memories: [{ id: '11111111-1111-4111-8111-111111111111', sessionId: 's1', characterId: 'c1', type: 'short_term_summary', content: '루나라는 고양이', importance: .1, persistence: .1, confidence: 1, tags: [], sourceMessageId: null, createdAt: new Date() }],
@@ -60,7 +61,7 @@ describe('P0 safety and memory', () => {
     await analyzeMemory(live(async o => {
       expect(o.maxTokens).toBeGreaterThanOrEqual(1500)
       expect(o.system).toContain('갈등의 원인')
-      expect(o.system).toContain('최대 900자')
+      expect(o.system).toMatch(/최대 \d+자의 short_term_summary/)   // 길이는 정책(지금 2000자)이 정한다
       return { memories: parsed.memories }
     }), 'memory_summary', correction, s)
   })

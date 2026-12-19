@@ -9,7 +9,8 @@ import { recordedConversationReview, snapshot } from './fixtures'
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
 describe('ordinary chat policy through the shared provider resolver', () => {
-  it.each([false, true])('reviews a short reply before delivery with continuity=%s and retains the scene cost envelope', async continuity => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip.each([false, true])('reviews a short reply before delivery with continuity=%s and retains the scene cost envelope', async continuity => {
     vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify(definitions.map(model => model.tier !== 'small' ? model
       : { ...model, capabilities: [...model.capabilities, 'agency_verify'] })))
     vi.stubEnv('MIRO_AGENCY_VERIFY_MODEL_ID', 'claude-sonnet')

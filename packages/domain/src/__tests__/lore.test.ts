@@ -40,7 +40,9 @@ describe('lorebook', () => {
   it('ranks by how many keywords the turn hits, and caps the count', () => {
     const lore = [e(['민준'], 'A'), e(['민준', '형'], 'B'), e(['카페'], 'C'), e(['주말'], 'D'), e(['생일'], 'E')]
     expect(selectLore(lore, '민준 형')[0]!.content).toBe('B')
-    expect(selectLore(lore, '민준 형 카페 주말 생일')).toHaveLength(LORE_LIMITS.selected)
+    // 한 번에 싣는 수는 LORE_LIMITS.selected 까지 — 상한보다 많이 걸리게 만들어 본다.
+    const many = Array.from({ length: LORE_LIMITS.selected + 2 }, (_, i) => e([`열쇠${i}번`], `L${i}`))
+    expect(selectLore(many, many.map(x => x.keywords[0]).join(' '))).toHaveLength(LORE_LIMITS.selected)
   })
 
   it('drops empty content and clips over-long input', () => {

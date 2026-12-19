@@ -77,8 +77,9 @@ describe('chat visible viewport binding', () => {
     class Textarea { closest() { return {} } }
     const doc = Object.assign(new EventTarget(), { activeElement: new Textarea() as Textarea | null })
     const styles = new Map<string, string>()
-    const room = { dataset: {} as Record<string, string>, style: { setProperty: (key: string, value: string) => styles.set(key, value) },
-      contains: () => true, getBoundingClientRect: () => ({ top: 0 }) } as unknown as HTMLElement
+    // 방 요소에도 scroll 을 듣는다(안쪽 스크롤 추적) — 가짜 방도 이벤트를 받을 수 있어야 한다.
+    const room = Object.assign(new EventTarget(), { dataset: {} as Record<string, string>, style: { setProperty: (key: string, value: string) => styles.set(key, value) },
+      contains: () => true, getBoundingClientRect: () => ({ top: 0 }) }) as unknown as HTMLElement
     const frames = new Map<number, FrameRequestCallback>()
     let sequence = 0
     vi.stubGlobal('window', win); vi.stubGlobal('document', doc)

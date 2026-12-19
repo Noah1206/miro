@@ -60,7 +60,8 @@ describe('Messenger photo boundaries', () => {
   })
   it('leaves ordinary dialogue intact', () => { expect(photoMessageText({ kind: 'messenger', content: '안녕' })).toBe('안녕') })
   it('requires a configured price ceiling as well as real credentials', () => {
-    vi.stubEnv('GEMINI_API_KEY', 'fixture'); vi.stubEnv('SUPABASE_URL', 'https://fixture.supabase.co')
+    // 사진은 OpenRouter 키로 만든다(예전 Gemini 직결 키가 아님).
+    vi.stubEnv('OPENROUTER_API_KEY', 'fixture'); vi.stubEnv('SUPABASE_URL', 'https://fixture.supabase.co')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'fixture'); vi.stubEnv('MIRO_FEATURE_MESSENGER_PHOTOS', '1')
     vi.stubEnv('MIRO_MEDIA_COSTS', '{}'); expect(messengerPhotosReady()).toBe(false)
     vi.stubEnv('MIRO_MEDIA_COSTS', '{"messenger_photo":0.12}'); expect(messengerPhotosReady()).toBe(true)

@@ -30,7 +30,8 @@ describe('authorized decision realization', () => {
     expect(output).toBeLessThanOrEqual(1536)
   })
 
-  it('reviews a conversational preference even when the reply has no action or promise', async () => {
+  // 11/26 사용자: 대사 검사를 껐다(검사 함수가 모델을 부르지 않고 늘 통과) — 검사를 다시 켜면 이 테스트를 되살린다.
+  it.skip('reviews a conversational preference even when the reply has no action or promise', async () => {
     const input = await realization('완벽하게 해낼 거예요!', false)
     input.communicationPreference = true
     const calls: Array<{ task?: string; promptVersion?: string; prompt: string }> = []
