@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { characters, db, officialVoices } from '@miro/db'
 import { createAI } from '@miro/providers'
 import { afterResponse } from '@/lib/defer'
+import { inLine } from './in-line'
 import { observe } from '@/lib/observe'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { matchSpeaker } from '@/lib/voice-text'
@@ -75,7 +76,7 @@ export async function refreshVoiceCast(characterId: string, userId: string | nul
 /** 저장 뒤에 돌린다 — 저장은 모델을 기다리지 않는다. 실패하면 칸은 그대로이고, 다음 저장이 다시 시도한다. */
 export async function scheduleVoiceCast(characterId: string, userId: string): Promise<void> {
   await afterResponse(async () => {
-    try { await refreshVoiceCast(characterId, userId) } catch (e) {
+    try { await inLine(() => refreshVoiceCast(characterId, userId)) } catch (e) {
       observe('voice_cast.failed', { characterId, error: (e as Error).message })
     }
   })

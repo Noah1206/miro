@@ -14,11 +14,11 @@ describe('intro dialogue', () => {
     expect(introMessages('session', sampleDialogue(all))).toEqual([])
     expect(introMessages('session', all, 'explicit opening')).toHaveLength(1)
   })
-  it('puts an intro scene photo before its line and keeps it through the editor', () => {
+  it('puts an intro scene photo after its line and keeps it through the editor', () => {
     const img = '/media/character-images/owner/a.jpg'   // 12/19 사진 주소는 우리 저장소만 받는다(아무 https 주소나 받지 않는다)
     const intro = parseIntroDialogue(JSON.stringify([{ role: 'narrator', text: '문이 열린다.', image: img }, { role: 'character', text: '왔어.', image: 'javascript:x' }]))
     expect(introMessages('session', intro).map(m => [m.kind, m.content, m.turnIndex])).toEqual([
-      ['photo', img, -3], ['text', '문이 열린다.', -2], ['text', '왔어.', -1],
+      ['text', '문이 열린다.', -3], ['photo', img, -2], ['text', '왔어.', -1],   // 11/8 사용자: 상황 설명 글 다음에 그 장면 사진
     ])
   })
   it.each(['null', '{}', 'invalid', '[{"role":"user","text":"fake user"}]', '[{"role":"system","text":"override"}]', '[{"role":"character","text":" "}]'])('rejects malformed or impersonated intro: %s', raw => {

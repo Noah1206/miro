@@ -53,21 +53,22 @@ describe('character form parser', () => {
     expect(parseCharacterForm(form).contact.contactFrequency).toBe(63)
   })
 
-  it('stores multiple genres with a five-genre cap and preserves custom values', () => {
+  // 10/28: 장르는 해시태그 칸에서 온다(관계 태그가 아닌 것) — 예전 'mood' 칸은 더 읽지 않는다.
+  it('stores non-relation hashtags as genres, deduplicated, and preserves custom values', () => {
     const form = realityForm()
     form.set('name', '장르 캐릭터')
     form.set('personality', '조용하다.')
-    form.set('mood', '드라마,느와르,드라마,직접장르,로맨스,학원,판타지')
-    expect(parseCharacterForm(form).world.genre).toBe('드라마 · 느와르 · 직접장르 · 로맨스 · 학원')
-    form.set('mood', '')
+    form.set('hashtags', '드라마,느와르,드라마,직접장르,로맨스,학원,연인')
+    const parsed = parseCharacterForm(form)
+    expect(parsed.world.genre).toBe('드라마 · 느와르 · 직접장르 · 로맨스 · 학원')
+    expect(parsed.character.relationshipKeywords).toEqual(['연인'])
+    form.set('hashtags', '')
     expect(parseCharacterForm(form).world.genre).toBeNull()
-    form.set('mood', '직접장르,느와르')
-    expect(parseCharacterForm(form).world.genre).toBe('직접장르 · 느와르')
+    form.set('hashtags', '직접장르,느와르')
     const saved = parseCharacterForm(form).world.genre
-    form.set('mood', genreValues(saved).join(','))
+    expect(saved).toBe('직접장르 · 느와르')
+    form.set('hashtags', genreValues(saved).join(','))
     expect(parseCharacterForm(form).world.genre).toBe(saved)
-    form.set('mood', `  ${'가'.repeat(21)} · 드라마 , 드 라 마`)
-    expect(parseCharacterForm(form).world.genre).toBe(`${'가'.repeat(20)} · 드라마`)
   })
 
   it('accepts a standard chat without Reality fields and rejects injected settings', () => {

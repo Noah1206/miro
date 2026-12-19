@@ -5,6 +5,7 @@ import { keepAuthorItems, parseRelationshipProfile, type RelationshipProfile } f
 import { compileRelationshipProfile, temperamentHash, temperamentSource } from '@miro/engine'
 import { createAI } from '@miro/providers'
 import { afterResponse } from '@/lib/defer'
+import { inLine } from './in-line'
 import { observe } from '@/lib/observe'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { userAdult } from '@/lib/simulation/room-adult'
@@ -48,7 +49,7 @@ export async function refreshRelationshipProfile(characterId: string, userId: st
 /** 저장 뒤에 돌린다 — 저장은 모델을 기다리지 않는다. 실패하면 표는 그대로(없으면 기본 규칙)이고, 다음 저장이 다시 시도한다. */
 export async function scheduleRelationshipProfile(characterId: string, userId: string): Promise<void> {
   await afterResponse(async () => {
-    try { await refreshRelationshipProfile(characterId, userId) } catch (e) {
+    try { await inLine(() => refreshRelationshipProfile(characterId, userId)) } catch (e) {
       observe('relationship_profile.failed', { characterId, error: (e as Error).message })
     }
   })

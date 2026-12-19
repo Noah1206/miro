@@ -6,6 +6,7 @@ import { resolveAdultVerification } from '@miro/providers'
 import { verificationPrefix } from '@/lib/adult-verify'
 import { requireUser } from '@/lib/auth'
 import { confirmAdult, type AdultVerifyOutcome } from '@/lib/adult-verify'
+import { adultVerified } from '@/lib/adult-valid'
 import { INTL_LOCALE, msg } from '@/lib/i18n'
 import { getLanguage, getT } from '@/lib/i18n/server'
 
@@ -44,7 +45,7 @@ export async function adultVerificationState() {
   const [t, language] = await Promise.all([getT(), getLanguage()])
   const locked = !canRetryVerification(u?.failed ?? null, new Date())
   return {
-    verified: !!u?.verified,
+    verified: adultVerified(u?.verified),
     locked: locked ? t('인증에 실패했습니다. {at} 이후에 다시 시도할 수 있습니다.', { at: verifyRetryAt(u!.failed)!.toLocaleString(INTL_LOCALE[language]) }) : null,
     client: provider.client ?? null, prefix: verificationPrefix(user.id), notice: provider.info.notice,
   }

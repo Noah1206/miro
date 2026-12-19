@@ -44,7 +44,7 @@ export function useUnveilEnable({ signedIn, returnTo, onChange }: { signedIn: bo
     })
   }
   const sheets = <>
-    <Sheet open={verification !== null} onClose={() => setVerification(null)} title={t('최초 1회 성인 인증')}>
+    <Sheet open={verification !== null} onClose={() => setVerification(null)} title={t('성인 인증')}>
       <div className="stack" style={{ gap: 16, padding: '0 var(--gutter) var(--space-5)' }}>
         <p>{t('인증을 마치면 언베일로 전환돼요. 다음부터는 토글만으로 켜고 끌 수 있어요.')}</p>
         {verification && <AdultVerificationPanel state={verification} returnTo={returnTo} onDone={() => apply(true, true)} />}

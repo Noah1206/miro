@@ -2871,5 +2871,7 @@
   "쓰던 작품 「{name}」이 남아 있어요.": "You have an unsaved work: “{name}”.",
   "쓰던 작품이 남아 있어요.": "You have an unsaved work.",
   "이어서 쓰기": "Continue",
-  "인트로 대화를 한 줄 이상 적어야 이 시작 설정이 저장돼요.": "Add at least one intro line or this start won't be saved."
+  "인트로 대화를 한 줄 이상 적어야 이 시작 설정이 저장돼요.": "Add at least one intro line or this start won't be saved.",
+  "언베일을 켜려면 성인 인증이 필요해요.": "Adult verification is required to turn on Unveil.",
+  "가입 후 1년 동안 {n}% 할인된 값이에요. 그 뒤에는 줄 그은 정가가 적용돼요.": "These prices are {n}% off for your first year after signing up. After that, the struck-through list price applies."
 }

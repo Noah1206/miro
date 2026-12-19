@@ -5,6 +5,7 @@ import { adultCharacter, gateMature, mentionsMinor, type MatureGate } from '@mir
 import { adultModelReady, resolveAdultVerification } from '@miro/providers'
 import { msg } from '@/lib/i18n'
 import { getPersona, getConversationPersona } from '@/lib/persona'
+import { adultVerified } from '@/lib/adult-valid'
 
 /** 서버 기준 성인 표현 허용 판정. 클라이언트 토글 값을 믿지 않는다. 11/8 베타 테스터 예외 삭제 — 누구나 본인인증으로 연다. */
 export async function matureGateFor(userId: string, characterId: string): Promise<MatureGate> {
@@ -17,7 +18,7 @@ export async function matureGateFor(userId: string, characterId: string): Promis
     .where(and(eq(characterVisualIdentities.characterId, characterId), eq(characterVisualIdentities.isActive, true)))
     .orderBy(desc(characterVisualIdentities.version)).limit(1)
   return gateMature({
-    adultVerifiedAt: u?.v ?? null, maturePolicyAgreedAt: u?.p ?? null,
+    adultVerifiedAt: adultVerified(u?.v) ? u!.v : null, maturePolicyAgreedAt: u?.p ?? null,
     hasRealPersonReference: vi?.real ?? false,
   })
 }

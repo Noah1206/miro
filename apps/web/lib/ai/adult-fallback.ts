@@ -1,4 +1,5 @@
 import { AIContentBlockedError, adultModelReady, adultRegistry, createAI } from '@miro/providers'
+import { adultVerified } from '@/lib/adult-valid'
 import { eq } from 'drizzle-orm'
 import { db, users } from '@miro/db'
 
@@ -19,7 +20,7 @@ export function createAIWithAdultFallback(opts: Opts): AI {
       // 12/4 보안: 성인 허용 모델로 다시 보내는 건 본인인증한 성인의 방만 — 전엔 방·나이를 보지 않아 청소년 방의 하루 생활·먼저 연락 문구도 그 모델이 썼다. 아니면 막힌 그대로 둔다(11/18 이전 동작).
       const userId = opts.context?.userId
       const [u] = userId ? await db.select({ verified: users.adultVerifiedAt }).from(users).where(eq(users.id, userId)).limit(1) : []
-      if (!u?.verified) throw e
+      if (!adultVerified(u?.verified)) throw e
       adult ??= createAI({ ...opts, context: { ...opts.context!, adult: true } })
       return adult.generateStructured(req)
     }

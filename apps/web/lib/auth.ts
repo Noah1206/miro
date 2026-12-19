@@ -1,4 +1,5 @@
 import { randomBytes, createHash } from 'node:crypto'
+import { adultVerified } from './adult-valid'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { eq, and, isNull, gt } from 'drizzle-orm'
@@ -74,7 +75,9 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
     ))
     .limit(1))
 
-  return rows[0] ?? null
+  // 12/19 성인 인증은 1년 — 지난 인증은 화면 어디서나 '인증 안 함'으로 본다(설정의 인증 버튼·탐색 태그 등).
+  const row = rows[0]
+  return row ? { ...row, adultVerifiedAt: adultVerified(row.adultVerifiedAt) ? row.adultVerifiedAt : null } : null
 })
 
 export async function requireUser(): Promise<SessionUser> {

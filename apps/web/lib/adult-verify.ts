@@ -4,6 +4,7 @@ import { db, users, userSettings } from '@miro/db'
 import { canRetryVerification, verifyRetryAt } from '@miro/domain'
 import { resolveAdultVerification } from '@miro/providers'
 import { msg } from '@/lib/i18n'
+import { adultVerified } from '@/lib/adult-valid'
 
 const DI_TAKEN = msg('이미 다른 계정에서 본인인증에 쓰인 정보예요. 한 사람은 한 계정에서만 성인 인증을 할 수 있어요.')
 const diHash = (di: string) => 'sha256:' + createHash('sha256').update(di).digest('hex')
@@ -20,7 +21,7 @@ export type AdultVerifyOutcome = { ok: true } | { ok: false; reason: string | nu
  */
 export async function confirmAdult(userId: string, req: { birthDate?: string; identityVerificationId?: string }, now = new Date()): Promise<AdultVerifyOutcome> {
   const [u] = await db.select({ failedAt: users.adultVerifyFailedAt, verifiedAt: users.adultVerifiedAt }).from(users).where(eq(users.id, userId)).limit(1)
-  if (u?.verifiedAt) return { ok: true }
+  if (adultVerified(u?.verifiedAt, now.getTime())) return { ok: true }   // 1년이 지났으면 다시 인증한다
   if (!canRetryVerification(u?.failedAt ?? null, now)) return { ok: false, reason: null, lockedUntil: verifyRetryAt(u!.failedAt) }
   if (req.identityVerificationId && !req.identityVerificationId.startsWith(verificationPrefix(userId))) {
     return { ok: false, reason: '본인인증 결과를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.', lockedUntil: null }

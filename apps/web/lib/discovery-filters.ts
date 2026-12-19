@@ -3,6 +3,8 @@
 export const DISCOVERY_GROUPS = [
   { id: 'mood', title: '분야/분위기', tags: ['현대물', '캠퍼스물', '오피스물', '판타지', '현대 판타지', '무협', '사극', '이세계물', '아포칼립스', '서바이벌', '일상', '로맨스', '러브코미디', '순애', '하렘', '시뮬레이션', '미스터리', '스릴러', '고수위', '개그', '힐링물'] },
   { id: 'heroine', title: '히로인', tags: ['누나', '연상', '연하', '밀프', '유부녀', '과부', '새엄마', '사모님', '친구 엄마', '선배', '후배', '상사', '여사친', '소꿉친구', '첫사랑', '전 여친', '퀸카', '일진녀', '아가씨', '영애', '성녀', '여기사', '악녀', '서큐버스', '수인', '구미호', '엘프'] },
+  // 12/19 사용자: 고를 태그가 전부 남성향(히로인)이라 여성향 작품은 붙일 태그가 없었다 — 남자 캐릭터 묶음(11/10 승인한 목록에서 다른 묶음과 겹치는 것만 뺌).
+  { id: 'hero', title: '남자 캐릭터', tags: ['다정남', '집착남', '츤데레남', '냉미남', '능글남', '연상남', '연하남', '계략남', '순정남', '짝사랑남', '재벌', '황제', '조폭'] },
   { id: 'character', title: '직업', tags: ['대학생', '교수', '과외 선생님', '간호사', '의사', '승무원', '트레이너', '비서', '회사원', '아이돌', '배우', '모델', '메이드', '경찰', '헌터', '마법사', '기사', '공주'] },
   { id: 'relation', title: '성격', tags: ['츤데레', '쿨데레', '얀데레', '다정한', '도도한', '까칠한', '싸가지', '수줍은', '순진한', '애교 많은', '유혹적인', '도발적인', '욕구불만', '질투 많은', '헌신적인', '집착하는', '갭모에', '자존심 센', '복종적인', '리드하는'] },
   { id: 'play', title: '관계/전개', tags: ['NTR', 'NTL', 'MTR', '금단', '불륜', '배덕', '비밀 연애', '계약 연애', '동거', '조교', '참교육', '혐관', '주종', '주종 역전', '처지 역전', '정조 역전', '재회', '짝사랑', '협박', '임신', '착정'] },
@@ -41,9 +43,10 @@ export function availableDiscoveryGroups(cards: DiscoveryCard[], hideEmpty = fal
     const popular = group.tags.filter(tag => scores.get(tag)! > 0).slice(0, 3)
     if (popular.length) group.popularTags = popular
   }
-  if (hideEmpty) {
+  // 12/19 남자 캐릭터 묶음은 누구에게나 걸리는 작품이 있는 태그만 — 새로 넣은 묶음이라 처음엔 흐린 태그만 한 줄 늘어난다.
+  {
     const texts = cards.map(card => normalize([card.name, card.role, card.occupation, card.tagline, card.genre, ...card.relationshipKeywords].filter(Boolean).join(' ')))
-    for (const group of groups) group.tags = group.tags.filter(tag => { const needles = discoveryTagNeedle(tag).split('/').map(normalize); return texts.some(text => needles.some(needle => text.includes(needle))) })
+    for (const group of groups) if (hideEmpty || group.id === 'hero') group.tags = group.tags.filter(tag => { const needles = discoveryTagNeedle(tag).split('/').map(normalize); return texts.some(text => needles.some(needle => text.includes(needle))) })
   }
   return groups.filter(group => group.tags.length)
 }
