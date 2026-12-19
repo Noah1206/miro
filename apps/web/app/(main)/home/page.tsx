@@ -16,6 +16,7 @@ import { HomeViewBeacon, HomeVoiceWake } from './view-beacon'
 import { VoiceSoonSheet } from './voice-soon-sheet'
 import { ChatSide } from '@/components/chat-side'
 import { feature, voicePaused } from '@miro/config'
+import { knownMinor } from '@/lib/payments/minor'
 
 const SITE = 'https://miroapp.app'
 const homeJsonLd = {
@@ -43,15 +44,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   // 12/9 뺐다가 12/11 사용자: 여성향 다시 — 공식 여성향 8개 재공개(output/ads/hidden-female-2026-12-09.txt).
   const audience = raw === 'male' || raw === 'female' ? raw : undefined
   // 11/20 사용자: 알림 종을 뺐다 — 안 읽은 연락 수도 더는 읽지 않는다.
-  const [sections, unveil, profile] = await Promise.all([
+  const [sections, unveil, profile, minor] = await Promise.all([
     measured('nav.home_data', () => homeSections(user?.id ?? null, audience)),  // 11/12: 로그인 전에도 이름·소개 그대로(19세 막 시절의 글자 비우기 삭제)
     homeUnveilEnabled(user?.id ?? null),
     user ? accountProfile(user) : null,
+    user && !user.adultVerifiedAt ? knownMinor(user.id) : false,
   ])
   const [t, language] = await Promise.all([getT(), getLanguage()])
   // 11/25 사용자: 배너 아래 '지금 가장 핫한' — 기간별 대화한 사람 수 순, 탭마다 10개(11/27 사용자: 1~10위까지만).
   const pool = sections.all.filter(c => c.isPublic || c.isOfficial)
-  // 12/17 사용자: 배너는 19 토글과 상관없이 성인 인기 작품도(목록에서 뺀 것까지).
+  // 12/17 사용자: 배너는 19 토글과 상관없이 성인 인기 작품도(목록에서 뺀 것까지). 12/19 사용자: 미성년으로 확인된 회원에게는 뺀다(행사 배너만 남는다).
   const bannerPool = [...pool, ...sections.hiddenAdult.filter(c => c.isPublic || c.isOfficial)]
   const hot = await hotCounts(bannerPool.map(c => c.id))
   const liveMoods = new Set(availableDiscoveryGroups(pool, true).find(g => g.id === 'mood')?.tags.map(tag => tag.slice(tag.indexOf(':') + 1)) ?? [])
@@ -93,7 +95,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
       {/* 12/4 사용자: 배너 작품 카드는 언세이프(성인 전용) 인기 작품 4장 — 표지 그림은 그대로 보여 준다(누르면 상세에서 19 인증). 표지 그림 자체가 노출(coverExplicit)인 작품은 언베일 켠 사람에게만. 12/17 사용자: 19 토글과 상관없이 넣는다 — 단 19 를 안 켠 사람에게 표지가 가려지는(노출 표지) 작품은 배너에서 뺀다(같은 날 사용자). */}
       {/* 12/4 사용자: 랭킹과 겹치지 않게 — 인기 랭킹(전체·신작)에 나온 작품은 빼고 그다음 인기순. */}
-      <BannerSlider works={bannerPool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && !(c.coverExplicit && c.veiled) && !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
+      <BannerSlider works={minor ? [] : bannerPool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && !(c.coverExplicit && c.veiled) && !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
         { href: '/create', src: '/events/creator-carbon-wide-5.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') },
       ]} />
       {/* 12/12 사용자: 배너 밑 공지 한 줄(컴퓨터만 — 휴대폰은 배너가 없다). 글을 바꾸려면 이 줄만 고친다. */}

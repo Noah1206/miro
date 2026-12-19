@@ -20,3 +20,12 @@ export async function isMinor(userId: string): Promise<boolean> {
   return u.birth ? minorOn(u.birth) : true
 }
 
+
+/**
+ * 미성년으로 확인된 회원인가 — 생년월일이 만 19세 미만이거나 만 14세 미만으로 가입한 경우(성인 인증을 마쳤으면 아니다).
+ * 나이를 모르는 회원은 아니다. 12/19 사용자: 이런 회원에게는 홈 배너의 성인 작품을 뺀다.
+ */
+export async function knownMinor(userId: string): Promise<boolean> {
+  const [u] = await db.select({ birth: users.birthDate, under14: users.under14, verified: users.adultVerifiedAt }).from(users).where(eq(users.id, userId)).limit(1)
+  return !!u && !u.verified && (u.under14 || minorOn(u.birth))
+}
