@@ -6,7 +6,11 @@ import { LogoMark } from '@/components/ui'
 
 export type VoiceOption = { id: string; label: string; mine?: boolean; image?: string | null }
 type Filter = 'all' | 'female' | 'male' | 'mine'
-const DEFAULT_VOICE_NAME = '지환'
+export const DEFAULT_VOICE_NAME = '지환'
+/** 12/21 기본 목소리(지환)의 사진 — 만들기 목소리 탭의 동그란 사진 줄에서 쓴다. */
+export const DEFAULT_VOICE_IMAGE = '/voice-default.jpg'
+/** 공식 목소리 이름('성우 여', '여성 …')으로 성별을 나눈다. */
+export const voiceGender = (label: string): 'female' | 'male' | null => /여성|성우 여/.test(label) ? 'female' : /남성|성우 남/.test(label) ? 'male' : null
 
 /**
  * 목소리 고르기(10/31, 플링 순위 목록 모양을 사용자와 HTML 로 맞춤) — 위에 알약 거르기, 아래에 동그란 아이콘 + 성별(옅게)·이름 두 줄 목록.
@@ -18,7 +22,7 @@ const DEFAULT_VOICE_NAME = '지환'
 export function VoiceList({ voices, value, onChange, autoLabel, compact = false, hiddenName = 'voiceId' }: { voices: VoiceOption[]; value: string; onChange: (id: string) => void; autoLabel?: string; compact?: boolean; hiddenName?: string }) {
   const t = useT()
   const [filter, setFilter] = useState<Filter>('all')
-  const gender = (l: string) => /여성|성우 여/.test(l) ? 'female' : /남성|성우 남/.test(l) ? 'male' : null
+  const gender = voiceGender
   const shown = voices.filter((v) => filter === 'all' || (filter === 'mine' ? v.mine : gender(v.label) === filter))
   const pills: Array<[Filter, string]> = [['all', t('전체')], ['female', t('여성')], ['male', t('남성')], ...(voices.some((v) => v.mine) ? [['mine', t('내 음성')] as [Filter, string]] : [])]
   // 기본 목소리(음성 서버 DEFAULT_VOICE, 남성)는 사람 이름으로 보인다(10/31 사용자) — 이름이라 번역하지 않는다

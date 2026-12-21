@@ -132,6 +132,8 @@ export const TABS: Array<{ key: CreateTab; label: string }> = [
   { key: 'intro', label: msg('시작') },
   { key: 'lore', label: msg('설정') },
   { key: 'situations', label: msg('사진·음악') },
+  // 12/21 사용자: 목소리는 만들 때 캐릭터마다 바로 정한다(11/12 에 숨겼던 탭을 다시 보인다). 음성 기능이 꺼진 환경에선 숨긴다(character-form hiddenTabs).
+  { key: 'voice', label: msg('목소리') },
   // 12/8 사용자: 기록관·대화방 화면은 고급에서 빼서 따로.
   { key: 'archive', label: msg('기록관') },
   { key: 'screens', label: msg('대화방 화면') },
@@ -257,7 +259,7 @@ export function StepNav({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t
  */
 const SIDEBAR_HINT: Partial<Record<CreateTab, string>> = {
   profile: msg('이름·사진·캐릭터 설정'), intro: msg('인트로·시작 상황·페르소나'), lore: msg('세계관·설정집·상태창'),
-  situations: msg('상황 사진·BGM'), archive: msg('세계관 자료·웹사이트'), screens: msg('버튼으로 여는 선택지·지도'), settings: msg('태그·공개·기본값'), advanced: msg('명령어·엔딩'),
+  situations: msg('상황 사진·BGM'), voice: msg('캐릭터마다 목소리 고르기'), archive: msg('세계관 자료·웹사이트'), screens: msg('버튼으로 여는 선택지·지도'), settings: msg('태그·공개·기본값'), advanced: msg('명령어·엔딩'),
 }
 export function CreateSidebar({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[] }) {
   const t = useT()

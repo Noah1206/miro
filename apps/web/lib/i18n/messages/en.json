@@ -2875,5 +2875,9 @@
   "언베일을 켜려면 성인 인증이 필요해요.": "Adult verification is required to turn on Unveil.",
   "가입 후 1년 동안 {n}% 할인된 값이에요. 그 뒤에는 줄 그은 정가가 적용돼요.": "These prices are {n}% off for your first year after signing up. After that, the struck-through list price applies.",
  "Carbon 무료 이용권": "Carbon free pass",
- "{date}까지": "until {date}"
+ "{date}까지": "until {date}",
+ "캐릭터마다 목소리 고르기": "Pick a voice for each character",
+ "캐릭터마다 목소리를 골라 주세요. 눌러서 들어 보면 바로 선택돼요.": "Pick a voice for each character. Tap one to hear it — that selects it.",
+ "주인공 · 내레이션": "Lead · narration",
+ "함께 나오는 캐릭터": "Supporting character"
 }

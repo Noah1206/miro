@@ -33,7 +33,7 @@ import type { CustomPhotoScene } from '@/lib/photo-scenes'
 import { Segmented, SelectField, StepSlider } from './settings-controls'
 import { TransitionLink, useToast } from '@/components/ui'
 import { carbonPassNotice } from './actions'
-import { VoiceList, type VoiceOption } from './voice-list'
+import { type VoiceOption } from './voice-list'
 import { CastProfiles, CastVoices, MBTI_TYPES, castJson, castPhotosJson, castProfilesJson, type CastMember } from './cast-editor'
 import { CommandEditor } from './command-editor'
 import type { CharacterCommand } from '@miro/db'
@@ -252,6 +252,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const [media, setMedia] = useState<CharacterMedia>(i.media)
   const audience = i.audience
   const can = capabilities
+  // 12/21 목소리 탭은 음성 기능이 켜진 환경에서만(꺼져 있으면 목록이 비어 고를 게 없다).
+  const hiddenTabs: CreateTab[] = can.characterVoice ? [] : ['voice']
   const [hobbies, setHobbies] = useState(i.hobbies)
   const [dislikes, setDislikes] = useState(i.dislikes)
   // 자동 채우기(10/19)가 넣은 값. uncontrolled 칸은 key 를 바꿔 다시 그리며 defaultValue 로 받는다 — 빈 칸에만 넣으므로 적은 값을 덮지 않는다.
@@ -383,11 +385,11 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           noValidate: 안 보이는 탭의 칸(사이트 주소 등)이 브라우저 검증에 걸리면 버튼이 무반응이었다 — 값은 서버가 다듬는다. */}
       <form ref={formRef} onSubmit={submit} noValidate onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) e.preventDefault() }} className="stack" style={{ gap: 0 }}>
 
-        <CreateHeader tab={tab} onTab={openTab} experienceType={experienceType} canSubmit={canSubmit}
+        <CreateHeader tab={tab} onTab={openTab} hidden={hiddenTabs} experienceType={experienceType} canSubmit={canSubmit}
           onBlocked={() => toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') }))} canDraft={!!name.trim()} pending={pending}
           missingHint={canSubmit ? (isPublic ? t('공개 게시') : linkShared ? t('링크로만 공유') : t('나만 보기')) : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
           buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref} />
-        <CreateSidebar tab={tab} onTab={openTab} />
+        <CreateSidebar tab={tab} onTab={openTab} hidden={hiddenTabs} />
         {/* 12/19 만들기에 다시 들어오면 늘 빈 폼이라 저장 안 한 글에 닿을 길이 없었다 — 남아 있으면 물어본다(자동으로 덮지 않는다: 새로 쓰려는 사람도 있다). */}
         {resume && !resumeHidden && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px var(--gutter) 0', padding: '10px 12px', borderRadius: 10, background: 'var(--color-surface-2)', fontSize: 14 }}>
           <span style={{ flex: '1 1 160px', minWidth: 0 }}>{resume.name ? t('쓰던 작품 「{name}」이 남아 있어요.', { name: resume.name }) : t('쓰던 작품이 남아 있어요.')}</span>
@@ -663,13 +665,10 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         {/* ── 상황별 사진(10/28) — 인트로 옆 탭 ── */}
         {/* 10/28: 목소리는 캐릭터와 따로 — 만들어 둔 음성(내 음성·공식) 중에서 고른다. 음성은 '나 → 내 캐릭터 → 음성' 에서 만든다. */}
         <Panel id="voice" show={tab === 'voice'}>
-          <Section title={t('목소리')}>
-            {/* 기본 목소리(지환)는 늘 있으니 목록은 늘 보인다 */}
-            <VoiceList voices={voices} value={voiceId} onChange={setVoiceId} />
-            {castMode === 'multi' && <div style={{ marginTop: 'var(--space-5)' }}>
-              <p className="t-caption" style={{ margin: '0 0 8px', color: 'var(--color-text-secondary)' }}>{t('위 목소리는 주인공·내레이션 목소리예요. 아래에서 등장인물마다 목소리를 고정하세요. 같은 목소리를 여러 인물에 써도 돼요.')}</p>
-              <CastVoices cast={cast} voices={voices} onChange={setCast} />
-            </div>}
+          <Section title={t('목소리')} subtitle={t('캐릭터마다 목소리를 골라 주세요. 눌러서 들어 보면 바로 선택돼요.')}>
+            {/* 12/21 사용자: 캐릭터 줄은 프로필 탭의 이름·추가한 캐릭터를 그대로 따라간다. 주인공 목소리는 이 숨은 칸으로, 추가한 캐릭터는 ensembleVoices 로 폼에 실린다. */}
+            <input type="hidden" name="voiceId" value={voiceId} />
+            <CastVoices main={{ name, voice: voiceId, onChange: setVoiceId }} cast={castMode === 'multi' ? cast : []} voices={voices} onChange={setCast} />
             <TransitionLink href="/my/voices" className="t-caption" style={{ display: 'inline-block', marginTop: 16, color: 'var(--color-lavender-200)' }}>{t('내 음성 만들기')} →</TransitionLink>
           </Section>
         </Panel>
@@ -751,7 +750,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         </Panel>
 
         {/* ── 소개 페이지 ── */}
-        {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} />}
+        {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} hidden={hiddenTabs} />}
         <Panel id="site-preview" show={desktop && tab === 'archive' && !!sitePreview}>
           {sitePreview && <iframe key={sitePreview.id} src={sitePreview.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups"
             style={{ display: 'block', width: '100%', height: 'calc(100dvh - 96px)', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-1)' }} />}

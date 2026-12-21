@@ -7,3 +7,18 @@
 }
 @keyframes flow { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .flow { animation: none; color: var(--color-lavender-200); background: none; } }
+
+/* 12/21 사용자: 만들기 목소리 탭 — 캐릭터마다 한 줄, 동그란 목소리 사진이 가로로 늘어서고 옆으로 민다. 누르면 들리면서 선택된다(고른 사진은 라벤더 고리 + 체크, 들리는 동안 분홍·주황 고리). */
+.strip { display: flex; gap: 28px; overflow-x: auto; scrollbar-width: none; padding: 28px 24px; border-radius: 10px; background: var(--color-surface-2); }
+.strip::-webkit-scrollbar { display: none; }
+.col { width: 96px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.av { position: relative; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: var(--color-surface-3) center top / cover no-repeat; }
+.sel .av { box-shadow: 0 0 0 3px var(--color-surface-2), 0 0 0 6px var(--color-lavender-500); }
+.on .av { box-shadow: 0 0 0 3px var(--color-surface-2), 0 0 0 6px #ec4899; animation: voiceRing 1s ease-in-out infinite alternate; }
+@keyframes voiceRing { to { box-shadow: 0 0 0 3px var(--color-surface-2), 0 0 0 8px #fb923c; } }
+.ck { position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--color-lavender-500); color: #fff; border: 2px solid var(--color-surface-2); }
+.tx { text-align: center; min-width: 0; max-width: 100%; }
+.tx b { display: block; font-size: 17px; font-weight: 500; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel .tx b { font-weight: 700; }
+.tx span { font-size: 14px; line-height: 1.2; color: var(--color-text-secondary); }
+@media (prefers-reduced-motion: reduce) { .on .av { animation: none; } }

@@ -2,6 +2,7 @@ import { voicePaused } from '@miro/config'
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { db, officialVoices } from '@miro/db'
+import { readMedia, writeMedia } from '@/lib/storage/media'
 
 /**
  * 목소리 — 공식(ownerId null) + 회원이 직접 읽은 녹음(10/31). 엔진 쪽 목소리 ID 는 싣지 않는다 — 화면에는 이름만 간다.
@@ -190,9 +191,8 @@ export async function voicePreview(userId: string, id: string): Promise<ArrayBuf
  * 회원 목소리는 올릴 때 만든 미리 듣기, 공식 목소리는 처음 누를 때 GPU 가 한 번 만들어 둔 파일. 없으면 만들게 하고 'pending'.
  */
 export async function voiceSample(userId: string, id: string): Promise<ArrayBuffer | 'pending' | null> {
-  if (voicePaused()) return null
-  let path: string
-  if (!id) path = '/samples/asmr01'
+  let path: string, key: string
+  if (!id) { path = '/samples/asmr01'; key = 'asmr01' }
   else {
     const [row] = await db.select({ file: officialVoices.providerVoiceId, ownerId: officialVoices.ownerId, samples: officialVoices.samples }).from(officialVoices)
       .where(and(eq(officialVoices.id, id), selectable(userId))).limit(1)
@@ -200,7 +200,12 @@ export async function voiceSample(userId: string, id: string): Promise<ArrayBuff
     // 11/9: 녹음 하나로 올린 공식 목소리(voice:add — 민지·서연·도희·혜수·은아)도 파일은 회원 목소리 자리에 있다 — /samples 는 404 라 미리 듣기가 안 됐다.
     const uploaded = row.samples.some(s => s.path?.startsWith('modal:miro-user-voices/'))
     path = row.ownerId || uploaded ? `/voices/${row.file}/preview` : `/samples/${row.file}`
+    key = row.file
   }
+  // 12/21 사용자: 견본은 한 번 받은 파일을 서버 디스크(voice-samples)에 두고 쓴다 — 미리 듣기로는 음성 서버(GPU)를 깨우지 않고, 음성이 멈춘 동안에도 들린다.
+  const kept = await readMedia(SAMPLE_BUCKET, `${key}.wav`)
+  if (kept) return kept.buffer.slice(kept.byteOffset, kept.byteOffset + kept.byteLength) as ArrayBuffer
+  if (voicePaused()) return null
   const up = uploadBase()
   const res = await fetch(`${up.url}${path}`, { headers: up.headers, signal: AbortSignal.timeout(20_000) })
   if (res.status === 202) {
@@ -210,8 +215,12 @@ export async function voiceSample(userId: string, id: string): Promise<ArrayBuff
     }
     return 'pending'
   }
-  return res.ok ? res.arrayBuffer() : null
+  if (!res.ok) return null
+  const bytes = await res.arrayBuffer()
+  await writeMedia(SAMPLE_BUCKET, `${key}.wav`, new Uint8Array(bytes)).catch(() => { /* 다른 요청이 먼저 저장했거나 디스크 문제 — 이번 답은 그대로 보낸다 */ })
+  return bytes
 }
+const SAMPLE_BUCKET = 'voice-samples'
 
 /** 미리 듣기 뒤 '등록' — 이때부터 캐릭터에 고를 수 있다. */
 export async function activateUserVoice(userId: string, id: string): Promise<boolean> {
