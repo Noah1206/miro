@@ -49,6 +49,11 @@
   font-size: 16px; padding: 0 16px; outline: none; transition: border-color .15s; }
 .field:focus { border-color: #4a4a4a; }
 .field::placeholder { color: var(--color-text-tertiary); }
+/* 12/21 성별 표시 고르기 — 같은 모양 두 개, 누른 쪽만 채운다(다시 누르면 풀림) */
+.gender { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+.gender button { height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid #2e2f2f; background: var(--color-surface-2); color: var(--color-text-secondary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.gender button[aria-pressed='true'] { background: var(--color-text-primary); border-color: var(--color-text-primary); color: var(--color-bg); }
+.gender span { font-size: 12px; color: var(--color-text-tertiary); }
 
 /* 동의(토스·카카오식): 모두 동의 카드 + 체크 표시만 있는 항목 */
 .consent { margin-bottom: 24px; }

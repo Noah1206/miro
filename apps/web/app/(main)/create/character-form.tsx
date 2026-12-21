@@ -286,7 +286,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const [snap, setSnap] = useState<Snapshot | null>(null)
   const refreshSnap = () => { if (formRef.current) setSnap((prev) => { if (prev) [prev.photo, ...prev.gallery].forEach(url => { if (url?.startsWith('blob:')) URL.revokeObjectURL(url) }); return snapshot(formRef.current!) }) }
   const openTab = (next: CreateTab) => {
-    if (next === 'preview') refreshSnap()
+    if (next === 'preview' || next === 'voice') refreshSnap()   // 목소리 탭의 주인공 카드에 지금 사진을 보이려고
     setTab(next)
   }
   // 데스크톱(10/28, 위프·베이비챗식): 왼쪽 폼 + 오른쪽 고정 미리보기. 미리보기는 탭이 아니라 늘 보이고, 고칠 때마다(0.6초 뒤) 새로 그린다.
@@ -665,10 +665,10 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         {/* ── 상황별 사진(10/28) — 인트로 옆 탭 ── */}
         {/* 10/28: 목소리는 캐릭터와 따로 — 만들어 둔 음성(내 음성·공식) 중에서 고른다. 음성은 '나 → 내 캐릭터 → 음성' 에서 만든다. */}
         <Panel id="voice" show={tab === 'voice'}>
-          <Section title={t('목소리')} subtitle={t('캐릭터마다 목소리를 골라 주세요. 눌러서 들어 보면 바로 선택돼요.')}>
+          <Section title={t('목소리')} subtitle={t('캐릭터를 눌러 목소리를 골라 주세요. 사진을 누르면 미리 들을 수 있어요.')}>
             {/* 12/21 사용자: 캐릭터 줄은 프로필 탭의 이름·추가한 캐릭터를 그대로 따라간다. 주인공 목소리는 이 숨은 칸으로, 추가한 캐릭터는 ensembleVoices 로 폼에 실린다. */}
             <input type="hidden" name="voiceId" value={voiceId} />
-            <CastVoices main={{ name, voice: voiceId, onChange: setVoiceId }} cast={castMode === 'multi' ? cast : []} voices={voices} onChange={setCast} />
+            <CastVoices main={{ name, voice: voiceId, photo: snap?.photo, onChange: setVoiceId }} cast={castMode === 'multi' ? cast : []} voices={voices} onChange={setCast} onProfile={() => openTab('profile')} />
             <TransitionLink href="/my/voices" className="t-caption" style={{ display: 'inline-block', marginTop: 16, color: 'var(--color-lavender-200)' }}>{t('내 음성 만들기')} →</TransitionLink>
           </Section>
         </Panel>

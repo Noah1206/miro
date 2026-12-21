@@ -29,7 +29,8 @@ export async function createVoice(form: FormData): Promise<{ id: string } | { er
   const imageUrl = up.url
   const out = await createUserVoice({ userId: user.id, label: String(form.get('label') ?? ''), audio: new Uint8Array(await audio.arrayBuffer()),
     prompt, ownVoice: form.get('ownVoice') === 'on', cloneConsent: form.get('cloneConsent') === 'on',
-    shared: form.get('shared') === 'on', adult: form.get('adult') === 'on', termsVersion: termsVersion(), privacyVersion: privacyVersion(), imageUrl })
+    shared: form.get('shared') === 'on', adult: form.get('adult') === 'on', termsVersion: termsVersion(), privacyVersion: privacyVersion(), imageUrl,
+    gender: String(form.get('gender') ?? ''), description: String(form.get('description') ?? '') })
   revalidatePath('/my/voices')
   return out
 }

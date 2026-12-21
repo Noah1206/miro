@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n/client'
 import css from './voice-list.module.css'
 import { LogoMark } from '@/components/ui'
 
-export type VoiceOption = { id: string; label: string; mine?: boolean; image?: string | null }
+export type VoiceOption = { id: string; label: string; mine?: boolean; image?: string | null; gender?: 'female' | 'male' | null; description?: string | null }
 type Filter = 'all' | 'female' | 'male' | 'mine'
 export const DEFAULT_VOICE_NAME = '지환'
 /** 12/21 기본 목소리(지환)의 사진 — 만들기 목소리 탭의 동그란 사진 줄에서 쓴다. */

@@ -4,7 +4,7 @@ import { shrinkImage } from '@/lib/shrink-image'
 import { uploadSituationImage } from './actions'
 import { tracked } from './upload-tracker'
 import { useT } from '@/lib/i18n/client'
-import { DEFAULT_VOICE_IMAGE, DEFAULT_VOICE_NAME, VoiceLogo, voiceGender, type VoiceOption } from './voice-list'
+import { DEFAULT_VOICE_IMAGE, DEFAULT_VOICE_NAME, VoiceLogo, avatar, voiceGender, type VoiceOption } from './voice-list'
 import css from './voice-list.module.css'
 import type { CastProfile } from '@miro/domain'
 import { ChoiceChips, LabeledField, box, fieldFont, fieldPad } from './form-parts'
@@ -21,13 +21,16 @@ export const MBTI_TYPES = [
 export const MAX_CAST = 20
 
 /**
- * 목소리 탭(12/21 사용자) — 캐릭터마다 한 줄, 동그란 목소리 사진이 가로로 늘어서고 옆으로 민다. 사진을 누르면 그 목소리가 들리면서 선택되고, 다시 누르면 멈춘다.
- * 캐릭터를 여기서 따로 적지 않는다 — 프로필 탭에서 만든 주인공(main)과 추가한 캐릭터(cast)가 이름 그대로 줄이 되고, 이름을 바꾸거나 더하면 바로 따라온다.
+ * 목소리 탭(12/21 사용자) — 캐릭터마다 카드 한 장(얼굴·이름·역할, 오른쪽에 지금 고른 목소리), 누르면 그 카드만 펼쳐져 목소리 목록이 나온다.
+ * 목소리 줄: 동그란 사진(누르면 미리 듣기만) + 이름·성별 글자 칩 + 설명 한 줄 + 오른쪽 '선택'. 듣기와 고르기를 나눴다 — 여러 개 들어 보고 고른다.
+ * 캐릭터를 여기서 따로 적지 않는다 — 프로필 탭에서 이름을 적은 주인공(main)과 추가한 캐릭터(cast)만 카드가 되고, 이름을 바꾸거나 더하면 바로 따라온다. 이름이 없으면 카드도 없다.
  * 주인공 줄(i = -1)의 '' 는 기본 목소리, 추가한 캐릭터의 '' 는 자동 배정. 견본은 /api/voices/<id>/sample(서버 디스크에 둔 파일)에서 받는다.
  */
-export function CastVoices({ main, cast, voices, onChange }: { main?: { name: string; voice: string; onChange: (v: string) => void }; cast: CastMember[]; voices: VoiceOption[]; onChange: (c: CastMember[]) => void }) {
+type VoiceRow = VoiceOption & { auto?: boolean }
+const CHEVRON = <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+export function CastVoices({ main, cast, voices, onChange, onProfile }: { main?: { name: string; voice: string; photo?: string | null; onChange: (v: string) => void }; cast: CastMember[]; voices: VoiceOption[]; onChange: (c: CastMember[]) => void; onProfile?: () => void }) {
   const t = useT()
-  const [filter, setFilter] = useState<'all' | 'female' | 'male' | 'mine'>('all')
+  const [open, setOpen] = useState<number | null>(-1)
   const audio = useRef<HTMLAudioElement>(null)
   const urls = useRef(new Map<string, string>())   // 목소리 id → 받아 둔 견본
   const run = useRef(0)
@@ -54,51 +57,51 @@ export function CastVoices({ main, cast, voices, onChange }: { main?: { name: st
     el.src = url
     void el.play().catch(() => { if (run.current === mine) setPlaying(null) })
   }
-  const named = [...(main ? [{ i: -1, name: main.name.trim() || t('캐릭터'), voice: main.voice }] : []), ...cast.map((c, i) => ({ i, name: c.name.trim(), voice: c.voice })).filter(c => c.name)]
-  if (!named.length) return <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-tertiary)' }}>{t('프로필 탭에서 등장인물을 먼저 추가해 주세요.')}</p>
-  const shown = voices.filter(v => filter === 'all' || (filter === 'mine' ? v.mine : voiceGender(v.label) === filter))
-  const pills: Array<[typeof filter, string]> = [['all', t('전체')], ['female', t('여성')], ['male', t('남성')], ...(voices.some(v => v.mine) ? [['mine', t('내 음성')] as [typeof filter, string]] : [])]
+  const named = [...(main?.name.trim() ? [{ i: -1, name: main.name.trim(), voice: main.voice, photo: main.photo }] : []), ...cast.map((c, i) => ({ i, name: c.name.trim(), voice: c.voice, photo: c.photo })).filter(c => c.name)]
+  if (!named.length) return (
+    <div className={css.empty}>
+      <b>{t('아직 캐릭터가 없어요')}</b>
+      {t('프로필 탭에서 캐릭터 이름을 적으면 여기에 나와요.')}
+      {onProfile && <button type="button" onClick={onProfile}>{t('프로필 탭으로')}</button>}
+    </div>
+  )
   const pick = (row: number, id: string) => row === -1 ? main!.onChange(id) : onChange(cast.map((x, j) => j === row ? { ...x, voice: id } : x))
+  const chip = (v: VoiceRow) => { const g = v.auto ? null : v.gender ?? voiceGender(v.label); return <>{g && <i className={css.g}>{g === 'female' ? t('여성') : t('남성')}</i>}{v.mine && <i className={css.g}>{t('내 음성')}</i>}</> }
+  const photo = (v: VoiceRow, size: number) => v.image ? { style: { backgroundImage: `url(${v.image})` } } : { children: <VoiceLogo size={size} /> }
   return (
-    <div className="stack" style={{ gap: 24 }}>
-      <div role="group" aria-label={t('목소리 거르기')} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {pills.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}
-            style={{ minHeight: 36, padding: '0 18px', borderRadius: 999, cursor: 'pointer', fontSize: 14, fontWeight: 600, border: '1px solid var(--color-text-primary)',
-              background: filter === k ? 'var(--color-text-primary)' : 'transparent', color: filter === k ? 'var(--color-bg)' : 'var(--color-text-primary)' }}>{label}</button>
-        ))}
-      </div>
+    <div className={css.cards}>
       {named.map(c => {
-        const isMain = c.i === -1
-        // 맨 앞: 주인공은 기본 목소리(남성이라 여성·내 음성 거르기에선 뺀다), 추가한 캐릭터는 자동 배정(늘 보인다).
-        const first: Array<VoiceOption & { auto?: boolean }> = isMain
-          ? (filter === 'all' || filter === 'male' ? [{ id: '', label: `${DEFAULT_VOICE_NAME} · 남성`, image: DEFAULT_VOICE_IMAGE }] : [])
-          : [{ id: '', label: t('자동'), auto: true }]
-        const rows = [...first, ...shown]
-        const chosen = c.voice ? voices.find(v => v.id === c.voice)?.label.split(' · ')[0] : null
-        return <div key={c.i}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
-            <b style={{ fontSize: 18, fontWeight: 650, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</b>
-            <span style={{ flex: 'none', fontSize: 14, color: 'var(--color-text-secondary)' }}>{isMain ? t('주인공 · 내레이션') : t('함께 나오는 캐릭터')}</span>
-            <span style={{ flex: 'none', marginLeft: 'auto', fontSize: 14, fontWeight: 600, color: 'var(--color-lavender-500)' }}>{chosen ?? (isMain ? DEFAULT_VOICE_NAME : t('자동'))}</span>
-          </div>
-          <div role="radiogroup" aria-label={c.name} className={css.strip}>
+        const isMain = c.i === -1, isOpen = open === c.i
+        // 맨 앞: 주인공은 기본 목소리(지환), 추가한 캐릭터는 자동 배정.
+        const first: VoiceRow = isMain
+          ? { id: '', label: DEFAULT_VOICE_NAME, image: DEFAULT_VOICE_IMAGE, gender: 'male', description: t('나직한 ASMR 오빠 톤') }
+          : { id: '', label: t('자동'), description: t('작품에 어울리는 목소리로 정해져요'), auto: true }
+        const rows: VoiceRow[] = [first, ...voices]
+        const cur = rows.find(v => v.id === c.voice) ?? first
+        return <div key={c.i} className={`${css.card} ${isOpen ? css.open : ''}`}>
+          <button type="button" className={css.hd} aria-expanded={isOpen} onClick={() => { stop(); setOpen(isOpen ? null : c.i) }}>
+            <span className={css.face} style={c.photo ? { backgroundImage: `url(${c.photo})` } : { background: avatar(c.name) }}>{c.photo ? null : c.name.slice(0, 1)}</span>
+            <span className={css.who}><b>{c.name}</b><span>{isMain ? t('주인공 · 내레이션') : t('함께 나오는 캐릭터')}</span></span>
+            <span className={css.cur}><span className={css.dot} {...photo(cur, 14)} /><span className={css.curName}>{cur.label.split(' · ')[0]}</span>{chip(cur)}{CHEVRON}</span>
+          </button>
+          {isOpen && <div className={css.bd} role="radiogroup" aria-label={c.name}>
             {rows.map(v => {
-              const key = `${c.i}:${v.id}`, sel = c.voice === v.id, on = playing === key, g = 'auto' in v && v.auto ? null : voiceGender(v.label)
-              return <button key={v.id || 'first'} type="button" role="radio" aria-checked={sel} className={`${css.col} ${sel ? css.sel : ''} ${on ? css.on : ''}`}
-                onClick={() => { pick(c.i, v.id); if (on || ('auto' in v && v.auto)) stop(); else void play(key, c.i, v.id) }}>
-                <span className={css.av} style={v.image ? { backgroundImage: `url(${v.image})` } : undefined}>
-                  {!v.image && <VoiceLogo size={34} />}
-                  {sel && <span className={css.ck} aria-hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg></span>}
-                </span>
-                <span className={css.tx}>
-                  <b>{v.label.split(' · ')[0]}</b>
-                  {(g || v.mine) && <span>#{v.mine ? t('내 음성') : g === 'female' ? t('여성') : t('남성')}</span>}
-                </span>
-              </button>
+              const key = `${c.i}:${v.id}`, sel = c.voice === v.id, on = playing === key, title = v.label.split(' · ')[0]
+              return <div key={v.id || 'first'} className={`${css.v} ${sel ? css.sel : ''} ${on ? css.on : ''}`} onClick={() => pick(c.i, v.id)}>
+                {v.auto ? <span className={css.pv} {...photo(v, 24)} />
+                  : <button type="button" className={css.pv} aria-label={`${title} ${on ? t('멈추기') : t('미리 듣기')}`} onClick={e => { e.stopPropagation(); if (on) stop(); else void play(key, c.i, v.id) }} {...(v.image ? photo(v, 24) : {})}>
+                      {!v.image && <VoiceLogo size={24} />}
+                      <i aria-hidden><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">{on ? <><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></> : <path d="M7 4.5v15l13-7.5z" />}</svg></i>
+                    </button>}
+                <span className={css.tx}><b>{title}{chip(v)}</b>{v.description && <span>{v.description}</span>}</span>
+                <button type="button" role="radio" aria-checked={sel} className={css.btn}>
+                  {sel && <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>}
+                  {sel ? t('선택됨') : t('선택')}
+                </button>
+              </div>
             })}
-          </div>
-          {failed === c.i && <p className="t-caption" role="alert" style={{ margin: '8px 0 0', color: 'var(--color-danger)' }}>{t('미리 듣기 실패. 다시 눌러 주세요.')}</p>}
+            {failed === c.i && <p className="t-caption" role="alert" style={{ margin: '4px 8px', color: 'var(--color-danger)' }}>{t('미리 듣기 실패. 다시 눌러 주세요.')}</p>}
+          </div>}
         </div>
       })}
       <audio ref={audio} preload="none" onEnded={() => setPlaying(null)} />

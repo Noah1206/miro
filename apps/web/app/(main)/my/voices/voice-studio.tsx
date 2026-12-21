@@ -87,6 +87,9 @@ function Studio({ first, onFinished }: { first: Prompt; onFinished: () => void }
   const recognizer = useRef<{ stop(): void } | null>(null)
   // 2단계
   const [name, setName] = useState('')
+  // 12/21 목소리 고르기 목록에 보이는 성별 표시와 한 줄 설명(둘 다 선택)
+  const [gender, setGender] = useState<'' | 'female' | 'male'>('')
+  const [description, setDescription] = useState('')
   const [image, setImage] = useState<File | null>(null)
   const imageUrl = useBlobUrl(image)
   const [agree, setAgree] = useState({ own: false, clone: false, shared: false, adult: false })
@@ -151,6 +154,8 @@ function Studio({ first, onFinished }: { first: Prompt; onFinished: () => void }
     form.set('audio', new File([clip], 'voice', { type: clip.type }))
     form.set('promptToken', prompt.token)
     form.set('label', name)
+    form.set('gender', gender)
+    form.set('description', description)
     if (image) form.set('image', image)
     if (agree.own) form.set('ownVoice', 'on')
     if (agree.clone) form.set('cloneConsent', 'on')
@@ -218,7 +223,14 @@ function Studio({ first, onFinished }: { first: Prompt; onFinished: () => void }
               <span className={css.cam}><svg viewBox="0 0 24 24" aria-hidden><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span>
             </label>
           </div>
-          <input className={css.field} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('이름')} aria-label={t('이름')} maxLength={30} style={{ width: '100%', marginBottom: 20 }} />
+          <input className={css.field} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('이름')} aria-label={t('이름')} maxLength={30} style={{ width: '100%', marginBottom: 8 }} />
+          <input className={css.field} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('한 줄 설명 · 예: 낮고 차분한 톤 (선택)')} aria-label={t('한 줄 설명')} maxLength={40} style={{ width: '100%', marginBottom: 8 }} />
+          <div role="group" aria-label={t('성별 표시')} className={css.gender}>
+            {([['female', t('여성')], ['male', t('남성')]] as const).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={gender === k} onClick={() => setGender(gender === k ? '' : k)}>{label}</button>
+            ))}
+            <span>{t('목소리 목록에 표시돼요 (선택)')}</span>
+          </div>
           <div className={css.consent}>
             <label className={css.all}>
               <input type="checkbox" checked={all} onChange={(e) => setAgree({ own: e.target.checked, clone: e.target.checked, shared: e.target.checked, adult: e.target.checked })} />

@@ -2877,7 +2877,15 @@
  "Carbon 무료 이용권": "Carbon free pass",
  "{date}까지": "until {date}",
  "캐릭터마다 목소리 고르기": "Pick a voice for each character",
- "캐릭터마다 목소리를 골라 주세요. 눌러서 들어 보면 바로 선택돼요.": "Pick a voice for each character. Tap one to hear it — that selects it.",
  "주인공 · 내레이션": "Lead · narration",
- "함께 나오는 캐릭터": "Supporting character"
+ "함께 나오는 캐릭터": "Supporting character",
+ "캐릭터를 눌러 목소리를 골라 주세요. 사진을 누르면 미리 들을 수 있어요.": "Tap a character to choose a voice. Tap a photo to hear it.",
+ "아직 캐릭터가 없어요": "No characters yet",
+ "프로필 탭에서 캐릭터 이름을 적으면 여기에 나와요.": "Enter a character name in the Profile tab and it will appear here.",
+ "프로필 탭으로": "Go to Profile",
+ "나직한 ASMR 오빠 톤": "Soft-spoken ASMR boyfriend tone",
+ "작품에 어울리는 목소리로 정해져요": "A voice that fits the work is chosen for you",
+ "한 줄 설명 · 예: 낮고 차분한 톤 (선택)": "One-line description · e.g. low, calm tone (optional)",
+ "성별 표시": "Gender label",
+ "목소리 목록에 표시돼요 (선택)": "Shown in the voice list (optional)"
 }
