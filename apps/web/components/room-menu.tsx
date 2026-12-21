@@ -200,10 +200,10 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
   const voiceSection = <>
       {(available || soon) && <section className={styles.section} aria-label={t('음성 모드')}>
         <h3>{t('음성')}</h3>
-        {available && <button type="button" role="switch" aria-checked={on} className={styles.voiceRow} onClick={voiceToggle} data-coach="voice-pick"><VoiceFace/><span>{t('보이스 캐스팅')}</span><i aria-hidden /></button>}
+        {available && <button type="button" role="switch" aria-checked={on} className={styles.voiceRow} onClick={voiceToggle}><VoiceFace/><span>{t('보이스 캐스팅')}</span><i aria-hidden /></button>}
         {/* 11/12 음성 서버가 멈춘 동안: 켤 수 없는 줄로 '곧 열림' 만 알린다. */}
         {!available && soon && <button type="button" disabled className={styles.voiceRow}><VoiceFace/><span>{t('보이스 캐스팅')}</span><em>{t('곧 열림')}</em></button>}
-        {available && on && roomVoice && <RoomVoicePanel sessionId={sessionId} voice={roomVoice}/>}
+        {available && on && roomVoice && <RoomVoicePanel voice={roomVoice}/>}
       </section>}
   </>
   return <>
@@ -259,7 +259,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
         </div>
       </section>
       {avgCharge !== undefined && <p className="t-caption" style={{ margin: 0, padding: '0 var(--gutter)', color: 'var(--color-text-tertiary)' }}>{t('이 방 최근 {n}턴 평균 {avg} 워든/턴', { n: avgTurns, avg: avgCharge.toLocaleString(locale) })}</p>}
-      {/* 11/21 사용자: 음성 모드는 따로 된 칸 — 켜면 바로 아래 캐릭터별 목소리 고르기. 이 탭이 아이폰 소리 잠금도 푼다. */}
+      {/* 11/21 사용자: 음성 모드는 따로 된 칸 — 켜면 바로 아래 캐릭터별 목소리(12/22 고르기는 뺌, 보여 주기만). 이 탭이 아이폰 소리 잠금도 푼다. */}
       {voiceSection}
       {/* 11/21 사용자: 두 줄 칸(타일) 대신 모두 한 줄 — 페르소나·AI 모델·출력량은 따로 된 페이지, 기억 노트·유저노트는 각 페이지로. */}
       <section className={`${styles.section} ${styles.actions}`} aria-label={t('내 설정')}>

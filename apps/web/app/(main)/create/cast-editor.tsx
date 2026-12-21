@@ -1,10 +1,10 @@
 'use client'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { shrinkImage } from '@/lib/shrink-image'
 import { uploadSituationImage } from './actions'
 import { tracked } from './upload-tracker'
 import { useT } from '@/lib/i18n/client'
-import { DEFAULT_VOICE_IMAGE, DEFAULT_VOICE_NAME, VoiceLogo, avatar, voiceGender, type VoiceOption } from './voice-list'
+import { DEFAULT_VOICE_IMAGE, DEFAULT_VOICE_NAME, GenderMark, VoiceLogo, avatar, useVoiceSample, voiceGender, type VoiceOption } from './voice-list'
 import css from './voice-list.module.css'
 import type { CastProfile } from '@miro/domain'
 import { ChoiceChips, LabeledField, box, fieldFont, fieldPad } from './form-parts'
@@ -31,32 +31,7 @@ const CHEVRON = <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill
 export function CastVoices({ main, cast, voices, onChange, onProfile }: { main?: { name: string; voice: string; photo?: string | null; onChange: (v: string) => void }; cast: CastMember[]; voices: VoiceOption[]; onChange: (c: CastMember[]) => void; onProfile?: () => void }) {
   const t = useT()
   const [open, setOpen] = useState<number | null>(-1)
-  const audio = useRef<HTMLAudioElement>(null)
-  const urls = useRef(new Map<string, string>())   // 목소리 id → 받아 둔 견본
-  const run = useRef(0)
-  const [playing, setPlaying] = useState<string | null>(null)   // '줄:목소리 id'
-  const [failed, setFailed] = useState<number | null>(null)
-  useEffect(() => { const kept = urls.current; return () => { for (const u of kept.values()) URL.revokeObjectURL(u) } }, [])
-  const stop = () => { run.current++; audio.current?.pause(); setPlaying(null) }
-  async function play(key: string, row: number, id: string) {
-    const el = audio.current
-    if (!el) return
-    const mine = ++run.current
-    el.pause(); setPlaying(key); setFailed(null)
-    let url = urls.current.get(id)
-    // 견본을 만드는 중이면 202 — 1초마다 다시 묻는다(다른 사진을 누르면 그만둔다).
-    for (let n = 0; !url && n < 180 && run.current === mine; n++) {
-      const res = await fetch(`/api/voices/${id || 'default'}/sample`).catch(() => null)
-      if (run.current !== mine) return
-      if (res?.status === 202) { await new Promise(r => setTimeout(r, 1000)); continue }
-      if (!res?.ok) break
-      url = URL.createObjectURL(await res.blob()); urls.current.set(id, url)
-    }
-    if (run.current !== mine) return
-    if (!url) { setPlaying(null); setFailed(row); return }
-    el.src = url
-    void el.play().catch(() => { if (run.current === mine) setPlaying(null) })
-  }
+  const { audio, playing, failed, play, stop } = useVoiceSample()
   const named = [...(main?.name.trim() ? [{ i: -1, name: main.name.trim(), voice: main.voice, photo: main.photo }] : []), ...cast.map((c, i) => ({ i, name: c.name.trim(), voice: c.voice, photo: c.photo })).filter(c => c.name)]
   if (!named.length) return (
     <div className={css.empty}>
@@ -66,7 +41,7 @@ export function CastVoices({ main, cast, voices, onChange, onProfile }: { main?:
     </div>
   )
   const pick = (row: number, id: string) => row === -1 ? main!.onChange(id) : onChange(cast.map((x, j) => j === row ? { ...x, voice: id } : x))
-  const chip = (v: VoiceRow) => { const g = v.auto ? null : v.gender ?? voiceGender(v.label); return <>{g && <i className={css.g}>{g === 'female' ? t('여성') : t('남성')}</i>}{v.mine && <i className={css.g}>{t('내 음성')}</i>}</> }
+  const chip = (v: VoiceRow) => { const g = v.auto ? null : v.gender ?? voiceGender(v.label); return <>{g && <GenderMark gender={g} />}{v.mine && <i className={css.g}>{t('내 음성')}</i>}</> }
   const photo = (v: VoiceRow, size: number) => v.image ? { style: { backgroundImage: `url(${v.image})` } } : { children: <VoiceLogo size={size} /> }
   return (
     <div className={css.cards}>
@@ -87,9 +62,9 @@ export function CastVoices({ main, cast, voices, onChange, onProfile }: { main?:
           {isOpen && <div className={css.bd} role="radiogroup" aria-label={c.name}>
             {rows.map(v => {
               const key = `${c.i}:${v.id}`, sel = c.voice === v.id, on = playing === key, title = v.label.split(' · ')[0]
-              return <div key={v.id || 'first'} className={`${css.v} ${sel ? css.sel : ''} ${on ? css.on : ''}`} onClick={() => pick(c.i, v.id)}>
+              return <div key={v.id || 'first'} className={`${css.v} ${sel ? css.sel : ''}`} onClick={() => pick(c.i, v.id)}>
                 {v.auto ? <span className={css.pv} {...photo(v, 24)} />
-                  : <button type="button" className={css.pv} aria-label={`${title} ${on ? t('멈추기') : t('미리 듣기')}`} onClick={e => { e.stopPropagation(); if (on) stop(); else void play(key, c.i, v.id) }} {...(v.image ? photo(v, 24) : {})}>
+                  : <button type="button" className={css.pv} aria-label={`${title} ${on ? t('멈추기') : t('미리 듣기')}`} onClick={e => { e.stopPropagation(); if (on) stop(); else void play(key, v.id) }} {...(v.image ? photo(v, 24) : {})}>
                       {!v.image && <VoiceLogo size={24} />}
                       <i aria-hidden><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">{on ? <><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></> : <path d="M7 4.5v15l13-7.5z" />}</svg></i>
                     </button>}
@@ -100,11 +75,11 @@ export function CastVoices({ main, cast, voices, onChange, onProfile }: { main?:
                 </button>
               </div>
             })}
-            {failed === c.i && <p className="t-caption" role="alert" style={{ margin: '4px 8px', color: 'var(--color-danger)' }}>{t('미리 듣기 실패. 다시 눌러 주세요.')}</p>}
+            {failed?.startsWith(`${c.i}:`) && <p className="t-caption" role="alert" style={{ margin: '4px 8px', color: 'var(--color-danger)' }}>{t('미리 듣기 실패. 다시 눌러 주세요.')}</p>}
           </div>}
         </div>
       })}
-      <audio ref={audio} preload="none" onEnded={() => setPlaying(null)} />
+      <audio ref={audio} preload="none" onEnded={stop} />
     </div>
   )
 }

@@ -7,8 +7,8 @@ import { notFound, redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { advanceCharacterLife } from '@/lib/agency/life'
 import { and, asc, eq, sql } from 'drizzle-orm'
-import { db, messages, characters, roleplaySessions, conversationRequests } from '@miro/db'
-import { pickAutoVoice, voiceOptions } from '@/lib/voice'
+import { db, messages, characters, conversationRequests } from '@miro/db'
+import { pickAutoVoice, voiceCards, voiceOptions } from '@/lib/voice'
 import { currentUser } from '@/lib/auth'
 import { accountProfile } from '@/lib/account-profile'
 import { ChatSiteHeader } from './site-header'
@@ -52,7 +52,6 @@ const CHAT_COACH: CoachStep[] = [
   { target: 'model', title: msg('대화 방식을 바꿀 수 있어요.'), example: msg('기본 대화와 더 긴 대화 중에서 골라 보세요.') },
   // 11/21 사용자: 음성 모드 안내 + 메뉴(슬라이드)를 자동으로 열어 목소리 고르는 곳 안내.
   { target: 'voice', title: msg('음성 모드를 켜면 캐릭터가 목소리로 말해요.'), example: msg('이 스위치로 언제든 켜고 끌 수 있어요.') },
-  { target: 'voice-pick', open: 'menu', title: msg('메뉴에서 목소리도 고를 수 있어요.'), example: msg('음성 모드를 켜면 바로 아래에 캐릭터의 목소리 목록이 나와요.') },
 ]
 
 export default async function ChatPage({ params }: { params: Promise<{ sessionId: string }> }) {
@@ -70,7 +69,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   const session = loadSession(sessionId, user.id, '', { view: true })
   // 11/21 사용자('이어서 진행하러 갈 때 너무 늦게 들어가진다'): 아래 두 묶음도 처음부터 같이 읽는다 — 전엔 첫 묶음이 끝난 뒤 차례로 읽어
   // 긴 방에서 0.3~0.4초가 더 걸렸다(운영 실측: 첫 묶음 ~0.5초 + 목소리 ~0.17초 + 언베일·안 읽은 수 ~0.23초). 먼저 끝나 거절돼도 처리되게 catch 를 걸어 둔다.
-  const voiceData = feature('characterVoice') ? Promise.all([voiceOptions(user.id), db.select({ o: roleplaySessions.voiceOverrides }).from(roleplaySessions).where(eq(roleplaySessions.id, sessionId)).limit(1)]) : null
+  const voiceData = feature('characterVoice') ? voiceOptions(user.id) : null
   const extras = homeUnveilEnabled(user.id)
   voiceData?.catch(() => {}); extras.catch(() => {})
   // 12/4 사용자(커뮤니티 불만 1·2위 — 가격·운영 신뢰): 답마다 실제로 빠진 워든을 보여 준다. 턴 결과(conversation_requests.result)에 이미 적혀 있다 — 다시 받은 턴은 나중 것이 이긴다.
@@ -94,17 +93,21 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   // 12/7 사용자: 15분 크론 대신 돌아온 사용자만 — 방에 들어오면 화면을 막지 않고 뒤에서 '그동안 뭐 했는지'를 한 번 만든다.
   // 마지막 대화·마지막 생활 뒤 stepHours(6시간)가 안 지났으면 DB 조회만 하고 AI 는 부르지 않는다. 첫 마디가 그 기록을 읽는다.
   if (loaded?.experienceType === 'reality') after(() => advanceCharacterLife(sessionId).then(() => {}, () => {}))
-  // 11/8 방에서 화자별 목소리 고르기 — 고를 수 있는 목소리, 이 방에서 고른 것, 화자마다 지금 쓰는 기본(만든 사람이 정한 것 → 자동).
+  // 11/8 방의 화자별 목소리 — 12/22 사용자: 방에서 고르기는 뺐다(만들 때 고른다). 화자마다 지금 읽는 목소리(만든 사람이 정한 것 → 자동)를 보여 주기만 한다.
+  // ponytail: 읽을 때의 사용 가능 여부(언베일 방의 언베일 허용 등, lib/speech/access segmentVoice)까지는 따지지 않는다 — 어긋나면 그 판정을 함수로 빼서 같이 쓴다.
   const roomVoice = voiceData && rec ? await (async () => {
-    const [options, [ov]] = (await voiceData)!
+    const options = (await voiceData)!
     const official = options.filter(o => !o.id.startsWith('u-'))
     const names = Object.keys(rec.ensembleVoices ?? {}).sort()
-    const labelOf = (id: string | null | undefined) => options.find(o => o.id === id)?.label.split(' · ')[0] ?? null
-    const auto = (slot: number) => labelOf(pickAutoVoice(official, loaded!.characterId, rec.audience, slot))
+    const own = await voiceCards([rec.voiceId, ...Object.values(rec.ensembleVoices ?? {})].filter((id): id is string => !!id && !options.some(o => o.id === id)))
+    const cast = (id: string | null | undefined, slot: number) => {
+      const listed = options.find(o => o.id === id), mine = listed ? undefined : own.find(o => o.id === id)
+      return { voice: listed ?? mine ?? options.find(o => o.id === pickAutoVoice(official, loaded!.characterId, rec.audience, slot)) ?? null, preview: !mine }
+    }
     // 11/11 사용자: 등장인물이 있는 작품은 작품 이름 줄(주 화자)을 빼고 인물만 보인다. 11/19 1:1 작품도 작품 이름 대신 작품 안 인물 이름(leadName).
-    const speakers = [...(names.length ? [] : [{ key: '', name: leadName({ name: loaded!.characterName, secret: loaded!.snapshot.character.personality.secret, personality: loaded!.snapshot.character.personality.personality, cast: loaded!.snapshot.character.worldRole.cast }), defaultLabel: labelOf(rec.voiceId) ?? auto(0) }]),
-      ...names.map((n, i) => ({ key: n, name: n, defaultLabel: labelOf(rec.ensembleVoices![n]) ?? auto(i + 1) }))]
-    return { speakers, options, overrides: ov?.o ?? {} }
+    const speakers = [...(names.length ? [] : [{ key: '', name: leadName({ name: loaded!.characterName, secret: loaded!.snapshot.character.personality.secret, personality: loaded!.snapshot.character.personality.personality, cast: loaded!.snapshot.character.worldRole.cast }), ...cast(rec.voiceId, 0) }]),
+      ...names.map((n, i) => ({ key: n, name: n, ...cast(rec.ensembleVoices![n], i + 1) }))]
+    return { speakers }
   })() : undefined
   if (!loaded || !mature) notFound()
   // 11/6: 언베일 표지 캐릭터는 언베일을 안 켠 사람에게 대화 속 사진(인트로·상황 사진)도 흐린다.

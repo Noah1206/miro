@@ -192,7 +192,7 @@ async function handle(req: Request) {
     const live = sid ? liveTurn(sid, user.id, 'chat') : null
     if (!live || speechCreditsEnabled()) return new Response(null, { status: 204 })
     const [row] = await db.select({ name: characters.name, voice: officialVoices.providerVoiceId, ...voiceColumns, characterOwnerId: characters.ownerId, adultSince: roleplaySessions.adultSince,
-      ensembleVoices: characters.ensembleVoices, voiceOverrides: roleplaySessions.voiceOverrides, audience: characters.audience, characterId: characters.id, userId: roleplaySessions.userId })
+      ensembleVoices: characters.ensembleVoices, audience: characters.audience, characterId: characters.id })
       .from(roleplaySessions).innerJoin(characters, eq(characters.id, roleplaySessions.characterId)).leftJoin(officialVoices, eq(officialVoices.id, characters.voiceId))
       .where(and(eq(roleplaySessions.id, sid), eq(roleplaySessions.userId, user.id), isNull(roleplaySessions.deletedAt), isNull(roleplaySessions.restrictedAt), eq(roleplaySessions.status, 'active'), isNull(characters.deletedAt))).limit(1)
     if (!row || (row.adultSince && !(await adultModeGateFor(user.id, row.characterId, sid)).allowed)) return new Response(null, { status: 204 })
@@ -232,7 +232,7 @@ async function handle(req: Request) {
     || (body?.part !== undefined && (!Number.isInteger(body.part) || Number(body.part) < 0 || Number(body.part) > 11))) return new Response(null, { status: 400 })
   const [row] = await db.select({ role: messages.role, content: messages.content, blocks: messages.blocks, name: characters.name,
     voice: officialVoices.providerVoiceId, ...voiceColumns, characterOwnerId: characters.ownerId, adultSince: roleplaySessions.adultSince, ensembleVoices: characters.ensembleVoices,
-    voiceOverrides: roleplaySessions.voiceOverrides, audience: characters.audience, characterId: characters.id, userId: roleplaySessions.userId })
+    audience: characters.audience, characterId: characters.id })
     .from(messages)
     .innerJoin(roleplaySessions, and(eq(roleplaySessions.id, messages.sessionId), eq(roleplaySessions.userId, user.id)))
     .innerJoin(characters, eq(characters.id, roleplaySessions.characterId))

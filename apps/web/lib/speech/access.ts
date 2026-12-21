@@ -5,13 +5,13 @@ import { SpeechError, type SpeechPolicy, type SpeechSpec } from './policy'
 import { speechAllowance, speechCreditsEnabled, type SpeechAmount } from './credits-policy'
 import { adultModeGateFor } from '../ops/safety'
 import { feature } from '@miro/config'
-import { autoVoice, autoVoiceOfGender, listenerVoiceUsable, voiceColumns, voiceUsable } from '../voice'
+import { autoVoice, autoVoiceOfGender, voiceColumns, voiceUsable } from '../voice'
 
 export async function speechSource(userId: string, sessionId: string, messageId: string) {
   if(!feature('characterVoice'))throw new SpeechError('voice_not_ready',404)
   const [row] = await db.select({ role: messages.role, content: messages.content, blocks: messages.blocks, name: characters.name,
     voice: officialVoices.providerVoiceId, ...voiceColumns,characterId:characters.id,characterOwnerId:characters.ownerId,adultSince:roleplaySessions.adultSince,ensembleVoices:characters.ensembleVoices,
-    voiceOverrides:roleplaySessions.voiceOverrides,audience:characters.audience,userId:roleplaySessions.userId })
+    audience:characters.audience })
     .from(messages)
     .innerJoin(roleplaySessions, and(eq(roleplaySessions.id,messages.sessionId),eq(roleplaySessions.userId,userId)))
     .innerJoin(characters,eq(characters.id,roleplaySessions.characterId))
@@ -24,22 +24,17 @@ export async function speechSource(userId: string, sessionId: string, messageId:
   return { row, segments: spokenSegments(row.blocks,row.content,row.name,Object.keys(row.ensembleVoices ?? {})) }
 }
 /**
- * 이 줄을 읽을 목소리 — 순서: ① 이 방에서 사용자가 고른 목소리(11/8, voice_overrides) ② 만든 사람이 정한 목소리
- * (히로인별 ensemble_voices, 없으면 카드 목소리, 11/4) ③ 자동 배정(11/8, lib/voice autoVoice — 화자마다 다른 목소리).
+ * 이 줄을 읽을 목소리 — 순서: ① 만든 사람이 정한 목소리(히로인별 ensemble_voices, 없으면 카드 목소리, 11/4)
+ * ② 자동 배정(11/8, lib/voice autoVoice — 화자마다 다른 목소리). 12/22 사용자: 듣는 사람이 방에서 고르던 목소리(voice_overrides)는 뺐다 — 목소리는 만들 때 고른다.
  * 같은 목소리를 여러 히로인이 같이 써도 된다. 쓸 수 없는 목소리(내려감·비공개·언베일 불가)는 건너뛴다.
  */
 export async function segmentVoice(row: { voice: string | null; voiceStatus: string | null; voiceOwnerId: string | null; voiceShared: boolean | null; voiceAdultAllowed: boolean | null
   characterOwnerId: string | null; adultSince: Date | null; ensembleVoices: Record<string, string> | null
-  voiceOverrides?: Record<string, string> | null; audience?: 'female' | 'male'; characterId?: string; userId?: string }, segment: SpokenSegment | undefined): Promise<string | null> {
+  audience?: 'female' | 'male'; characterId?: string }, segment: SpokenSegment | undefined): Promise<string | null> {
   const names = Object.keys(row.ensembleVoices ?? {})
   const key = segment?.speaker ? matchSpeaker(segment.speaker, names) : null
   const adult = !!row.adultSince
   const lookup = async (id: string) => (await db.select({ voice: officialVoices.providerVoiceId, ...voiceColumns }).from(officialVoices).where(eq(officialVoices.id, id)).limit(1))[0]
-  const picked = row.voiceOverrides?.[key ?? '']
-  if (picked && row.userId) {
-    const v = await lookup(picked)
-    if (v && listenerVoiceUsable(v, row.userId, adult)) return v.voice
-  }
   // 11/10: 목록에 없는 남자 인물(남성향 작품의 조연) — 카드 목소리(여자) 대신 남자 목소리, 이름마다 고정.
   if (!key && segment?.speaker && row.audience === 'male' && row.characterId) {
     const male = await autoVoiceOfGender('male', `${row.characterId}:${segment.speaker}`)
@@ -50,7 +45,7 @@ export async function segmentVoice(row: { voice: string | null; voiceStatus: str
   if (id) {
     const v = await lookup(id)
     if (v && voiceUsable(v, row.characterOwnerId, adult)) return v.voice
-  } else if (!key && row.voice && voiceUsable(row, row.characterOwnerId, adult)) return row.voice   // 11/9: 비워 둔 히로인('')은 카드 목소리 대신 자동 — 유저가 방에서 고른다
+  } else if (!key && row.voice && voiceUsable(row, row.characterOwnerId, adult)) return row.voice   // 11/9: 비워 둔 히로인('')은 카드 목소리 대신 자동
   if (!row.characterId || !row.audience) return null
   // 자리: 주인공 0, 히로인은 이름 순서대로 1, 2, … — 방 안에서 서로 다른 목소리
   const auto = await autoVoice(row.characterId, row.audience, key ? [...names].sort().indexOf(key) + 1 : 0)

@@ -21,6 +21,14 @@ export async function voiceOptions(userId: string): Promise<Array<{ id: string; 
   return rows.map((r) => ({ id: r.id, label: r.label, mine: r.ownerId === userId, image: r.image, gender: r.gender ?? voiceGender(r.label), description: r.description }))
 }
 
+/** 채팅방 보이스 캐스팅 표시(12/22) — 듣는 사람 목록(voiceOptions)에 없는, 만든 사람만 쓰는 목소리의 이름·사진. 견본은 못 듣는다. */
+export async function voiceCards(ids: string[]): Promise<Array<{ id: string; label: string; image: string | null; gender: 'female' | 'male' | null; description: string | null }>> {
+  if (!ids.length) return []
+  const rows = await db.select({ id: officialVoices.id, label: officialVoices.label, image: officialVoices.imageUrl, gender: officialVoices.gender, description: officialVoices.description }).from(officialVoices)
+    .where(and(inArray(officialVoices.id, ids), eq(officialVoices.status, 'active')))
+  return rows.map(r => ({ ...r, gender: r.gender ?? voiceGender(r.label) }))
+}
+
 /** 폼이 보낸 목소리가 지금 이 회원이 고를 수 있는 것이면 그 ID, 아니면 null(기본 목소리). 저장할 때마다 서버가 다시 본다. */
 export async function selectableVoice(id: string | null, userId: string): Promise<string | null> {
   if (!id) return null
@@ -80,13 +88,6 @@ export async function autoVoiceOfGender(gender: 'male' | 'female', seed: string)
   let h = 0
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return list[h % list.length]!
-}
-
-/** 듣는 사람이 방에서 고른 목소리를 쓸 수 있나 — 고를 수 있는 목소리(공식·내 것·공개)이고 언베일 방이면 언베일 허용. */
-export function listenerVoiceUsable(v: { voiceStatus: string | null; voiceOwnerId: string | null; voiceShared: boolean | null; voiceAdultAllowed: boolean | null }, userId: string, adult: boolean): boolean {
-  if (v.voiceStatus !== 'active') return false
-  if (v.voiceOwnerId && v.voiceOwnerId !== userId && !v.voiceShared) return false
-  return !adult || !!v.voiceAdultAllowed
 }
 
 /**
