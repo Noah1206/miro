@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { recommendableModels } from '@/lib/ai/chat-models'
-import { feature, features } from '@miro/config'
+import { features, voicePickEnabled } from '@miro/config'
 import { voiceOptions } from '@/lib/voice'
 import { notFound, redirect } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
@@ -41,5 +41,5 @@ export default async function CreatePage({ searchParams }: {
   }
 
   return <CharacterForm key={`${user.id}:${params.type}:${params.draft}`} mode="create" experienceType={params.type} creationId={params.draft}
-    userId={user.id} action={saveCharacterForm} closeHref="/home" capabilities={features()} voices={feature('characterVoice')?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} />
+    userId={user.id} action={saveCharacterForm} closeHref="/home" capabilities={features()} voices={voicePickEnabled()?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} />
 }

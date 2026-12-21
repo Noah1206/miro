@@ -70,6 +70,15 @@ export function feature(name: FeatureName): boolean {
 }
 
 /**
+ * 12/21 목소리 고르기(만들기 목소리 탭·견본 듣기)는 음성 재생이 멈춘 동안(voicePaused)에도 된다 — 견본은 서버 디스크의 파일이라 음성 서버를 부르지 않는다.
+ * 재생·합성은 그대로 feature('characterVoice') 를 본다(멈춘 동안 꺼짐).
+ */
+export function voicePickEnabled(): boolean {
+  const override = process.env.MIRO_FEATURE_CHARACTER_VOICE?.trim()
+  return override === '1' || (override !== '0' && PRESET[currentMode()].characterVoice)
+}
+
+/**
  * 통화 허용. voiceCall 플래그가 켜져 있으면 누구나 걸 수 있고, 꺼져 있으면 MIRO_VOICE_CALL_USERS(쉼표 구분 사용자 ID)에
  * 적힌 계정만 건다. 단 운영 베타(2026-10-01~)는 테스터도 막는다 — 사용자 눈에 전화가 아예 없게. 테스터 목록은 운영 밖(로컬·미리보기)에서만 쓴다.
  */

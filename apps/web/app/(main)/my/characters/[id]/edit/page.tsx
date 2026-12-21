@@ -1,4 +1,4 @@
-import { feature, features } from '@miro/config'
+import { features, voicePickEnabled } from '@miro/config'
 import { recommendableModels } from '@/lib/ai/chat-models'
 import { notFound, redirect } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
@@ -58,7 +58,7 @@ export default async function EditCharacter({ params }: { params: Promise<{ id: 
   }
 
   return (
-    <CharacterForm mode="edit" experienceType={c.experienceType} creationId={id} userId={user.id} capabilities={features()} voices={feature('characterVoice')?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} onDelete={deleteCharacter.bind(null, id)} draft={c.isDraft} initial={initial} action={updateCharacterForm.bind(null, id)}
+    <CharacterForm mode="edit" experienceType={c.experienceType} creationId={id} userId={user.id} capabilities={features()} voices={voicePickEnabled()?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} onDelete={deleteCharacter.bind(null, id)} draft={c.isDraft} initial={initial} action={updateCharacterForm.bind(null, id)}
       closeHref={c.isDraft ? '/my/characters?filter=draft' : `/character/${id}`} />
   )
 }

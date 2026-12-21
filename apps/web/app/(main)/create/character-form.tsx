@@ -252,8 +252,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const [media, setMedia] = useState<CharacterMedia>(i.media)
   const audience = i.audience
   const can = capabilities
-  // 12/21 목소리 탭은 음성 기능이 켜진 환경에서만(꺼져 있으면 목록이 비어 고를 게 없다).
-  const hiddenTabs: CreateTab[] = can.characterVoice ? [] : ['voice']
+  // 12/21 목소리 탭은 고를 목소리가 있을 때만 — 음성 재생이 멈춘 동안에도 목록은 온다(config voicePickEnabled).
+  const hiddenTabs: CreateTab[] = voices.length ? [] : ['voice']
   const [hobbies, setHobbies] = useState(i.hobbies)
   const [dislikes, setDislikes] = useState(i.dislikes)
   // 자동 채우기(10/19)가 넣은 값. uncontrolled 칸은 key 를 바꿔 다시 그리며 defaultValue 로 받는다 — 빈 칸에만 넣으므로 적은 값을 덮지 않는다.
