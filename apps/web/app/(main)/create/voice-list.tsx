@@ -14,7 +14,7 @@ export const voiceGender = (label: string): 'female' | 'male' | null => /여성|
 export function GenderMark({ gender }: { gender: 'female' | 'male' }) {
   const t = useT()
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/voice-${gender}.png`} alt={gender === 'female' ? t('여성') : t('남성')} width={18} height={18} style={{ flexShrink: 0 }} />
+  return <img src={`/voice-${gender}.png`} alt={gender === 'female' ? t('여성') : t('남성')} width={22} height={22} style={{ flexShrink: 0 }} />
 }
 
 /**
