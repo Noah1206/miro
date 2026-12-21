@@ -13,8 +13,9 @@ export const voiceGender = (label: string): 'female' | 'male' | null => /여성|
 /** 12/22 사용자: 성별은 '여성/남성' 글자 대신 작은 그림 — 앱의 유리 질감(워든 아이콘)에 맞춰 만든 머리 모양 한 쌍(public/voice-female.png·voice-male.png). */
 export function GenderMark({ gender }: { gender: 'female' | 'male' }) {
   const t = useT()
+  // ?v= — public 파일은 브라우저가 4시간 붙잡는다. 그림을 바꾸면 숫자를 올린다.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/voice-${gender}.png`} alt={gender === 'female' ? t('여성') : t('남성')} width={22} height={22} style={{ flexShrink: 0 }} />
+  return <img src={`/voice-${gender}.png?v=2`} alt={gender === 'female' ? t('여성') : t('남성')} width={22} height={22} style={{ flexShrink: 0 }} />
 }
 
 /**
