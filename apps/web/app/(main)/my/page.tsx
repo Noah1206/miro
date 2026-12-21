@@ -4,12 +4,14 @@ import { Button, LoginTapArea, LogoMark, Page, TransitionLink, PersonMark } from
 import { ATTENDANCE_GRANT } from '@miro/config'
 import { accountProfile } from '@/lib/account-profile'
 import { walletSnapshot } from '@/lib/wallet/service'
-import { getT } from '@/lib/i18n/server'
+import { getLanguage, getT } from '@/lib/i18n/server'
 import { logout } from './actions'
 import { MenuRow, MenuSection } from './menu'
 import { CreditCard } from './credit-card'
 import { AttendanceCard } from './attendance-card'
 import { attendanceStatus } from '@/lib/attendance'
+import { carbonPassUntil } from '@/lib/usage/creator-reward'
+import { INTL_LOCALE } from '@/lib/i18n'
 import { ProfileIdentity } from './profile-editor'
 import { ProfileIcon } from './profile-icon'
 import styles from './my.module.css'
@@ -90,16 +92,27 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
   if (verify === '1') redirect(`/my/settings?verify=1${r ? `&r=${encodeURIComponent(r)}` : ''}`)
 
   // 11/20 사용자: 만난 캐릭터·대화 중·총 대화량 숫자 줄을 뺐다(그 조회도 함께).
-  const [profile, wallet, attendance] = await Promise.all([
+  const [profile, wallet, attendance, passUntil, language] = await Promise.all([
     accountProfile(user),
     walletSnapshot(user.id),
     attendanceStatus(user.id),
+    carbonPassUntil(user.id).catch(e => { console.error('carbonPassUntil', e); return null }),   // 이용권 줄은 덤 — 조회가 실패해도 프로필은 떠야 한다
+    getLanguage(),
   ])
   return (
     <Page wide className={styles.page}>
       <div className={styles.content}>
       <header className={styles.header}>
-        <h1>{t('프로필')}</h1>
+        {/* 12/21 사용자: 제작 이벤트 무료권은 워든이 아니라 이용권 한 줄로 보인다 — 받은 사람에게는 '프로필' 제목 자리에 공지처럼(제목은 화면 낭독용으로만 남김). Carbon 대화에만 적용(음성 제외). */}
+        {passUntil ? (
+          <>
+            <h1 className="sr-only">{t('프로필')}</h1>
+            <p className={styles.pass}>
+              <img src="/carbon-pass.png" alt="" aria-hidden width={22} height={22} decoding="async" />
+              <span><b>{t('Carbon 무료 이용권')}</b> · {t('{date}까지', { date: passUntil.toLocaleString(INTL_LOCALE[language], { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}</span>
+            </p>
+          </>
+        ) : <h1>{t('프로필')}</h1>}
         <TransitionLink href="/my/settings" className={styles.settingsButton} aria-label={t('설정')}><ProfileIcon name="settings" size={24} /></TransitionLink>
       </header>
       {/* 11/20 사용자: 프로필(사진·이름)과 보유 토큰을 한 카드로. */}

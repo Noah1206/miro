@@ -164,3 +164,9 @@
 :global(:where(html[data-theme='light']:has([data-light]))) .menuItems,
 :global(:where(html[data-theme='light']:has([data-light]))) .credit { box-shadow: inset 0 0 0 1px #e2e8f0; }
 :global(:where(html[data-theme='light']:has([data-light]))) .profileCard .credit { box-shadow: none; }
+
+/* 12/21 사용자: 이용권 줄 — 이용권이 있으면 '프로필' 제목 자리에 공지처럼 들어간다(설정 버튼 왼쪽). 짙은 라벤더 단색 바탕에 금색 티켓 아이콘 + 흰 글자. */
+.pass { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 8px; border-radius: 8px; background: var(--color-lavender-600); color: #fff; font-size: clamp(11px, 3.1vw, 12px); line-height: 1.5; text-wrap: balance; }
+.header:has(.pass) { gap: 8px; }   /* 좁은 화면(360px)에서도 한 줄에 들어가게 */
+.pass img { display: block; flex-shrink: 0; }
+.pass b { font-size: clamp(12px, 3.4vw, 13px); font-weight: 650; }
