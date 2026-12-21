@@ -669,7 +669,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             {/* 12/21 사용자: 캐릭터 줄은 프로필 탭의 이름·추가한 캐릭터를 그대로 따라간다. 주인공 목소리는 이 숨은 칸으로, 추가한 캐릭터는 ensembleVoices 로 폼에 실린다. */}
             <input type="hidden" name="voiceId" value={voiceId} />
             <CastVoices main={{ name, voice: voiceId, photo: snap?.photo, onChange: setVoiceId }} cast={castMode === 'multi' ? cast : []} voices={voices} onChange={setCast} onProfile={() => openTab('profile')} />
-            <TransitionLink href="/my/voices" className="t-caption" style={{ display: 'inline-block', marginTop: 16, color: 'var(--color-lavender-200)' }}>{t('내 음성 만들기')} →</TransitionLink>
+            <TransitionLink href="/my/voices" className="t-caption" style={{ display: 'inline-block', marginTop: 16, color: 'var(--color-accent-bright)' }}>{t('내 음성 만들기')} →</TransitionLink>
           </Section>
         </Panel>
         <Panel id="situations" show={tab === 'situations'}>

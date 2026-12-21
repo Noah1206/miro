@@ -11,6 +11,9 @@ import { importWork } from './import'
 import { creatorHelp } from './helper'
 import { useRouter } from 'next/navigation'
 
+/** 12/21 위쪽 글자 버튼(도우미·옮겨오기·임시저장) — 폰 폭(390px)에서 한 줄에 안 들어가 글자가 두 줄로 쪼개졌다. 줄바꿈을 막고, 좁은 화면에서만 글자와 간격을 줄인다(460px 부터는 예전 크기 그대로). */
+const ACTION_TEXT = { fontSize: 'clamp(13px, 3.6vw, var(--font-body-size))', whiteSpace: 'nowrap' } as const
+
 /** 11/21 사용자: 임시저장 왼쪽 아이콘 — 내 임시저장 중 하나를 골라 불러온다(그 작품의 편집 화면으로). 목록은 열 때마다 새로 읽는다. */
 function DraftPicker() {
   const t = useT()
@@ -57,7 +60,7 @@ function HelperButton() {
   }
   const chip = { padding: '8px 12px', borderRadius: 999, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', fontSize: 14, cursor: 'pointer' } as const
   return <>
-    <button type="button" onClick={() => setOpen(true)} style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 'var(--font-body-size)' }}>{t('도우미')}</button>
+    <button type="button" onClick={() => setOpen(true)} style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: 'var(--color-text-secondary)', cursor: 'pointer', ...ACTION_TEXT }}>{t('도우미')}</button>
     <Sheet open={open} onClose={() => !busy && setOpen(false)} title={t('만들기 도우미')}>
       <div className="stack" style={{ gap: 10, paddingBottom: 'var(--space-4)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -98,7 +101,7 @@ function ImportButton() {
     finally { setBusy(false) }
   }
   return <>
-    <button type="button" onClick={() => setOpen(true)} style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 'var(--font-body-size)' }}>{t('옮겨오기')}</button>
+    <button type="button" onClick={() => setOpen(true)} style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: 'var(--color-text-secondary)', cursor: 'pointer', ...ACTION_TEXT }}>{t('옮겨오기')}</button>
     <Sheet open={open} onClose={() => !busy && setOpen(false)} title={t('다른 플랫폼에서 옮겨오기')}>
       <div className="stack" style={{ gap: 10, paddingBottom: 'var(--space-4)' }}>
         <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>{t('다른 곳 작품의 설정·인트로·로어북을 통째로 붙여 넣으세요. AI가 칸을 나눠 임시저장으로 만들어요. 사진·음악은 나중에 올려요.')}</p>
@@ -171,7 +174,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
       position: 'sticky', top: 'var(--top-h, 0px)', zIndex: 30, margin: '0 calc(-1 * var(--gutter))',
       background: 'var(--color-bg)',
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '0 var(--gutter)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(0px, calc((100vw - 360px) / 10), 10px)', minHeight: 56, padding: '0 var(--gutter)' }}>
         {/* 12/8 사용자: 닫기(X) 대신 뒤로(<). */}
         <TransitionLink href={closeHref} direction="back" aria-label={t('뒤로')} className="create-back"
           style={{ display: 'grid', placeItems: 'center', width: 44, height: 44, marginLeft: -10, color: 'var(--color-text-primary)' }}>
@@ -187,7 +190,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
         {buttons === 'create' && <DraftPicker />}
         {/* 11/21 사용자: 임시저장·게시 글자를 키웠다(caption → body). */}
         {buttons === 'create' && <button type="submit" name="intent" value="draft" disabled={!canDraft || pending}
-          style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: canDraft && !pending ? 'var(--color-text-secondary)' : 'var(--color-text-disabled)', cursor: canDraft && !pending ? 'pointer' : 'default', fontSize: 'var(--font-body-size)' }}>{t('임시저장')}</button>}
+          style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: canDraft && !pending ? 'var(--color-text-secondary)' : 'var(--color-text-disabled)', cursor: canDraft && !pending ? 'pointer' : 'default', ...ACTION_TEXT }}>{t('임시저장')}</button>}
         <button type={canSubmit ? 'submit' : 'button'} name="intent" value="publish" disabled={pending || (!canSubmit && !onBlocked)} aria-disabled={!canSubmit}
           onClick={canSubmit ? undefined : onBlocked} className="hit" style={chip(true, canSubmit && !pending)}>
           {buttons === 'save' ? (pending ? t('저장 중') : t('저장')) : (pending ? t('게시 중') : t('게시'))}
