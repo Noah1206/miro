@@ -96,7 +96,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 12/4 사용자: 배너 작품 카드는 언세이프(성인 전용) 인기 작품 4장 — 표지 그림은 그대로 보여 준다(누르면 상세에서 19 인증). 표지 그림 자체가 노출(coverExplicit)인 작품은 언베일 켠 사람에게만. 12/17 사용자: 19 토글과 상관없이 넣는다 — 단 19 를 안 켠 사람에게 표지가 가려지는(노출 표지) 작품은 배너에서 뺀다(같은 날 사용자). */}
       {/* 12/4 사용자: 랭킹과 겹치지 않게 — 인기 랭킹(전체·신작)에 나온 작품은 빼고 그다음 인기순. */}
       <BannerSlider works={minor ? [] : bannerPool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && !(c.coverExplicit && c.veiled) && !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
-        { href: '/create', src: '/events/creator-carbon-xmas.webp', mobileSrc: '/events/creator-carbon-xmas-mobile-2.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') },
+        { href: '/create', src: '/events/creator-carbon-xmas.webp', mobileSrc: '/events/creator-carbon-xmas-mobile-3.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') },
       ]} />
       {/* 12/12 사용자: 배너 밑 공지 한 줄(컴퓨터만 — 휴대폰은 배너가 없다). 글을 바꾸려면 이 줄만 고친다. */}
       <TransitionLink href="/terms/revisions" className={styles.notice}>
