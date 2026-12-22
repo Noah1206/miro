@@ -10,7 +10,8 @@ import { useT } from '@/lib/i18n/client'
 const SCENE = /^\/create(?:\/|$)|^\/(chat|messages|live|call)\/|^\/character\/[^/]+$|^\/stories\/play\//
 
 /**
- * 11/27 사용자: 휴대폰에서 헤더는 늘 위에 고정. 화면에 헤더가 있으면 그 헤더를 고정하고, 없으면 이 공통 헤더(로고·잔액·테마·검색)를 넣는다.
+ * 11/27 사용자: 휴대폰에서 헤더는 늘 위에 고정. 화면에 헤더가 있으면 그 헤더를 고정하고, 없으면 이 공통 헤더(로고·잔액·3선 메뉴)를 넣는다.
+ * 12/22 사용자: 홈 헤더처럼 돋보기를 빼고, 해/달 아이콘은 3선 메뉴의 스위치로.
  * 흐름 안에 sticky 로 두어 헤더 높이만큼 본문이 자연히 내려간다. 컴퓨터(768px 이상)에서는 아무것도 하지 않는다(globals.css 가 숨긴다).
  * ponytail: 화면이 그려진 뒤 DOM 에서 header 를 찾는다(바로 + 0.6초 뒤 한 번 더). 늦게 뜨는 화면이 많아지면 화면마다 명시하게 바꾼다.
  */
@@ -39,10 +40,6 @@ export function MobileHeader({ signedIn }: { signedIn: boolean }) {
         <TransitionLink href="/home" aria-label={t('홈')} style={{ display: 'flex', alignItems: 'center' }}><LogoMark size={24} /></TransitionLink>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
           {signedIn && <HeaderWallet />}
-          <TransitionLink href="/search" aria-label={t('검색')} style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, color: 'var(--color-text-primary)' }}>
-            <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          </TransitionLink>
-          {/* 12/22 사용자: 해/달 아이콘 대신 3선 메뉴(다크 모드 토글은 그 안). */}
           <HeaderMenu signedIn={signedIn} />
         </div>
       </header>}
