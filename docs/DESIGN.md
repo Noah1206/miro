@@ -4,9 +4,11 @@
 > **Brand Principle:** UI는 조용하게, 캐릭터와 세계는 강하게.  
 > **Core Idea:** MIRO는 “AI 채팅 앱”이 아니라, 관계와 세계가 변화하는 **관계 시뮬레이션 플랫폼**이다.
 
+**화면을 만들거나 고칠 때는 [UI_RULES.md](UI_RULES.md)를 먼저 본다**(2026-12-22, 실제 코드 기준). 이 문서의 색·모서리·움직임 숫자는 10월 값이라 지금 코드와 다르다.
+
 UI 구현·수정 시 컴포넌트/UX 규칙은 [MIRO_DESIGN_PATTERNS.md](MIRO_DESIGN_PATTERNS.md)가 기준이다
 (최소 글자 12px, 터치 영역 44px, 버튼 상태, 그룹핑, 상태 설계 등). 이 문서는 브랜드·색·모션의 방향을 정한다.
-두 문서가 어긋나면 패턴 문서가 이긴다.
+어긋나면 UI_RULES > 패턴 문서 > 이 문서 순으로 이긴다.
 
 ---
 
@@ -894,31 +896,7 @@ MIRO에서 아래 스타일은 금지한다.
 
 ## 35. Claude Code Design Instruction
 
-Claude Code에게 UI 구현을 요청할 때 아래 내용을 기본 규칙으로 전달한다.
-
-```md
-MIRO의 UI는 Dark Cinematic × Human × Sharp Minimal을 따른다.
-
-필수 규칙:
-- Background는 #141417 중심
-- White / Gray 중심의 Monochrome UI
-- Gradient 사용 금지
-- Neon / Glow 사용 금지
-- 과도한 Rounded UI 금지
-- Card radius는 12~16px 중심
-- Primary Button은 Orange background + White text (화면당 하나)
-- Accent Color는 상태에만 사용 — 선택된 탭, 주요 CTA, 온라인, 관계 변화, 새 Event
-- Character Image와 Scene이 UI보다 항상 우선
-- SaaS Dashboard처럼 만들지 말 것
-- AI Tool처럼 보이게 만들지 말 것
-- Dating App처럼 만들지 말 것
-- Gaming HUD처럼 만들지 말 것
-- Chat Bubble을 최소화할 것
-- 숫자형 Relationship Score를 노출하지 말 것
-- 관계 상태는 문장과 상황으로 표현할 것
-- Motion은 Bounce보다 Fade / Slide / Reveal 중심
-- Mobile-first로 구현할 것
-```
+AI 에게 UI 구현을 맡길 때의 규칙은 [UI_RULES.md](UI_RULES.md) 한 곳에만 둔다.
 
 ---
 

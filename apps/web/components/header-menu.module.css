@@ -1,6 +1,6 @@
 /* 12/22 휴대폰 헤더의 3선(≡) 메뉴 — components/header-menu.tsx. PC(768px~)에서는 버튼을 그리지 않는다. */
 .wrap { display: inline-flex; align-items: center; }
-.trigger { display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; background: none; color: var(--color-text-primary); cursor: pointer; }
+.trigger { display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; background: none; color: var(--color-text-secondary); cursor: pointer; }  /* 12/22 사용자: 3선을 살짝 옅게 */
 @media (min-width: 768px) { .wrap { display: none !important; } }
 
 /* 12/22 사용자: 옆에서 나와 화면을 꽉 채우는 메뉴 화면(아래 탭 막대·문의 말풍선 위). */

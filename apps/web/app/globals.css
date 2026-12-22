@@ -1,4 +1,4 @@
-/* MIRO — Dark Cinematic × Human × Sharp Minimal  (docs/DESIGN.md) */
+/* MIRO — Dark Cinematic × Human × Sharp Minimal  (규칙: docs/UI_RULES.md · 방향: docs/DESIGN.md) */
 /* 서체 CSS(Toss Product Sans · Pretendard)는 app/layout.tsx 의 <head> 에서 잇는다 — 여기 @import 로 두면
    이 파일을 받은 뒤에야 발견돼 첫 그리기가 한 왕복 늦어진다. */
 
