@@ -17,6 +17,7 @@ import { contactBoundaryActive, contactBoundaryDirective, firstMeetingDirective,
 import { IMAGE_LIST_MAX, asUserData, leaksHiddenSettings, looksLikeBackstageLeak, looksLikeRefusal, renderBlocks, resolveTurnPolicy, runTurn, UnsafeContentError, type TurnResult, type TurnStream } from '@miro/engine'
 import { leadName } from '@/lib/editorial/heroine-name'
 import { loadSession } from './snapshot'
+import { noteTurnFailure } from '@/lib/ops/alerts'
 import { commitTurn, StaleStateError, type CommittedMessage } from './commit'
 import { afterResponse } from '@/lib/defer'
 import { CHAPTER_LIMIT, compactChapters } from '@/lib/ai/memory-compact'
@@ -274,8 +275,9 @@ async function executeTurn(opts: {
       if (e instanceof AIBudgetDeniedError) return { ok: false, reason: 'budget', kind: e.reason as BudgetKind }
       if (e instanceof UsageExceededError) return { ok: false, reason: 'usage', error: e }
       // Only our own stage codes: a DB error message can carry query parameters, i.e. user text.
-      const cause = e instanceof Error && /^(agency_[a-z_]+( [a-z_]+)*|ai unavailable after \d+ attempts: [\w .:$-]+|no capable model fits context|selected model cannot handle dialogue context)$/.test(e.message) ? e.message : 'other'
+      const cause = e instanceof Error && /^(agency_[a-z_]+( [a-z_]+)*|ai unavailable after \d+ attempts: [\w .:$-]+|context_budget_exceeded|no capable model fits context|selected model cannot handle dialogue context)$/.test(e.message) ? e.message : 'other'
       observe('turn.failed', { sessionId, turn: turnIndex, error: 'generation_failed', cause })
+      void noteTurnFailure({ sessionId, turn: turnIndex, model: dialogueModelId, cause, error: e })
       return { ok: false, reason: 'generation' }
     }
 

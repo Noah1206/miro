@@ -109,6 +109,21 @@ export async function postOperatorNote(content: string, kind?: 'server_error'): 
   return post ? post(content) : false
 }
 
+/**
+ * 12/22 사용자: 대화 실패(답을 못 만든 턴)도 서버 봇으로 — 화면에 실패 문구만 나가고 서버 오류로는 잡히지 않아 로그를 봐야 알 수 있었다.
+ * 원인 코드와 코드 위치만 보낸다(오류 글에는 이용자 글이 섞일 수 있다). 같은 원인은 10분에 한 번.
+ */
+const turnFailures = new Map<string, number>()
+export async function noteTurnFailure(o: { sessionId: string; turn: number; model: string; cause: string; error: unknown }): Promise<void> {
+  const e = o.error instanceof Error ? o.error : null
+  const at = (e?.stack ?? '').split('\n').filter((l) => /^\s+at /.test(l)).slice(0, 5).join('\n').slice(0, 800)
+  const key = `${o.cause}|${e?.name}|${at.split('\n')[0]}`, now = Date.now()
+  if ((turnFailures.get(key) ?? 0) > now - 10 * 60_000) return
+  if (turnFailures.size > 200) turnFailures.clear()
+  turnFailures.set(key, now)
+  await postOperatorNote(`**대화 실패** (${o.model})\n원인: ${o.cause === 'other' ? e?.name ?? '알 수 없음' : o.cause}\n대화방 ${o.sessionId} · ${o.turn}번째 답\n${at}`, 'server_error').catch(() => false)
+}
+
 /** 12/22 운영 맥의 자동 대응기가 읽는 파일(MIRO_OPS_INBOX, 한 줄에 하나). 봇은 자기가 보낸 메시지를 되읽을 수 없어 따로 남긴다. */
 async function queueForResponder(kind: string, content: string): Promise<void> {
   const file = process.env.MIRO_OPS_INBOX?.trim()
