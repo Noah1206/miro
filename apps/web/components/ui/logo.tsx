@@ -9,9 +9,9 @@ export function LogoMark({ size = 28, label = 'MIRO' }: { size?: number; label?:
   return <img src="/logo-mark.svg" alt={label} width={size} height={size} style={{ width: size, height: size, display: 'block' }} />
 }
 
-/** 12/12 사용자: 프로필 사진이 없을 때의 기본 그림 — 로고 대신 사람 모양(머리·어깨). 12/22 사용자: 선으로 그린 사람 — 얼굴은 길게, 어깨 선은 감싼 원의 가장자리까지 닿는다(크기는 감싼 원을 따른다). */
+/** 12/12 사용자: 프로필 사진이 없을 때의 기본 그림 — 로고 대신 사람 모양(머리·어깨). 12/22 사용자: 선으로 그린 작은 사람이 원 가운데에(원에 닿게 키운 것은 같은 날 되돌림, 크기는 감싼 원을 따른다). */
 export function PersonMark() {
-  return <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" style={{ display: 'block', borderRadius: '50%', color: 'var(--color-text-secondary)' }}><ellipse cx="12" cy="9" rx="3.9" ry="4.4" /><path d="M3.2 23c.9-4.7 4.5-7.3 8.8-7.3s7.9 2.6 8.8 7.3" /></svg>
+  return <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" style={{ display: 'block', borderRadius: '50%', color: 'var(--color-text-secondary)' }}><circle cx="12" cy="9.4" r="3.2" /><path d="M6.2 18.6c.9-2.6 3.1-4 5.8-4s4.9 1.4 5.8 4" /></svg>
 }
 
 type Phase = 'hidden' | 'join' | 'open'
