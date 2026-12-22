@@ -23,7 +23,8 @@ export function MobileHeader({ signedIn }: { signedIn: boolean }) {
     setMissing(false)
     if (SCENE.test(pathname) || !matchMedia('(max-width: 767px)').matches) return
     const check = () => {
-      const header = self.current?.parentElement?.querySelector<HTMLElement>('header:not([data-mobile-header])')
+      // 12/22 보이는 헤더만 센다 — PC 전용 머리(오른쪽 도구, 휴대폰에선 display:none)가 먼저 잡혀, 화면의 진짜 헤더를 고정하지 못하고 헤더가 없는 화면에 공통 헤더도 넣지 못했다.
+      const header = Array.from(self.current?.parentElement?.querySelectorAll<HTMLElement>('header:not([data-mobile-header])') ?? []).find(h => getComputedStyle(h).display !== 'none')
       if (!header) { setMissing(true); return }
       setMissing(false)
       if (getComputedStyle(header).position === 'static') Object.assign(header.style, { position: 'sticky', top: '0', zIndex: '20', background: 'var(--color-bg)' })
