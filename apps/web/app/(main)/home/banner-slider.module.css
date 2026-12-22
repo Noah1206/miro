@@ -11,6 +11,7 @@
 .track img { -webkit-user-drag: none; }
 .eventImage { display: block; width: 100%; height: 100%; object-fit: cover; }
 .eventPicture { display: block; width: 100%; height: 100%; }
+.eventPicture picture { display: contents; }
 .eventBackdrop { display: none; }
 .work { position: relative; }
 .backdrop { position: absolute; inset: -30px; background-size: cover; background-position: center 30%; filter: blur(18px) saturate(1.1); }
@@ -32,6 +33,7 @@
   .eventPicture { position: relative; overflow: hidden; }
   .eventBackdrop { display: block; position: absolute; inset: -20px; background: center / cover; filter: blur(16px) brightness(.55); }
   .eventImage { position: relative; object-fit: contain; }
+  .eventPicture[data-fill] .eventImage { object-fit: cover; } /* 12/22 휴대폰 비율 그림이 있으면 꽉 채움 */
 }
 /* 768px~: 배너 폭 = 아래 랭킹 네 칸 폭(1156px), 왼쪽 끝도 랭킹과 같은 자리. 창이 그보다 좁으면 창 폭(양옆 여백 빼고)을 따른다. */
 @media (min-width: 768px) { .track { width: calc(100% - 2 * var(--gutter)); /* 12/12 사용자: 배너를 본문 폭 끝까지(1156px 상한 없앰) */ margin-inline: auto; /* 12/12 사용자: 왼쪽에 쏠려 보여 가운데로 */ } }

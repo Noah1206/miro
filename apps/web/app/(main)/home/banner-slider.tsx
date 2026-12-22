@@ -14,7 +14,7 @@ import styles from './banner-slider.module.css'
  * 가로 스크롤 스냅이라 손으로도 넘길 수 있고, 만지는 동안과 화면 밖에서는 멈춘다.
  * 12/17 사용자(반응형·인터랙티브): 창·사이드바 폭이 바뀌면 지금 배너를 다시 가운데로, PC 는 마우스로 끌어 넘기고(40px 넘게 끌면 한 장) 올려 두면 자동 넘김을 멈춘다.
  */
-export type EventBanner = { href: string; src: string; label: string }
+export type EventBanner = { href: string; src: string; label: string; /** 휴대폰 틀(358:190)에 맞춰 따로 뽑은 그림 — 있으면 휴대폰에서 틀을 꽉 채운다 */ mobileSrc?: string }
 export function BannerSlider({ works, events }: { works: HomeCard[]; events: EventBanner[] }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
@@ -89,11 +89,15 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
     }
   }, [n])
   // 12/17 사용자(레퍼런스): 휴대폰 틀(358:190)에서도 그림 전체가 보이게 — 가로 그림을 틀 안에 다 넣고 남는 위아래는 같은 그림을 흐리게 깐다(PC 는 꽉 채움).
+  // 12/22 사용자: 위아래가 비어 보인다 — 휴대폰 비율로 따로 뽑은 그림(mobileSrc)이 있으면 그걸로 틀을 꽉 채운다(없는 배너는 위 방식 그대로).
   const event = (e: EventBanner, key: string, clone = false) => (
     <TransitionLink key={key} href={e.href} aria-label={e.label} aria-hidden={clone || undefined} tabIndex={clone ? -1 : undefined} className={styles.slide}>
-      <span className={styles.eventPicture}>
-        <span aria-hidden className={styles.eventBackdrop} style={{ backgroundImage: `url(${JSON.stringify(e.src)})` }} />
-        <img src={e.src} alt="" width={1800} height={510} draggable={false} className={styles.eventImage} />
+      <span className={styles.eventPicture} data-fill={e.mobileSrc ? '' : undefined}>
+        {!e.mobileSrc && <span aria-hidden className={styles.eventBackdrop} style={{ backgroundImage: `url(${JSON.stringify(e.src)})` }} />}
+        <picture>
+          {e.mobileSrc && <source media="(max-width: 767px)" srcSet={e.mobileSrc} />}
+          <img src={e.src} alt="" width={1800} height={510} draggable={false} className={styles.eventImage} />
+        </picture>
       </span>
     </TransitionLink>
   )
