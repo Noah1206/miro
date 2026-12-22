@@ -170,3 +170,8 @@
 .header:has(.pass) { gap: 8px; }   /* 좁은 화면(360px)에서도 한 줄에 들어가게 */
 .pass img { display: block; flex-shrink: 0; }
 .pass b { font-size: clamp(12px, 3.4vw, 13px); font-weight: 650; }
+
+/* 12/22 사용자: 프로필 화면 카드(프로필·출석·메뉴 묶음) 바탕을 화면 바탕과 같은 색으로 — 카드 구분은 테두리 한 줄(다크는 바탕이 같아지면 경계가 사라져 같은 선을 넣는다). */
+.page { --profile-surface: var(--profile-bg); }
+.profileCard, .menuItems, .credit { box-shadow: inset 0 0 0 1px var(--profile-divider); }
+.profileCard .credit { box-shadow: none; }
