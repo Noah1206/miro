@@ -62,7 +62,7 @@ export function Wallet({ initial, children, showOrder = false, cardFailed = fals
     {/* 12/22 베타 — 음성 모드 전용 재화(1 베타 = 1분). 베타 상품을 팔 때만 보인다. */}
     {value.beta && <Card style={{ padding: 'var(--space-4)' }} data-beta-minutes={value.beta.minutes}>
       <div className={styles.balanceLine}>
-        <div><p className={`t-caption ${styles.muted}`}>{t('음성 베타')}</p><p className="t-title-3">{value.beta.minutes.toLocaleString(locale)} <span className="t-body">{t('분')}</span></p></div>
+        <div><p className={`t-caption ${styles.muted}`}>{t('음성 베타')}</p><p className="t-title-3" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><img src="/beta-token.png" alt="" width={22} height={22} />{value.beta.minutes.toLocaleString(locale)} <span className="t-body">{t('분')}</span></p></div>
         <Button size="sm" variant="primary" onClick={openBeta}>{t('충전하기')}</Button>
       </div>
     </Card>}

@@ -81,7 +81,7 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
   const betaSection = beta && <section key="beta" className={styles.section} data-recharge-section="beta">
     <div className={styles.balance}>
       <span><b className={styles.name}>{t('베타')}</b>{t('음성 모드에 써요')}</span>
-      <strong>{number(beta.minutes)}<small>{t('분')}</small></strong>
+      <strong><img src="/beta-token.png" alt="" width={20} height={20} />{number(beta.minutes)}<small>{t('분')}</small></strong>
     </div>
     {/* 음성 서버가 멈춘 동안에도 살 수는 있다 — 지금은 못 쓴다는 것을 사기 전에 알린다. */}
     {beta.paused && <p className={styles.note} role="note">{t('음성 모드는 지금 점검 중이에요. 충전한 베타는 다시 열리면 바로 쓸 수 있어요.')}</p>}
@@ -116,14 +116,9 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
   </div>
 }
 
-/** 베타(음성) 상품 줄의 그림 — 알파의 동전 그림과 헷갈리지 않게 소리 모양. */
+/** 베타(음성) 상품 줄의 그림 — 12/22 사용자: 베타 토큰은 알파 토큰(라벤더 하트)과 같은 그림의 청록색(public/beta-token.png, 원본의 색만 돌렸다). */
 function BetaArt() {
-  return <span className={styles.art} aria-hidden style={{ display: 'grid', placeItems: 'center', borderRadius: 16, background: 'color-mix(in srgb, var(--color-lavender-500) 16%, transparent)', color: 'var(--color-lavender-500)' }}>
-    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11.2 5.3 7.4 8.6H5.2a1.7 1.7 0 0 0-1.7 1.7v3.4a1.7 1.7 0 0 0 1.7 1.7h2.2l3.8 3.3a.7.7 0 0 0 1.15-.53V5.83a.7.7 0 0 0-1.15-.53Z" fill="currentColor" stroke="none" />
-      <path d="M15.7 9.3a3.8 3.8 0 0 1 0 5.4M18.4 6.8a7.4 7.4 0 0 1 0 10.4" />
-    </svg>
-  </span>
+  return <img className={styles.art} src="/beta-token.png" alt="" aria-hidden width={64} height={64} decoding="async" />
 }
 
 /** 금액 단계별 그림(11/3 힉스필드 GPT Image 2.5로 한 장에 5단계를 그려 잘랐다 — 같은 배율·바닥 맞춤이라 금액이 클수록 커 보인다). */
