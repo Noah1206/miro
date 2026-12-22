@@ -41,6 +41,14 @@ describe('cache layout (11/16)', () => {
     expect(breaks).toBeLessThanOrEqual(4)
   })
 
+  it('drops the anchor instead of refusing the turn when a few very long replies overflow the budget (12/22)', () => {
+    const long = room(4).map(m => m.role === 'character' ? { ...m, content: '가'.repeat(POLICY.context.maxTokens / 4) } : m)
+    const c = buildContext(snapshot({ recentMessages: long, turnCount: 4, userInput: '다음' }), 1, false, 'scene', true)
+    expect(c.approxTokens).toBeLessThanOrEqual(POLICY.context.maxTokens)
+    expect(c.history!.at(-1)).toContain('가가')
+    expect(c.history!.length).toBeLessThan(8)
+  })
+
   it('returns a short room untouched and falls back to the plain window without an anchor', () => {
     const short = room(5)
     expect(anchoredRecent(short, 30, 5)).toBe(short)
