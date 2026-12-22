@@ -13,8 +13,11 @@ const ITEMS = NAV_ITEMS
 
 const SUB_PAGES = /^\/(explore|search|genre|persona|creators?|earnings|stories|recharge|archive\/delete)(?:\/|$)|^\/my\/(settings|permissions|ai-data|subscription|likes|delete)(?:\/|$)|^\/character\/[^/]+\/comments/
 
-/** 12/22 헤더가 없는 화면 — 대화방(웹툰으로 보기는 헤더 있는 화면)·문자방·스토리 진행·만들기·작품 수정. 이 밖의 화면은 모두 홈과 같은 머리를 쓴다. */
-const BARE = /^\/chat\/(?!.*\/webtoon$)|^\/messages\/|^\/stories\/play\/|^\/(live|call)\/|^\/create(?:\/|$)|^\/my\/characters\/[^/]+\/edit/
+/**
+ * 12/22 헤더가 없는 화면 — 대화방(방 전용 사이드바가 맨 위부터)·만들기·작품 수정뿐. 이 밖의 화면은 모두 홈과 같은 머리를 쓴다.
+ * 같은 날 사용자: 예전 위쪽 헤더가 나오던 곳(문자방·스토리 진행·비회원 대화방)은 숨기지 않고 새 머리로 — 비회원 대화방은 로그인 전이라 홈의 로그인 전 머리 그대로.
+ */
+const BARE = /^\/chat\/(?!guest\/)(?!.*\/webtoon$)|^\/(live|call)\/|^\/create(?:\/|$)|^\/my\/characters\/[^/]+\/edit/
 
 /**
  * 조용한 내비게이션. 아이콘은 늘 꽉 찬 실루엣이고 색만 바뀐다 — 활성 = 주황, 비활성 = 회색.
