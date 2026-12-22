@@ -1,23 +1,28 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { logout } from '@/app/(main)/my/actions'
 import { ProfileIcon, type ProfileIconName } from '@/app/(main)/my/profile-icon'
 import { CharacterPhoto } from '@/components/character-visual'
 import { InstallAppButton } from '@/components/pwa-install'
 import { useLightTheme } from '@/components/theme-toggle'
-import { PersonMark, Sheet, TransitionLink, useLoginSheet } from '@/components/ui'
+import { PersonMark, TransitionLink, useLoginSheet } from '@/components/ui'
 import { useWallet } from '@/components/wallet/provider'
 import type { AccountProfile } from '@/lib/account-profile'
 import { INTL_LOCALE } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 import { OPERATOR } from '@/lib/legal/operator'
+import { duration, ease } from '@/lib/motion/tokens'
+import { useFocusTrap } from '@/lib/motion/use-focus-trap'
+import { lockScroll } from '@/lib/scroll-lock'
 import styles from './header-menu.module.css'
 
 /**
- * 12/22 사용자: 휴대폰 헤더의 프로필 오른쪽에 3선(≡) — 누르면 메뉴 시트(프로필 · 잔액과 충전 · 서비스 · 내 활동 · 보기 설정 · 약관 · 로그아웃).
+ * 12/22 사용자: 휴대폰 헤더의 프로필 오른쪽에 3선(≡) — 누르면 메뉴(프로필 · 잔액과 충전 · 서비스 · 내 활동 · 보기 설정 · 약관 · 로그아웃).
+ * 같은 날 사용자: 아래에서 올라오는 시트가 아니라 옆(오른쪽)에서 나와 화면을 꽉 채운다.
  * 헤더에 있던 해/달 아이콘은 이 메뉴의 '다크 모드' 스위치로 옮겼다(휴대폰). PC 는 프로필을 누르면 열리는 작은 메뉴가 그대로라 이 버튼을 그리지 않는다(CSS).
- * 시트는 body 에 그린다 — 헤더가 위에 고정돼 있어 그 안에 두면 화면 전체를 덮지 못할 수 있다.
+ * 메뉴 화면은 body 에 그린다 — 헤더가 위에 고정돼 있어 그 안에 두면 화면 전체를 덮지 못할 수 있다.
  */
 export function HeaderMenu({ signedIn, profile = null }: { signedIn: boolean; profile?: AccountProfile | null }) {
   const t = useT()
@@ -27,7 +32,17 @@ export function HeaderMenu({ signedIn, profile = null }: { signedIn: boolean; pr
   const [light, toggleTheme] = useLightTheme()
   const { wallet, openRecharge } = useWallet()
   const ask = useLoginSheet()
+  const panel = useRef<HTMLDivElement>(null)
+  const reduce = useReducedMotion()
+  useFocusTrap(panel, open)
   useEffect(() => { setMounted(true) }, [])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    const unlock = lockScroll()
+    return () => { document.removeEventListener('keydown', onKey); unlock() }
+  }, [open])
   const close = () => setOpen(false)
   const inner = (icon: ProfileIconName, label: string) => <><span className={styles.icon}><ProfileIcon name={icon} size={22} /></span><span className={styles.label}>{label}</span></>
   const link = (href: string, icon: ProfileIconName, label: string) => <TransitionLink href={href} className={styles.row} onClick={close}>{inner(icon, label)}</TransitionLink>
@@ -38,7 +53,15 @@ export function HeaderMenu({ signedIn, profile = null }: { signedIn: boolean; pr
       <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
     </button>
     {mounted && createPortal(
-      <Sheet open={open} onClose={close} title={t('메뉴')} snap={{ half: 0.92, full: 0.92 }}>
+      <AnimatePresence>
+        {open && <motion.div key="menu" ref={panel} role="dialog" aria-modal aria-label={t('메뉴')} tabIndex={-1} className={styles.page}
+          initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={reduce ? { duration: 0 } : { duration: duration.fast, ease: ease.standard }}>
+        <div className={styles.head}>
+          <h2>{t('메뉴')}</h2>
+          <button type="button" onClick={close} aria-label={t('닫기')} className={styles.close}>
+            <svg aria-hidden width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+          </button>
+        </div>
         <div className={styles.menu} data-header-menu>
           {signedIn
             ? <TransitionLink href="/my" className={styles.profile} onClick={close}>{face}<b>{profile ? profile.login ?? profile.name : t('프로필')}</b>{chevron}</TransitionLink>
@@ -80,6 +103,7 @@ export function HeaderMenu({ signedIn, profile = null }: { signedIn: boolean; pr
             <button type="submit" className={styles.row}>{inner('logout', t('로그아웃'))}</button>
           </form>}
         </div>
-      </Sheet>, document.body)}
+        </motion.div>}
+      </AnimatePresence>, document.body)}
   </span>
 }

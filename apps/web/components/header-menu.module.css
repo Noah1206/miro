@@ -3,13 +3,18 @@
 .trigger { display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; background: none; color: var(--color-text-primary); cursor: pointer; }
 @media (min-width: 768px) { .wrap { display: none !important; } }
 
-.menu { display: grid; gap: 4px; padding-bottom: 12px; color: var(--color-text-primary); }
+/* 12/22 사용자: 옆에서 나와 화면을 꽉 채우는 메뉴 화면(아래 탭 막대·문의 말풍선 위). */
+.page { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--color-bg); color: var(--color-text-primary); outline: none; will-change: transform; }
+.head { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; min-height: 60px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px 20px; }
+.head h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--color-text-primary); cursor: pointer; }
+.menu { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 4px; padding: 4px 20px calc(env(safe-area-inset-bottom) + 24px); color: var(--color-text-primary); }
 .profile { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .profile b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 650; }
 .face { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: var(--color-surface-3); }
 .face img { width: 100%; height: 100%; object-fit: cover; }
 .chevron { display: grid; place-items: center; color: var(--color-text-tertiary); }
-.balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: 4px 0 8px; padding: 8px 10px 8px 16px; border-radius: 999px; background: var(--color-surface-3); }   /* 12/22 사용자: 시트 바탕(surface-2)보다 한 단계 진하게 — 라이트 모드에서 알약이 안 보였다 */
+.balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: 4px 0 8px; padding: 8px 10px 8px 16px; border-radius: 999px; background: var(--color-surface-3); }   /* 12/22 사용자: 한 단계 진하게 — 라이트 모드에서 알약이 안 보였다 */
 .amounts { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 17px; font-variant-numeric: tabular-nums; }
 .amounts b { font-weight: 650; white-space: nowrap; }
 .amounts i { width: 1px; height: 14px; margin: 0 2px; background: var(--color-text-tertiary); opacity: .5; }
