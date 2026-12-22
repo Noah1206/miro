@@ -16,7 +16,9 @@ const PHONE_KEY = 'miro:buyer-phone'
 const phoneOk = (v: string) => /^01[016789]\d{7,8}$/.test(v.replace(/\D/g, ''))
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
 
-export function RechargeCatalog({ available, products, onPick, onClose, busy = false, picking = null, minor = false, card = null, bank = true, preferBank = false }: {
+export function RechargeCatalog({ available, products, onPick, onClose, busy = false, picking = null, minor = false, card = null, bank = true, preferBank = false, beta = false }: {
+  /** 12/22 베타(음성 전용 재화) 상품 목록 — 양은 분, 보유량도 분. */
+  beta?: boolean
   available: number; products: RechargeProduct[]; onPick: (id: string, pay: PayChoice) => void; onClose: () => void; busy?: boolean; picking?: string | null
   /** 11/12 만 19세 미만 — 법정대리인 동의 칸에 체크해야 금액 버튼이 눌린다(서버도 같은 확인). */
   minor?: boolean
@@ -49,8 +51,8 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
   const last = Math.max(1, products.length - 1)
   return <div className={styles.catalog}>
     <div className={styles.balance}>
-      <span>{t('보유 워든')}</span>
-      <strong><img src="/miro-token.svg" alt="" width={20} height={20} />{number(available)}<small>{t('워든')}</small></strong>
+      <span>{beta ? t('보유 베타') : t('보유 알파')}</span>
+      <strong>{!beta && <img src="/miro-token.svg" alt="" width={20} height={20} />}{number(available)}<small>{beta ? t('분') : t('알파')}</small></strong>
     </div>
     {minor && <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 12px', padding: 12, borderRadius: 12, background: 'var(--color-surface-2)', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
       <input type="checkbox" checked={guardian} onChange={e => setGuardian(e.target.checked)} style={{ marginTop: 3, accentColor: 'var(--color-lavender-500)' }} />
@@ -75,18 +77,20 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
         const id = `recharge:${p.id}`
         return <li key={p.id} className={styles.option}>
           <TokenArt tier={products.length === 1 ? 0 : Math.round(i * 4 / last)} />
-          <span className={styles.quantity}><strong>{number(p.units)}</strong><small>{t('워든')}</small>
+          <span className={styles.quantity}><strong>{number(p.units)}</strong><small>{beta ? t('분') : t('알파')}</small>
             {/* 11/12 첫 구매 할인이 걸린 상품에 할인율 태그 */}
             {p.firstPriceMinor && <><i className={styles.break} aria-hidden /><em className={styles.tag}>{t('{n}% 할인', { n: Math.round((1 - p.firstPriceMinor / p.priceMinor) * 100) })}</em><s className={styles.was}>{t('{n}원', { n: number(p.priceMinor) })}</s></>}</span>
           <button type="button" className={styles.price} value={id} disabled={busy || blocked} aria-busy={picking === id} onClick={() => pick(id)}
-            aria-label={t('{units} 워든을 {price}에 충전', { units: number(p.units), price: t('{n}원', { n: number(p.firstPriceMinor ?? p.priceMinor) }) })}>
+            aria-label={beta ? t('베타 {units}분을 {price}에 충전', { units: number(p.units), price: t('{n}원', { n: number(p.priceMinor) }) })
+              : t('{units} 알파를 {price}에 충전', { units: number(p.units), price: t('{n}원', { n: number(p.firstPriceMinor ?? p.priceMinor) }) })}>
             {picking === id ? <span className={styles.spinner} aria-hidden /> : t('{n}원', { n: number(p.firstPriceMinor ?? p.priceMinor) })}
           </button>
         </li>
       })}
-      {!products.length && <li><p>{t('판매 중인 워든 상품이 없어요.')}</p></li>}
+      {!products.length && <li><p>{beta ? t('판매 중인 베타 상품이 없어요.') : t('판매 중인 알파 상품이 없어요.')}</p></li>}
     </ul>
-    <p className={styles.note} data-refund-notice>{t('결제하면 바로 워든이 지갑에 들어와요(배송·교환 없음). 충전한 날부터 7일 안에는 쓰지 않은 워든을 환불받을 수 있어요. 이미 쓴 워든은 환불되지 않아요.')} <TransitionLink href="/terms/refund">{t('취소·환불 규정')}</TransitionLink></p>
+    <p className={styles.note} data-refund-notice>{beta ? t('베타는 음성 모드 전용이에요. 음성을 켜 둔 1분마다 1분씩 줄어요. 결제하면 바로 들어오고(배송·교환 없음), 충전한 날부터 7일 안에는 쓰지 않은 베타를 환불받을 수 있어요. 이미 쓴 베타는 환불되지 않아요.')
+      : t('결제하면 바로 알파가 지갑에 들어와요(배송·교환 없음). 충전한 날부터 7일 안에는 쓰지 않은 알파를 환불받을 수 있어요. 이미 쓴 알파는 환불되지 않아요.')} <TransitionLink href="/terms/refund">{t('취소·환불 규정')}</TransitionLink></p>
     <div className={styles.footer}>
       <Button full variant="ghost" size="sm" onClick={onClose} style={{ minHeight: 36, padding: '4px 12px', fontSize: 13 }}>{t('나중에')}</Button>
     </div>

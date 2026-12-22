@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm'
 import { bankTransferOrders, db, rechargeGrants, usageLedger, users } from '@miro/db'
-import { bankAccount, firstPurchasePrice, rechargeCatalog } from '@miro/config'
+import { bankAccount, betaProducts, firstPurchasePrice, rechargeCatalog } from '@miro/config'
+import { betaMinutes } from '@/lib/speech/beta'
 import { earningsBalance, usageStatus } from '@/lib/usage/guard'
 import { observe } from '@/lib/observe'
 import { isMinor } from '@/lib/payments/minor'
@@ -14,7 +15,7 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
   if (cursor) {
     try {
       after = JSON.parse(Buffer.from(cursor, 'base64url').toString())
-      if (!after || typeof after.id !== 'string' || !/^(usage|grant|order):[a-f0-9-]{36}$/.test(after.id)
+      if (!after || typeof after.id !== 'string' || !/^(usage|grant|order|beta):[a-f0-9-]{36}$/.test(after.id)
         || typeof after.at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/.test(after.at)
         || !Number.isFinite(Date.parse(after.at))) throw new Error()
     } catch { throw new Error('INVALID_CURSOR') }
@@ -34,7 +35,7 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
       from ${usageLedger} where ${usageLedger.userId} = ${userId} and ${usageLedger.kind} not in ('payout', 'earnings_transfer')
       union all
       select 'grant:' || ${rechargeGrants.id}::text, ${rechargeGrants.createdAt},
-        case when ${rechargeGrants.source} = 'purchase' then '워든 충전' when ${rechargeGrants.provider} = 'welcome' then '가입 선물' when ${rechargeGrants.provider} = 'coupon' then '쿠폰' when ${rechargeGrants.provider} = 'referral' then '추천 가입 선물' when ${rechargeGrants.provider} = 'referral_bonus' then '친구 추천 보상' when ${rechargeGrants.provider} = 'creator_reward_free' then '창작 보상' when ${rechargeGrants.provider} = 'voice_reward_free' then '목소리 보상' when ${rechargeGrants.provider} = 'earnings_transfer' then '수익에서 옮김' else '워든 지급' end,
+        case when ${rechargeGrants.source} = 'purchase' then '알파 충전' when ${rechargeGrants.provider} = 'welcome' then '가입 선물' when ${rechargeGrants.provider} = 'coupon' then '쿠폰' when ${rechargeGrants.provider} = 'referral' then '추천 가입 선물' when ${rechargeGrants.provider} = 'referral_bonus' then '친구 추천 보상' when ${rechargeGrants.provider} = 'creator_reward_free' then '창작 보상' when ${rechargeGrants.provider} = 'voice_reward_free' then '목소리 보상' when ${rechargeGrants.provider} = 'earnings_transfer' then '수익에서 옮김' else '알파 지급' end,
         ${rechargeGrants.amount} - ${rechargeGrants.refunded},
         case when ${rechargeGrants.refunded} > 0 then '회수 ' || ${rechargeGrants.refunded}::text
           when ${rechargeGrants.expiresAt} is not null then to_char(${rechargeGrants.expiresAt} at time zone 'Asia/Seoul', 'YYYY.MM.DD') || '까지'
@@ -44,7 +45,7 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
       from ${rechargeGrants} where ${rechargeGrants.userId} = ${userId} and ${rechargeGrants.provider} is distinct from 'creator_reward' and ${rechargeGrants.provider} is distinct from 'creator_cheer' and ${rechargeGrants.provider} is distinct from 'voice_reward'
       union all
       select 'order:' || ${bankTransferOrders.id}::text, ${bankTransferOrders.createdAt},
-        case ${bankTransferOrders.kind} when 'pass' then 'Pro 1개월 이용권' else '워든 충전 주문' end,
+        case when ${bankTransferOrders.kind} = 'pass' then 'Pro 1개월 이용권' when ${bankTransferOrders.productId} like 'beta-%' then '베타 충전 주문' else '알파 충전 주문' end,
         null::integer,
         -- 원화는 '9,900원' 으로. 다른 통화는 그대로 표기한다(운영 계좌는 원화만 받는다).
         case when ${bankTransferOrders.currency} = 'KRW' then to_char(${bankTransferOrders.amountMinor}, 'FM999,999,999') || '원'
@@ -56,6 +57,11 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
           else '입금 대기' end
       from ${bankTransferOrders} where ${bankTransferOrders.userId} = ${userId}
         and (${bankTransferOrders.kind} = 'pass' or ${bankTransferOrders.settledAt} is null)
+      union all
+      -- 12/22 베타(음성 전용 재화) 지급 — 알파 숫자와 섞이지 않게 양은 글(분)로만 보인다.
+      select 'beta:' || g.id::text, g.created_at, case g.kind when 'trial' then '베타 체험' else '베타 충전' end,
+        null::integer, (g.seconds / 60)::text || '분', '지급 완료'
+      from speech_credit_grants g where g.user_id = ${userId}
     )
     select id, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at, label, amount, detail, status
     from entries ${after ? sql`where (at, id) < (${after.at}::timestamptz, ${after.id}::text)` : sql``}
@@ -94,6 +100,12 @@ export async function walletSnapshot(userId: string, orderId?: string): Promise<
     const bought = await purchasedProductIds(userId)
     products = products.map(p => (bought.has(p.id) ? p : { ...p, firstPriceMinor: firstPurchasePrice(p.priceMinor) }))
   }
+  // 12/22 베타 — 상품을 팔 때만 잔액(분)과 상품을 싣는다. 첫 구매 할인은 없다.
+  let beta: WalletSnapshot['beta'] = null
+  try {
+    const sold = account || card ? betaProducts().filter(p => p.currency === 'KRW') : []
+    if (sold.length) beta = { minutes: await betaMinutes(userId), products: sold }
+  } catch { observe('wallet.beta_unavailable', {}) }
   const o = orders[0]
   const order: WalletOrder | null = o ? {
     id: o.id, kind: o.kind, status: o.status === 'awaiting' && o.expiresAt <= new Date() ? 'expired' : o.status,
@@ -103,5 +115,5 @@ export async function walletSnapshot(userId: string, orderId?: string): Promise<
   } : null
   return { userId, observedAt, rechargeRemaining: usage.rechargeRemaining, monthlyRemaining: usage.remaining,
     available: usage.remaining + usage.rechargeRemaining, resetsAt: usage.resetsAt?.toISOString() ?? null,
-    plan: usage.plan, account, card, products, order, history, earnings, minor }
+    plan: usage.plan, account, card, products, beta, order, history, earnings, minor }
 }

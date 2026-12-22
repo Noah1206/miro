@@ -12,6 +12,7 @@ import { AIBudgetDeniedError, TurnMeter, importanceScore, interactionImportance 
 import { beginRequest, failRequest, SessionUnavailableError } from '@/lib/ai/gateway'
 import { characterAgencyMode, feature, tokensForCost, voicePaused, POLICY, MIN_TURN_BALANCE, REFERRAL_GRANT } from '@miro/config'
 import { VOICE_TOKENS_MAX, voiceTokens } from '../voice-text'
+import { betaOn } from '../speech/beta'
 import { contactBoundaryActive, contactBoundaryDirective, firstMeetingDirective, firstPromiseAt, momentHint, PROMISE_REASON, promisedContact, type CharacterState, type ContactChannel, type RealityIntent } from '@miro/domain'
 import { IMAGE_LIST_MAX, asUserData, leaksHiddenSettings, looksLikeBackstageLeak, looksLikeRefusal, renderBlocks, resolveTurnPolicy, runTurn, UnsafeContentError, type TurnResult, type TurnStream } from '@miro/engine'
 import { leadName } from '@/lib/editorial/heroine-name'
@@ -135,8 +136,10 @@ async function executeTurn(opts: {
     if (!model) return { ok: false, reason: 'model_unavailable' }
     // 11/16 음성 모드 턴은 읽는 대사만큼 더 받는다 — 모델 몫(maximumTokens) 위에 음성 몫을 따로 예약한다.
     const voiceOn = !!opts.voice && feature('characterVoice') && !voicePaused()
+    // 12/22 음성은 베타(음성 전용 재화)로 따로 받는다 — 베타를 파는 동안에는 턴에 음성 몫(대사 100자마다)을 얹지 않고, 무료 대화도 그대로 무료다.
+    const voiceCharged = voiceOn && !betaOn()
     // 11/26 사용자: 아르곤 무제한권으로 쓰는 턴은 출력량·생각을 3단계('조금 길게'·'보통')까지만 — 더 높게 골라도 3단계로 낮춰 무료로 돌린다. 다른 모델은 원래대로 차감.
-    const argonPass = !voiceOn && await argonPassTurn(userId, model.modelId, now.getTime())
+    const argonPass = !voiceCharged && await argonPassTurn(userId, model.modelId, now.getTime())
     if (argonPass && /:(long|saga)$/.test(opts.chatModel ?? '')) model = await resolveChatModel(userId, opts.chatModel!.replace(/:(long|saga)$/, ':plus'), loaded.adult.turn).catch(() => model!)
     const dialogueModelId = model.modelId
     // 12/7 언베일 방 Claude 전용 지시(context CLAUDE_ADULT_RULE) — 고른 대사 모델 이름으로 판단한다.
@@ -166,7 +169,7 @@ async function executeTurn(opts: {
     const balance = await usageStatus(userId)
     const availableTokens = balance.remaining + balance.rechargeRemaining
     // 11/19 오픈 이벤트 무료 턴 — 잔액 검사·예약·차감 없이(잔액 0 이어도 대화). 사용자별 하루 AI 호출 한도(AI_USER_DAILY_LIMIT)는 그대로 걸린다.
-    const free = !voiceOn && (freeChatTurn(dialogueModelId, now.getTime()) || argonPass)   // 11/25 창작자 아르곤 무료(11/26 3단계까지)
+    const free = !voiceCharged && (freeChatTurn(dialogueModelId, now.getTime()) || argonPass)   // 11/25 창작자 아르곤 무료(11/26 3단계까지)
     // 11/10 사용자: 잔액이 500 미만이면 대화를 시작하지 않는다(하루 무료 1,500 은 자정에 다시 채워진다).
     if (!free && availableTokens < MIN_TURN_BALANCE && model.quote.maximumTokens > 0) return { ok: false, reason: 'usage', error: new UsageExceededError(balance.plan, balance.resetsAt ?? new Date()) }
     // A small positive balance may still fund a short actual turn. Reserve only the smaller ceiling.
@@ -176,7 +179,7 @@ async function executeTurn(opts: {
     const maximumTokens = Math.min(Math.max(model.quote.maximumTokens * thinkScale, model.floorTokens), free ? Infinity : availableTokens, clientCeiling)
     const maximumUSD = Math.min(model.quote.maximumUSD * thinkScale, maximumTokens * model.pricing.revenueKRWPerToken * model.pricing.costShare / model.pricing.fxKRWPerUSD)
     if (!free && resolveTurnPolicy({ ...policyInput, agencyReady: false }).metered) {
-      try { reservation = await measured('chat.usage_reserve', () => reserve({ userId, kind, tokenAmount: Math.min(maximumTokens + (voiceOn ? VOICE_TOKENS_MAX : 0), availableTokens), idempotencyKey: `turn:${opts.requestId}` })) }
+      try { reservation = await measured('chat.usage_reserve', () => reserve({ userId, kind, tokenAmount: Math.min(maximumTokens + (voiceCharged ? VOICE_TOKENS_MAX : 0), availableTokens), idempotencyKey: `turn:${opts.requestId}` })) }
       catch (e) { if (e instanceof UsageExceededError) return { ok: false, reason: 'usage', error: e }; throw e }
     }
     const refund = () => { turnMeter.closed = true; return reservation ? rollback(reservation.reservationId) : Promise.resolve() }
@@ -331,7 +334,7 @@ async function executeTurn(opts: {
     const costTokens = tokensForCost(turnMeter.customerCostUSD, model.pricing)
     if (costTokens > (reservation || free ? maximumTokens : 0)) { await refund(); return { ok: false, reason: 'generation' } }
     // 11/14 사용자: 한 턴 최소 차감은 모델별(floorTokens) — 검증 없는 언베일 방도 같은 모델이면 일반 방과 같은 최소(예약 안에서만).
-    const actualTokens = reservation ? Math.min(Math.min(Math.max(costTokens, model.floorTokens), (model.capTokens ?? Infinity) * thinkScale, maximumTokens) + (voiceOn ? voiceTokens(transition.blocks as Array<Record<string, unknown>>) : 0), reservation.cost) : free ? 0 : costTokens
+    const actualTokens = reservation ? Math.min(Math.min(Math.max(costTokens, model.floorTokens), (model.capTokens ?? Infinity) * thinkScale, maximumTokens) + (voiceCharged ? voiceTokens(transition.blocks as Array<Record<string, unknown>>) : 0), reservation.cost) : free ? 0 : costTokens
     // 11/21 사용자: 1:1 공식 작품은 인물 이름 칸이 작품 제목이라 저장 글이 '작품 제목: 대사' 였다 — 작품 안 인물 이름(leadName)이 따로 있으면
     // 주인공 대사 앞의 제목을 뗀다(화면 말풍선은 블록으로 그려 원래 인물 이름, 이 글은 목록 미리보기·알림·기록용).
     // 12/8 다른 플랫폼에서 옮겨 온 작품: AI 가 글 속에 쓴 이미지 코드({{img::x}}·img:[x]·{img:N}·<<이미지>> x)를 그 작품 상황 사진으로 — 코드는 글에서 지우고 그 블록 뒤에 띄운다.

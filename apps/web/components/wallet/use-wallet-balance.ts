@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { readWallet, openWalletChannel } from '@/app/(main)/recharge/wallet-actions'
 import type { WalletSnapshot } from '@/lib/wallet/types'
 
-const amounts = (value: WalletSnapshot) => `${value.available}:${value.rechargeRemaining}:${value.monthlyRemaining}`
+const amounts = (value: WalletSnapshot) => `${value.available}:${value.rechargeRemaining}:${value.monthlyRemaining}:${value.beta?.minutes ?? ''}`
 
 /** Shared display only. Every debit and payment is still authorized by the server ledger. */
 export function useWalletBalance(userId: string | null) {

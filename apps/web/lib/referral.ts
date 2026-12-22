@@ -45,7 +45,7 @@ export async function applyReferral(userId: string, code: string, now = new Date
   })
   if (!added) return { ok: false, error: 'referred' }
   // 11/18 추천인에게 바로 알린다(친구가 가입함) — 보상은 친구가 대화 3턴을 하면.
-  void pushToUser(ref.referrerId, { title: '친구가 미로에 왔어요', body: `친구가 대화를 ${REFERRAL_GRANT.afterTurns}턴 하면 ${REFERRAL_GRANT.referrer.toLocaleString('ko-KR')} 워든을 받아요.`, url: '/my', tag: 'referral' })
+  void pushToUser(ref.referrerId, { title: '친구가 미로에 왔어요', body: `친구가 대화를 ${REFERRAL_GRANT.afterTurns}턴 하면 ${REFERRAL_GRANT.referrer.toLocaleString('ko-KR')} 알파를 받아요.`, url: '/my', tag: 'referral' })
     .catch(e => observe('referral.push_failed', { error: e instanceof Error ? e.message.slice(0, 80) : 'unknown' }))
   // 코드를 넣기 전에 이미 3턴을 넘긴 친구면 추천인 보상도 바로.
   await maybeRewardReferrer(userId, now)
@@ -78,7 +78,7 @@ export async function rewardReferrer(refereeId: string, now = new Date()): Promi
   })
   if (!referrerId) return
   observe('referral.rewarded', { referrerId, refereeId })
-  await pushToUser(referrerId, { title: '친구 추천 보상 도착', body: `초대한 친구가 대화를 시작했어요! ${REFERRAL_GRANT.referrer.toLocaleString('ko-KR')} 워든을 받았어요.`, url: '/my', tag: 'referral' })
+  await pushToUser(referrerId, { title: '친구 추천 보상 도착', body: `초대한 친구가 대화를 시작했어요! ${REFERRAL_GRANT.referrer.toLocaleString('ko-KR')} 알파를 받았어요.`, url: '/my', tag: 'referral' })
     .catch(e => observe('referral.push_failed', { error: e instanceof Error ? e.message.slice(0, 80) : 'unknown' }))
 }
 

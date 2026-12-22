@@ -5,7 +5,8 @@ import { resolveTts } from '@miro/providers'
 import { currentUser } from '@/lib/auth'
 import { speechQueueEnabled } from '@/lib/speech/policy'
 import { submitSpeech, speechFailure, quoteSpeech } from '@/lib/speech/http'
-import { speechAmount, speechCreditsEnabled, voiceHourlyWarden } from '@/lib/speech/credits-policy'
+import { speechAmount, speechCreditsEnabled } from '@/lib/speech/credits-policy'
+import { betaOn, spendBetaMinute } from '@/lib/speech/beta'
 import { spokenSegments, type SpokenSegment } from '@/lib/voice-text'
 import { feature, voicePaused } from '@miro/config'
 import { voiceColumns } from '@/lib/voice'
@@ -16,7 +17,6 @@ import { accrueVoiceReward } from '@/lib/usage/creator-reward'
 import { liveTurn } from '@/lib/simulation/live-turns'
 import { adultModeGateFor } from '@/lib/ops/safety'
 import { observe } from '@/lib/observe'
-import { commit, reserve, UsageExceededError } from '@/lib/usage/guard'
 
 export const runtime = 'nodejs'
 // The actual native model's cold load exceeded30s in the local comparison.
@@ -69,9 +69,10 @@ function leaveVoice(userId: string) {
   }, 2000).unref?.()
 }
 /**
- * 12/15 사용자: 음성은 켜 둔 시간만큼 워든 — 시간당 MIRO_VOICE_HOURLY_WARDEN(없거나 0 이면 차감 없음)을 1분 단위로 뺀다.
+ * 12/22 사용자: 음성은 베타(음성 전용 재화, 1 베타 = 1분)로만 — 켜 둔 시간만큼 1분에 1 베타. 베타 상품을 안 팔면 차감도 없다(betaOn).
+ * (12/15 에는 알파(그때 이름 워든)를 시간당으로 뺐는데, 무료로 받은 알파로 쓰면 GPU 값만 나가서 재화를 뗐다.)
  * 그 회원이 음성 서버를 붙잡아 둔 분마다 한 번: 깨우기·합성, 그리고 마지막 실제 사용 10분 안(서버를 켜 두는 상한, keepVoiceUntil)의 beat.
- * 같은 분은 두 번 빼지 않는다(멱등 키). 잔액이 모자라면 false — 화면이 음성 모드를 끈다(voice_balance_low).
+ * 같은 분은 두 번 빼지 않는다(spendBetaMinute). 베타가 모자라면 false — 화면이 음성 모드를 끄고 충전 시트를 연다(voice_balance_low).
  * ponytail: 이 웹 서버 프로세스 메모리(맥 한 대) — 다시 뜨면 비어서 다음 실제 사용부터 센다(덜 빼는 쪽).
  */
 const voiceUserUse = new Map<string, number>()
@@ -79,13 +80,8 @@ async function chargeVoiceMinute(userId: string, used: boolean): Promise<boolean
   const now = Date.now()
   if (used) voiceUserUse.set(userId, now)
   else if (now - (voiceUserUse.get(userId) ?? 0) > 10 * MIN) return true   // 서버를 이 회원 때문에 켜 두는 중이 아니다
-  const hourly = voiceHourlyWarden()
-  if (!hourly) return true
-  try {
-    const r = await reserve({ userId, kind: 'voiceCallPerMinute', tokenAmount: Math.ceil(hourly / 60), idempotencyKey: `voice-min:${userId}:${Math.floor(now / MIN)}` })
-    if (!r.reused) await commit(r.reservationId)
-    return true
-  } catch (e) { if (e instanceof UsageExceededError) return false; throw e }
+  if (!betaOn()) return true
+  return spendBetaMinute(userId, Math.floor(now / MIN))
 }
 const balanceLow = () => Response.json({ error: 'voice_balance_low' }, { status: 402 })
 const g = globalThis as { miroVoiceTimer?: ReturnType<typeof setInterval> }

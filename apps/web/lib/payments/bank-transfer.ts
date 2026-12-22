@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm'
 import { db, bankTelegramRequests, bankTransferOrders } from '@miro/db'
-import { BANK_TRANSFER_WINDOW_HOURS, POLICY, bankAccount, firstPurchasePrice, rechargeProduct } from '@miro/config'
+import { BANK_TRANSFER_WINDOW_HOURS, POLICY, bankAccount, firstPurchasePrice, isBetaProduct, rechargeProduct, unitsLabel } from '@miro/config'
 import { observe } from '@/lib/observe'
 import { applyPaymentEvent } from './service'
 import { purchasedProductIds } from './first-purchase'
@@ -81,7 +81,7 @@ export async function createBankOrder(opts: {
           and(eq(bankTransferOrders.status, 'approved'), isNull(bankTransferOrders.settledAt))))).limit(1)
       if (pending) throw new OrderPendingError('ORDER_ALREADY_PENDING')
       // 11/12 상품마다 첫 구매 한 번은 할인(정가의 6/7) — 승인된 같은 상품 주문이 없을 때만. 금액은 여기서(서버) 정한다.
-      if (opts.kind === 'recharge' && productId) {
+      if (opts.kind === 'recharge' && productId && !isBetaProduct(productId)) {   // 12/22 베타 상품은 첫 구매 할인 없음(사용자: 값 그대로)
         // 11/13 카드 결제로 산 상품도 첫 구매로 친다(purchasedProductIds).
         if (!(await purchasedProductIds(opts.userId, tx)).has(productId)) amountMinor = firstPurchasePrice(amountMinor)
       }
@@ -98,7 +98,7 @@ export async function createBankOrder(opts: {
       // 11/12 신청 순간 텔레그램에도(승인 버튼은 사용자가 '입금 확인 요청'을 누르면 따로 온다). 설정이 없거나 실패해도 주문은 그대로.
       void afterResponse(async () => {
         const chatId = telegramPaymentConfig()?.chatId
-        if (chatId) await telegramCall('sendMessage', { chat_id: chatId, text: `[MIRO 계좌이체 신청]\n${amountMinor.toLocaleString('ko-KR')}원${units ? ` · ${units.toLocaleString('ko-KR')} 워든` : ' · 이용권'}\n입금자명: ${depositorName}\n대조 코드: ${code}\n\n아직 입금 전일 수 있어요. 사용자가 입금 확인을 요청하면 승인 버튼이 옵니다.` })
+        if (chatId) await telegramCall('sendMessage', { chat_id: chatId, text: `[MIRO 계좌이체 신청]\n${amountMinor.toLocaleString('ko-KR')}원${units ? ` · ${unitsLabel(productId, units)}` : ' · 이용권'}\n입금자명: ${depositorName}\n대조 코드: ${code}\n\n아직 입금 전일 수 있어요. 사용자가 입금 확인을 요청하면 승인 버튼이 옵니다.` })
       }).catch(() => {})
     }
     return result.row

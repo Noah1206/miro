@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { cardPaymentOrders, db } from '@miro/db'
-import { firstPurchasePrice, rechargeProduct } from '@miro/config'
+import { firstPurchasePrice, isBetaProduct, rechargeProduct } from '@miro/config'
 import { observe } from '@/lib/observe'
 import { applyPaymentEvent } from './service'
 import { purchasedProductIds } from './first-purchase'
@@ -30,7 +30,7 @@ function cardAllowed(userId: string) {
 
 export class CardPaymentUnavailableError extends Error {}
 
-const ORDER_NAME = (units: number) => `워든 ${units.toLocaleString('ko-KR')}개`
+const ORDER_NAME = (units: number, productId?: string | null) => isBetaProduct(productId) ? `베타 ${units}분` : `알파 ${units.toLocaleString('ko-KR')}개`
 
 /**
  * 결제 전 주문. 금액(첫 구매 할인 포함)·지급량은 여기서 서버 카탈로그로 정한다. 같은 requestId 로 다시 오면 같은 주문을 돌려준다.
@@ -50,7 +50,8 @@ export async function createCardOrder(opts: { userId: string; productId: string;
       return prev
     }
     const bought = await purchasedProductIds(opts.userId, tx)
-    const amountMinor = bought.has(product.id) ? product.priceMinor : firstPurchasePrice(product.priceMinor)
+    // 12/22 베타 상품은 첫 구매 할인 없음(사용자: 값 그대로).
+    const amountMinor = bought.has(product.id) || isBetaProduct(product.id) ? product.priceMinor : firstPurchasePrice(product.priceMinor)
     const [created] = await tx.insert(cardPaymentOrders).values({
       // KPN 은 주문번호(paymentId)를 영문·숫자 32자까지만 받는다(12/10) — uuid 에서 하이픈만 뺀 32자.
       id: opts.requestId.replace(/-/g, ''), requestId: opts.requestId, userId: opts.userId, productId: product.id,
@@ -60,7 +61,7 @@ export async function createCardOrder(opts: { userId: string; productId: string;
   })
   if (row.status !== 'pending') throw new Error('ORDER_NOT_PENDING')
   observe('card_order.created', { userId: opts.userId, productId: product.id, amountMinor: row.amountMinor })
-  return { ...cfg, paymentId: row.id, orderName: ORDER_NAME(row.units), totalAmount: row.amountMinor }
+  return { ...cfg, paymentId: row.id, orderName: ORDER_NAME(row.units, row.productId), totalAmount: row.amountMinor }
 }
 
 type PortOnePayment = { channel?: { type?: string }; status?: string; id?: string; storeId?: string; transactionId?: string; currency?: string; amount?: { total?: number; cancelled?: number } }

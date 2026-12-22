@@ -21,6 +21,8 @@ export type WalletSnapshot = {
   account: BankAccount | null; products: RechargeProduct[]
   /** 11/13 카드 결제(포트원 상점 id·결제 채널 키) — 설정이 없으면 null(계좌이체만). */
   card?: { storeId: string; channelKey: string; name: string; email: string } | null
+  /** 12/22 베타(음성 전용 재화, 1 베타 = 1분) — 베타 상품을 팔 때만 있다. */
+  beta?: { minutes: number; products: RechargeProduct[] } | null
   order: WalletOrder | null; history: WalletHistory
 }
 export type BalanceActionResult =

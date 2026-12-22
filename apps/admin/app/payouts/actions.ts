@@ -22,5 +22,5 @@ export async function reject(_p: PayoutActionState, form: FormData): Promise<Pay
   if (!note) return { ok: false, message: '반려 사유를 적어 주세요(사용자에게 보입니다).' }
   const r = await rejectPayout(admin.id, String(form.get('id') ?? ''), note)
   revalidatePath('/payouts')
-  return r === 'rejected' ? { ok: true, message: '반려하고 워든을 돌려줬습니다.' } : { ok: false, message: '이미 처리된 신청입니다.' }
+  return r === 'rejected' ? { ok: true, message: '반려하고 알파를 돌려줬습니다.' } : { ok: false, message: '이미 처리된 신청입니다.' }
 }

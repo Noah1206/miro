@@ -1,10 +1,11 @@
 import { mockProvidersAllowed, productionRuntime } from '@miro/config'
 import { and, desc, eq, gt, lte, ne } from 'drizzle-orm'
-import { usagePolicy, rechargeProduct, POLICY } from '@miro/config'
+import { usagePolicy, rechargeProduct, isBetaProduct, POLICY } from '@miro/config'
 import { db, paymentEvents, subscriptions, usageWindows } from '@miro/db'
 import { applyExpiry, applyPurchase, applyRefund, isEntitled, type Subscription } from '@miro/domain'
 import { resolvePayment, type PaymentEvent } from '@miro/providers'
 import { grantRecharge, revokeRecharge } from '@/lib/usage/guard'
+import { betaReference, grantBeta, revokeBeta } from '@/lib/speech/beta'
 import { observe } from '@/lib/observe'
 import { track } from '@/lib/analytics/track'
 
@@ -107,8 +108,10 @@ export async function applyPaymentEvent(providerName: string, ev: PaymentEvent):
  */
 async function applyRechargeEvent(providerName: string, ev: PaymentEvent, userId: string | null): Promise<'applied' | 'unknown_user'> {
   if (!userId) { observe('payment.unknown_user', { provider: providerName, ref: ev.externalRef }); return 'unknown_user' }
+  // 12/22 베타 상품(음성 전용 재화)은 알파 잔액이 아니라 베타 잔액으로 간다 — 지급·회수 모두.
+  const beta = isBetaProduct(ev.productId)
   if (ev.type === 'refund' || ev.type === 'cancel') {
-    const { revoked } = await revokeRecharge(providerName, ev.externalRef)
+    const { revoked } = beta ? await revokeBeta(betaReference(providerName, ev.externalRef)) : await revokeRecharge(providerName, ev.externalRef)
     observe('recharge.revoked', { userId, provider: providerName, ref: ev.externalRef, revoked })
     return 'applied'
   }
@@ -119,7 +122,7 @@ async function applyRechargeEvent(providerName: string, ev: PaymentEvent, userId
   // 사용자가 주문할 때 본 조건으로 지급된다. 없으면(외부 webhook) 카탈로그를 읽는다.
   const units = ev.serverUnits ?? product?.units
   if (!units) { observe('recharge.unknown_product', { userId, provider: providerName, productId: ev.productId }); return 'applied' }
-  const { granted } = await grantRecharge({
+  const { granted } = beta ? await grantBeta(userId, betaReference(providerName, ev.externalRef), units) : await grantRecharge({
     userId, amount: units, source: 'purchase',
     provider: providerName, externalRef: ev.externalRef,
     expiresAt: product?.validDays ? new Date(Date.now() + product.validDays * 86_400_000) : null,

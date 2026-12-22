@@ -50,12 +50,25 @@ export const firstPurchasePrice = (priceMinor: number) => Math.round(priceMinor 
 
 export type RechargeCatalog = { products: RechargeProduct[] }
 
+/** 12/22 사용자: 재화 이름 — 대화·사진 등에 쓰는 기본 재화는 '알파'(11/29~12/22 '워든', 그 전 '미로'·'토큰' — 옛 주석에는 그 이름이 남아 있다), 음성 전용 재화는 '베타'. */
+/**
+ * 12/22 사용자: 베타 = 음성 전용 재화(1 베타 = 음성 1분), 돈으로만 산다. 같은 충전 상품 목록(MIRO_RECHARGE_PRODUCTS)에 넣되
+ * id 가 'beta-' 로 시작하면 베타 상품이고 units 는 분이다 — 주문 표에는 상품 id 만 남으므로 id 로 가린다(카탈로그가 바뀌어도 지급 종류가 안 바뀐다).
+ * 첫 구매 할인은 없다(사용자: 값 그대로).
+ */
+export const isBetaProduct = (id: string | null | undefined) => !!id?.startsWith('beta-')
+/** 12/22 사용자: 처음 쓰는 사람에게 한 번 주는 베타(분). */
+export const BETA_TRIAL_MINUTES = 3
+/** 운영자 알림·주문명에 쓰는 지급량 글. */
+export const unitsLabel = (productId: string | null | undefined, units: number) =>
+  isBetaProduct(productId) ? `베타 ${units.toLocaleString('ko-KR')}분` : `${units.toLocaleString('ko-KR')} 알파`
+
 const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/
 const CURRENCY = /^[A-Z]{3}$/
 
-export function rechargeCatalog(): RechargeCatalog {
+function allProducts(): RechargeProduct[] {
   const raw = process.env.MIRO_RECHARGE_PRODUCTS
-  if (!raw) return { products: [] }
+  if (!raw) return []
   let parsed: unknown
   try { parsed = JSON.parse(raw) } catch { throw new Error('invalid recharge catalog') }
   const list = Array.isArray(parsed) ? parsed : (parsed as { products?: unknown })?.products
@@ -68,6 +81,8 @@ export function rechargeCatalog(): RechargeCatalog {
     if (typeof p.id !== 'string' || !ID.test(p.id) || seen.has(p.id)) throw new Error('invalid recharge catalog')
     if (typeof p.name !== 'string' || p.name.trim() === '' || p.name.length > 60) throw new Error('invalid recharge catalog')
     if (!Number.isSafeInteger(p.units) || (p.units as number) <= 0) throw new Error('invalid recharge catalog')
+    // 베타 한 묶음은 60분까지(잔액 표 한 줄이 3,600초까지).
+    if (isBetaProduct(p.id) && (p.units as number) > 60) throw new Error('invalid recharge catalog')
     // 0 원 상품은 결제 없이 잔액을 지급하게 되므로 받지 않는다.
     if (!Number.isSafeInteger(p.priceMinor) || (p.priceMinor as number) <= 0) throw new Error('invalid recharge catalog')
     if (typeof p.currency !== 'string' || !CURRENCY.test(p.currency)) throw new Error('invalid recharge catalog')
@@ -75,10 +90,18 @@ export function rechargeCatalog(): RechargeCatalog {
     seen.add(p.id)
     products.push({ id: p.id, name: p.name, units: p.units as number, priceMinor: p.priceMinor as number, currency: p.currency, ...(p.validDays === undefined ? {} : { validDays: p.validDays }) })
   }
-  return { products }
+  return products
 }
 
-/** 판매 중인 상품만 서버가 인정한다. 브라우저가 보낸 id 는 반드시 여기를 통과해야 한다. */
+/** 알파 충전 상품만 — 베타 상품은 betaProducts(). */
+export function rechargeCatalog(): RechargeCatalog {
+  return { products: allProducts().filter(p => !isBetaProduct(p.id)) }
+}
+export function betaProducts(): RechargeProduct[] {
+  return allProducts().filter(p => isBetaProduct(p.id))
+}
+
+/** 판매 중인 상품만 서버가 인정한다(알파·베타 모두). 브라우저가 보낸 id 는 반드시 여기를 통과해야 한다. */
 export function rechargeProduct(id: string): RechargeProduct | null {
-  return rechargeCatalog().products.find(p => p.id === id) ?? null
+  return allProducts().find(p => p.id === id) ?? null
 }

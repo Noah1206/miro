@@ -12,7 +12,7 @@ import { INTL_LOCALE } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 
 export function Wallet({ initial, children, showOrder = false, cardFailed = false }: { initial: WalletSnapshot; children?: ReactNode; showOrder?: boolean; cardFailed?: boolean }) {
-  const { wallet, seed, openRecharge, busy, cardFailed: failCard } = useWallet()
+  const { wallet, seed, openRecharge, openBeta, busy, cardFailed: failCard } = useWallet()
   const t = useT()
   const locale = INTL_LOCALE[useLanguage()]
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -38,31 +38,38 @@ export function Wallet({ initial, children, showOrder = false, cardFailed = fals
   return <div className={styles.stack}>
     {/* 잔액 카드는 안쪽 여백을 한 단계 줄여 라벨·?·버튼이 모서리 가까이 붙는다. */}
     <Card style={{ padding: 'var(--space-4)' }}>
-      <div className={styles.balanceLine}><p className={`t-caption ${styles.muted}`}>{t('보유 워든')}</p><HelpToggle open={help} onToggle={() => setHelp(v => !v)} controls="wallet-help" /></div>
+      <div className={styles.balanceLine}><p className={`t-caption ${styles.muted}`}>{t('보유 알파')}</p><HelpToggle open={help} onToggle={() => setHelp(v => !v)} controls="wallet-help" /></div>
       <motion.p key={value.available} className={`t-title-1 ${styles.amount}`} data-recharge-balance={value.rechargeRemaining} data-token-balance={value.available}
         initial={{ opacity: 0.6 }} animate={{ opacity: 1 }} transition={tween.fast} aria-live="polite" aria-atomic>
-        {value.available.toLocaleString(locale)} <span className="t-body">{t('워든')}</span>
+        {value.available.toLocaleString(locale)} <span className="t-body">{t('알파')}</span>
       </motion.p>
       <Button full variant="primary" onClick={openRecharge} status={busy ? 'loading' : 'idle'} style={{ marginTop: 'var(--space-5)' }}>{t('충전하기')}</Button>
       {help && <div id="wallet-help" className={styles.help} style={{ marginTop: 'var(--space-3)' }}>
-        <p className={`t-caption ${styles.muted}`}>{t('남은 제공 워든을 먼저 쓰고, 부족한 만큼 충전 워든에서 사용해요. 입금이 확인되면 워든이 지급돼요.')}</p>
+        <p className={`t-caption ${styles.muted}`}>{t('남은 제공 알파를 먼저 쓰고, 부족한 만큼 충전 알파에서 사용해요. 입금이 확인되면 알파가 지급돼요.')}</p>
         <ul className={styles.terms} data-refund-terms>{[COPY.refund.recharge, COPY.refund.failure, COPY.refund.how].map(line => <li key={line}>{t(line)}</li>)}</ul>
       </div>}
     </Card>
     {/* 11/11 수익 지갑 — 창작 보상·받은 응원은 여기 따로 쌓이고, 지갑으로 옮기거나 출금한다. */}
     <Card style={{ padding: 'var(--space-4)' }} data-earnings={initial.earnings ?? 0}>
       <div className={styles.balanceLine}>
-        <div><p className={`t-caption ${styles.muted}`}>{t('수익')}</p><p className="t-title-3">{(initial.earnings ?? 0).toLocaleString(locale)} <span className="t-body">{t('워든')}</span></p></div>
+        <div><p className={`t-caption ${styles.muted}`}>{t('수익')}</p><p className="t-title-3">{(initial.earnings ?? 0).toLocaleString(locale)} <span className="t-body">{t('알파')}</span></p></div>
         <div style={{ display: 'flex', gap: 6 }}>
           <ButtonLink href="/earnings/transfer" size="sm" variant="primary">{t('지갑으로 옮기기')}</ButtonLink>
           <ButtonLink href="/earnings" size="sm">{t('자세히')}</ButtonLink>
         </div>
       </div>
     </Card>
+    {/* 12/22 베타 — 음성 모드 전용 재화(1 베타 = 1분). 베타 상품을 팔 때만 보인다. */}
+    {value.beta && <Card style={{ padding: 'var(--space-4)' }} data-beta-minutes={value.beta.minutes}>
+      <div className={styles.balanceLine}>
+        <div><p className={`t-caption ${styles.muted}`}>{t('음성 베타')}</p><p className="t-title-3">{value.beta.minutes.toLocaleString(locale)} <span className="t-body">{t('분')}</span></p></div>
+        <Button size="sm" variant="primary" onClick={openBeta}>{t('충전하기')}</Button>
+      </div>
+    </Card>}
     {value.monthlyRemaining > 0 && <div className={styles.balanceLine}>
-      <span data-usage-remaining={value.monthlyRemaining}>{t('남은 제공 워든 · {n}', { n: value.monthlyRemaining.toLocaleString(locale) })}</span>
+      <span data-usage-remaining={value.monthlyRemaining}>{t('남은 제공 알파 · {n}', { n: value.monthlyRemaining.toLocaleString(locale) })}</span>
     </div>}
-    {value.available === 0 && <Notice data-usage-spent>{t('워든을 충전하면 대화를 이어갈 수 있어요.')}</Notice>}
+    {value.available === 0 && <Notice data-usage-spent>{t('알파를 충전하면 대화를 이어갈 수 있어요.')}</Notice>}
     {value.order && !value.order.settledAt && ['awaiting', 'approved'].includes(value.order.status) && <Button full onClick={openRecharge}>
       {value.order.status === 'approved' ? t('입금 확인 · 지급 대기') : t('입금 대기 중')} · {t('안내 보기')}
     </Button>}

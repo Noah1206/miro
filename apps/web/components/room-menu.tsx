@@ -191,7 +191,8 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
       const key = `miro:voice-intro:${profile.userId}`
       let seen = true
       try { seen = localStorage.getItem(key) === '1'; localStorage.setItem(key, '1') } catch { /* 저장소를 막은 브라우저 — 토스트로 */ }
-      if (seen) toast(t('음성 모드가 켜졌어요. 읽는 대사 100자마다 10워든이 더 들어요'))
+      // 12/22 베타를 파는 동안에는 남은 베타 안내(immersive)가 따로 뜬다.
+      if (seen) { if (!wallet?.beta) toast(t('음성 모드가 켜졌어요. 읽는 대사 100자마다 10알파가 더 들어요')) }
       else setVoiceIntro(true)
     }
     toggle()
@@ -218,7 +219,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
             </g>
           </svg>
           <h2 className="t-title-2" tabIndex={-1} data-initial-focus>{t('음성 모드가 켜졌어요')}</h2>
-          <p>{t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 읽는 대사 100자마다 10워든이 더 들고, 헤더의 스위치로 언제든 끌 수 있어요.')}</p>
+          <p>{wallet?.beta ? t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 음성을 켜 둔 1분마다 베타 1분이 줄고, 헤더의 스위치로 언제든 끌 수 있어요.') : t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 읽는 대사 100자마다 10알파가 더 들고, 헤더의 스위치로 언제든 끌 수 있어요.')}</p>
         </div>
         <div className={sheetStyles.actions}>
           <Button variant="primary" full pressScale={0.94} onClick={() => setVoiceIntro(false)}
@@ -253,12 +254,12 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
       {messenger && <RoomGallery sessionId={sessionId} open={open}/>}
       <section className={styles.account} aria-label={t('내 프로필')}>
         <TransitionLink href="/my" className={styles.identity} aria-label={t('내 프로필')} onClick={close}><span className={styles.avatar} aria-hidden="true">{profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={38} height={38} sizes="38px"/> : <span className="avatar-default"><PersonMark size={22} /></span>}</span><span className={styles.identityText}><strong>{profile.name}</strong></span></TransitionLink>
-        <div className={styles.wallet} aria-label={t('보유 워든')}>
-          <p className={styles.balance} aria-live="polite"><img src="/miro-token.svg" alt="" aria-hidden="true" width={24} height={24} decoding="async"/><strong data-room-balance={wallet?.available} data-wallet-live={live} data-wallet-observed-at={wallet?.observedAt}>{wallet ? wallet.available.toLocaleString(locale) : '—'}</strong><span className="sr-only">{t('워든')}</span></p>
+        <div className={styles.wallet} aria-label={t('보유 알파')}>
+          <p className={styles.balance} aria-live="polite"><img src="/miro-token.svg" alt="" aria-hidden="true" width={24} height={24} decoding="async"/><strong data-room-balance={wallet?.available} data-wallet-live={live} data-wallet-observed-at={wallet?.observedAt}>{wallet ? wallet.available.toLocaleString(locale) : '—'}</strong><span className="sr-only">{t('알파')}</span></p>
           <button type="button" onClick={() => { back(); openRecharge() }}>{t('충전하기')}</button>
         </div>
       </section>
-      {avgCharge !== undefined && <p className="t-caption" style={{ margin: 0, padding: '0 var(--gutter)', color: 'var(--color-text-tertiary)' }}>{t('이 방 최근 {n}턴 평균 {avg} 워든/턴', { n: avgTurns, avg: avgCharge.toLocaleString(locale) })}</p>}
+      {avgCharge !== undefined && <p className="t-caption" style={{ margin: 0, padding: '0 var(--gutter)', color: 'var(--color-text-tertiary)' }}>{t('이 방 최근 {n}턴 평균 {avg} 알파/턴', { n: avgTurns, avg: avgCharge.toLocaleString(locale) })}</p>}
       {/* 11/21 사용자: 음성 모드는 따로 된 칸 — 켜면 바로 아래 캐릭터별 목소리(12/22 고르기는 뺌, 보여 주기만). 이 탭이 아이폰 소리 잠금도 푼다. */}
       {voiceSection}
       {/* 11/21 사용자: 두 줄 칸(타일) 대신 모두 한 줄 — 페르소나·AI 모델·출력량은 따로 된 페이지, 기억 노트·유저노트는 각 페이지로. */}

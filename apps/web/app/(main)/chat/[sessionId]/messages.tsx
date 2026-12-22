@@ -26,7 +26,7 @@ import { endingReady, endingTitle } from '@/lib/novel-ending'
 
 type PhotoProps = { unveil: boolean; bundle: boolean; audience?: 'male' | 'female'; scenes: Array<{ id: string; label: string; unveil: boolean }> }
 
-export type Msg = { /** 12/4 이 답에 실제로 빠진 워든(0 = 차감 없음). 길게 누른 메뉴에 보인다. */ charged?: number; at?: string; hideTime?: boolean; opening?: boolean; id: string; role: string; kind: string; content: string; blocks: Array<Record<string, unknown>> }
+export type Msg = { /** 12/4 이 답에 실제로 빠진 알파(0 = 차감 없음). 길게 누른 메뉴에 보인다. */ charged?: number; at?: string; hideTime?: boolean; opening?: boolean; id: string; role: string; kind: string; content: string; blocks: Array<Record<string, unknown>> }
 
 export function MessageList({ items: server, characterName, portrait, mood = 'neutral', sessionId, hasStarted = false, veilPhotos = false, cast = [], photo, castPhotos = {}, endings = [], afterIntro }: {
   /** 11/20 사용자: 작품의 플레이 가이드 — 인트로(첫 장면) 바로 밑에 붙는다. 인트로가 없으면 맨 위. */
@@ -471,7 +471,7 @@ function Reportable({ id, kind, charged, children }: { id: string; kind: 'messag
     <div {...handlers} className="stack" style={{ gap: 6, position: 'relative', touchAction: 'pan-y' }}>
       {children}
       <Popover open={menu} onClose={() => setMenu(false)}>
-        {charged !== undefined && <p className="t-caption" data-turn-charge={charged} style={{ margin: 0, padding: '8px 12px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{charged > 0 ? t('이 답 {n} 워든', { n: charged.toLocaleString() }) : t('이 답은 차감 없음')}</p>}
+        {charged !== undefined && <p className="t-caption" data-turn-charge={charged} style={{ margin: 0, padding: '8px 12px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{charged > 0 ? t('이 답 {n} 알파', { n: charged.toLocaleString() }) : t('이 답은 차감 없음')}</p>}
         <MenuItem type="button" onClick={() => { setMenu(false); window.location.href = href }}>{t('이 내용 신고')}</MenuItem>
       </Popover>
     </div>
