@@ -46,7 +46,7 @@ export function HeaderMenu({ signedIn, profile = null }: { signedIn: boolean; pr
   const close = () => setOpen(false)
   const inner = (icon: ProfileIconName, label: string) => <><span className={styles.icon}><ProfileIcon name={icon} size={22} /></span><span className={styles.label}>{label}</span></>
   const link = (href: string, icon: ProfileIconName, label: string) => <TransitionLink href={href} className={styles.row} onClick={close}>{inner(icon, label)}</TransitionLink>
-  const face = <span className={styles.face}>{profile?.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={36} height={36} sizes="36px" /> : <span className="avatar-default"><PersonMark size={22} /></span>}</span>
+  const face = <span className={styles.face}>{profile?.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={36} height={36} sizes="36px" /> : <span className="avatar-default"><PersonMark /></span>}</span>
   const chevron = <span className={styles.chevron}><ProfileIcon name="chevron" size={18} /></span>
   return <span className={styles.wrap}>
     <button type="button" className={`hit ${styles.trigger}`} aria-label={t('메뉴')} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>

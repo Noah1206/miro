@@ -19,7 +19,7 @@ export function ProfileIdentity({ initial, email }: { initial: AccountProfile; e
   const { profile } = useAccountProfile(initial)
   return <div className={styles.profile}>
     <span className={styles.avatar} aria-hidden>
-      {profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" sizes="64px" width={64} height={64} loading="eager" /> : <span className="avatar-default"><PersonMark size={34} /></span>}
+      {profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" sizes="64px" width={64} height={64} loading="eager" /> : <span className="avatar-default"><PersonMark /></span>}
     </span>
     <div className={styles.who}>
       <p className={styles.name}>{profile.name}</p>
@@ -70,7 +70,7 @@ function ProfileForm({ nickname, avatarUrl, onDone }: { nickname: string; avatar
       <label className={styles.photoPick}>
         {photo
           ? <CharacterPhoto key={photo} src={photo} alt="" size="avatar" sizes="88px" width={88} height={88} loading="eager" />
-          : <PersonMark size={44} />}
+          : <PersonMark />}
         <span className={styles.camera} aria-hidden>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
