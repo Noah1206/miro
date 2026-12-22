@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { logout } from '@/app/(main)/my/actions'
 import { ProfileIcon, type ProfileIconName } from '@/app/(main)/my/profile-icon'
+import { useAccountProfile } from '@/components/account-profile-provider'
 import { CharacterPhoto } from '@/components/character-visual'
 import { InstallAppButton } from '@/components/pwa-install'
 import { useLightTheme } from '@/components/theme-toggle'
@@ -24,8 +25,10 @@ import styles from './header-menu.module.css'
  * 헤더에 있던 해/달 아이콘은 이 메뉴의 '다크 모드' 스위치로 옮겼다(휴대폰). PC 는 프로필을 누르면 열리는 작은 메뉴가 그대로라 이 버튼을 그리지 않는다(CSS).
  * 메뉴 화면은 body 에 그린다 — 헤더가 위에 고정돼 있어 그 안에 두면 화면 전체를 덮지 못할 수 있다.
  */
-export function HeaderMenu({ signedIn, profile = null }: { signedIn: boolean; profile?: AccountProfile | null }) {
+export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: boolean; profile?: AccountProfile | null }) {
   const t = useT()
+  // 12/22 사용자: 사진을 정했으면 어느 화면에서든 그 사진 — 공통 헤더(mobile-header)는 프로필을 넘기지 않아 늘 기본 그림이었다.
+  const { profile } = useAccountProfile(initial)
   const locale = INTL_LOCALE[useLanguage()]
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)

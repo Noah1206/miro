@@ -36,11 +36,14 @@ export function HeaderProfile({ initial }: { initial: AccountProfile }) {
     const rows = Array.from(panel.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])
     rows[(rows.indexOf(document.activeElement as HTMLElement) + step + rows.length) % rows.length]?.focus()
   }
+  const face = <span className={styles.headerAvatar}>{profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={30} height={30} sizes="30px" /> : <span className="avatar-default"><PersonMark /></span>}</span>
   return (
     <span ref={box} style={{ position: 'relative', display: 'inline-flex' }}>
+      {/* 12/22 사용자: 휴대폰은 메뉴 없이 바로 프로필 화면으로(다크 모드·로그아웃은 옆의 3선 메뉴에). 아래 메뉴 버튼은 PC 만 — 둘 중 하나만 보인다(home.module.css). */}
+      <TransitionLink href="/my" prefetch={true} aria-label={t('내 프로필')} className={`hit ${styles.headerProfile} ${styles.phoneOnly}`}>{face}</TransitionLink>
       {/* 12/16 사용자: PC 는 사진만 동그랗게가 아니라 둥근 네모 안에 사진 + 이름 + ⌄(휴대폰은 사진만, home.module.css .headerProfile). */}
-      <button type="button" onClick={() => setOpen(o => !o)} aria-label={t('내 프로필')} aria-haspopup="menu" aria-expanded={open} className={`hit ${styles.headerProfile}`}>
-        <span className={styles.headerAvatar}>{profile.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={30} height={30} sizes="30px" /> : <span className="avatar-default"><PersonMark /></span>}</span>
+      <button type="button" onClick={() => setOpen(o => !o)} aria-label={t('내 프로필')} aria-haspopup="menu" aria-expanded={open} className={`hit ${styles.headerProfile} ${styles.pcOnly}`}>
+        {face}
         <span className={styles.headerProfileName}>{profile.login ?? profile.name}</span>
         <svg aria-hidden className={styles.headerProfileChevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>

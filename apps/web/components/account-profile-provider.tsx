@@ -64,10 +64,12 @@ export function AccountProfileProvider({ userId, children }: { userId: string | 
   return <Context.Provider value={{ profile, sync, refresh }}>{children}</Context.Provider>
 }
 
-export function useAccountProfile(initial: AccountProfile) {
+/** initial 이 null 이면(서버가 프로필을 넘기지 않는 공통 헤더) 저장소의 내 프로필을 그대로 쓴다. */
+export function useAccountProfile<T extends AccountProfile | null>(initial: T) {
   const context = useContext(Context)
   if (!context) throw new Error('AccountProfileProvider missing')
-  return { ...context, profile: context.profile?.userId === initial.userId ? context.profile : initial }
+  const saved = context.profile && (!initial || context.profile.userId === initial.userId) ? context.profile : null
+  return { ...context, profile: (saved ?? initial) as AccountProfile | T }
 }
 
 export function useProfileSync() {
