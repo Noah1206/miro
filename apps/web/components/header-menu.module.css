@@ -9,7 +9,7 @@
 .face { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: var(--color-surface-3); }
 .face img { width: 100%; height: 100%; object-fit: cover; }
 .chevron { display: grid; place-items: center; color: var(--color-text-tertiary); }
-.balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: 4px 0 8px; padding: 8px 10px 8px 16px; border-radius: 999px; background: var(--color-surface-2); }
+.balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: 4px 0 8px; padding: 8px 10px 8px 16px; border-radius: 999px; background: var(--color-surface-3); }   /* 12/22 사용자: 시트 바탕(surface-2)보다 한 단계 진하게 — 라이트 모드에서 알약이 안 보였다 */
 .amounts { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 17px; font-variant-numeric: tabular-nums; }
 .amounts b { font-weight: 650; white-space: nowrap; }
 .amounts i { width: 1px; height: 14px; margin: 0 2px; background: var(--color-text-tertiary); opacity: .5; }
