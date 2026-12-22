@@ -140,6 +140,7 @@ function uploadBase() {
 
 export type VoiceUploadError = 'invalid' | 'unreadable' | 'length' | 'quiet' | 'clipped' | 'mismatch' | 'limit' | 'unavailable' | 'image'
 /**
+ * 12/22 사용자: 녹음을 시작할 때는 음성 서버(GPU)를 깨우지 않는다 — 녹음만 눌러 보고 나가도 비용이 나갔다. 올린 녹음이 길이·소리 검사(CPU)를 통과하면 음성 서버가 미리 듣기를 만들며 켜진다.
  * 녹음을 올리고 pending 으로 적는다. 동의 기록(rights)에 무엇에 언제 동의했는지 남긴다.
  * 본인 목소리 확인·복제와 서비스 사용 동의는 필수라 화면에서 체크해야 여기까지 온다(서버도 다시 본다).
  */
@@ -166,14 +167,6 @@ export async function createUserVoice(input: { userId: string; label: string; au
     approval: {},
   }).onConflictDoNothing()
   return { id }
-}
-
-/**
- * 녹음을 시작할 때 GPU 를 깨운다 — 녹음·동의하는 30초 동안 켜지는 시간(24~33초)을 숨긴다. 기다리지 않는다.
- * ponytail: 회원별 횟수 제한은 없다 — 음성 서버가 1대(max_containers=1)라 최악도 시간당 H200 1대 값. 남용이 보이면 회원별 10분 1회로.
- */
-export async function warmVoiceServer(): Promise<void> {
-  try { const up = uploadBase(); await fetch(`${up.url}/warm`, { method: 'POST', headers: up.headers, signal: AbortSignal.timeout(5_000) }) } catch { /* 깨우기 실패는 미리 듣기가 조금 늦어질 뿐 */ }
 }
 
 /** 미리 듣기 파일 — 아직 만드는 중이면 'pending'. */

@@ -9,7 +9,7 @@ import { DEFAULT_VOICE_BG, VoiceLogo } from '../../create/voice-list'
 import flowCss from '../../create/voice-list.module.css'
 import css from './voice-studio.module.css'
 import page from '../characters/characters.module.css'
-import { activateVoice, createVoice, deleteVoice, newVoicePrompt, setVoiceOption, warmVoice } from './actions'
+import { activateVoice, createVoice, deleteVoice, newVoicePrompt, setVoiceOption } from './actions'
 
 const MAX_SECONDS = 30
 const BARS = 36
@@ -115,7 +115,6 @@ function Studio({ first, onFinished }: { first: Prompt; onFinished: () => void }
     setError(null); setClip(null); caption.reset()
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } }).catch(() => null)
     if (!stream) { toast(errors.mic); return }   // 마이크 허용 안내는 토스트로(10/31)
-    void warmVoice().catch(() => {})   // 녹음하는 동안 음성 서버가 켜진다
     // 파형 — 마이크 소리 크기를 막대로
     const ctx = new AudioContext(), analyser = ctx.createAnalyser(); analyser.fftSize = 512
     ctx.createMediaStreamSource(stream).connect(analyser)

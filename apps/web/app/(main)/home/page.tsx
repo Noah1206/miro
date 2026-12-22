@@ -91,7 +91,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       <TransitionLink href="/create" className={styles.notice}>
         {/* 12/22 사용자: '공지' 글자 대신 확성기 그림(화면 읽기에는 '공지'로 읽힌다). */}
         <span className={styles.noticeTag} role="img" aria-label={t('공지')}><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 18-5v12L3 14v-3Z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /></svg></span>
-        <span className={styles.noticeText}>{voicePaused() ? t('새 음성 모델이 곧 출시돼요. 만들기에서 캐릭터 목소리를 미리 골라 보세요.') : t('새 음성 모델이 출시됐어요. 이제 캐릭터가 목소리로 답해요.')}</span>
+        <span className={styles.noticeText}>{voicePaused() ? t('새 음성 모델이 곧 출시돼요. 만들기에서 캐릭터 목소리를 미리 골라 보세요.') : t('음성 모드가 출시됐어요! 이제 캐릭터가 목소리로 답해요.')}</span>
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
       </TransitionLink>
       {/* 컴퓨터에서만 보이는 배너 — 헤더 - 배너 - 캐릭터(2026-09-30 요청). */}
