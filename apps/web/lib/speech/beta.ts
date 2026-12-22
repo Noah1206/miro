@@ -1,5 +1,5 @@
 import { db, sql } from '@miro/db'
-import { BETA_TRIAL_MINUTES, betaProducts } from '@miro/config'
+import { betaProducts } from '@miro/config'
 import type { UsageTransaction } from '../usage/guard'
 import { creditGate } from './credits'
 
@@ -11,16 +11,9 @@ import { creditGate } from './credits'
 /** 베타 상품을 팔고 있으면 음성은 베타로만 쓴다. 상품이 없으면 차감도 없다. */
 export const betaOn = () => { try { return betaProducts().length > 0 } catch { return true } }   // 상품 설정이 깨졌으면 켜진 쪽으로(공짜로 새지 않게)
 
-/** 남은 베타(분). 처음 보는 회원에게는 체험 분을 한 번 준다(회원당 한 줄 — speech_trial_once_idx). 지갑을 읽을 때마다 불리므로 평소엔 읽기 한 번뿐이다. */
+/** 남은 베타(분). 12/22 사용자: 무료 체험은 없다 — 체험만 하고 떠나는 회원마다 GPU 값(켜기·대기 포함 약 880원)이 그대로 나갔다. 베타는 결제로만 생긴다. */
 export async function betaMinutes(userId: string): Promise<number> {
-  const read = async () => (await db.execute<{ rest: string; tried: boolean }>(sql`SELECT COALESCE(sum(seconds-consumed-reserved),0)::text rest,
-    COALESCE(bool_or(kind='trial'),false) tried FROM speech_credit_grants WHERE user_id=${userId}`))[0]
-  let row = await read()
-  if (BETA_TRIAL_MINUTES && !row?.tried) {
-    await db.execute(sql`INSERT INTO speech_credit_grants(user_id,kind,reference,seconds)
-      VALUES(${userId},'trial',${'trial:' + userId},${BETA_TRIAL_MINUTES * 60}) ON CONFLICT DO NOTHING`)
-    row = await read()
-  }
+  const [row] = await db.execute<{ rest: string }>(sql`SELECT COALESCE(sum(seconds-consumed-reserved),0)::text rest FROM speech_credit_grants WHERE user_id=${userId}`)
   return Math.floor(Number(row?.rest ?? 0) / 60)
 }
 

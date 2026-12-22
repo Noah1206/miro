@@ -57,8 +57,6 @@ export type RechargeCatalog = { products: RechargeProduct[] }
  * 첫 구매 할인은 없다(사용자: 값 그대로).
  */
 export const isBetaProduct = (id: string | null | undefined) => !!id?.startsWith('beta-')
-/** 12/22 사용자: 처음 쓰는 사람에게 한 번 주는 베타(분). */
-export const BETA_TRIAL_MINUTES = 3
 /** 운영자 알림·주문명에 쓰는 지급량 글. */
 export const unitsLabel = (productId: string | null | undefined, units: number) =>
   isBetaProduct(productId) ? `베타 ${units.toLocaleString('ko-KR')}분` : `${units.toLocaleString('ko-KR')} 알파`
