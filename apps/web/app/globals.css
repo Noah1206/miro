@@ -768,8 +768,6 @@ html[data-theme='light']:has([data-light]) .character-detail-theme { --color-sur
 .mobile-header-slot { display: contents; }
 .mobile-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; min-height: 60px; padding: calc(env(safe-area-inset-top) + 6px) var(--gutter) 6px; background: var(--color-bg); }
 @media (min-width: 768px) { .mobile-header { display: none; } }
-/* 12/22 헤더 잔액 알약에 베타가 같이 들어가 휴대폰에서 로고와 붙었다 — 휴대폰에서는 끝의 ＋ 를 숨긴다(알약 전체가 충전 버튼). */
-@media (max-width: 767px) { [data-header-plus] { display: none; } }
 /* 11/27 사용자: 버튼을 누르면 작게 줄었다가 돌아온다. :where 라 화면마다 따로 정한 누름 효과가 있으면 그쪽이 이긴다. */
 :where(button, [role='button'], a.hit, .mobile-header a, header a) { transition: transform .16s var(--ease-standard, ease); }
 :where(button, [role='button'], a.hit, .mobile-header a, header a):active { transform: scale(.92); }

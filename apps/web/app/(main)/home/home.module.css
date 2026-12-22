@@ -92,8 +92,8 @@
   .headerTools > .headerCircle { height: 32px !important; }
   .headerAvatar { width: 30px !important; height: 30px !important; margin-left: 0 !important; }  /* 원은 같은 높이의 알약보다 작아 보여 +2px 시각 보정 */
 }
-/* 12/22 좁은 휴대폰(375px 미만) — 잔액 알약에 베타가 같이 들어가 로고와 붙는다. 오른쪽 도구 사이를 14 → 10px 로. */
-@media (max-width: 374px) { .headerTools { gap: 10px !important; } }
+/* 12/22 사용자: 휴대폰 홈 헤더에서 돋보기를 뺀다(검색은 하단 '탐색' 탭) — 로고 · 잔액 알약 · 19 토글 · 프로필만. 인라인 display 가 있어 !important. */
+@media (max-width: 767px) { .headerSearchIcon { display: none !important; } }
 
 /* 컴퓨터(2026-09-30 요청): 카드 모양은 그대로, 한 줄 칸 수만 늘린다 — .grid-2 의 넓은 화면 규칙(globals.css)과 같다. */
 @media (min-width: 768px) {

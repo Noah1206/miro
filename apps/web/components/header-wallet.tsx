@@ -5,7 +5,7 @@ import { INTL_LOCALE } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 
 /** 11/10 헤더의 남은 토큰 — 누르면 충전 시트. 홈·대화방 헤더가 같이 쓴다.
- *  12/22 사용자: 휴대폰 헤더도 기존(PC) 헤더에 맞춰 — 테두리 없이 옅은 면을 채운 알약. 휴대폰에서는 자리가 좁아 끝의 ＋ 를 숨긴다(globals.css data-header-plus). */
+ *  12/22 사용자: 휴대폰 헤더도 기존(PC) 헤더에 맞춰 — 테두리 없이 옅은 면을 채운 알약. */
 export function HeaderWallet() {
   const t = useT()
   const locale = INTL_LOCALE[useLanguage()]
@@ -22,7 +22,7 @@ export function HeaderWallet() {
         <img src="/beta-token.png" alt="" aria-hidden width={16} height={16} decoding="async" />
         <span data-header-beta={wallet.beta.minutes}>{wallet.beta.minutes.toLocaleString(locale)}{t('분')}</span>
       </>}
-      <span aria-hidden data-header-plus style={{ color: 'var(--color-text-secondary)', fontWeight: 500 }}>＋</span>
+      <span aria-hidden style={{ color: 'var(--color-text-secondary)', fontWeight: 500 }}>＋</span>
     </button>
   )
 }
