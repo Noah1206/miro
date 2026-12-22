@@ -1,3 +1,4 @@
+import { appendFile } from 'node:fs/promises'
 import { and, eq, gte, lt, ne, sql } from 'drizzle-orm'
 import { db, aiBudgetCounters, aiUsage, bankTransferOrders, creatorPayouts, opsAlerts, opsBackupRuns, realityPushJobs } from '@miro/db'
 import { budgetPolicy, startOfDayKST } from '@/lib/usage/ai-usage'
@@ -76,6 +77,7 @@ export async function collectOpsAlerts(now = new Date()): Promise<OpsAlert[]> {
  */
 export async function notifyOperators(now = new Date()): Promise<{ alerts: number; sent: number }> {
   const post = opsChannel()
+  const payPost = opsChannel(true)
   const alerts = await collectOpsAlerts(now)
   if (!post) {
     if (alerts.length) observe('ops.alerts_unsent', { keys: alerts.map((a) => a.key).join(',') })
@@ -86,9 +88,11 @@ export async function notifyOperators(now = new Date()): Promise<{ alerts: numbe
   for (const a of [CONNECTED, ...alerts]) {
     const [prev] = await db.select({ at: opsAlerts.lastSentAt }).from(opsAlerts).where(eq(opsAlerts.key, a.key))
     if (prev && (a.key === CONNECTED.key || prev.at > cutoff)) continue
-    if (!(await post(`**${a.title}**\n${a.detail}`))) { observe('ops.alert_failed', { key: a.key }); continue }
+    const payment = a.key === 'orders_waiting'
+    if (!(await ((payment && payPost) || post)(`**${a.title}**\n${a.detail}`))) { observe('ops.alert_failed', { key: a.key }); continue }
     await db.insert(opsAlerts).values({ key: a.key, lastSentAt: now, detail: a.detail })
       .onConflictDoUpdate({ target: opsAlerts.key, set: { lastSentAt: now, detail: a.detail } })
+    if (a.key !== CONNECTED.key && !payment) await queueForResponder(a.key, `${a.title}\n${a.detail}`)
     sent++
   }
   return { alerts: alerts.length, sent }
@@ -97,19 +101,29 @@ export async function notifyOperators(now = new Date()): Promise<{ alerts: numbe
 /**
  * 알림이 아닌 운영 기록 한 줄(반복 억제 없음). 채널이 없으면 보내지 않고 false.
  * DB 밖에 남아야 하는 사실(예: 계정 삭제 — 백업에서 복구하면 되살아난다)을 운영자 채널에 적어 둔다.
+ * kind 를 주면 자동 대응 대기열에도 남긴다 — 사용자가 쓴 글(문의)과 단순 기록에는 주지 않는다.
  */
-export async function postOperatorNote(content: string): Promise<boolean> {
+export async function postOperatorNote(content: string, kind?: 'server_error'): Promise<boolean> {
+  if (kind) await queueForResponder(kind, content)
   const post = opsChannel()
   return post ? post(content) : false
 }
 
+/** 12/22 운영 맥의 자동 대응기가 읽는 파일(MIRO_OPS_INBOX, 한 줄에 하나). 봇은 자기가 보낸 메시지를 되읽을 수 없어 따로 남긴다. */
+async function queueForResponder(kind: string, content: string): Promise<void> {
+  const file = process.env.MIRO_OPS_INBOX?.trim()
+  if (!file) return
+  await appendFile(file, `${JSON.stringify({ at: Date.now(), kind, content: content.slice(0, 4000) })}\n`)
+    .catch((e) => observe('ops.inbox_failed', { error: e instanceof Error ? e.message.slice(0, 120) : 'unknown' }))
+}
+
 /**
- * 운영자 채널 — 11/12 사용자: 입금 알림 텔레그램 봇(MIRO_TELEGRAM_BOT_TOKEN·CHAT_ID)이 먼저, 없을 때만 Discord 웹훅.
- * 따로 받고 싶으면 MIRO_OPS_TELEGRAM_CHAT_ID 로 대화방만 바꾼다.
+ * 운영자 채널 — 12/22 사용자: 서버·운영 알림은 전용 봇(MIRO_OPS_TELEGRAM_BOT_TOKEN), 입금·결제 알림(payment)은 입금 봇.
+ * 전용 봇이 없으면 예전처럼 입금 봇, 그것도 없으면 Discord 웹훅. 대화방은 MIRO_OPS_TELEGRAM_CHAT_ID 로 바꿀 수 있다.
  */
-function opsChannel(): ((content: string) => Promise<boolean>) | null {
-  const token = process.env.MIRO_TELEGRAM_BOT_TOKEN?.trim()
-  const chat = (process.env.MIRO_OPS_TELEGRAM_CHAT_ID || process.env.MIRO_TELEGRAM_CHAT_ID)?.trim()
+function opsChannel(payment = false): ((content: string) => Promise<boolean>) | null {
+  const token = ((!payment && process.env.MIRO_OPS_TELEGRAM_BOT_TOKEN) || process.env.MIRO_TELEGRAM_BOT_TOKEN)?.trim()
+  const chat = ((!payment && process.env.MIRO_OPS_TELEGRAM_CHAT_ID) || process.env.MIRO_TELEGRAM_CHAT_ID)?.trim()
   if (token && chat) return (content) => postTelegram(token, chat, content)
   const webhook = process.env.MIRO_OPS_DISCORD_WEBHOOK?.trim()
   return webhook ? (content) => postDiscord(webhook, content) : null

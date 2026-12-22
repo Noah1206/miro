@@ -8,7 +8,7 @@ export async function register() {
 }
 
 /**
- * 서버 오류를 운영자 Discord(MIRO_OPS_DISCORD_WEBHOOK)로 보낸다 — 오류 추적 서비스 대신(10/5).
+ * 서버 오류를 운영자 채널(lib/ops/alerts)로 보낸다 — 오류 추적 서비스 대신(10/5).
  * 같은 경로·같은 메시지는 인스턴스당 10분에 한 번만. 사용자 입력·쿠키·헤더는 보내지 않는다(경로와 오류 메시지·digest 만).
  * ponytail: 인스턴스 메모리 억제라 인스턴스가 여럿이면 같은 오류가 몇 번 올 수 있다 — 많아지면 ops_alerts 표로.
  */
@@ -29,6 +29,6 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
       `${e.name}: ${e.message?.slice(0, 500)}`,
       e.digest ? `digest ${e.digest}` : '',
       '```' + (e.stack ?? '').split('\n').slice(1, 6).join('\n').slice(0, 800) + '```',
-    ].filter(Boolean).join('\n')).catch(() => false)
+    ].filter(Boolean).join('\n'), 'server_error').catch(() => false)
   }
 }
