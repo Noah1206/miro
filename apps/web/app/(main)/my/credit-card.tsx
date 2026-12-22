@@ -31,7 +31,7 @@ function useCountUp(target: number) {
 
 /** Real wallet overview; 11/19 카드 전체를 누르면 토큰 페이지(사용 내역·쿠폰)로. 충전·이용권 토큰 칸은 뺐다. */
 export function CreditCard({ initial }: { initial: WalletSnapshot }) {
-  const { wallet, seed, openRecharge, busy, live } = useWallet()
+  const { wallet, seed, openRecharge, openBeta, busy, live } = useWallet()
   const t = useT()
   const router = useRouter()
   const locale = INTL_LOCALE[useLanguage()]
@@ -53,6 +53,17 @@ export function CreditCard({ initial }: { initial: WalletSnapshot }) {
       </p>
       <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15 }} onClick={openRecharge} status={busy ? 'loading' : 'idle'}>{t('충전하기')}</Button>
       </div>
+      {/* 12/22 사용자: 프로필에서도 알파·베타를 나눠서 — 베타(음성 전용, 분)는 베타 상품을 팔 때만 보인다. */}
+      {value.beta && <>
+        <div className={styles.creditHeader} style={{ marginTop: 14 }}><h2>{t('음성 베타')}</h2></div>
+        <div className={styles.creditMain} style={{ marginBottom: 2 }}>
+          <p className={styles.balance}>
+            <img src="/beta-token.png" alt="" aria-hidden width={30} height={30} decoding="async" />
+            <span data-profile-beta={value.beta.minutes}>{value.beta.minutes.toLocaleString(locale)}</span><small style={{ fontSize: 15, fontWeight: 550 }}>{t('분')}</small>
+          </p>
+          <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15 }} onClick={openBeta}>{t('충전하기')}</Button>
+        </div>
+      </>}
     </section>
   )
 }
