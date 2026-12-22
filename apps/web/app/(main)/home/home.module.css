@@ -94,6 +94,8 @@
 }
 /* 12/22 사용자: 휴대폰 홈 헤더에서 돋보기를 뺀다(검색은 하단 '탐색' 탭) — 로고 · 잔액 알약 · 19 토글 · 프로필만. 인라인 display 가 있어 !important. */
 @media (max-width: 767px) { .headerSearchIcon { display: none !important; } }
+/* 12/22 사용자: 휴대폰 헤더의 해/달 아이콘은 3선 메뉴의 '다크 모드' 스위치로 옮겼다(PC 로그인 전 헤더에는 그대로). */
+@media (max-width: 767px) { .headerThemeIcon { display: none !important; } }
 
 /* 컴퓨터(2026-09-30 요청): 카드 모양은 그대로, 한 줄 칸 수만 늘린다 — .grid-2 의 넓은 화면 규칙(globals.css)과 같다. */
 @media (min-width: 768px) {

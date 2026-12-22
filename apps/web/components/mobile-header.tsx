@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { LogoMark, TransitionLink } from '@/components/ui'
 import { HeaderWallet } from '@/components/header-wallet'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { HeaderMenu } from '@/components/header-menu'
 import { useT } from '@/lib/i18n/client'
 
 /** 헤더를 스스로 고정해 둔 장면 화면(채팅·문자·만들기·작품 상세·스토리 플레이) — 여기는 건드리지 않는다(nav.tsx 와 같은 목록). */
@@ -39,10 +39,11 @@ export function MobileHeader({ signedIn }: { signedIn: boolean }) {
         <TransitionLink href="/home" aria-label={t('홈')} style={{ display: 'flex', alignItems: 'center' }}><LogoMark size={24} /></TransitionLink>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
           {signedIn && <HeaderWallet />}
-          <ThemeToggle />
           <TransitionLink href="/search" aria-label={t('검색')} style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, color: 'var(--color-text-primary)' }}>
             <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           </TransitionLink>
+          {/* 12/22 사용자: 해/달 아이콘 대신 3선 메뉴(다크 모드 토글은 그 안). */}
+          <HeaderMenu signedIn={signedIn} />
         </div>
       </header>}
     </div>

@@ -1,0 +1,85 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { logout } from '@/app/(main)/my/actions'
+import { ProfileIcon, type ProfileIconName } from '@/app/(main)/my/profile-icon'
+import { CharacterPhoto } from '@/components/character-visual'
+import { InstallAppButton } from '@/components/pwa-install'
+import { useLightTheme } from '@/components/theme-toggle'
+import { PersonMark, Sheet, TransitionLink, useLoginSheet } from '@/components/ui'
+import { useWallet } from '@/components/wallet/provider'
+import type { AccountProfile } from '@/lib/account-profile'
+import { INTL_LOCALE } from '@/lib/i18n'
+import { useLanguage, useT } from '@/lib/i18n/client'
+import { OPERATOR } from '@/lib/legal/operator'
+import styles from './header-menu.module.css'
+
+/**
+ * 12/22 사용자: 휴대폰 헤더의 프로필 오른쪽에 3선(≡) — 누르면 메뉴 시트(프로필 · 잔액과 충전 · 서비스 · 내 활동 · 보기 설정 · 약관 · 로그아웃).
+ * 헤더에 있던 해/달 아이콘은 이 메뉴의 '다크 모드' 스위치로 옮겼다(휴대폰). PC 는 프로필을 누르면 열리는 작은 메뉴가 그대로라 이 버튼을 그리지 않는다(CSS).
+ * 시트는 body 에 그린다 — 헤더가 위에 고정돼 있어 그 안에 두면 화면 전체를 덮지 못할 수 있다.
+ */
+export function HeaderMenu({ signedIn, profile = null }: { signedIn: boolean; profile?: AccountProfile | null }) {
+  const t = useT()
+  const locale = INTL_LOCALE[useLanguage()]
+  const [open, setOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [light, toggleTheme] = useLightTheme()
+  const { wallet, openRecharge } = useWallet()
+  const ask = useLoginSheet()
+  useEffect(() => { setMounted(true) }, [])
+  const close = () => setOpen(false)
+  const inner = (icon: ProfileIconName, label: string) => <><span className={styles.icon}><ProfileIcon name={icon} size={22} /></span><span className={styles.label}>{label}</span></>
+  const link = (href: string, icon: ProfileIconName, label: string) => <TransitionLink href={href} className={styles.row} onClick={close}>{inner(icon, label)}</TransitionLink>
+  const face = <span className={styles.face}>{profile?.avatarUrl ? <CharacterPhoto key={profile.avatarUrl} src={profile.avatarUrl} alt="" size="avatar" width={36} height={36} sizes="36px" /> : <span className="avatar-default"><PersonMark size={22} /></span>}</span>
+  const chevron = <span className={styles.chevron}><ProfileIcon name="chevron" size={18} /></span>
+  return <span className={styles.wrap}>
+    <button type="button" className={`hit ${styles.trigger}`} aria-label={t('메뉴')} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+    </button>
+    {mounted && createPortal(
+      <Sheet open={open} onClose={close} title={t('메뉴')} snap={{ half: 0.92, full: 0.92 }}>
+        <div className={styles.menu} data-header-menu>
+          {signedIn
+            ? <TransitionLink href="/my" className={styles.profile} onClick={close}>{face}<b>{profile ? profile.login ?? profile.name : t('프로필')}</b>{chevron}</TransitionLink>
+            : <button type="button" className={styles.profile} onClick={() => { close(); ask('/my') }}>{face}<b>{t('로그인하고 시작하기')}</b>{chevron}</button>}
+          {signedIn && <div className={styles.balance}>
+            <span className={styles.amounts}>
+              <img src="/miro-token.svg" alt="" aria-hidden width={22} height={22} /><b aria-label={t('보유 알파')}>{wallet ? wallet.available.toLocaleString(locale) : '—'}</b>
+              {wallet?.beta && <><i aria-hidden /><img src="/beta-token.png" alt="" aria-hidden width={22} height={22} /><b aria-label={t('음성 베타')}>{wallet.beta.minutes.toLocaleString(locale)}{t('분')}</b></>}
+            </span>
+            <button type="button" className={styles.charge} onClick={() => { close(); openRecharge() }}>{t('충전하기')}</button>
+          </div>}
+          <section className={styles.section}>
+            <h3>{t('서비스')}</h3>
+            <a href={`mailto:${OPERATOR.email}`} className={styles.row}>{inner('help', t('문의하기'))}</a>
+            <InstallAppButton className={styles.row} onOpen={close}>{inner('download', t('앱 설치'))}</InstallAppButton>
+            {signedIn && link('/my/settings', 'settings', t('설정'))}
+          </section>
+          {signedIn && <section className={styles.section}>
+            <h3>{t('내 활동')}</h3>
+            {link('/my/characters', 'characters', t('내가 만든 캐릭터'))}
+            {link('/my/likes', 'heart', t('좋아요한 캐릭터'))}
+            {link('/persona?next=/my', 'persona', t('페르소나'))}
+          </section>}
+          <section className={styles.section}>
+            <h3>{t('보기 설정')}</h3>
+            <button type="button" role="switch" aria-checked={!light} className={styles.row} onClick={toggleTheme}>
+              <span className={styles.icon}><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg></span>
+              <span className={styles.label}>{t('다크 모드')}</span>
+              <span aria-hidden className={styles.switch} data-on={!light || undefined} />
+            </button>
+          </section>
+          <section className={styles.section}>
+            <h3>{t('약관')}</h3>
+            {link('/terms/service', 'document', t('이용약관'))}
+            {link('/terms/privacy', 'lock', t('개인정보 처리방침'))}
+            {link('/terms/refund', 'receipt', t('취소·환불 규정'))}
+          </section>
+          {signedIn && <form action={logout} className={styles.section} style={{ margin: 0 }}>
+            <button type="submit" className={styles.row}>{inner('logout', t('로그아웃'))}</button>
+          </form>}
+        </div>
+      </Sheet>, document.body)}
+  </span>
+}

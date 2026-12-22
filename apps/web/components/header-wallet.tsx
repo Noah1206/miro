@@ -22,7 +22,7 @@ export function HeaderWallet() {
         <img src="/beta-token.png" alt="" aria-hidden width={16} height={16} decoding="async" />
         <span data-header-beta={wallet.beta.minutes}>{wallet.beta.minutes.toLocaleString(locale)}{t('분')}</span>
       </>}
-      <span aria-hidden style={{ color: 'var(--color-text-secondary)', fontWeight: 500 }}>＋</span>
+      <span aria-hidden data-header-plus style={{ color: 'var(--color-text-secondary)', fontWeight: 500 }}>＋</span>
     </button>
   )
 }
