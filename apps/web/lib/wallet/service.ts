@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm'
 import { bankTransferOrders, db, rechargeGrants, usageLedger, users } from '@miro/db'
-import { bankAccount, betaProducts, firstPurchasePrice, rechargeCatalog } from '@miro/config'
+import { bankAccount, betaProducts, firstPurchasePrice, rechargeCatalog, voicePaused } from '@miro/config'
 import { betaMinutes } from '@/lib/speech/beta'
 import { earningsBalance, usageStatus } from '@/lib/usage/guard'
 import { observe } from '@/lib/observe'
@@ -104,7 +104,7 @@ export async function walletSnapshot(userId: string, orderId?: string): Promise<
   let beta: WalletSnapshot['beta'] = null
   try {
     const sold = account || card ? betaProducts().filter(p => p.currency === 'KRW') : []
-    if (sold.length) beta = { minutes: await betaMinutes(userId), products: sold }
+    if (sold.length) beta = { minutes: await betaMinutes(userId), products: sold, paused: voicePaused() }
   } catch { observe('wallet.beta_unavailable', {}) }
   const o = orders[0]
   const order: WalletOrder | null = o ? {

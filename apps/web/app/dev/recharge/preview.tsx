@@ -8,6 +8,11 @@ const products = [
  {id:'large',name:'',units:1800,priceMinor:14000,currency:'KRW'},
  {id:'xl',name:'',units:4000,priceMinor:29000,currency:'KRW'},
 ]
+const beta = { minutes: 3, paused: true, products: [
+ {id:'beta-10',name:'',units:10,priceMinor:3400,currency:'KRW'},
+ {id:'beta-30',name:'',units:30,priceMinor:10000,currency:'KRW'},
+ {id:'beta-60',name:'',units:60,priceMinor:20000,currency:'KRW'},
+] }
 export function RechargePreview() {
  const [open,setOpen]=useState(true),[selected,setSelected]=useState(''),[next,setNext]=useState(false)
  return <main style={{minHeight:'100dvh',padding:'40px 24px',background:'#101014',color:'#f5f2fa'}}>
@@ -17,7 +22,7 @@ export function RechargePreview() {
   <a href="https://eseon.tistory.com/624" target="_blank" rel="noreferrer">네이버 시리즈 — 수량과 가격을 나란히 비교 ↗</a>
   <a href="https://envia.tistory.com/126" target="_blank" rel="noreferrer">카카오페이지 — 보유 잔액과 충전 금액 구분 ↗</a></div></div>
   <Sheet open={open} onClose={()=>setOpen(false)} title="충전">
-   {next ? <div style={{display:'grid',gap:18}}><h2>선택한 금액 확인</h2><p>미리보기에서만 이동했어요. 실제 주문은 생성하지 않았어요.</p><Button onClick={()=>setNext(false)}>금액 다시 선택</Button></div> : <RechargeCatalog available={0} products={products} onPick={id=>{setSelected(id);setNext(true)}} onClose={()=>setOpen(false)} />}
+   {next ? <div style={{display:'grid',gap:18}}><h2>선택한 금액 확인</h2><p>미리보기에서만 이동했어요. 실제 주문은 생성하지 않았어요.</p><Button onClick={()=>setNext(false)}>금액 다시 선택</Button></div> : <RechargeCatalog available={0} products={products} beta={beta} onPick={id=>{setSelected(id);setNext(true)}} onClose={()=>setOpen(false)} />}
   </Sheet>
  </main>
 }

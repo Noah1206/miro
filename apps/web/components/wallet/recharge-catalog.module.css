@@ -2,6 +2,9 @@
 .balance { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0 6px; font-size:13px; color:var(--color-text-secondary); }
 .balance strong { display:flex; align-items:center; gap:7px; color:var(--color-text-primary); font-size:20px; font-variant-numeric:tabular-nums; }
 .balance small { font-size:11px; font-weight:400; color:var(--color-text-secondary); }
+/* 12/22 섹션별 — 알파(대화·사진)·베타(음성) 섹션 머리: 왼쪽 이름과 쓰임, 오른쪽 보유량. */
+.section { display:grid; gap:8px; min-width:0; }
+.name { margin-right:8px; font-size:16px; font-weight:650; color:var(--color-text-primary); }
 .options { display:grid; gap:8px; margin:0; padding:0; list-style:none; min-width:0; }
 /* 11/3: 금액 행 — 왼쪽 그림(금액이 클수록 풍성), 가운데 양, 오른쪽 라벤더 바탕 금액 버튼(누르면 바로 주문). */
 .option { display:flex; align-items:center; gap:12px; min-height:76px; padding:10px 12px; border:1px solid #ffffff13; border-radius:12px; background:#ffffff03; }

@@ -19,7 +19,7 @@ type WalletContext = {
   live: 'connecting' | 'connected' | 'unavailable'
   sync: (wallet: WalletSnapshot) => void; seed: (wallet: WalletSnapshot) => void
   refreshBalance: (force?: boolean) => Promise<WalletSnapshot | null>; openRecharge: () => void
-  /** 12/22 베타(음성 전용 재화) 충전 시트 — 베타 상품을 안 팔면 알파 충전 시트가 열린다. */
+  /** 12/22 충전 시트를 베타(음성 전용 재화) 섹션이 위로 오게 연다 — 베타 상품을 안 팔면 알파만 보인다. */
   openBeta: () => void
   /** 12/15 모바일 결제창에서 실패로 돌아왔을 때(충전 페이지) — 실패 토스트 + 계좌이체를 골라 둔 충전 시트. */
   cardFailed: () => void
@@ -284,7 +284,6 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
   const waiting = order && !order.settledAt && ['awaiting', 'approved'].includes(order.status)
   const done = (!!order?.settledAt || cardDone) && !pending.current
   const insufficient = stage === 'insufficient' && !waiting && state !== 'failed'
-  const showBeta = beta && !!wallet?.beta
   const krw = (n: number) => t('{n}원', { n: n.toLocaleString(locale) })
   return <Context.Provider value={{ wallet, state, live, busy: state === 'loading', sync, seed, refreshBalance, openRecharge: () => { void openRecharge() }, openBeta: () => { void openRecharge(true) }, cardFailed: () => { failCard(); void openRecharge() }, requireBalance }}>
     {children}
@@ -329,7 +328,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
           <Button full variant="primary" onClick={cancel}>{t('확인')}</Button>
         </> : <>
           {wallet && !wallet.account && !wallet.card && <Notice>{t('지금은 충전을 받지 않고 있어요.')}</Notice>}
-          {(wallet?.account || wallet?.card) && <RechargeCatalog key={preferBank ? 'bank' : 'card'} preferBank={preferBank && !!wallet.account} beta={showBeta} available={showBeta ? wallet.beta!.minutes : wallet.available} products={showBeta ? wallet.beta!.products : wallet.products} card={wallet.card ?? null} bank={!!wallet.account}
+          {(wallet?.account || wallet?.card) && <RechargeCatalog key={preferBank ? 'bank' : 'card'} preferBank={preferBank && !!wallet.account} beta={wallet.beta ?? null} betaFirst={beta} available={wallet.available} products={wallet.products} card={wallet.card ?? null} bank={!!wallet.account}
             onPick={(id: string, pay: PayChoice) => void (pay.method === 'card' ? cardCheckout(id, pay.buyer) : checkout(id))} onClose={cancel} busy={state === 'loading'} picking={state === 'loading' ? selected : null} minor={!!wallet.minor} />}
           {!wallet && <Button onClick={() => void refresh()} status={checking ? 'loading' : 'idle'} full>{t('잔액 다시 불러오기')}</Button>}
         </>}

@@ -2897,5 +2897,10 @@
  "베타 충전": "Beta top-up",
  "베타 체험": "Beta trial",
  "베타 충전 주문": "Beta top-up order",
- "이제 캐릭터가 대사를 목소리로 읽어 줘요. 음성을 켜 둔 1분마다 베타 1분이 줄고, 헤더의 스위치로 언제든 끌 수 있어요.": "Characters now read their lines aloud. Beta goes down by 1 minute for every minute voice stays on, and you can turn it off anytime with the switch in the header."
+ "이제 캐릭터가 대사를 목소리로 읽어 줘요. 음성을 켜 둔 1분마다 베타 1분이 줄고, 헤더의 스위치로 언제든 끌 수 있어요.": "Characters now read their lines aloud. Beta goes down by 1 minute for every minute voice stays on, and you can turn it off anytime with the switch in the header.",
+ "충전할 베타": "Beta to top up",
+ "대화·사진에 써요": "For chats and photos",
+ "베타": "Beta",
+ "음성 모드에 써요": "For voice mode",
+ "음성 모드는 지금 점검 중이에요. 충전한 베타는 다시 열리면 바로 쓸 수 있어요.": "Voice mode is under maintenance right now. Beta you top up can be used as soon as it reopens."
 }
