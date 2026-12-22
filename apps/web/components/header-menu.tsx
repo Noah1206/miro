@@ -50,7 +50,7 @@ export function HeaderMenu({ signedIn, profile = null }: { signedIn: boolean; pr
   const chevron = <span className={styles.chevron}><ProfileIcon name="chevron" size={18} /></span>
   return <span className={styles.wrap}>
     <button type="button" className={`hit ${styles.trigger}`} aria-label={t('메뉴')} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-      <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
     </button>
     {mounted && createPortal(
       <AnimatePresence>
