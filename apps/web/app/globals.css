@@ -80,7 +80,7 @@
   --gutter: 16px;
 }
 /* 11/20 휴대폰 하단 탭이 바닥에 붙은 바(아래 여백 18)로 바뀌어 높이가 늘었다 — 본문 아래 여백도 같이. */
-@media (max-width: 767px) { :root { --nav-h: calc(68px + env(safe-area-inset-bottom, 0px)); } }  /* 12/11 사용자: 아이콘·바 높이 줄임(76 → 70 → 68) */
+@media (max-width: 767px) { :root { --nav-h: calc(56px + max(26px, calc(18px + env(safe-area-inset-bottom, 0px)))); } }  /* 12/22 사용자(스크린샷 크기): 68 → 82. nav-glass.module.css 의 바 높이와 같은 식 */
 
 *, *::before, *::after { box-sizing: border-box; }
 /* Keep scrolling available while hiding scrollbars across pages and panels. */
