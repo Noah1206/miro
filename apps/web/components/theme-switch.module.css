@@ -1,0 +1,13 @@
+/* 12/22 휴대폰 헤더의 라이트/다크 스위치 — 옆의 19 토글과 같은 크기(44×24, 동그라미 22).
+   위치와 그림은 html[data-theme] 로 정한다: 첫 화면부터 맞는 자리에 있고, 다른 곳에서 바꿔도 같이 움직인다. */
+.track { position: relative; flex: none; width: 44px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: var(--color-border-strong); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.track:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.knob { position: absolute; top: 1px; left: 1px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--color-bg); color: var(--color-text-primary);
+  transform: translateX(20px); transition: transform var(--motion-fast) var(--ease-standard); }
+.knob svg { grid-area: 1 / 1; width: 14px; height: 14px; transition: opacity var(--motion-fast) var(--ease-standard); }
+.sun { opacity: 0; }
+:global(html[data-theme='light']) .knob { transform: none; }
+:global(html[data-theme='light']) .sun { opacity: 1; }
+:global(html[data-theme='light']) .moon { opacity: 0; }
+@media (min-width: 768px) { .track { display: none; } }
+@media (prefers-reduced-motion: reduce) { .knob, .knob svg { transition: none; } }

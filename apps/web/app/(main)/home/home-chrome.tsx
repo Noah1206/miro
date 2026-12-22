@@ -6,7 +6,7 @@ import { ChatSide } from '@/components/chat-side'
 import { TransitionLink } from '@/components/ui'
 import { HeaderWallet } from '@/components/header-wallet'
 import { HeaderMenu } from '@/components/header-menu'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { ThemeSwitch, ThemeToggle } from '@/components/theme-toggle'
 import { getT } from '@/lib/i18n/server'
 import { HomeUnveilToggle } from './unveil-toggle'
 import { HeaderSearch } from './header-search'
@@ -78,6 +78,7 @@ export async function HeaderTools({ signedIn, unveil, profile }: { signedIn: boo
   const t = await getT()
   return <div className={styles.headerTools} style={{ display: 'flex', alignItems: 'center', gap: 4, marginRight: -8, marginLeft: 'auto' }}>
     {signedIn && <HeaderWallet />}
+    <ThemeSwitch />
     {/* 12/17 사용자: 프로필 메뉴에 다크 모드 토글이 있으니 해/달 아이콘은 지움 — 메뉴가 없는 로그인 전에만 남긴다. */}
     {!profile && <ThemeToggle className={`hit ${styles.headerItem} ${styles.headerCircle} ${styles.headerThemeIcon}`} />}
     <HeaderSearch signedIn={signedIn} label={t('검색')} className={`hit ${styles.headerItem} ${styles.headerCircle} ${styles.headerSearchIcon}`} />

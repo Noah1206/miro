@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { LogoMark, TransitionLink } from '@/components/ui'
-import { HeaderWallet } from '@/components/header-wallet'
+import { ThemeSwitch } from '@/components/theme-toggle'
 import { HeaderMenu } from '@/components/header-menu'
 import { useT } from '@/lib/i18n/client'
 
@@ -10,8 +10,8 @@ import { useT } from '@/lib/i18n/client'
 const SCENE = /^\/create(?:\/|$)|^\/(chat|messages|live|call)\/|^\/character\/[^/]+$|^\/stories\/play\//
 
 /**
- * 11/27 사용자: 휴대폰에서 헤더는 늘 위에 고정. 화면에 헤더가 있으면 그 헤더를 고정하고, 없으면 이 공통 헤더(로고·잔액·3선 메뉴)를 넣는다.
- * 12/22 사용자: 홈 헤더처럼 돋보기를 빼고, 해/달 아이콘은 3선 메뉴의 스위치로.
+ * 11/27 사용자: 휴대폰에서 헤더는 늘 위에 고정. 화면에 헤더가 있으면 그 헤더를 고정하고, 없으면 이 공통 헤더(로고·라이트/다크 스위치·3선 메뉴)를 넣는다.
+ * 12/22 사용자: 홈 헤더처럼 돋보기를 빼고, 잔액 대신 라이트/다크 스위치(잔액은 3선 메뉴에).
  * 흐름 안에 sticky 로 두어 헤더 높이만큼 본문이 자연히 내려간다. 컴퓨터(768px 이상)에서는 아무것도 하지 않는다(globals.css 가 숨긴다).
  * ponytail: 화면이 그려진 뒤 DOM 에서 header 를 찾는다(바로 + 0.6초 뒤 한 번 더). 늦게 뜨는 화면이 많아지면 화면마다 명시하게 바꾼다.
  */
@@ -39,7 +39,7 @@ export function MobileHeader({ signedIn }: { signedIn: boolean }) {
       {missing && <header data-mobile-header className="mobile-header">
         <TransitionLink href="/home" aria-label={t('홈')} style={{ display: 'flex', alignItems: 'center' }}><LogoMark size={32} /></TransitionLink>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
-          {signedIn && <HeaderWallet />}
+          <ThemeSwitch />
           <HeaderMenu signedIn={signedIn} />
         </div>
       </header>}
