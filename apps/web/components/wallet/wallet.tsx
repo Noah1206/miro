@@ -91,7 +91,7 @@ export function Wallet({ initial, children, showOrder = false, cardFailed = fals
   </div>
 }
 
-function HistoryRows({ entries }: { entries: WalletEntry[] }) {
+export function HistoryRows({ entries }: { entries: WalletEntry[] }) {
   const t = useT()
   const locale = INTL_LOCALE[useLanguage()]
   if (!entries.length) return <p className={`t-body ${styles.muted}`} style={{ padding: 'var(--space-5) 0' }}>{t('아직 내역이 없어요.')}</p>

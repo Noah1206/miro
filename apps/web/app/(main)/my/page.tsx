@@ -7,7 +7,7 @@ import { walletSnapshot } from '@/lib/wallet/service'
 import { getLanguage, getT } from '@/lib/i18n/server'
 import { logout } from './actions'
 import { MenuRow, MenuSection } from './menu'
-import { CreditCard } from './credit-card'
+import { ChargeTile, CreditCard } from './credit-card'
 import { AttendanceCard } from './attendance-card'
 import { attendanceStatus } from '@/lib/attendance'
 import { carbonPassUntil } from '@/lib/usage/creator-reward'
@@ -56,20 +56,18 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             </section>
             <section className={styles.credit} aria-label={t('알파')}>
               <div className={styles.creditHeader}><h2>{t('보유 알파')}</h2><span className={styles.historyLink}>{t('사용 내역')}<ProfileIcon name="chevron" size={14} /></span></div>
-              <div className={styles.creditMain} style={{ marginBottom: 2 }}>
-                <p className={styles.balance}><img src="/miro-token.svg" alt="" aria-hidden width={30} height={30} decoding="async" /><span>0</span></p>
-                <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15 }} tabIndex={-1}>{t('충전하기')}</Button>
-              </div>
+              <p className={styles.balance}><img src="/miro-token.svg" alt="" aria-hidden width={30} height={30} decoding="async" /><span>0</span></p>
+              <div className={styles.chargeRow}><ChargeTile icon="/miro-token.svg" label={t('알파 충전')} sub={t('대화·사진')} /></div>
             </section>
             <LoginTapArea label={t('로그인하고 시작하기')} className={styles.guestTap} />
           </div>
           <section className={`${styles.credit} ${styles.guestCard}`} aria-label={t('출석 체크')} style={{ marginTop: 12 }}>
             <div className={styles.creditHeader}><h2>{t('출석 체크')}</h2><span style={{ color: 'var(--profile-muted)', fontSize: 12 }}>{t('{days}일 연속', { days: 0 })}</span></div>
             <div className={styles.creditMain} style={{ marginBottom: 10, flexDirection: 'column', alignItems: 'stretch' }}>
-              <ol aria-hidden style={{ display: 'flex', gap: 6, margin: 0, padding: 0, listStyle: 'none' }}>
-                {Array.from({ length: week }, (_, i) => <li key={i} style={{ width: 22, height: 22, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 650, background: 'var(--profile-control)', color: 'var(--profile-muted)' }}>{i + 1}</li>)}
+              <ol aria-hidden className={styles.dots}>
+                {Array.from({ length: week }, (_, i) => <li key={i} className={styles.dot}>{i + 1}</li>)}
               </ol>
-              <Button type="button" variant="primary" size="sm" className={styles.chargeButton} style={{ borderRadius: 8, fontSize: 15, width: '100%', background: 'var(--color-text-primary)', color: 'var(--color-bg)', borderColor: 'var(--color-text-primary)' }} tabIndex={-1}>{t('출석하기')}</Button>
+              <Button type="button" variant="primary" size="sm" className={`${styles.chargeButton} ${styles.attendButton}`} style={{ borderRadius: 8, width: '100%', background: 'var(--color-text-primary)', color: 'var(--color-bg)', borderColor: 'var(--color-text-primary)' }} tabIndex={-1}>{t('출석하기')}</Button>
             </div>
             <p style={{ margin: 0, color: 'var(--profile-muted)', fontSize: 12, lineHeight: 1.5 }}>
               {t('매일 {daily}알파 · {week}일 연속이면 {bonus}알파 더', { daily: ATTENDANCE_GRANT.daily.toLocaleString(), week, bonus: ATTENDANCE_GRANT.weeklyBonus.toLocaleString() })}

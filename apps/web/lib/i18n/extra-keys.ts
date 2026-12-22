@@ -21,4 +21,6 @@ export const EXTRA_KEYS = [
   msg('지급 완료'), msg('차감 취소'), msg('추가 인터랙션'), msg('취소됨'), msg('알파 지급'), msg('알파 충전 주문'),
   msg('알파 충전'), msg('환불됨'),
   msg('베타 충전'), msg('베타 체험'), msg('베타 충전 주문'),
+  // lib/wallet/usage-history.ts 사용 내역 줄의 label (SQL case)
+  msg('대화'), msg('응원 보냄'), msg('음성 모드'),
 ]

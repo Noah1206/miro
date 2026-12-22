@@ -2,6 +2,7 @@
 import { requireUser } from '@/lib/auth'
 import { cancelBankOrder, createBankOrder, OrderPendingError } from '@/lib/payments/bank-transfer'
 import { walletHistory, walletSnapshot } from '@/lib/wallet/service'
+import { usageHistory } from '@/lib/wallet/usage-history'
 import { observe } from '@/lib/observe'
 import { msg } from '@/lib/i18n'
 import { isMinor } from '@/lib/payments/minor'
@@ -25,6 +26,12 @@ export async function readWallet(orderId?: string) {
 export async function readWalletHistory(cursor?: string) {
   const user = await requireUser()
   return walletHistory(user.id, cursor)
+}
+
+/** 12/22 사용 내역(쓴 것만, 대화방마다) — 재화 고르기와 '더 보기'. 값 검사는 usageHistory 가 한다. */
+export async function readUsageHistory(currency?: 'alpha' | 'beta', before?: string) {
+  const user = await requireUser()
+  return usageHistory(user.id, { currency, before })
 }
 
 export async function requestDepositConfirmation(orderId:string, requestId:string) {

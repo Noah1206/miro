@@ -1,0 +1,23 @@
+/* 12/22 사용자: 사용 내역 — 쓴 것만, 날짜별로 대화방마다 한 줄(사진 · 이름 · 종류와 시각 · 오른쪽에 쓴 양). */
+.tabs { display: flex; gap: 8px; }
+.tab { height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-secondary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tab[aria-pressed='true'] { background: var(--color-text-primary); color: var(--color-bg); }
+.day { margin: 24px 0 4px; font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--color-text-secondary); }
+.list { margin: 0; padding: 0; list-style: none; }
+.row { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: inherit; -webkit-tap-highlight-color: transparent; transition: transform 160ms cubic-bezier(.2, .8, .2, 1), opacity 160ms; }
+a.row:active { transform: scale(.98); opacity: .8; }
+.avatar { width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: var(--color-surface-3); color: var(--color-text-secondary); font-size: 18px; font-weight: 700; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.copy { flex: 1; min-width: 0; }
+.title { display: block; font-size: 16px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amount { flex-shrink: 0; display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.amount small { font-size: 13px; font-weight: 600; }
+.empty { padding: 56px 0; text-align: center; font-size: 15px; color: var(--color-text-secondary); }
+.more { margin-top: 12px; }
+.links { margin-top: 32px; border-top: 1px solid var(--color-border); }
+.link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--color-border); background: none; color: inherit; font: inherit; font-size: 16px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.link > span:first-child { flex: 1; min-width: 0; }
+.link .end { font-size: 14px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.link svg { flex-shrink: 0; color: var(--color-text-tertiary); }
+@media (prefers-reduced-motion: reduce) { .row { transition: none; } a.row:active { transform: none; } }

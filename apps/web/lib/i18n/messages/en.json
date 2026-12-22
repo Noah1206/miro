@@ -2906,5 +2906,11 @@
  "메뉴": "Menu",
  "서비스": "Service",
  "보기 설정": "Display settings",
- "앱 설치": "Install app"
+ "앱 설치": "Install app",
+ "대화·사진": "Chat & photos",
+ "삭제된 대화": "Deleted chat",
+ "{n}회": "{n}×",
+ "충전·지급 내역": "Top-ups & grants",
+ "아직 사용한 내역이 없어요.": "Nothing used yet.",
+ "응원 보냄": "Cheer sent"
 }
