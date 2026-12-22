@@ -37,7 +37,7 @@ export function MobileHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <div ref={self} className="mobile-header-slot">
       {missing && <header data-mobile-header className="mobile-header">
-        <TransitionLink href="/home" aria-label={t('홈')} style={{ display: 'flex', alignItems: 'center' }}><LogoMark size={24} /></TransitionLink>
+        <TransitionLink href="/home" aria-label={t('홈')} style={{ display: 'flex', alignItems: 'center' }}><LogoMark size={32} /></TransitionLink>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
           {signedIn && <HeaderWallet />}
           <HeaderMenu signedIn={signedIn} />
