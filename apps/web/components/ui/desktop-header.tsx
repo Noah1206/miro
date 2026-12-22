@@ -12,12 +12,12 @@ import styles from './desktop-header.module.css'
  * 12/4 사용자(에덴챗처럼): 컴퓨터의 왼쪽 사이드바를 위쪽 고정 헤더로 — 로고 · 메뉴(홈·탐색·만들기·대화·프로필) · 오른쪽 로그인.
  * 12/4 사용자: 예외 없이 모든 화면에(채팅방은 자기 도구 줄을 이 줄 오른쪽에 얹는다, chat.module.css). 휴대폰에서는 CSS 로 숨는다(하단 탭 그대로). 홈은 자기 헤더의 도구(잔액·테마·검색·언베일·프로필)를 이 줄 오른쪽에 붙인다(home.module.css).
  */
-export function DesktopHeader({ signedIn, wide = false }: { signedIn: boolean; wide?: boolean }) {
+export function DesktopHeader({ signedIn, wide = false, bare = false }: { signedIn: boolean; wide?: boolean; /** 12/22 헤더가 없는 화면 — 자리(셸 폭 규칙)만 남기고 숨긴다(globals.css). */ bare?: boolean }) {
   const pathname = usePathname()
   const t = useT()
   const askLogin = useLoginSheet()
   const activeIndex = activeNavIndex(pathname)
-  return <header className={styles.bar} data-desktop-header data-desktop-wide={wide || undefined}>
+  return <header className={styles.bar} data-desktop-header data-desktop-wide={wide || undefined} data-desktop-bare={bare || undefined}>
     <TransitionLink href="/home" className={styles.brand}><LogoMark size={26} /><span>MIRO</span></TransitionLink>
     <nav aria-label={t('주요')} className={styles.menu}>
       {NAV_ITEMS.map((it, i) => !signedIn && it.auth

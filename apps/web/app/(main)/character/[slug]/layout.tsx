@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { SiteChrome } from '@/app/(main)/home/home-chrome'
 import { getT } from '@/lib/i18n/server'
 import { getCharacterByKey } from '@/lib/characters'
 import { coverTitle } from '@/lib/editorial/cover-title'
@@ -22,4 +23,5 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ...(c.adultOnly ? { other: { rating: 'adult' } } : {}),
   }
 }
-export default function L({ children }: { children: React.ReactNode }) { return children }
+/** 12/22 작품 상세·댓글·기록관도 헤더가 있는 화면 — 홈과 같은 PC 머리. */
+export default function L({ children }: { children: React.ReactNode }) { return <SiteChrome>{children}</SiteChrome> }

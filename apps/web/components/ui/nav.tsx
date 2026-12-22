@@ -13,6 +13,9 @@ const ITEMS = NAV_ITEMS
 
 const SUB_PAGES = /^\/(explore|search|genre|persona|creators?|earnings|stories|recharge|archive\/delete)(?:\/|$)|^\/my\/(settings|permissions|ai-data|subscription|likes|delete)(?:\/|$)|^\/character\/[^/]+\/comments/
 
+/** 12/22 헤더가 없는 화면 — 대화방(웹툰으로 보기는 헤더 있는 화면)·문자방·스토리 진행·만들기·작품 수정. 이 밖의 화면은 모두 홈과 같은 머리를 쓴다. */
+const BARE = /^\/chat\/(?!.*\/webtoon$)|^\/messages\/|^\/stories\/play\/|^\/(live|call)\/|^\/create(?:\/|$)|^\/my\/characters\/[^/]+\/edit/
+
 /**
  * 조용한 내비게이션. 아이콘은 늘 꽉 찬 실루엣이고 색만 바뀐다 — 활성 = 주황, 비활성 = 회색.
  * 배경·점 없음. Chat / Live / Call 처럼 장면이 화면을 채우는 곳에서는 사라진다.
@@ -57,8 +60,10 @@ export function Nav({ signedIn = true }: { signedIn?: boolean; providers?: Login
   // 11/3: 채팅방·문자(DM)방은 컴퓨터에서 왼쪽 채팅 사이드바만 둔다(하단 탭은 입력창과 겹쳐서 계속 숨김). 휴대폰에서 사이드바는 CSS 로 안 보인다.
   // 11/4: 캐릭터 상세도 컴퓨터에서는 왼쪽 대화 목록을 띄운다(휴대폰은 화면 폭 때문에 숨겨진다).
   // 12/4 사용자: 컴퓨터의 위쪽 헤더는 예외 없이 모든 화면에. wide = 예전 사이드바가 있던 화면(셸 폭 제한을 푼다, globals.css).
-  if (/^\/(chat|messages)\//.test(pathname) || /^\/character\/[^/]+$/.test(pathname)) return <DesktopHeader signedIn={signedIn} wide />
-  if (/^\/create(?:\/|$)/.test(pathname) || /^\/(live|call)\//.test(pathname) || /^\/stories\/play\//.test(pathname)) return <DesktopHeader signedIn={signedIn} />
+  // 12/22 사용자: 화면은 두 가지 — 헤더가 있는 화면(홈과 같은 머리, home-chrome 의 SiteChrome)과 없는 화면(BARE). 없는 화면은 PC 위 헤더를 숨긴다(셸 폭 규칙이 이 요소를 보고 있어 DOM 은 남긴다).
+  const bare = BARE.test(pathname)
+  if (/^\/(chat|messages)\//.test(pathname) || /^\/character\/[^/]+$/.test(pathname)) return <DesktopHeader signedIn={signedIn} wide bare={bare} />
+  if (/^\/create(?:\/|$)/.test(pathname) || /^\/(live|call)\//.test(pathname) || /^\/stories\/play\//.test(pathname)) return <DesktopHeader signedIn={signedIn} bare={bare} />
   // 11/20 사용자: 하단 탭은 탭의 첫 화면(홈·대화·만들기·프로필)에만 — 한 단계 들어간 화면은 위쪽 화살표로 돌아간다. 컴퓨터의 왼쪽 대화 목록은 그대로.
   // 뒤로 화살표가 있는 화면만 적는다(없는 화면에서 탭까지 빼면 나갈 길이 없다).
   if (SUB_PAGES.test(pathname)) return <DesktopHeader signedIn={signedIn} wide />

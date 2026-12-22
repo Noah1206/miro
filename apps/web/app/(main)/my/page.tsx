@@ -14,6 +14,7 @@ import { carbonPassUntil } from '@/lib/usage/creator-reward'
 import { INTL_LOCALE } from '@/lib/i18n'
 import { ProfileIdentity } from './profile-editor'
 import { ProfileIcon } from './profile-icon'
+import { SiteChrome } from '../home/home-chrome'
 import styles from './my.module.css'
 
 /** Account overview: identity, real wallet balance, activity, settings and support. */
@@ -101,6 +102,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
   ])
   return (
     <Page wide className={styles.page}>
+      {/* 12/22 사용자: 프로필도 홈과 같은 PC 머리(사이드바·오른쪽 도구) — 예전 위쪽 메뉴 헤더가 나오던 화면. */}
+      <SiteChrome active="/my" />
       <div className={styles.content}>
       <header className={styles.header}>
         {/* 12/21 사용자: 제작 이벤트 무료권은 워든이 아니라 이용권 한 줄로 보인다 — 받은 사람에게는 '프로필' 제목 자리에 공지처럼(제목은 화면 낭독용으로만 남김). Carbon 대화에만 적용(음성 제외). */}

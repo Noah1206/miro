@@ -396,6 +396,9 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   /* 12/8 사용자(에덴처럼): PC 대화방은 위 사이트 머리 없이 왼쪽 사이드바(chat-side)가 맨 위부터. */
   .app-shell:has([data-room-side]) [data-desktop-header] { display: none !important; }
   :root:root:has([data-room-side]) { --top-h: 0px; }   /* :root:has([data-desktop-header]) 가 뒤에 있어 한 단계 세게 */
+  /* 12/22 사용자: 헤더가 없는 화면(nav.tsx 의 BARE — 대화방·문자방·스토리 진행·만들기)은 PC 위 헤더를 그리지 않는다. */
+  .app-shell [data-desktop-bare] { display: none !important; }
+  :root:root:has([data-desktop-bare]) { --top-h: 0px; }
   .app-shell:has(.create-page) > div:last-child { padding-top: 0 !important; }
   .create-page > form > :first-child { position: relative; z-index: 21; }
   /* 12/8 사용자: 뒤로(<) 줄을 더 위로 — 머리 줄 높이 56 → 44. */

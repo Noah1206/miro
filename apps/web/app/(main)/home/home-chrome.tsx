@@ -1,5 +1,6 @@
 import { Do_Hyeon } from 'next/font/google'
 import { accountProfile, type AccountProfile } from '@/lib/account-profile'
+import { currentUser } from '@/lib/auth'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { ChatSide } from '@/components/chat-side'
 import { TransitionLink } from '@/components/ui'
@@ -100,4 +101,13 @@ export async function DesktopChrome({ user, sideActive = '', list = true }: { us
     <ChatSide userId={user.id} active={sideActive} list={list} />
     <DesktopToolsHeader><HeaderTools signedIn unveil={unveil} profile={profile} /></DesktopToolsHeader>
   </>
+}
+
+/**
+ * 12/22 사용자: 화면은 두 가지뿐 — 헤더가 있는 화면과 없는 화면. 헤더가 있는 화면은 모두 홈과 같은 PC 머리(DesktopChrome)를 쓴다.
+ * 화면 묶음의 틀(layout.tsx)에서 감싼다 — 로그인 전에는 아무것도 더하지 않는다(위 헤더의 로고·메뉴·로그인 그대로). 헤더가 없는 화면 목록은 components/ui/nav.tsx 의 BARE.
+ */
+export async function SiteChrome({ active = '', children }: { active?: string; children?: React.ReactNode }) {
+  const user = await currentUser()
+  return <>{user && <DesktopChrome user={user} sideActive={active} />}{children}</>
 }
