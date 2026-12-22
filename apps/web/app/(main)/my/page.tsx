@@ -62,14 +62,14 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <LoginTapArea label={t('로그인하고 시작하기')} className={styles.guestTap} />
           </div>
           <section className={`${styles.credit} ${styles.guestCard}`} aria-label={t('출석 체크')} style={{ marginTop: 12 }}>
-            <div className={styles.creditHeader}><h2>{t('출석 체크')}</h2><span style={{ color: 'var(--profile-muted)', fontSize: 12 }}>{t('{days}일 연속', { days: 0 })}</span></div>
+            <div className={styles.creditHeader}><h2>{t('출석 체크')}</h2><span className={styles.creditNote}>{t('{days}일 연속', { days: 0 })}</span></div>
             <div className={styles.creditMain} style={{ marginBottom: 10, flexDirection: 'column', alignItems: 'stretch' }}>
               <ol aria-hidden className={styles.dots}>
                 {Array.from({ length: week }, (_, i) => <li key={i} className={styles.dot}>{i + 1}</li>)}
               </ol>
               <Button type="button" variant="primary" size="sm" className={`${styles.chargeButton} ${styles.attendButton}`} style={{ borderRadius: 8, width: '100%', background: 'var(--color-text-primary)', color: 'var(--color-bg)', borderColor: 'var(--color-text-primary)' }} tabIndex={-1}>{t('출석하기')}</Button>
             </div>
-            <p style={{ margin: 0, color: 'var(--profile-muted)', fontSize: 12, lineHeight: 1.5 }}>
+            <p className={styles.creditNote}>
               {t('매일 {daily}알파 · {week}일 연속이면 {bonus}알파 더', { daily: ATTENDANCE_GRANT.daily.toLocaleString(), week, bonus: ATTENDANCE_GRANT.weeklyBonus.toLocaleString() })}
             </p>
             <LoginTapArea label={t('로그인하고 시작하기')} className={styles.guestTap} />

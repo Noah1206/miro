@@ -43,7 +43,7 @@ export function AttendanceCard({ initial }: { initial: Attendance }) {
     <section className={styles.credit} aria-label={t('출석 체크')} style={{ marginTop: 12 }}>
       <div className={styles.creditHeader}>
         <h2>{t('출석 체크')}</h2>
-        <span style={{ color: 'var(--profile-muted)', fontSize: 12 }}>{t('{days}일 연속', { days: state.streak })}</span>
+        <span className={styles.creditNote}>{t('{days}일 연속', { days: state.streak })}</span>
       </div>
       {/* 11/12 사용자: 출석하기 버튼은 일주일 점 줄 밑에 가로 전체로 */}
       <div className={styles.creditMain} style={{ marginBottom: 10, flexDirection: 'column', alignItems: 'stretch' }}>
@@ -53,7 +53,7 @@ export function AttendanceCard({ initial }: { initial: Attendance }) {
         <Button type="button" variant="primary" size="sm" className={`${styles.chargeButton} ${styles.attendButton}`} style={{ borderRadius: 8, width: '100%', background: 'var(--color-text-primary)', color: 'var(--color-bg)', borderColor: 'var(--color-text-primary)' }}
           onClick={check} disabled={state.checkedToday || pending}>{state.checkedToday ? t('출석 완료') : t('출석하기')}</Button>
       </div>
-      <p style={{ margin: 0, color: 'var(--profile-muted)', fontSize: 12, lineHeight: 1.5 }} role="status">
+      <p className={styles.creditNote} role="status">
         {notice ?? t('매일 {daily}알파 · {week}일 연속이면 {bonus}알파 더', { daily: ATTENDANCE_GRANT.daily.toLocaleString(locale), week, bonus: ATTENDANCE_GRANT.weeklyBonus.toLocaleString(locale) })}
       </p>
     </section>
