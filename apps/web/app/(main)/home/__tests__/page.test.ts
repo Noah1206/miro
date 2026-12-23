@@ -32,8 +32,8 @@ vi.mock('../home-chrome', () => ({ HeaderTools: () => null }))
 vi.mock('../view-beacon', () => ({ HomeViewBeacon: () => null, HomeVoiceWake: () => null }))
 vi.mock('../voice-soon-sheet', () => ({ VoiceSoonSheet: () => null }))
 vi.mock('../hot-ranking', () => ({ HotRanking: ({ lists }: { lists: { month: Array<{ id: string }> } }) => React.createElement('section', { 'data-ranking': lists.month.map(c => c.id).join(',') }) }))
-vi.mock('../banner-slider', () => ({ BannerSlider: ({ works, events }: { works: Array<{ id: string }>; events: unknown[] }) =>
-  React.createElement('section', { 'data-banner-works': works.map(c => c.id).join(','), 'data-banner-events': events.length }) }))
+vi.mock('../banner-slider', () => ({ BannerSlider: ({ events }: { events: Array<{ href: string }> }) =>
+  React.createElement('section', { 'data-banner': events.map(e => e.href).join(',') }) }))
 
 const member = (adultVerifiedAt: Date | null = null): Viewer => ({ id: 'home-viewer', adultVerifiedAt, displayName: null, email: null })
 const render = async () => renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }))
@@ -42,26 +42,26 @@ beforeEach(() => { vi.stubGlobal('React', React); h.user = null; h.minor = false
 afterEach(() => vi.unstubAllGlobals())
 
 describe('home banner', () => {
-  // 12/17 사용자: 배너는 19 토글과 상관없이 성인 인기 작품도 — 단 표지 자체가 노출인 작품은 19 를 안 켠 사람에게 뺀다.
-  it.each([['a visitor', null], ['a member whose age is unknown', member()]])('shows adult-only works with a safe cover to %s', async (_who, user) => {
+  // 12/23 사용자: 배너는 그림 한 장씩(이벤트 + 일반 작품 4 + 19 작품 4) — 19 작품 그림은 노출 없이 잘라 19 토글과 상관없이 넣는다.
+  it.each([['a visitor', null], ['a member whose age is unknown', member()]])('shows the adult work pictures to %s', async (_who, user) => {
     h.user = user
     const html = await render()
-    expect(html).toContain('data-banner-works="adult"')
-    expect(html).toContain('data-banner-events="1"')
+    expect(html).toContain('/character/official-m-rogue-noble')
+    expect(html).toContain('/character/official-m-store-girl')
     expect(html).toContain('data-ranking="safe"')
   })
 
-  // 12/19 사용자: 미성년으로 확인된 회원에게는 배너의 성인 작품을 뺀다(행사 배너만) — 랭킹·목록은 그대로.
-  it('leaves only the event banner for a member known to be a minor', async () => {
+  // 12/19 사용자: 미성년으로 확인된 회원에게는 배너의 성인 작품을 뺀다(행사·일반 작품 배너만) — 랭킹·목록은 그대로.
+  it('leaves out the adult work pictures for a member known to be a minor', async () => {
     h.user = member(); h.minor = true
     const html = await render()
-    expect(html).toContain('data-banner-works=""')
-    expect(html).toContain('data-banner-events="1"')
+    expect(html).not.toContain('official-m-rogue-noble')
+    expect(html).toContain('/character/official-m-store-girl')
     expect(html).toContain('data-ranking="safe"')
   })
 
   it('does not consult the minor check for a member whose adult verification is valid', async () => {
     h.user = member(new Date()); h.minor = true
-    expect(await render()).toContain('data-banner-works="adult"')
+    expect(await render()).toContain('/character/official-m-rogue-noble')
   })
 })

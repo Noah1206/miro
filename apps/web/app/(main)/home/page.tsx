@@ -34,6 +34,18 @@ const homeJsonLd = {
 
 
 /** 홈은 캐릭터 목록이 아니라 세계로 들어가는 입구다 — 주제를 가진 행으로 훑는다 (명세서 2.1). */
+/** 12/23 홈 배너의 작품 그림(public/events/work-<slug>.webp·-mobile.webp, 원본 output/work-banners). adult = 19 작품. */
+const WORK_BANNERS: Array<{ slug: string; title: string; adult?: true }> = [
+  { slug: 'official-m-store-girl', title: '편의점 그녀는 내 시간을 외우고 있다' },
+  { slug: 'official-m-gumiho-partner', title: '내 짝꿍은 구미호' },
+  { slug: 'official-m-apocalypse-bully', title: '종말에 만난 일진' },
+  { slug: 'official-hyeokryeon-mu', title: '천마의 외원' },
+  { slug: 'official-m-rogue-noble', title: '기사단장의 노비', adult: true },
+  { slug: 'official-m-friend-unsubscribe', title: '청담동 비밀 과외', adult: true },
+  { slug: 'official-m-jeong-seoyun', title: '서큐버스 대학교', adult: true },
+  { slug: 'official-m-ski-resort', title: '스키장에서 생긴 일', adult: true },
+]
+
 export default async function Home({ searchParams }: { searchParams: Promise<{ audience?: string }> }) {
   const user = await currentUser()
   // 남성향/여성향(11/4) — '전체' 버튼 창에서 고른다. 없으면 전체.
@@ -53,8 +65,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   // 11/25 사용자: 배너 아래 '지금 가장 핫한' — 기간별 대화한 사람 수 순, 탭마다 10개(11/27 사용자: 1~10위까지만).
   const pool = sections.all.filter(c => c.isPublic || c.isOfficial)
   // 12/17 사용자: 배너는 19 토글과 상관없이 성인 인기 작품도(목록에서 뺀 것까지). 12/19 사용자: 미성년으로 확인된 회원에게는 뺀다(행사 배너만 남는다).
-  const bannerPool = [...pool, ...sections.hiddenAdult.filter(c => c.isPublic || c.isOfficial)]
-  const hot = await hotCounts(bannerPool.map(c => c.id))
+  const hot = await hotCounts(pool.map(c => c.id))
   const cutoff = new Date(Date.now() - 21 * 864e5).toISOString()
   const rank = (key: 'live' | 'day' | 'week' | 'month' | 'all', pick: (c: HomeCard) => boolean = c => (hot.get(c.id)?.[key] ?? 0) > 0) =>
     pool.filter(pick).sort((a, b) => (hot.get(b.id)?.[key] ?? 0) - (hot.get(a.id)?.[key] ?? 0) || (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
@@ -96,10 +107,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/23 뺐다가 11/24 사용자 "배너 있어야 해" 로 되살림 — 좌우로 넘기는 작품 카드(휴대폰은 가운데 카드만). */}
       {/* 11/25 사용자: 배너는 한 장 — 창작자 카본 무료 이벤트(12/1~12/7, 12/8 사용자: 2차 12/14 까지·무제한 — 배너 날짜 12.8~12.14, 12/11 사용자: 12/31 까지 연장 → wide-5, 12/22 사용자: 크리스마스 배너 가로형 1800×643 → creator-carbon-xmas). 누르면 만들기. 예전 작품 카드 배너(HomeHero)는 hero.tsx 에 그대로 있다. */}
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
-      {/* 12/4 사용자: 배너 작품 카드는 언세이프(성인 전용) 인기 작품 4장 — 표지 그림은 그대로 보여 준다(누르면 상세에서 19 인증). 표지 그림 자체가 노출(coverExplicit)인 작품은 언베일 켠 사람에게만. 12/17 사용자: 19 토글과 상관없이 넣는다 — 단 19 를 안 켠 사람에게 표지가 가려지는(노출 표지) 작품은 배너에서 뺀다(같은 날 사용자). */}
-      {/* 12/4 사용자: 랭킹과 겹치지 않게 — 인기 랭킹(전체·신작)에 나온 작품은 빼고 그다음 인기순. */}
-      <BannerSlider works={minor ? [] : bannerPool.slice().sort((a, b) => (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || b.plays - a.plays).filter(c => c.adultOnly && !(c.coverExplicit && c.veiled) && !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).slice(0, 4)} events={[
+      {/* 12/23 사용자: 작품 배너도 제목까지 넣은 그림 한 장(레퍼런스) — 크리스마스 이벤트 + 일반 작품 4 + 19 작품 4. 19 작품 그림은 노출 없이 잘라 19 토글과 상관없이 넣되, 미성년으로 확인된 회원에게는 뺀다(12/19). */}
+      <BannerSlider events={[
         { href: '/create', src: '/events/creator-carbon-xmas.webp', mobileSrc: '/events/creator-carbon-xmas-mobile-4.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') },
+        ...WORK_BANNERS.filter(w => !(minor && w.adult)).map(w => ({ href: `/character/${w.slug}`, src: `/events/work-${w.slug}.webp`, mobileSrc: `/events/work-${w.slug}-mobile.webp`, label: w.title })),
       ]} />
       <HotRanking lists={hotLists} />
       {/* 11/26 사용자: 그 밑은 탐색 탭처럼 작품 카드 격자(대화량 순). */}

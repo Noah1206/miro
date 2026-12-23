@@ -1,10 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import type { HomeCard } from '@/lib/home'
 import { TransitionLink } from '@/components/ui'
-import { characterImageSources } from '@/components/character-visual'
-import { cardBlurb } from '@/components/character-card'
-import { coverTitle } from '@/lib/editorial/cover-title'
 import { useT } from '@/lib/i18n/client'
 import styles from './banner-slider.module.css'
 
@@ -12,16 +8,17 @@ import styles from './banner-slider.module.css'
  * 11/27 사용자: 홈 배너가 3초마다 옆으로 자동으로 넘어간다 — 첫 장은 이벤트 배너, 그 뒤는 인기 작품.
  * 가운데 배너 양옆으로 이전·다음 배너가 어둡게 걸쳐 보인다(레퍼런스). 끝없이 돌도록 앞뒤에 복제 한 장씩 두고, 복제에 닿으면 소리 없이 진짜 자리로 옮긴다.
  * 가로 스크롤 스냅이라 손으로도 넘길 수 있고, 만지는 동안과 화면 밖에서는 멈춘다.
+ * 12/23 사용자: 작품 배너도 제목까지 넣은 그림 한 장(events)으로 — 코드로 그리던 작품 카드는 없앴다.
  * 12/17 사용자(반응형·인터랙티브): 창·사이드바 폭이 바뀌면 지금 배너를 다시 가운데로, PC 는 마우스로 끌어 넘기고(40px 넘게 끌면 한 장) 올려 두면 자동 넘김을 멈춘다.
  */
 export type EventBanner = { href: string; src: string; label: string; /** 휴대폰 틀(358:190)에 맞춰 따로 뽑은 그림 — 있으면 휴대폰에서 틀을 꽉 채운다 */ mobileSrc?: string }
-export function BannerSlider({ works, events }: { works: HomeCard[]; events: EventBanner[] }) {
+export function BannerSlider({ events }: { events: EventBanner[] }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const go = useRef((_: number) => {})
   const [cur, setCur] = useState(1)
-  const n = works.length + events.length
+  const n = events.length
   useEffect(() => {
     const el = track.current, wrap = box.current
     if (!el || !wrap || n < 2) return
@@ -101,23 +98,6 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
       </span>
     </TransitionLink>
   )
-  // 11/27 사용자: 작품 배너도 이벤트 배너처럼 한 장의 그림으로 — 표지를 흐리게 깐 배경 + 오른쪽에 표지가 번지듯 이어지고 그 위에 제목.
-  const work = (c: HomeCard, key: string, clone = false) => {
-    const art = c.images[0] ? characterImageSources(c.images[0], 'detail') : null
-    const thumb = c.images[0] ? characterImageSources(c.images[0], 'thumbnail').src : null
-    return (
-      <TransitionLink key={key} href={`/character/${c.slug ?? c.id}`} aria-hidden={clone || undefined} tabIndex={clone ? -1 : undefined} className={`${styles.slide} ${styles.work}`}>
-        {thumb && <span aria-hidden className={styles.backdrop} style={{ backgroundImage: `url(${JSON.stringify(thumb)})` }} />}
-        <span aria-hidden className={styles.shade} />
-        {art && <img {...art} sizes="(max-width: 767px) 50vw, 600px" alt="" draggable={false} className={styles.art} loading="lazy" decoding="async" />}
-        <div className={styles.copy}>
-          <p className={styles.title}>{coverTitle(c)}</p>
-          <p className={styles.blurb}>{cardBlurb(c)}</p>
-        </div>
-      </TransitionLink>
-    )
-  }
-  const lastWork = works.at(-1), lastEvent = events.at(-1), first = events[0]
   const arrow = (d: -1 | 1) => (
     <button type="button" aria-label={t(d < 0 ? '이전 배너' : '다음 배너')} className={`${styles.arrow} ${d < 0 ? styles.prev : styles.next}`} onClick={() => go.current(d)}>
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d < 0 ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} /></svg>
@@ -127,10 +107,9 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
   return (
     <div ref={box} className={styles.box}>
       <div ref={track} className={styles.track}>
-        {n > 1 && (lastWork ? work(lastWork, 'clone-last', true) : lastEvent && event(lastEvent, 'clone-last', true))}
+        {n > 1 && event(events[n - 1]!, 'clone-last', true)}
         {events.map(e => event(e, e.src))}
-        {works.map(c => work(c, c.id))}
-        {n > 1 && (first ? event(first, 'clone-first', true) : works[0] && work(works[0], 'clone-first', true))}
+        {n > 1 && event(events[0]!, 'clone-first', true)}
       </div>
       {n > 1 && arrow(-1)}
       {n > 1 && arrow(1)}

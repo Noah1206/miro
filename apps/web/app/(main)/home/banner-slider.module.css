@@ -13,14 +13,6 @@
 .eventPicture { display: block; width: 100%; height: 100%; }
 .eventPicture picture { display: contents; }
 .eventBackdrop { display: none; }
-.work { position: relative; }
-.backdrop { position: absolute; inset: -30px; background-size: cover; background-position: center 30%; filter: blur(18px) saturate(1.1); }
-.shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(20 14 26 / .72) 0, rgb(20 14 26 / .5) 45%, rgb(20 14 26 / 0) 75%); }
-.art { position: absolute; top: 0; right: 0; width: 46%; height: 100%; object-fit: cover; object-position: center 22%; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28%); mask-image: linear-gradient(90deg, transparent 0, #000 28%); }
-.copy { position: absolute; inset: 0 44% 0 0; display: grid; align-content: center; gap: 4px; padding: 0 16px; }
-/* 12/17 사용자: 라이트 모드에서 .slide 글자색이 짙게 바뀌어(light-auto) 어두운 배너 위 제목이 안 보였다 — 제목은 늘 흰색(글자 그림자가 있어 light-overrides 가 뒤집지 않는다). */
-.title { color: #fff; margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; letter-spacing: -.03em; text-shadow: 0 2px 6px rgb(0 0 0 / .5); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.blurb { margin: 0; font-size: 12.5px; line-height: 1.4; color: rgb(255 255 255 / .82); text-shadow: 0 1px 4px rgb(0 0 0 / .5); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* 12/4 사용자: 배너 높이를 줄임 — 가로:세로 3:1 → 3.4:1(컴퓨터는 4:1 로 했다가 너무 짧다 해서 3.4:1). */
 .slide { aspect-ratio: 3.4 / 1; }
 /* 12/11 사용자: 휴대폰에서는 배너를 안 보이게. 12/12 사용자: 배너도 반응형 — 휴대폰보다 넓은 창(481px~)부터 보이고 창 폭을 따라 늘고 준다. */
@@ -38,7 +30,7 @@
 /* 768px~: 배너 폭 = 아래 랭킹 네 칸 폭(1156px), 왼쪽 끝도 랭킹과 같은 자리. 창이 그보다 좁으면 창 폭(양옆 여백 빼고)을 따른다. */
 @media (min-width: 768px) { .track { width: calc(100% - 2 * var(--gutter)); /* 12/12 사용자: 배너를 본문 폭 끝까지(1156px 상한 없앰) */ margin-inline: auto; /* 12/12 사용자: 왼쪽에 쏠려 보여 가운데로 */ } }
 /* 12/17 사용자(레퍼런스 사이트 실측): 틀 1340:400, 가운데 배너 83.582%·사이 1.194%(배너 자체는 약 2.8:1), 모서리 24, 양옆 배너 투명도 40%, 틀 끝은 곧게 잘림(12/12 걸침 없앤 것 되돌림). 같은 날 사용자: 양옆 걸침을 더 넓게 — 가운데 83.582% → 78%(걸침 7% → 9.8%), 배너 비율 2.8:1 은 그대로(틀 높이가 배너를 따른다). */
-@media (min-width: 768px) { .track { --slide-w: 78%; border-radius: 0; gap: 1.194%; } .slide { border-radius: 24px; aspect-ratio: 2.8 / 1; opacity: .4; } .title { font-size: 32px; } .blurb { font-size: 15px; } .copy { padding: 0 48px; gap: 12px; } }
+@media (min-width: 768px) { .track { --slide-w: 78%; border-radius: 0; gap: 1.194%; } .slide { border-radius: 24px; aspect-ratio: 2.8 / 1; opacity: .4; } }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
 :global(:where(html[data-theme='light']:has([data-light]))) .slide {
