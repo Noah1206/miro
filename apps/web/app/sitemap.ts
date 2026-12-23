@@ -8,6 +8,7 @@ const BASE = 'https://miroapp.app'
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const s = await homeSections(null)
   const cards = [...s.originals, ...s.rising, ...s.popularMale, ...s.popularFemale, ...s.forYou, ...s.fresh, ...s.safety, ...s.others]
+    .filter(c => !c.adultOnly)   // 12/23 목록에는 보여도 검색엔진에는 성인 전용을 알리지 않는다
     .sort((a, b) => (b.recentPlays ?? 0) - (a.recentPlays ?? 0) || b.plays - a.plays).slice(0, 100)
   // 11/13 장르 페이지 — 성인 표시 없는 장르 중 목록이 비지 않은 것만(빈 페이지는 404).
   const genres = (await Promise.all(GENRES.map(async g => (await genreCards(g)).length ? g : null))).filter((g): g is string => !!g)

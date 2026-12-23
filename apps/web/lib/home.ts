@@ -1,7 +1,8 @@
 import { officialStartingContext } from './editorial/official-copy'
 import { homeUnveilEnabled } from './home-mode'
+import { knownMinor } from './payments/minor'
 import { OFFICIAL_OWNER_ID } from './creators'
-import { isUnveilPhoto } from './unveil-photo'
+import { isUnveilPhoto, VEILED_SRC } from './unveil-photo'
 import { adultCharacter } from '@miro/domain'
 import { and, desc, eq, gt, inArray, isNull, lt, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { db, characters, roleplaySessions, contactProfiles } from '@miro/db'
@@ -45,7 +46,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 // 12/4: 성인 전용(언세이프)은 언베일을 안 켠 사람에게 사진을 넘기지 않는다 — 넘어간 사진엔 흐림이 안 씌워져(11/10 규칙) 몇 초 뒤 그대로 보였다.
 // 12/4 사용자: 언세이프도 통째로 가리지 않는다 — 대표사진 한 장만 보이고 넘기지 않음. 가림(coverUnveil)은 표지 그림 자체가 노출인 작품만(11/12 의 '성인 전용도 가림'을 뒤집음).
 const card = (c: OfficialCard, over: Partial<HomeCard> = {}): HomeCard =>
-  ({ ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), ...(over.veiled ? { images: 'adultOnly' in c && c.adultOnly ? c.images.slice(0, 1) : c.images.filter((src, i) => i === 0 || !isUnveilPhoto(src)) } : {}), coverExplicit: !!c.coverUnveil, coverUnveil: !!c.coverUnveil, startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over })
+  ({ ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), ...(over.veiled ? { images: c.coverUnveil ? [VEILED_SRC] /* 12/23 노출 표지는 원본 주소도 보내지 않는다(상세와 같게) */ : 'adultOnly' in c && c.adultOnly ? c.images.slice(0, 1) : c.images.filter((src, i) => i === 0 || !isUnveilPhoto(src)) } : {}), coverExplicit: !!c.coverUnveil, coverUnveil: !!c.coverUnveil, startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over })
 
 const selectedWorldGenre = sql<string | null>`(select w.genre from worlds w where w.character_id = ${characters.id} order by w.id limit 1)`
 
@@ -193,13 +194,21 @@ async function cardPage(type: ExperienceType | null, userId: string | null, curs
 
 /** 홈 = 미로 캐릭터(첫 베타는 캐릭터챗을 싣지 않는다, E-57). 로그인한 사람은 자기가 만든 비공개 캐릭터도 본다(2026-09-29). 장르·관계 칩으로 거른다(2026-09-30). */
 export const homePage = (userId: string | null, cursor: string | null = null, filter: CardFilter = {}) => cardPage('reality', userId, cursor, true, filter)
+/**
+ * 성인 전용 작품을 목록에 보일지. 12/23 사용자: 19 토글을 꺼도(로그인 전 포함) 남성향은 전부 보인다 — 12/10~11 의 '켠 사람에게만'을 뒤집음.
+ * 대화·언베일 사진은 그대로 성인 인증 + 토글 뒤에만. 미성년으로 확인된 회원에게는 계속 숨긴다(12/19 배너와 같은 기준).
+ */
+export async function adultListed(userId: string | null): Promise<(c: { adultOnly?: boolean; audience?: Audience | null }) => boolean> {
+  if (await homeUnveilEnabled(userId)) return () => true
+  const minor = userId ? await knownMinor(userId) : false
+  return c => !c.adultOnly || (!minor && c.audience === 'male')
+}
 /** 홈·검색은 더 보기 없이, 접근 가능한 캐릭터 전체를 현재 정렬 기준으로 보여준다. */
 export const homeCatalog = async (userId: string | null, filter: CardFilter = {}) => {
-  const [raw, adultOn] = await Promise.all([cardPage('reality', userId, null, true, filter, false, true), homeUnveilEnabled(userId)])
-  // 12/10~11 사용자(베이비챗 '성인작 탐색'처럼): 성인 전용 작품은 성인 인증 + 헤더 19 토글(언베일)을 켠 사람에게만 목록에 보인다(홈·배너·탐색·검색·장르·사이트맵). 로그인 전엔 항상 숨김.
-  const page = adultOn ? raw : { ...raw, items: raw.items.filter(c => !c.adultOnly) }
+  const [raw, listed] = await Promise.all([cardPage('reality', userId, null, true, filter, false, true), adultListed(userId)])
+  const page = { ...raw, items: raw.items.filter(listed) }
   // 12/17 사용자: 홈 배너만은 19 토글과 상관없이 성인 작품도 — 목록에서 뺀 것을 따로 넘긴다(배너가 고른다).
-  const hiddenAdult = adultOn ? [] : raw.items.filter(c => c.adultOnly)
+  const hiddenAdult = raw.items.filter(c => !listed(c))
   return { ...(filter.audience ? page : { ...page, items: mixAudience(page.items) }), hiddenAdult }
 }
 /** 11/27 사용자: 홈·탐색에서 남성향 무리·여성향 무리로 나뉘지 않게 — 여성향을 남성향 사이에 고르게 끼운다(어느 정렬이든). 각 쪽 안의 순서(고정 작품·정렬)는 그대로. */

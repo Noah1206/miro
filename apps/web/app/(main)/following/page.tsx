@@ -2,8 +2,7 @@ import { redirect } from 'next/navigation'
 import { desc, eq } from 'drizzle-orm'
 import { creatorFollows, db } from '@miro/db'
 import { currentUser } from '@/lib/auth'
-import { creatorCards } from '@/lib/home'
-import { homeUnveilEnabled } from '@/lib/home-mode'
+import { adultListed, creatorCards } from '@/lib/home'
 import { getT } from '@/lib/i18n/server'
 import { Back, Page } from '@/components/ui'
 import { CharacterCard } from '@/components/character-card'
@@ -21,13 +20,13 @@ export default async function Following() {
   const user = await currentUser()
   if (!user) redirect('/home?login=1&next=/following')
   const t = await getT()
-  const [follows, adultOn] = await Promise.all([
+  const [follows, listed] = await Promise.all([
     db.select({ key: creatorFollows.creatorKey }).from(creatorFollows).where(eq(creatorFollows.followerId, user.id)).orderBy(desc(creatorFollows.createdAt)).limit(30),
-    homeUnveilEnabled(user.id),
+    adultListed(user.id),
   ])
   const lists = await Promise.all(follows.map(f => creatorCards(f.key, user.id)))
   const seen = new Set<string>()
-  const cards = lists.flat().filter(c => (adultOn || !c.adultOnly) && !seen.has(c.id) && seen.add(c.id))
+  const cards = lists.flat().filter(c => listed(c) && !seen.has(c.id) && seen.add(c.id))
     .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
   return (
     <Page wide>
