@@ -2,7 +2,7 @@ import { officialStartingContext } from './editorial/official-copy'
 import { homeUnveilEnabled } from './home-mode'
 import { knownMinor } from './payments/minor'
 import { OFFICIAL_OWNER_ID } from './creators'
-import { isUnveilPhoto, VEILED_SRC } from './unveil-photo'
+import { safePhotos, VEILED_SRC } from './unveil-photo'
 import { adultCharacter } from '@miro/domain'
 import { and, desc, eq, gt, inArray, isNull, lt, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { db, characters, roleplaySessions, contactProfiles } from '@miro/db'
@@ -45,8 +45,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 // 11/12 사용자: 성인 전용 작품도 목록에 보인다 — 언베일을 안 켠 사람에겐 표지를 언베일 표지처럼 흐린다(coverUnveil 로 같이 취급).
 // 12/4: 성인 전용(언세이프)은 언베일을 안 켠 사람에게 사진을 넘기지 않는다 — 넘어간 사진엔 흐림이 안 씌워져(11/10 규칙) 몇 초 뒤 그대로 보였다.
 // 12/4 사용자: 언세이프도 통째로 가리지 않는다 — 대표사진 한 장만 보이고 넘기지 않음. 가림(coverUnveil)은 표지 그림 자체가 노출인 작품만(11/12 의 '성인 전용도 가림'을 뒤집음).
-const card = (c: OfficialCard, over: Partial<HomeCard> = {}): HomeCard =>
-  ({ ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), ...(over.veiled ? { images: c.coverUnveil ? [VEILED_SRC] /* 12/23 노출 표지는 원본 주소도 보내지 않는다(상세와 같게) */ : 'adultOnly' in c && c.adultOnly ? c.images.slice(0, 1) : c.images.filter((src, i) => i === 0 || !isUnveilPhoto(src)) } : {}), coverExplicit: !!c.coverUnveil, coverUnveil: !!c.coverUnveil, startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over })
+// 12/23 사용자: 작품은 다 보이고 19 로 분류된 사진만 뺀다 — 성인 전용도 일반 사진은 모두 넘기고, 표지가 19 면 다음 일반 사진이 표지. 가림은 일반 사진이 하나도 없는 작품만.
+const card = (c: OfficialCard, over: Partial<HomeCard> = {}): HomeCard => {
+  const images = over.veiled ? safePhotos(c.images, c.coverUnveil) : c.images
+  return { ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), images, coverExplicit: !!c.coverUnveil, coverUnveil: !!c.coverUnveil && (!over.veiled || images[0] === VEILED_SRC), startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over }
+}
 
 const selectedWorldGenre = sql<string | null>`(select w.genre from worlds w where w.character_id = ${characters.id} order by w.id limit 1)`
 

@@ -6,7 +6,7 @@ import { currentUser } from '@/lib/auth'
 import { getCharacterByKey } from '@/lib/characters'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { explicitText, VEILED_LINE } from '@/lib/explicit-text'
-import { VEILED_SRC, veilSrc } from '@/lib/unveil-photo'
+import { safePhotos, veilSrc } from '@/lib/unveil-photo'
 import { coverTitle } from '@/lib/editorial/cover-title'
 import { workAssets } from '@/lib/play/assets'
 import { getT } from '@/lib/i18n/server'
@@ -34,10 +34,10 @@ export default async function WorkArchive({ params }: { params: Promise<{ slug: 
   if (!extra) notFound()
   const text = (s: string | null | undefined) => { const v = fillCharacterMacros(s ?? '', c.name, '당신').trim(); return !unveil && explicitText(v) ? t(VEILED_LINE) : v }
   const img = (src: string | null | undefined) => (src ? (veilSrc(src, unveil) as string) : null)
-  const cover = c.coverUnveil && !unveil ? VEILED_SRC : img(c.images[0])
+  const cover = (unveil ? c.images : safePhotos(c.images, c.coverUnveil))[0] ?? null
   const assets = workAssets(extra.situation, unveil)
   const people = [
-    { name: c.name, photo: img(c.images[0]), meta: [c.age && t('{age}세', { age: c.age }), c.occupation].filter(Boolean).join(' · ') },
+    { name: c.name, photo: cover, meta: [c.age && t('{age}세', { age: c.age }), c.occupation].filter(Boolean).join(' · ') },
     ...extra.cast.map(p => ({ name: p.name, photo: img(extra.castPhotos[p.name]), meta: [p.age, p.occupation].filter(Boolean).join(' · ') })),
   ]
   const sections = [

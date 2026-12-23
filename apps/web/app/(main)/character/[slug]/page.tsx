@@ -2,7 +2,7 @@ import { officialDescription, officialEntry, officialIntro, officialSamples } fr
 import { features } from '@miro/config'
 import { introDialogue, introScenes, sampleDialogue, sceneOpening } from '@/lib/intro-dialogue'
 import { explicitText, VEILED_LINE } from '@/lib/explicit-text'
-import { isUnveilPhoto, veilSrc, VEILED_SRC } from '@/lib/unveil-photo'
+import { isUnveilPhoto, safePhotos, veilSrc, VEILED_SRC } from '@/lib/unveil-photo'
 import { creatorName } from '@/lib/creator-name'
 import { RichText } from '@/components/scene/rich-text'
 import { characterEditorial } from '@/components/scene/character-editorial'
@@ -51,13 +51,12 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   const unveil = await homeUnveilEnabled(user?.id ?? null)
   // 11/25: 언베일을 안 켠 사람에겐 표지·인트로의 언베일 사진 주소를 자리표시로 바꿔 보낸다(전엔 주소를 보내고 화면에서만 흐렸다).
   if (!unveil) {
-    // 12/4 사용자: 언세이프(성인 전용) 작품도 통째로 가리지 않는다 — 대표사진 한 장만(넘기기 없음). 표지 그림 자체가 노출(coverUnveil)인 작품만 자리표시.
-    c.images = c.coverUnveil ? c.images.map((src, i) => i === 0 ? VEILED_SRC : veilSrc(src, false))
-      : c.adultOnly ? c.images.slice(0, 1)
-      : c.images.map(src => veilSrc(src, false))
+    // 12/23 사용자: 19 로 분류된 사진만 빼고 나머지는 다 보인다(12/4 의 '성인 전용은 대표사진 한 장만'을 뒤집음).
+    c.images = safePhotos(c.images, c.coverUnveil)
     c.sampleDialogue = c.sampleDialogue.map(d => d.image ? { ...d, image: veilSrc(d.image, false) } : d)
   }
   // 11/12 사용자: 성인 전용 작품도 상세는 보인다(표지·인트로는 흐림). 언베일을 안 켰으면 '대화하기'가 본인인증·언베일 켜기로 바뀐다.
+  const coverVeiled = c.images[0] === VEILED_SRC
   const locked = !!user && c.adultOnly && !unveil && c.ownerId !== user.id
   const can = features()
   const editedDescription = officialDescription(c)
@@ -170,7 +169,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
         <DetailHero name={c.name} accent={c.accentA} slug={c.slug ?? c.id} images={heroImages} veil={unveil ? null : unlockAt} />
         {/* 11/6: 언베일을 켠 사람에겐 사진 모서리 '언베일' 표시를 띄우지 않는다. */}
         {/* 12/4 사용자: 가림은 표지 그림 자체가 노출인 작품만 — 언세이프는 모서리 19 표시만. */}
-        {(c.coverUnveil || c.adultOnly) && <UnveilCover veiled={!unveil && c.coverUnveil} label={t('언베일')} unlock={c.coverUnveil ? unlockAt : undefined} hideLabel={unveil} />}
+        {(c.coverUnveil || c.adultOnly) && <UnveilCover veiled={coverVeiled} label={t('언베일')} unlock={coverVeiled ? unlockAt : undefined} hideLabel={unveil} />}
         <div style={{ position: 'absolute', bottom: 16, right: 'var(--gutter)', zIndex: 4 }}><LikeButton slug={slug} signedIn={!!user} initial={likes} overlay /></div>
       </div>
 
@@ -299,7 +298,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
             {t('{subject} 마음에 들었다면', { subject: subject(c.name), name: c.name })}
           </h2>
           {/* 11/6: 언베일을 안 켠 사람에겐 언베일 표지 카드를 흐린다(홈과 같은 규칙). */}
-          <SimilarRow items={similar.map(s => ({ ...s, veiled: !unveil, images: unveil ? s.images : s.coverUnveil ? [VEILED_SRC] : s.images.map(src => veilSrc(src, false)) }))} />
+          <SimilarRow items={similar.map(s => { const images = unveil ? s.images : safePhotos(s.images, s.coverUnveil); return { ...s, veiled: !unveil, images, coverUnveil: s.coverUnveil && (unveil || images[0] === VEILED_SRC) } })} />
         </section>
       )}
 
