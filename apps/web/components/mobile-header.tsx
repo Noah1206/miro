@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { LogoMark, TransitionLink } from '@/components/ui'
 import { ThemeSwitch } from '@/components/theme-toggle'
 import { HeaderMenu } from '@/components/header-menu'
+import { CarbonPassTicket } from '@/components/carbon-pass-ticket'
 import { useT } from '@/lib/i18n/client'
 
 /** 헤더를 스스로 고정해 둔 장면 화면(채팅·문자·만들기·작품 상세·스토리 플레이) — 여기는 건드리지 않는다(nav.tsx 와 같은 목록). */
@@ -39,6 +40,7 @@ export function MobileHeader({ signedIn }: { signedIn: boolean }) {
       {missing && <header data-mobile-header className="mobile-header">
         <TransitionLink href="/home" aria-label={t('홈')} style={{ display: 'flex', alignItems: 'center' }}><LogoMark size={32} /></TransitionLink>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
+          <CarbonPassTicket />
           <ThemeSwitch />
           <HeaderMenu signedIn={signedIn} />
         </div>

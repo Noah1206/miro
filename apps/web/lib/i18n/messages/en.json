@@ -2905,5 +2905,7 @@
  "{n}회": "{n}×",
  "충전·지급 내역": "Top-ups & grants",
  "아직 사용한 내역이 없어요.": "Nothing used yet.",
- "응원 보냄": "Cheer sent"
+ "응원 보냄": "Cheer sent",
+ "{days}일 남음": "{days}d left",
+ "{days}일": "{days}d"
 }

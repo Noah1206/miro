@@ -1,0 +1,21 @@
+/* 12/23 헤더의 카본 무료권 티켓 — 색은 티켓 그림(carbon-pass.png)의 금색, 라이트·다크 같은 색. 높이는 옆 알약과 같다(휴대폰 24, PC 30 — PC 도구 줄은 zoom 1.25). */
+.link { display: inline-flex; flex: none; text-decoration: none; }
+.ticket { --h: 24px; --stub: 23px; position: relative; display: inline-flex; align-items: center; height: var(--h); overflow: hidden; border-radius: var(--radius-md); background: #ffc531; color: #4a2b00; font-size: 12px; line-height: 1; letter-spacing: -.02em; white-space: nowrap;
+  mask: radial-gradient(circle 3px at var(--stub) 50%, #0000 92%, #000) 0 calc(var(--h) / 2) / 100% 100% repeat-y; }  /* 절취선 위아래의 둥근 홈 */
+.ticket i { display: grid; place-items: center; box-sizing: border-box; width: var(--stub); height: 100%; border-right: 1.5px dashed rgb(74 43 0 / .45); color: var(--color-white); }
+.ticket svg { width: 12px; height: 12px; }
+.ticket b { position: relative; padding: 0 8px 0 7px; font-weight: 700; font-variant-numeric: tabular-nums; }  /* 빛은 글자 뒤로 지나간다 */
+.ticket .short { display: none; }
+/* 4초마다 빛이 한 번 스친다. */
+.ticket::before { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .85) 50%, transparent 62%); transform: translateX(-100%); animation: shine 4s var(--ease-standard) infinite; }
+@keyframes shine { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (min-width: 768px) { .ticket { --h: 30px; font-size: 13px; } }
+@media (hover: hover) { .link:hover .ticket { filter: brightness(.95); } }
+@media (prefers-reduced-motion: reduce) { .ticket::before { animation: none; } }
+/* 자리가 좁은 폭 — 320px 휴대폰, 검색창이 헤더에 들어오는 1280px 근처 — 에서는 '6일' 만. */
+@media (max-width: 343px), (min-width: 1280px) and (max-width: 1379px) {
+  .ticket { --stub: 20px; }
+  .ticket b { padding: 0 6px 0 5px; }
+  .ticket .long { display: none; }
+  .ticket .short { display: inline; }
+}
