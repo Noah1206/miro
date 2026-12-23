@@ -86,6 +86,7 @@ export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: bo
             <h3>{t('내 활동')}</h3>
             {link('/my/characters', 'characters', t('내가 만든 캐릭터'))}
             {link('/my/likes', 'heart', t('좋아요한 캐릭터'))}
+            {link('/following', 'follow', t('팔로우'))}
             {link('/persona?next=/my', 'persona', t('페르소나'))}
           </section>}
           <section className={styles.section}>

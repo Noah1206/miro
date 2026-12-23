@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type ProfileIconName = 'settings' | 'chat' | 'characters' | 'heart' | 'persona' | 'globe' | 'shield' | 'bell' | 'download' | 'help' | 'data' | 'logout' | 'trash' | 'chevron' | 'document' | 'lock' | 'receipt' | 'moon'
+export type ProfileIconName = 'settings' | 'chat' | 'characters' | 'heart' | 'persona' | 'globe' | 'shield' | 'bell' | 'download' | 'help' | 'data' | 'logout' | 'trash' | 'chevron' | 'document' | 'lock' | 'receipt' | 'moon' | 'follow'
 
 const paths: Record<ProfileIconName, ReactNode> = {
   settings: <><path d="m9.5 3-.7 2.3-2 .9-2.2-.6-2 3.4 1.6 1.7v2.6l-1.6 1.7 2 3.4 2.2-.6 2 .9.7 2.3h4.9l.7-2.3 2-.9 2.2.6 2-3.4-1.6-1.7v-2.6l1.6-1.7-2-3.4-2.2.6-2-.9-.7-2.3z" /><circle cx="12" cy="12" r="3" /></>,
@@ -8,6 +8,7 @@ const paths: Record<ProfileIconName, ReactNode> = {
   characters: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
   heart: <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" />,
   persona: <><circle cx="12" cy="7.5" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2M9 20h6" /></>,
+  follow: <><circle cx="9.5" cy="8" r="3.5" /><path d="M3 20a6.5 6.5 0 0 1 13 0M19 7v6M16 10h6" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></>,
   shield: <><path d="m12 3 8 3v6c0 4.5-4.4 7.7-8 9-3.6-1.3-8-4.5-8-9V6z" /><path d="m8.5 12 2.3 2.3 4.7-4.6" /></>,
   bell: <><path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 8H3c0-1 3-1 3-8ZM10 21h4" /></>,
