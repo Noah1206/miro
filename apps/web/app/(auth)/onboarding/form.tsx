@@ -156,7 +156,7 @@ export function OnboardingForm({ visitorConsent, minAge, allowChild = false }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}>
         <button type="button" onClick={() => go(step - 1)} aria-label={t('이전 단계')} disabled={step === 1} className="hit"
           style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, marginLeft: -6, padding: 0, background: 'none', border: 0, cursor: 'pointer', color: 'var(--color-text-primary)', visibility: step === 1 ? 'hidden' : 'visible' }}>
-          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         <div role="progressbar" aria-label={t('온보딩 진행')} aria-valuemin={1} aria-valuemax={ONBOARDING_STEPS} aria-valuenow={step}
           style={{ flex: 1, height: 3, borderRadius: 2, background: 'var(--color-surface-2)', overflow: 'hidden' }}>
@@ -257,7 +257,7 @@ function Option({ role, selected, dimmed, title, sub, lang, center, icon, onClic
         </span>
         {sub && <span className="t-caption" style={{ fontSize: 'var(--font-micro)' }}>{sub}</span>}
       </span>
-      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
         // 가운데 정렬일 때 체크는 오른쪽 끝에 띄워 둔다 — 글자가 정확히 가운데에 오게.
         style={{ flexShrink: 0, stroke: selected ? 'var(--color-white)' : 'transparent', ...(center ? { position: 'absolute', right: 16 } : {}) }}><path d="M20 6 9 17l-5-5" /></svg>
     </motion.button>
@@ -283,10 +283,10 @@ function TermsCheck({ all, checked, title, sub, link, onToggle }: {
         {all ? (
           <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: 26, height: 26, flexShrink: 0, borderRadius: 13,
             background: checked ? 'var(--color-accent)' : 'var(--color-surface-3)', transition: 'background var(--motion-fast) var(--ease-standard)' }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={checked ? 'var(--color-accent-on)' : 'var(--color-text-tertiary)'} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={checked ? 'var(--color-accent-on)' : 'var(--color-text-tertiary)'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
           </span>
         ) : (
-          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={checked ? 'var(--color-accent-text)' : 'var(--color-text-tertiary)'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={checked ? 'var(--color-accent-text)' : 'var(--color-text-tertiary)'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
             style={{ flexShrink: 0, margin: sub ? '3px 2px 0' : '0 2px', transition: 'stroke var(--motion-fast) var(--ease-standard)' }}><path d="M20 6 9 17l-5-5" /></svg>
         )}
         <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
@@ -298,7 +298,7 @@ function TermsCheck({ all, checked, title, sub, link, onToggle }: {
       {link && (
         <a href={link.href} target="_blank" rel="noreferrer" aria-label={link.label}
           style={{ display: 'grid', placeItems: 'center', width: 36, height: 44, marginRight: -10, flexShrink: 0, color: 'var(--color-text-tertiary)' }}>
-          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
         </a>
       )}
     </div>
@@ -314,7 +314,7 @@ const GENDER_COLOR = { female: '#F472B6', male: '#60A5FA', none: 'var(--color-te
  */
 function GenderSymbol({ kind, size = 20 }: { kind: 'female' | 'male' | 'none'; size?: number }) {
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
       style={{ flexShrink: 0, color: GENDER_COLOR[kind] }}>
       {kind === 'male' && <><circle cx="10" cy="14" r="6" /><path d="M14.3 9.7 20 4M15 4h5v5" /></>}
       {kind === 'female' && <><circle cx="12" cy="9" r="6" /><path d="M12 15v7M8.5 19h7" /></>}

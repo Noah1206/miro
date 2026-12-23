@@ -45,12 +45,12 @@ export function PersonaPicker({ sessionId, current, mine, presets, disabled = fa
       <strong style={{ fontSize: 14, fontWeight: 600 }}>{p.name}{p.gender && <span style={{ fontWeight: 400, color: 'var(--color-text-tertiary)' }}> · {t(p.gender === 'female' ? '여성' : '남성')}</span>}</strong>
       {p.description && <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-text-tertiary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.description}</span>}
     </span>
-    {on && <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-lavender-500)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', marginTop: 2 }}><path d="m5 12 5 5 9-10" /></svg>}
+    {on && <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-lavender-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', marginTop: 2 }}><path d="m5 12 5 5 9-10" /></svg>}
   </button>
   return <div ref={root} className={sheet.root} data-place="up">
     <button type="button" className={sheet.trigger} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined}
       aria-label={`${t('페르소나 선택')}${current ? `: ${current.name}` : ''}`} onClick={() => setOpen(o => !o)}>
-      <svg aria-hidden className={sheet.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>
+      <svg aria-hidden className={sheet.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>
       <span className={sheet.brand}>{current?.name ?? t('페르소나')}</span>
       <motion.svg animate={{ rotate: open ? 180 : 0 }} transition={{ duration: reduce ? 0 : .18, ease: ease.standard }} aria-hidden width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></motion.svg>
     </button>

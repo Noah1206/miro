@@ -42,7 +42,7 @@ export default async function TransferConsentPage() {
       <ul className={s.points}>
         {POINTS.map((p) => (
           <li key={p.title} className={s.point}>
-            <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{p.icon}</svg>
+            <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{p.icon}</svg>
             <div><h2>{t(p.title)}</h2><p>{t(p.body)}</p></div>
           </li>
         ))}

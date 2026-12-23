@@ -2,7 +2,7 @@ import type { SVGProps } from 'react'
 
 type Props = SVGProps<SVGSVGElement>
 function Frame({ children, ...props }: Props) {
-  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false" {...props}>{children}</svg>
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false" {...props}>{children}</svg>
 }
 
 /** A small conversation window with a soft, integrated tail. */

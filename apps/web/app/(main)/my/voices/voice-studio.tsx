@@ -39,7 +39,7 @@ function VoiceList({ voices, canMake, max, onNew }: { voices: MyVoice[]; canMake
   const t = useT()
   const [open, setOpen] = useState<string | null>(null)
   // 내 캐릭터 화면과 같은 모양 — 비었으면 가운데 안내 + 라벤더 버튼, 있으면 'n개 · + 새로 만들기' 줄 아래 목록
-  const plus = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+  const plus = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
   if (voices.length === 0) return (
     <section className={page.empty} aria-label={t('내 음성')}>
       <h2>{t('나만의 목소리를\n직접 만들어 볼까요?')}</h2>
@@ -66,7 +66,7 @@ function VoiceList({ voices, canMake, max, onNew }: { voices: MyVoice[]; canMake
 export const promptLines = (p: string) => p.replace(/([.?!…])\s+/g, '$1\n').replace(/\s+(["“‘'])/g, '\n$1').replace(/(["”’'])\s+/g, '$1\n')
   .split('\n').map((x) => x.trim()).filter(Boolean)
 
-const CHECK = <svg viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+const CHECK = <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 const PLAY = <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden><path d="M9.5 7.5v9l7-4.5z" stroke="currentColor" strokeWidth="3.6" strokeLinejoin="round" /></svg>
 const PAUSE = <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden><rect x="6.5" y="6" width="4" height="12" rx="2" /><rect x="13.5" y="6" width="4" height="12" rx="2" /></svg>
 

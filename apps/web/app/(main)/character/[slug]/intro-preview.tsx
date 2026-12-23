@@ -137,7 +137,7 @@ function ScenePicker({ scenes, index, label, onPick }: { scenes: IntroScene[]; i
     <input type="hidden" name="scene" form="start-roleplay" value={scenes[index]?.value ?? ''} />
     <button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(v => !v)} style={field}>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{scenes[index]?.label}</span>
-      <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"
+      <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
         style={{ flex: 'none', color: 'var(--color-text-secondary)', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}><path d="m6 9 6 6 6-6" /></svg>
     </button>
     {open && <ul id={listId} role="listbox" aria-label={label} style={{ position: 'absolute', left: 0, right: 0, top: 'calc(100% + 6px)', zIndex: 20, margin: 0, padding: 6, listStyle: 'none',

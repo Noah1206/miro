@@ -295,7 +295,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
         {insufficient ? <div className={styles.stack} data-balance-required={needed?.cost}>
           {/* 세로 리듬: 아이콘–제목 12, 제목–버튼 24, 버튼–버튼 8, 아래 여백은 시트의 24. */}
           <div className={styles.center}>
-            <svg className={styles.dangerIcon} aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>
+            <svg className={styles.dangerIcon} aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>
             <h2 className="t-title-2">{t('알파가 부족해요')}</h2>
           </div>
           <div className={styles.actions}>

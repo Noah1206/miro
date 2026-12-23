@@ -5,7 +5,7 @@ import { useT } from '@/lib/i18n/client'
 import { deleteMemory, editMemory } from './actions'
 import styles from './memory.module.css'
 
-const Icon = ({ d }: { d: string }) => <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+const Icon = ({ d }: { d: string }) => <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4', TRASH = 'M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3', CHECK = 'M5 12.5l4.5 4.5L19 7.5', CLOSE = 'M6 6l12 12M18 6L6 18'
 
 /**

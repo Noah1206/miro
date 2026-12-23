@@ -11,7 +11,7 @@ import styles from './chat-slash-menu.module.css'
 
 export type SelectedCommand = { name: string; sourceId?: string }
 function Icon({ children }: { children: ReactNode }) {
-  return <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+  return <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
 }
 const icons = {
   library: <Icon><path d="M4 4h6v16H4zM14 4h6v16h-6zM7 7v4M17 7v4"/></Icon>,
@@ -104,7 +104,7 @@ export function ChatSlashMenu({ commands, messengerHref, disabled, onPick, typed
   return <div ref={root} className={styles.root}>
     <button ref={trigger} type="button" hidden={hideTrigger} disabled={disabled} className={styles.trigger} aria-label={t('대화 기능')} aria-haspopup="menu" aria-expanded={open}
       onClick={() => { if (onSlash) { if (!onSlash()) { setLibrary(true); setQuery(''); setOpen(value => !value) } return } setLibrary(false); setOpen(value => !value) }}>
-      <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m15 4-6 16"/></svg>
+      <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m15 4-6 16"/></svg>
     </button>
     {open && <div ref={panel} className={styles.panel} role="menu" aria-label={t(library ? '명령어 라이브러리' : '대화 기능')}
       onKeyDown={event => {

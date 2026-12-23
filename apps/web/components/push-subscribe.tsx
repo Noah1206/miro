@@ -250,7 +250,7 @@ function TopPopup({ open, onClose, label, children }: { open: boolean; onClose: 
           style={{ position: 'fixed', top: 'calc(8px + env(safe-area-inset-top))', left: 0, right: 0, margin: '0 auto', width: 'min(calc(100% - 16px), 460px)', zIndex: 61,
             background: 'var(--color-surface-2)', color: 'var(--color-text-primary)', colorScheme: 'dark', border: '1px solid var(--color-border)', borderRadius: 16, boxShadow: '0 12px 40px rgba(0,0,0,0.45)', padding: '8px 20px 16px' }}>
           <button type="button" onClick={onClose} aria-label={t('닫기')} style={{ position: 'absolute', top: 4, right: 8, width: 44, height: 44, border: 0, background: 'transparent', color: 'var(--color-text-primary)', display: 'grid', placeItems: 'center' }}>
-            <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
           </button>
           {children}
         </motion.div>

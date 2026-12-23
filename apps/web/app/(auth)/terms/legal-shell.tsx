@@ -33,7 +33,7 @@ export async function LegalShell({ current, title, back, toc, children }: {
     <main id="main" tabIndex={-1} className={styles.shell}>
       <nav aria-label={t('약관과 정책')} className={styles.side}>
         <p className={styles.sideTitle}>
-          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>
+          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>
           {t('약관과 정책')}
         </p>
         <div className={styles.docList}>{links}</div>

@@ -16,7 +16,7 @@ export function SuggestButton({ sessionId, disabled, loading, open = false, onCh
       const r = await suggestReplies(sessionId)
       if ('error' in r) { onChange(null); onError(r.error) } else onChange(r.options)
     }}>
-    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z" />
     </svg>
     <span>{t('추천 답변')}</span>
@@ -34,7 +34,7 @@ export function SuggestList({ state, onPick, onClose }: { state: Exclude<Suggest
   return <div className={styles.suggest} role="group" aria-label={t('추천 답변')}>
     {state.map((o, i) => <div key={i} className={`${styles.suggestRow} ${styles.suggestIn}`} style={{ animationDelay: `${i * 60}ms` }}>
       <button type="button" className={styles.suggestEdit} aria-label={t('고쳐 쓰기')} onClick={() => onPick(text(o), false)}>
-        <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
+        <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
       </button>
       <button type="button" className={styles.suggestCard} onClick={() => onPick(text(o), true)}>
         {o.say && <span>&quot;{o.say}&quot;</span>}{o.say && o.act && ' '}{o.act && <em>{o.act}</em>}

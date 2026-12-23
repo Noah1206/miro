@@ -49,11 +49,11 @@ export function MenuIcon({ name }: { name: IconName }) {
     webtoon: <><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 9h14M5 15h14"/></>,
     exit: <><path d="M9 4h11v16H9M13 12H2m4-4-4 4 4 4"/></>,
   }
-  return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
+  return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
 }
 // 11/27 사용자(레퍼런스): 음성 줄 = 얼굴 아이콘 + '보이스 캐스팅'
-function VoiceFace() { return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.2 11.6c2.7-.4 5-1.9 6.4-4.1 2 2.3 5.6 3.8 11.2 4.1A9 9 0 0 0 3.2 11.6Z" fill="currentColor"/><circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M9.8 17c1.4.9 3 .9 4.4 0"/></svg> }
-function Chevron() { return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="m9 5 7 7-7 7"/></svg> }
+function VoiceFace() { return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.2 11.6c2.7-.4 5-1.9 6.4-4.1 2 2.3 5.6 3.8 11.2 4.1A9 9 0 0 0 3.2 11.6Z" fill="currentColor"/><circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M9.8 17c1.4.9 3 .9 4.4 0"/></svg> }
+function Chevron() { return <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 5 7 7-7 7"/></svg> }
 
 type Screen = 'main' | 'persona' | 'model' | 'length' | 'pace' | 'display' | 'fresh' | 'voice'
 const SCREENS = new Set<string>(['main', 'persona', 'model', 'length', 'pace', 'display', 'fresh', 'voice'])
@@ -86,7 +86,7 @@ function RoomPage({ title, onBack, children, footer, action }: { title: string; 
   return createPortal(<><div className={styles.pageScrim} aria-hidden="true" onClick={onBack} /><div className={styles.page} role="dialog" aria-modal="true" aria-label={title}>
     <header className={styles.pageHead}>
       <button type="button" className={`${styles.pageBack} back-press`} aria-label={t('뒤로')} onClick={onBack}>
-        <svg aria-hidden width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+        <svg aria-hidden width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
       <h2>{title}</h2>
       <span className={styles.pageAction}>{action}</span>
@@ -232,7 +232,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
     {available && <button type="button" role="switch" aria-checked={on} aria-label={t('음성 모드')} title={t('음성 모드')} className={styles.voiceSwitch} onClick={voiceToggle} data-coach="voice">
       {/* 11/19 사용자(레퍼런스): 음성 버튼 = 알약 스위치 — 꺼짐은 어두운 바탕·흰 손잡이 왼쪽(꺼진 스피커), 켜짐은 흰 바탕·검은 손잡이 오른쪽(물결). */}
       <span className={styles.voiceKnob} aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M11.2 5.3 7.4 8.6H5.2a1.7 1.7 0 0 0-1.7 1.7v3.4a1.7 1.7 0 0 0 1.7 1.7h2.2l3.8 3.3a.7.7 0 0 0 1.15-.53V5.83a.7.7 0 0 0-1.15-.53Z" fill="currentColor" stroke="none"/>
           <g className={styles.voiceWaves}><path d="M15.7 9.3a3.8 3.8 0 0 1 0 5.4"/><path d="M18.4 6.8a7.4 7.4 0 0 1 0 10.4"/></g>
           <g className={styles.voiceMute}><path d="m16.5 9.8 4.2 4.4M20.7 9.8l-4.2 4.4"/></g>
@@ -240,7 +240,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
       </span>
     </button>}
     <button type="button" className={styles.trigger} aria-label={t('대화 메뉴')} onClick={() => { go('main'); void refreshProfile(); void refreshBalance() }}>
-      <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     {screen === 'persona' && <RoomPage title={titles.persona} onBack={back} action={<button type="submit" form="room-persona-form" className={styles.pageSave}>{t('저장')}</button>}><ConversationPersona inline formId="room-persona-form" sessionId={sessionId} initial={initialPersona} characterName={characterName} entry={entry}/></RoomPage>}
     {screen === 'model' && <RoomPage title={titles.model} onBack={back}><ChatModelOptions choices={choices}/></RoomPage>}

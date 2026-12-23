@@ -149,7 +149,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
         {user && c.ownerId === user.id && (
           <TransitionLink href={`/my/characters/${c.id}/edit`} aria-label={t('편집')}
             style={{ minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-primary)' }}>
-            <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
           </TransitionLink>
         )}
         {/* 11/10 작품 신고 — 남의 작품에만. 기존 신고 화면(/report)을 쓴다. */}
@@ -208,7 +208,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
         <TransitionLink href={`/character/${slug}/archive`} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 14px', marginBottom: 16, borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-primary)', textDecoration: 'none' }}>
           <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" /><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg>
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><strong style={{ fontSize: 15 }}>{t('작품 기록관')}</strong><span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{t('세계관 · 인물 · 에셋을 대화 전에 무료로')}</span></span>
-          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
         </TransitionLink>
         {/* 12/8 제작자가 연결한 공식 사이트. */}
         {c.archiveLink && <a href={c.archiveLink} target="_blank" rel="noopener noreferrer nofollow" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, marginBottom: 16, borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: 14 }}>{t('공식 사이트')} ↗</a>}
@@ -243,7 +243,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
         {/* 11/4 사용자: 수치·나이·말투 줄과 세계관·연락은 '세부정보 보기'를 눌러야 펼쳐진다. */}
         <details className="detail-more" style={{ marginTop: 'var(--space-5)', paddingTop: 'var(--space-5)', borderTop: '1px solid var(--color-border)' }}>
           <summary style={{ cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-secondary)', fontSize: 15 }}>
-            {t('상세 정보 더 보기')} <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+            {t('상세 정보 더 보기')} <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
           </summary>
           {(details || c.profileDetails?.trim() || (!editedDescription && profile.length > 0)) && <div className="t-caption" style={{ display: 'grid', gap: 8, marginTop: 8, whiteSpace: 'pre-line', lineHeight: 1.6, color: 'var(--color-text-tertiary)' }}>
             {details && <p>{details}</p>}

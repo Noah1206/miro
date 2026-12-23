@@ -139,7 +139,7 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
   const field = <form role="search" className={styles.field} onSubmit={e => { e.preventDefault(); if (!composing) search(draft) }}>
     <input ref={inputRef} autoFocus={!isResults} type="search" enterKeyHint="search" maxLength={40} aria-label={t('검색')} placeholder={t('검색어를 입력하세요.')} value={draft} onChange={e => setDraft(e.target.value)} onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)} />
     {draft && <button type="button" aria-label={t('검색어 지우기')} onClick={() => setDraft('')}>×</button>}
-    <button type="submit" aria-label={t('검색')} className={styles.searchIcon}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></button>
+    <button type="submit" aria-label={t('검색')} className={styles.searchIcon}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></button>
   </form>
   return <div className={`${styles.screen} ${isResults ? styles.resultsScreen : ''}`}>
     {/* 11/20 사용자: 탐색·검색은 하단 탭 없이 위쪽 화살표로 돌아간다. */}
@@ -212,7 +212,7 @@ function SortMenu({ value, onChange }: { value: string; onChange: (value: 'ranki
   const label = options.find(([v]) => v === value)?.[1] ?? '정렬'
   return <div ref={box} className={styles.sortMenu}>
     <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${t('정렬')}: ${t(label)}`} onClick={() => setOpen(v => !v)}>
-      {t(label)}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      {t(label)}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
     {open && <ul role="listbox" aria-label={t('정렬')}>
       {options.map(([v, l]) => <li key={v} role="option" aria-selected={v === value}><button type="button" onClick={() => { setOpen(false); if (v !== value) onChange(v) }}>{t(l)}</button></li>)}

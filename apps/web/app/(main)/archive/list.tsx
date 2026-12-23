@@ -98,7 +98,7 @@ export function ArchiveList({ initialPage, channel='chat' }: {
           width: 40, height: 40, display: 'grid', placeItems: 'center', padding: 0, border: 0, borderRadius: 'var(--radius-sm)',
           background: managing ? 'var(--color-surface-2)' : 'transparent', color: 'var(--color-text-primary)',
         }}>
-          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
             <path d="M10 2h4l.6 2.8L16.7 6l2.7-.9 2 3.5-2.1 1.9v3l2.1 1.9-2 3.5-2.7-.9-2.1 1.2L14 22h-4l-.6-2.8L7.3 18l-2.7.9-2-3.5 2.1-1.9v-3L2.6 8.6l2-3.5 2.7.9 2.1-1.2L10 2Z" />
             <circle cx="12" cy="12" r="3.3" />
           </svg>
@@ -132,7 +132,7 @@ export function ArchiveList({ initialPage, channel='chat' }: {
                 <p className="sr-only">{s.lastMessage ? preview(s.lastMessage, s.characterName) : channel==='dm'?t('아직 주고받은 메시지가 없어요.'):s.characterStatus ?? s.location}</p>
               </div>
               <div aria-hidden className={styles.side}>
-                <span className={styles.resume}>{t('이어하기')}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg></span>
+                <span className={styles.resume}>{t('이어하기')}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg></span>
                 {s.storyTitle && <span className={styles.sideSub}>{t('{n}회차', { n: s.runNo! })}</span>}
               </div>
             </TransitionLink>

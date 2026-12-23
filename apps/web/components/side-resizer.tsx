@@ -40,7 +40,7 @@ export function SideResizer() {
   }
   return <div className={styles.resizer} role="separator" aria-orientation="vertical" aria-label={t('사이드바 폭 조절')} tabIndex={0} onPointerDown={down} onKeyDown={key}>
     <span className={styles.grip} aria-hidden>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" /></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" /></svg>
     </span>
   </div>
 }

@@ -136,7 +136,7 @@ export function Stat({ icon, label, name }: { icon: 'chat' | 'book' | 'comment';
     <span aria-label={name} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, lineHeight: 1.5, fontSize: 'var(--font-caption)', color: 'var(--color-text-secondary)' }}>
       <svg aria-hidden width="16" height="16" viewBox="0 0 24 24"
         fill={icon === 'book' ? 'none' : 'currentColor'}
-        stroke={icon === 'book' ? 'currentColor' : 'none'} strokeWidth="1.75" strokeLinejoin="round">
+        stroke={icon === 'book' ? 'currentColor' : 'none'} strokeWidth="2" strokeLinejoin="round">
         {path}
       </svg>
       {label}
@@ -173,7 +173,7 @@ export function BookmarkButton({ slug, saved, iconOnly = false }: { slug?: strin
           ...(iconOnly ? { width: 44, height: 44, padding: 0, justifyContent: 'center', borderRadius: 10, background: 'var(--color-accent)', color: 'var(--color-accent-on)' } : {}),
         }}>
         <svg aria-hidden width={iconOnly ? 24 : 14} height={iconOnly ? 24 : 14} viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'}
-          stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />
         </svg>
         {!iconOnly && (on ? t('보관함에 있음') : t('보관하기'))}
@@ -232,7 +232,7 @@ export function CommentCard({ slug, c, preview }: { slug: string; c: CommentItem
         <button type="button" aria-pressed={liked} aria-label={liked ? t('좋아요 취소') : t('좋아요')} className="hit"
           onClick={async () => { setLiked((v) => !v); setLikeCount((n) => n + (liked ? -1 : 1)); await likeComment(slug, c.id) }}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 3, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: liked ? 'var(--color-danger)' : 'var(--color-text-tertiary)' }}>
-          <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill={liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round">
+          <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill={liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
             <path d="M12 21s-7.5-4.6-10-9.1C.5 8.4 2.3 5 5.8 5c2 0 3.4 1 4.2 2.3C10.8 6 12.2 5 14.2 5c3.5 0 5.3 3.4 3.8 6.9-2.5 4.5-10 9.1-10 9.1z" />
           </svg>
           <span className="t-micro" style={{ textTransform: 'none', letterSpacing: 0 }}>{likeCount}</span>
@@ -276,7 +276,7 @@ export function LikeButton({ overlay = false, cta = false, slug, signedIn = true
   return <button type="button" className="hit" aria-label={state.liked ? t('좋아요 취소') : t('좋아요')} aria-pressed={state.liked} disabled={pending || !slug}
     onClick={onClick}
     style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, border: 0, fontSize: 'var(--font-caption)', lineHeight: 1.5, background: 'none', color: state.liked && !overlay ? 'var(--color-text-primary)' : overlay ? 'var(--color-white)' : 'var(--color-text-secondary)', cursor: pending ? 'wait' : 'pointer', ...(overlay ? { height: 36, padding: '0 12px', borderRadius: 999, background: 'rgba(0,0,0,.65)', fontSize: 14 } : {}) }}>
-    <svg aria-hidden width={overlay ? 14 : 16} height={overlay ? 14 : 16} viewBox="0 0 24 24" fill={state.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{THUMB}</svg>
+    <svg aria-hidden width={overlay ? 14 : 16} height={overlay ? 14 : 16} viewBox="0 0 24 24" fill={state.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{THUMB}</svg>
     {state.count >= MIN_SHOWN_LIKES && state.count.toLocaleString('ko-KR')}
   </button>
 }

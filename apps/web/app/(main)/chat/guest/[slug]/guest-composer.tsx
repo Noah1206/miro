@@ -76,7 +76,7 @@ export function GuestComposer({ slug, scene, signedIn, firstReplies }: { slug: s
               const r = await guestSuggest(slug, scene)
               if ('error' in r) { setSuggest(null); setError(r.error) } else setSuggest(r.options)
             }}>
-            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z" />
             </svg>
             <span>{t('추천 답변')}</span>

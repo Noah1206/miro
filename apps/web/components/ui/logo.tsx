@@ -11,7 +11,7 @@ export function LogoMark({ size = 28, label = 'MIRO' }: { size?: number; label?:
 
 /** 12/12 사용자: 프로필 사진이 없을 때의 기본 그림 — 로고 대신 사람 모양(머리·어깨). 12/22 사용자: 선으로 그린 작은 사람이 원 가운데에(원에 닿게 키운 것은 같은 날 되돌림, 크기는 감싼 원을 따른다). */
 export function PersonMark() {
-  return <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" style={{ display: 'block', borderRadius: '50%', color: 'var(--color-text-secondary)' }}><circle cx="12" cy="9.4" r="3.2" /><path d="M6.2 18.6c.9-2.6 3.1-4 5.8-4s4.9 1.4 5.8 4" /></svg>
+  return <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ display: 'block', borderRadius: '50%', color: 'var(--color-text-secondary)' }}><circle cx="12" cy="9.4" r="3.2" /><path d="M6.2 18.6c.9-2.6 3.1-4 5.8-4s4.9 1.4 5.8 4" /></svg>
 }
 
 type Phase = 'hidden' | 'join' | 'open'

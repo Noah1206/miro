@@ -34,7 +34,7 @@ export function VisitorConsent({ needed }: { needed: boolean }) {
         <legend>{t(index === 0 ? '필수 동의' : '선택 동의')}</legend>
         {group.map(([key, title, href]) => <div className={styles.row} key={key}>
           {index === 0 ? <span className={styles.requiredText}>{t(title).replace(/^\[[^\]]+\]\s*/, '')}</span> : <label><input type="checkbox" name={key} checked={!!checked[key]} onChange={e => setChecked(prev => ({ ...prev, [key]: e.target.checked }))} /><svg className={styles.check} viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg><span>{t(title).replace(/^\[[^\]]+\]\s*/, '')}</span></label>}
-          {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t('{title} 전문 보기', { title: t(title) })}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>}
+          {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t('{title} 전문 보기', { title: t(title) })}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>}
         </div>)}
       </fieldset>)}</div>
       <p className={styles.hint}>{t('동의합니다를 누르면 위 필수 항목에 동의해요. 선택 항목은 선택한 경우에만 동의해요.')}</p>

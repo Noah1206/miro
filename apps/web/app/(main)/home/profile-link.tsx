@@ -45,7 +45,7 @@ export function HeaderProfile({ initial }: { initial: AccountProfile }) {
       <button type="button" onClick={() => setOpen(o => !o)} aria-label={t('내 프로필')} aria-haspopup="menu" aria-expanded={open} className={`hit ${styles.headerProfile} ${styles.pcOnly}`}>
         {face}
         <span className={styles.headerProfileName}>{profile.login ?? profile.name}</span>
-        <svg aria-hidden className={styles.headerProfileChevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        <svg aria-hidden className={styles.headerProfileChevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {/* 12/22 사용자: 앱 디자인 규칙대로(docs/UI_RULES.md §6) — 줄마다 있던 선은 로그아웃 앞 하나만, 열고 닫을 때 버튼 쪽 모서리에서 나오고 들어간다. */}
       <AnimatePresence>

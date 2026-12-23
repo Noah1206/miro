@@ -77,7 +77,7 @@ function PresetDropdown({ presets, isOn, onPick }: { presets: UserPersona[]; isO
       <span className={styles.top}>{t('준비된 페르소나')}</span>
       <button type="button" className={styles.presetToggle} aria-expanded={open} aria-controls={listId} onClick={() => setOpen(o => !o)}>
         <span>{current ? current.name : t('선택 안 함')}</span>
-        <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }}><path d="m6 9 6 6 6-6" /></svg>
+        <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }}><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {open && <div id={listId} role="group" aria-label={t('준비된 페르소나')} className={styles.presetList}>
         {presets.map(p => {

@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {errors.map((t) => (
             <motion.div key={t.id} layout initial={{ opacity: 0, y: -48 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -48, transition: { duration: 0.16, ease: 'easeIn' } }} transition={spring.default}
               style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px 10px 12px', borderRadius: 'var(--radius-button)', background: 'var(--color-surface-3)', border: '1px solid var(--color-border-strong)', fontSize: 'var(--font-caption)', boxShadow: 'var(--shadow-soft)', color: 'var(--color-text-primary)' }}>
-              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" style={{ flex: 'none' }}><circle cx="12" cy="12" r="11" fill="var(--color-danger)" /><path d="M12 6.5v7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /><circle cx="12" cy="17.3" r="1.4" fill="#fff" /></svg>
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" style={{ flex: 'none' }}><circle cx="12" cy="12" r="11" fill="var(--color-danger)" /><path d="M12 6.5v7" stroke="#fff" strokeWidth="2" strokeLinecap="round" /><circle cx="12" cy="17.3" r="1.4" fill="#fff" /></svg>
               {t.text}
             </motion.div>
           ))}

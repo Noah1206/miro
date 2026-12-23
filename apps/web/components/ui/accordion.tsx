@@ -18,7 +18,7 @@ export function Accordion({ title, defaultOpen = false, children, right }: { tit
         <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {right}
           <motion.svg width="16" height="16" viewBox="0 0 16 16" fill="none" animate={{ rotate: open ? 180 : 0 }} transition={tween.enter}>
-            <path d="M4 6l4 4 4-4" stroke="var(--color-text-secondary)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M4 6l4 4 4-4" stroke="var(--color-text-secondary)" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round" />
           </motion.svg>
         </span>
       </button>

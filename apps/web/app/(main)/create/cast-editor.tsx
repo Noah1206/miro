@@ -27,7 +27,7 @@ export const MAX_CAST = 20
  * 주인공 줄(i = -1)의 '' 는 기본 목소리, 추가한 캐릭터의 '' 는 자동 배정. 견본은 /api/voices/<id>/sample(서버 디스크에 둔 파일)에서 받는다.
  */
 type VoiceRow = VoiceOption & { auto?: boolean }
-const CHEVRON = <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+const CHEVRON = <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
 export function CastVoices({ main, cast, voices, onChange, onProfile }: { main?: { name: string; voice: string; photo?: string | null; onChange: (v: string) => void }; cast: CastMember[]; voices: VoiceOption[]; onChange: (c: CastMember[]) => void; onProfile?: () => void }) {
   const t = useT()
   const [open, setOpen] = useState<number | null>(-1)
@@ -70,7 +70,7 @@ export function CastVoices({ main, cast, voices, onChange, onProfile }: { main?:
                     </button>}
                 <span className={css.tx}><b>{title}{chip(v)}</b>{v.description && <span>{v.description}</span>}</span>
                 <button type="button" role="radio" aria-checked={sel} className={css.btn}>
-                  {sel && <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>}
+                  {sel && <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>}
                   {sel ? t('선택됨') : t('선택')}
                 </button>
               </div>

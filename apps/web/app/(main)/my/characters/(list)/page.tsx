@@ -58,13 +58,13 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
           {/* 12/12 사용자: 처음 만들 때는 보라 버튼 대신 회색 원 안의 + (글자 없이). */}
           {mine.length === 0
             ? <TransitionLink href="/create" aria-label={t('캐릭터 만들기')} className={styles.createCircle}>
-                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
               </TransitionLink>
             : <TransitionLink href="/my/characters" className={styles.createLink}>{t('전체 보기')}</TransitionLink>}
         </section>
       ) : (
         <>
-          <div className={styles.summary}><span>{t('{n}개', { n: shown.length })}</span><TransitionLink href="/create" className={styles.newButton}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>{t('새로 만들기')}</TransitionLink></div>
+          <div className={styles.summary}><span>{t('{n}개', { n: shown.length })}</span><TransitionLink href="/create" className={styles.newButton}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>{t('새로 만들기')}</TransitionLink></div>
           <div className="grid-2">{cards.map((c) => <CharacterCard key={c.id} c={c} />)}</div>
         </>
       )}

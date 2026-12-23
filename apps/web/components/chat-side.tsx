@@ -33,7 +33,7 @@ export async function ChatSide({ userId, current, children, list = true, active 
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
         {/* 12/23 사용자: 만들기는 홈 위, 메뉴 맨 위로 — 연한 라벤더 바탕, 로고를 닮은 네 잎 안의 흰 +. */}
         {make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
-          <svg aria-hidden width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6a5.6 5.6 0 0 1 8.4 8.4 5.6 5.6 0 0 1-8.4 8.4A5.6 5.6 0 0 1 3.6 12 5.6 5.6 0 0 1 12 3.6Z" /><path d="M12 8.4v7.2M8.4 12h7.2" stroke="var(--color-accent-on)" strokeWidth="2.2" strokeLinecap="round" /></svg>
+          <svg aria-hidden width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6a5.6 5.6 0 0 1 8.4 8.4 5.6 5.6 0 0 1-8.4 8.4A5.6 5.6 0 0 1 3.6 12 5.6 5.6 0 0 1 12 3.6Z" /><path d="M12 8.4v7.2M8.4 12h7.2" stroke="var(--color-accent-on)" strokeWidth="2" strokeLinecap="round" /></svg>
           <span>{t(make.label)}</span>
         </TransitionLink>}
         {SIDE_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>

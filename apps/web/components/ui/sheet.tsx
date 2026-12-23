@@ -49,7 +49,7 @@ export function Sheet({ open, onClose, title, label, children, variant = 'defaul
   const close = (
     <button type="button" onClick={onClose} aria-label={t('닫기')} style={{ width: 44, height: 44, border: 0, borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--color-text-primary)', display: 'grid', placeItems: 'center',
       ...(compact ? { position: 'absolute', top: 4, right: 'var(--space-4)' } : {}) }}>
-      <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
     </button>
   )
   const heightPx = (r: number) => Math.round(vh * r)

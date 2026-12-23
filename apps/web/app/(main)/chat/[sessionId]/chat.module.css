@@ -210,7 +210,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='talk']) .input { color:#191d20; min-height:32px; padding:5px 0; font-size:17.5px; line-height:22px; font-weight:600; letter-spacing:0; }
 :global([data-chat-theme='talk']) .input::placeholder { color:#6b7e8c; font-weight:400; }
 :global([data-chat-theme='talk']) .send { width:32px; height:29px; margin:0; border-radius:50%; background:#ffe500; color:#171c1f; }
-:global([data-chat-theme='talk']) .send svg { width:22px; height:22px; stroke-width:2.6; }
+:global([data-chat-theme='talk']) .send svg { width:22px; height:22px; stroke-width:2; }
 :global([data-chat-theme='talk']) .send:disabled { opacity:1; color:#171c1f; cursor:default; }
 
 :global([data-chat-theme='talk']) .composerBar { gap:12px; }
@@ -328,7 +328,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global([data-chat-theme='miro']) .input { flex:1; min-width:0; min-height:34px; padding:6px 0; font-size:16.5px; line-height:22px; letter-spacing:-.15px; color:#ffffff; caret-color:#c6b1ef; }
 :global([data-chat-theme='miro']) .input::placeholder { font-size:14.5px; color:#898989; }
 :global([data-chat-theme='miro']) .send { width:28px; height:29px; margin:1px 0; border-radius:50%; background:#ffffff; color:#171717; transition:background-color 160ms ease,transform 160ms ease; }
-:global([data-chat-theme='miro']) .send svg { width:18px; height:18px; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+:global([data-chat-theme='miro']) .send svg { width:18px; height:18px; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 :global([data-chat-theme='miro']) .send:disabled { background:#ffffff; color:#9a9a9a; opacity:1; }
 :global([data-chat-theme='miro']) .send:focus-visible { outline:2px solid #ffffff; outline-offset:3px; }
 :global([data-chat-theme='miro']) .send:not(:disabled):active { transform:scale(.94); }
@@ -626,9 +626,18 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
   .siteNav a { color: var(--color-text-secondary); font-size: 16.5px; font-weight: 600; text-decoration: none; }
   .siteNav a:hover { color: var(--color-text-primary); }
 }
-/* 12/17 태블릿(768~1023): 오른쪽 위 도구(잔액·19·프로필 사진, 약 280px)가 방 제목을 덮어 — 제목은 도구 앞에서 말줄임. */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .header, :global([data-chat-theme]) .header.header.header { padding-right: 324px; }
+/* 12/23 오른쪽 위 도구(알파·베타 잔액·19·프로필)가 방 머리의 음성 스위치를 덮던 것 — 도구가 대화 칸 위로 들어온 만큼만 머리 오른쪽을 비운다. 제목은 그 앞에서 말줄임.
+   --tools = 도구 폭 + 화면 끝 여백 + 여유(잔액 자릿수). 256px = 방 메뉴 폭, --room-w = 대화 칸 최대 폭(globals.css --chat-w). */
+@media (min-width: 768px) {
+  .main:has(> .siteHeader) { --tools: 544px; --room-w: 840px; }
+  :global([data-chat-width='wide']) .main:has(> .siteHeader) { --room-w: 1120px; }
+  .main:has(> .siteHeader) > .header.header.header { padding-right: max(12px, calc(var(--tools) - max(24px, (100vw - 256px - var(--room-w)) / 2))); }
+}
+@media (min-width: 768px) and (max-width: 1023px) { .main:has(> .siteHeader) { --tools: 430px; } }
+/* 세로 태블릿은 잔액까지 두면 제목 자리가 없다 — 휴대폰 머리처럼 잔액을 뺀다. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .main:has(> .siteHeader) { --tools: 220px; }
+  .siteHeader [data-header-wallet] { display: none !important; }
 }
 /* 11/12 사용자: 대화를 위로 올리면 헤더가 위로 접히며 사라지고, 아래로 내리면 내려온다(chat-viewport.ts 가 data-header-hidden 을 건다). */
 .header { max-height:120px; transition:max-height .28s cubic-bezier(.2,.8,.2,1), min-height .28s cubic-bezier(.2,.8,.2,1), padding .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1), border-color .28s; }

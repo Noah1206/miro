@@ -24,7 +24,7 @@ function DraftPicker() {
   return <>
     <button type="button" onClick={show} aria-label={t('임시저장 불러오기')} className="hit"
       style={{ display: 'grid', placeItems: 'center', width: 36, height: 44, background: 'none', border: 0, color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
-      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7l-2-2.5H5a2 2 0 0 0-2 2z" /><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5" />
       </svg>
     </button>
@@ -178,7 +178,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
         {/* 12/8 사용자: 닫기(X) 대신 뒤로(<). */}
         <TransitionLink href={closeHref} direction="back" aria-label={t('뒤로')} className="create-back"
           style={{ display: 'grid', placeItems: 'center', width: 44, height: 44, marginLeft: -10, color: 'var(--color-text-primary)' }}>
-          <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+          <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </TransitionLink>
         {/* 10/20: 보이는 제목은 지운다(사용자 요청) — 읽어 주는 기기만 듣는다. */}
         <h1 className="sr-only">{experienceType === 'chat' ? t('캐릭터챗') : t('미로 캐릭터')}</h1>

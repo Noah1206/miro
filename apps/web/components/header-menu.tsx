@@ -53,7 +53,7 @@ export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: bo
   const chevron = <span className={styles.chevron}><ProfileIcon name="chevron" size={18} /></span>
   return <span className={styles.wrap}>
     <button type="button" className={`hit ${styles.trigger}`} aria-label={t('메뉴')} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-      <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
     </button>
     {mounted && createPortal(
       <AnimatePresence>
@@ -62,7 +62,7 @@ export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: bo
         <div className={styles.head}>
           <h2>{t('메뉴')}</h2>
           <button type="button" onClick={close} aria-label={t('닫기')} className={styles.close}>
-            <svg aria-hidden width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            <svg aria-hidden width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
           </button>
         </div>
         <div className={styles.menu} data-header-menu>
@@ -92,7 +92,7 @@ export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: bo
           <section className={styles.section}>
             <h3>{t('보기 설정')}</h3>
             <button type="button" role="switch" aria-checked={!light} className={styles.row} onClick={toggleTheme}>
-              <span className={styles.icon}><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg></span>
+              <span className={styles.icon}><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg></span>
               <span className={styles.label}>{t('다크 모드')}</span>
               <span aria-hidden className={styles.switch} data-on={!light || undefined} />
             </button>

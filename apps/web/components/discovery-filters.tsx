@@ -26,7 +26,7 @@ export function DiscoveryFilters({ groups, selected, onChange, counts, defaultEx
             aria-label={t(open ? '{name} 접기' : '{name} 더 보기', { name: t(group.title) })}
             onClick={() => setExpanded(previous => open ? previous.filter(id => id !== group.id) : [...previous, group.id])}>
             {t(open ? '접기' : '더 보기')}
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d={open ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} /></svg>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={open ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} /></svg>
           </button>
         </section>
       })}
@@ -50,7 +50,7 @@ export function DiscoveryFilters({ groups, selected, onChange, counts, defaultEx
           {group.tags.length > 1 && <button type="button" className={styles.disclosure} aria-expanded={!isCollapsed} aria-controls={`discovery-tags-${group.id}`}
             aria-label={t(isCollapsed ? '{name} 더 보기' : '{name} 접기', { name: t(group.title) })}
             onClick={() => setExpanded(previous => isCollapsed ? [...previous, group.id] : previous.filter(id => id !== group.id))}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={isCollapsed ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'} /></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={isCollapsed ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'} /></svg>
             {t(isCollapsed ? '더 보기' : '접기')}
           </button>}
         </div>

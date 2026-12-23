@@ -122,7 +122,7 @@
 :global([data-chat-theme='talk']) .input { color:#191d20; min-height:32px; padding:5px 0; font-size:16px; line-height:22px; font-weight:600; letter-spacing:0; }
 :global([data-chat-theme='talk']) .input::placeholder { color:#6b7e8c; font-weight:400; }
 :global([data-chat-theme='talk']) .send { width:32px; height:32px; margin:0; border-radius:50%; background:#ffe500; color:#171c1f; }
-:global([data-chat-theme='talk']) .send svg { width:22px; height:22px; stroke-width:2.6; }
+:global([data-chat-theme='talk']) .send svg { width:22px; height:22px; stroke-width:2; }
 :global([data-chat-theme='talk']) .send:disabled { opacity:1; color:#171c1f; cursor:default; }
 
 
@@ -225,7 +225,7 @@
 :global([data-chat-theme='miro']) .input { flex:1; min-width:0; min-height:34px; padding:6px 0; font-size:15px; line-height:22px; letter-spacing:-.15px; color:#ffffff; caret-color:#c6b1ef; }
 :global([data-chat-theme='miro']) .input::placeholder { font-size:13px; color:#898989; }
 :global([data-chat-theme='miro']) .send { width:28px; height:28px; margin:1px 0; border-radius:50%; background:#ffffff; color:#171717; transition:background-color 160ms ease,transform 160ms ease; }
-:global([data-chat-theme='miro']) .send svg { width:18px; height:18px; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+:global([data-chat-theme='miro']) .send svg { width:18px; height:18px; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 :global([data-chat-theme='miro']) .send:disabled { background:#ffffff; color:#9a9a9a; opacity:1; }
 :global([data-chat-theme='miro']) .send:focus-visible { outline:2px solid #ffffff; outline-offset:3px; }
 :global([data-chat-theme='miro']) .send:not(:disabled):active { transform:scale(.94); }

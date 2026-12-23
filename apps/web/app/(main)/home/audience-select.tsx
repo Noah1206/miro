@@ -28,7 +28,7 @@ export function AudienceSelect({ groups, audience }: { groups: DiscoveryGroup[];
   }
   return (<>
     <button ref={trigger} type="button" className={styles.trigger} aria-haspopup="dialog" aria-expanded={open} onClick={() => { setOpenCount(value => value + 1); setOpen(true) }}>
-      {t(audience === 'male' ? '남성향' : audience === 'female' ? '여성향' : '전체')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      {t(audience === 'male' ? '남성향' : audience === 'female' ? '여성향' : '전체')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
     <dialog ref={ref} className={styles.dialog} aria-labelledby="discovery-title"
       onClose={() => { setOpen(false); trigger.current?.focus() }}

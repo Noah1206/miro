@@ -120,7 +120,7 @@ export function BannerSlider({ works, events }: { works: HomeCard[]; events: Eve
   const lastWork = works.at(-1), lastEvent = events.at(-1), first = events[0]
   const arrow = (d: -1 | 1) => (
     <button type="button" aria-label={t(d < 0 ? '이전 배너' : '다음 배너')} className={`${styles.arrow} ${d < 0 ? styles.prev : styles.next}`} onClick={() => go.current(d)}>
-      <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d={d < 0 ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} /></svg>
+      <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d < 0 ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} /></svg>
     </button>
   )
   // 12/17 사용자(레퍼런스): PC 는 마우스를 올리면 양옆 걸친 배너 위에 이전·다음 동그라미 버튼, 휴대폰은 오른쪽 아래 '지금 / 전체' 장수.
