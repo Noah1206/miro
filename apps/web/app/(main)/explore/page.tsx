@@ -21,7 +21,7 @@ export default async function Explore() {
     homeCatalog(user?.id ?? null, { sort: 'ranking' }), homeUnveilEnabled(user?.id ?? null), user ? accountProfile(user) : null,
   ])
   const groups = availableDiscoveryGroups(items, !user?.adultVerifiedAt)
-  // 12/16 사용자: 탐색도 홈과 똑같이(PC) — 왼쪽 사이드바(주요 메뉴·채팅 목록), 위 헤더에 검색창·오른쪽 도구(바로가기 줄은 홈에만).
+  // 12/16 사용자: 탐색도 홈과 똑같이(PC) — 왼쪽 사이드바(주요 메뉴·채팅 목록), 위 헤더에 검색창·오른쪽 도구.
   return <Page immersive wide light className={styles.page}>
     {user && <ChatSide userId={user.id} active="/explore" />}
     {user && <DesktopToolsHeader><HeaderTools signedIn unveil={unveil} profile={profile} /></DesktopToolsHeader>}

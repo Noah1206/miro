@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { listSessions } from '@/lib/ops/archive'
 import { LogoMark, TransitionLink } from '@/components/ui'
 import { NAV_ITEMS } from '@/components/ui/nav-items'
+import { msg } from '@/lib/i18n'
 import { getT } from '@/lib/i18n/server'
 import { ChatSideTop } from './chat-side-top'
 import { SideResizer } from './side-resizer'
@@ -9,6 +10,10 @@ import { SideResizer } from './side-resizer'
 /** 12/16 사용자: 만들기는 사이드바 맨 아래 버튼으로 따로. */
 const MAKE_HREF = '/my/characters'
 const make = NAV_ITEMS.find(it => it.href === MAKE_HREF)
+/** 12/23 사용자: 팔로우(크리에이터 작품 모음)는 사이드바에만 — NAV_ITEMS 에 넣으면 휴대폰 하단 탭에도 생긴다. 프로필 바로 위. */
+const FOLLOW = { href: '/following', label: msg('팔로우'),
+  icon: <path d="M10 3.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM2 20.5c0-3.9 3.6-6.8 8-6.8s8 2.9 8 6.8v.5H2v-.5ZM19 5.5h1.6V8H23v1.6h-2.4V12H19V9.6h-2.4V8H19Z" /> }
+const SIDE_ITEMS = NAV_ITEMS.filter(it => it.href !== MAKE_HREF).flatMap(it => it.href === '/my' ? [FOLLOW, it] : [it])
 import styles from './chat-side.module.css'
 
 /**
@@ -24,9 +29,9 @@ export async function ChatSide({ userId, current, children, list = true, active 
       {/* 12/16 사용자: 로고는 사이드바 맨 위로 — 위 헤더는 사이드바 오른쪽부터(chat-side.module.css). */}
       {!children && <SideResizer />}
       {!children && <div className={styles.top}><TransitionLink href="/home" className={styles.brand} aria-label={t('홈')}><LogoMark size={26} /><span>MIRO</span></TransitionLink></div>}
-      {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(홈·탐색·만들기·대화·프로필)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
+      {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(홈·탐색·대화·팔로우·프로필, 만들기 버튼)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
-        {NAV_ITEMS.filter(it => it.href !== MAKE_HREF).map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>
+        {SIDE_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
           <span>{t(it.label)}</span>
         </TransitionLink>)}

@@ -28,7 +28,7 @@ vi.mock('@/components/ui', () => ({
 vi.mock('@/components/site-footer', () => ({ SiteFooter: () => null }))
 vi.mock('@/components/chat-side', () => ({ ChatSide: () => null }))
 vi.mock('@/components/character-card', () => ({ CharacterCard: () => null }))
-vi.mock('../home-chrome', () => ({ HeaderTools: () => null, HomeSubnav: () => null }))
+vi.mock('../home-chrome', () => ({ HeaderTools: () => null }))
 vi.mock('../view-beacon', () => ({ HomeViewBeacon: () => null, HomeVoiceWake: () => null }))
 vi.mock('../voice-soon-sheet', () => ({ VoiceSoonSheet: () => null }))
 vi.mock('../hot-ranking', () => ({ HotRanking: ({ lists }: { lists: { month: Array<{ id: string }> } }) => React.createElement('section', { 'data-ranking': lists.month.map(c => c.id).join(',') }) }))

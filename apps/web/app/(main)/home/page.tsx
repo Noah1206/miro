@@ -1,4 +1,4 @@
-import { HeaderTools, HomeSubnav } from './home-chrome'
+import { HeaderTools } from './home-chrome'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { currentUser } from '@/lib/auth'
 import { homeSections, hotCounts, interleaveAudience, type HomeCard } from '@/lib/home'
@@ -10,7 +10,6 @@ import { SiteFooter } from '@/components/site-footer'
 import styles from './home.module.css'
 import { getLanguage, getT } from '@/lib/i18n/server'
 import { accountProfile } from '@/lib/account-profile'
-import { availableDiscoveryGroups } from '@/lib/discovery-filters'
 import { BannerSlider } from './banner-slider'
 import { HomeViewBeacon, HomeVoiceWake } from './view-beacon'
 import { VoiceSoonSheet } from './voice-soon-sheet'
@@ -56,7 +55,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   // 12/17 사용자: 배너는 19 토글과 상관없이 성인 인기 작품도(목록에서 뺀 것까지). 12/19 사용자: 미성년으로 확인된 회원에게는 뺀다(행사 배너만 남는다).
   const bannerPool = [...pool, ...sections.hiddenAdult.filter(c => c.isPublic || c.isOfficial)]
   const hot = await hotCounts(bannerPool.map(c => c.id))
-  const liveMoods = new Set(availableDiscoveryGroups(pool, true).find(g => g.id === 'mood')?.tags.map(tag => tag.slice(tag.indexOf(':') + 1)) ?? [])
   const cutoff = new Date(Date.now() - 21 * 864e5).toISOString()
   const rank = (key: 'live' | 'day' | 'week' | 'month' | 'all', pick: (c: HomeCard) => boolean = c => (hot.get(c.id)?.[key] ?? 0) > 0) =>
     pool.filter(pick).sort((a, b) => (hot.get(b.id)?.[key] ?? 0) - (hot.get(a.id)?.[key] ?? 0) || (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
@@ -80,8 +78,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <HeaderTools signedIn={!!user} unveil={unveil} profile={profile} />
       </header>
 
-      {/* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄 — 지금 화면(메인 화면)만 진하게, 좁으면 옆으로 넘긴다. 12/16 탐색과 같이 쓴다(home-chrome). */}
-      <HomeSubnav active="hot" liveMoods={liveMoods} />
       <HomeViewBeacon signedIn={!!user} />
       {user && feature('characterVoice') && !voicePaused() && <HomeVoiceWake />}
 

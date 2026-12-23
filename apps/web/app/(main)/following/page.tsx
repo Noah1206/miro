@@ -13,7 +13,7 @@ import styles from '../home/home.module.css'
 export async function generateMetadata() { const t = await getT(); return { title: t('팔로우') } }
 
 /**
- * 12/12 사용자: 팔로우한 크리에이터의 작품을 한곳에서 — 홈 바로가기 줄의 '팔로우'. 최신순.
+ * 12/12 사용자: 팔로우한 크리에이터의 작품을 한곳에서. 최신순.
  * 성인 전용 작품은 홈과 같은 규칙(성인 인증 + 19 토글을 켠 사람에게만)으로 보인다.
  * ponytail: 팔로우 30명까지만 읽고 크리에이터마다 한 번씩 질의한다 — 팔로우가 많아지면 한 번의 질의로 묶을 것.
  */
@@ -32,7 +32,7 @@ export default async function Following() {
   return (
     <Page wide>
       {/* 12/16 사용자: 홈·탐색과 똑같이(PC) — 왼쪽 사이드바, 위 헤더에 검색창·오른쪽 도구. 휴대폰은 그대로. */}
-      <DesktopChrome user={user} />
+      <DesktopChrome user={user} sideActive="/following" />
       {/* 12/16 사용자: PC(사이드바에 메뉴)는 탐색처럼 < 없이, 내용은 본문 폭 끝까지(home.module.css .follow*). */}
       <header className={styles.followHead}><Back href="/home" /><h1 className="t-title-2" style={{ margin: 0 }}>{t('팔로우')}</h1></header>
       {cards.length === 0

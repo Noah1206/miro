@@ -33,12 +33,9 @@
   .headerTools { gap: 10px !important; }
   /* 12/16 사용자: 오른쪽 도구 묶음을 오른쪽 끝으로(넓은 화면에서 본문 폭 기준 --edge 로 안쪽에 있던 것). */
   :global(.app-shell:has([data-side-nav])) .header { right: 24px; }
-  /* 12/17 사용자: 바로가기 줄을 배너 기준 가운데로 — 넘칠 때는 auto 여백이 0 이 되어 왼쪽부터 스크롤된다. */
-  .subnav > :first-child { margin-left: auto; }
-  .subnav > :last-child { margin-right: auto; }
 }
-/* 12/17 태블릿(768~1023)은 헤더에 검색창 자리가 없어(도구와 겹침) 돋보기 아이콘을 남기고, 1024 부터 검색창 + 아이콘 숨김. */
-@media (min-width: 1024px) { :global(.app-shell:has([data-side-nav])) .headerSearchIcon { display: none !important; } }
+/* 12/17 1280 아래는 헤더에 검색창 자리가 없어(도구와 겹침) 돋보기 아이콘을 남기고, 1280 부터(12/23 사이드바를 펼쳐 1024 → 1280) 검색창 + 아이콘 숨김. */
+@media (min-width: 1280px) { :global(.app-shell:has([data-side-nav])) .headerSearchIcon { display: none !important; } }
 /* 12/17 태블릿 대화방은 방 사이드바 + 방 제목에 자리가 모자라 프로필 상자를 사진 + ⌄ 만. */
 @media (max-width: 1023px) { :global(body:has([data-room-side])) .headerProfileName { display: none !important; } }
 .feed { padding: 0 var(--gutter); }
@@ -200,7 +197,8 @@
 .headerCircle svg { width: 26px; height: 26px; }  /* 12/12 사용자: 컴퓨터도 18 → 22 → 26 */
 
 /* 12/12 사용자: 공지 한 줄(12/22 부터 배너 위) — 휴대폰 포함 모든 폭, 배너와 같은 폭. */
-.notice { display: flex; align-items: center; gap: 10px; width: calc(100% - 2 * var(--gutter)); margin: 0 auto var(--space-3); /* 배너·랭킹 네 칸과 같은 폭, 가운데 */ padding: 12px 16px; border-radius: 12px; background: var(--color-surface-3); color: var(--color-text-secondary); font-size: 14px; }
+.notice { display: flex; align-items: center; gap: 10px; width: calc(100% - 2 * var(--gutter)); margin: var(--space-3) auto; /* 배너·랭킹 네 칸과 같은 폭, 가운데 */ padding: 12px 16px; border-radius: 12px; background: var(--color-surface-3); color: var(--color-text-secondary); font-size: 14px; }
+@media (min-width: 768px) { .notice { margin-top: var(--space-5); } }  /* 12/23 사용자: 바로가기 줄을 지워 공지가 본문 첫 줄 — 헤더와의 간격(휴대폰 12, PC 24) */
 .noticeTag { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-md); background: #6b46e5; color: #fff; }
 .noticeText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
 
@@ -213,19 +211,7 @@
   .headerLogo img, .headerLogo svg { width: 32px !important; height: 32px !important; }  /* 12/22 사용자: 28 → 32 */
   .headerAvatar { width: 30px !important; height: 30px !important; }  /* 12/22 사용자: 조금 작게(34 → 30) */
 }
-/* 12/12 사용자(레퍼런스): 배너 위 바로가기 줄. */
-.subnav { display: flex; align-items: center; gap: 14px; /* 12/12 사용자: 배너 폭 안에서 양옆을 똑같이 비운다 — 안쪽 여백(padding)은 옆으로 넘기는 줄에서 오른쪽이 안 비어 보여, 줄 상자 자체를 양쪽에서 같은 만큼 들여놓는다 */ --inset: clamp(12px, 4vw, 48px); width: calc(100% - 2 * var(--gutter) - 2 * var(--inset)); margin: 0 auto; padding: 14px 0 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 22px; /* 12/12 사용자: 16 → 18, 12/17 사용자: 18 → 20 → 22 */ font-weight: 600; }
-.subnav::-webkit-scrollbar { display: none; }
-.subnav a { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-tertiary); }
-.subnav svg { width: 20px; height: 20px; }  /* 12/17 채운 그림·글씨 22 에 맞춰 16 → 20, 글씨와 사이 4 → 6 */
-.subnav a[aria-current='page'] { color: var(--color-text-primary); font-weight: 700; }
-/* 12/17 바로가기 줄 폰트(도현체)는 굵기가 한 가지 — 억지 굵게가 뭉개져 400 으로, 지금 칸은 색으로만 구분. */
-.subnav, .subnav a[aria-current='page'] { font-weight: 400; }
-/* 12/17 사용자: PC 는 위 헤더와 바로가기 줄 사이를 더 띄움(14 → 28). */
-@media (min-width: 768px) { .subnav { padding-top: 28px; } }
-/* 12/22 사용자: 휴대폰에서 바로가기 줄 왼쪽이 너무 비어 보인다 — 줄 상자 들여놓기(--inset)를 없애 로고·배너 왼쪽 끝(화면 여백)에 맞춘다. PC 는 그대로. */
-@media (max-width: 767px) { .subnav { --inset: 0px; } }
-/* 12/16 탐색·팔로우: 오른쪽 도구(위 헤더)는 PC 에만(휴대폰 탐색은 제 머리가 있다). 바로가기 줄은 홈에만(배너 위). */
+/* 12/16 탐색·팔로우: 오른쪽 도구(위 헤더)는 PC 에만(휴대폰 탐색은 제 머리가 있다). */
 .desktopOnlyHeader { display: none; }
 @media (min-width: 768px) {
   .desktopOnlyHeader { display: flex; align-items: center; }
@@ -285,5 +271,3 @@
   :global(.app-shell.app-shell):has(:global([data-side-nav])):has(.header) :global([data-desktop-header]) { --edge: calc(var(--home-pad) + 24px); } /* .app-shell 두 번 = chat-side 의 --edge: 24px 보다 세게(예전엔 :has(.nav) 가 그 몫) */
   :global(.app-shell):has(:global([data-side-nav])) .header { right: calc(var(--home-pad, 0px) + 24px); }
 }
-/* 12/18 사용자: 헤더 밑선 ~ 본문 첫 줄(바로가기 줄) 사이 = 사이드바 ~ 본문 사이와 같은 폭(여백 대신 바깥 margin) → 같은 날 넓다 해서 그 60%. */
-@media (min-width: 768px) { :global(.app-shell):has(:global([data-side-nav])) .subnav { padding-top: 0; margin-top: calc((var(--home-pad, 16px) + 24px) * .6); } }
