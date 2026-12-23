@@ -58,7 +58,7 @@ export function ChatBgm({ sessionId }: { sessionId: string }) {
   return (
     <button type="button" className={styles.toolButton} onClick={toggle} aria-pressed={on} aria-label={on ? t('배경음악 끄기') : t('배경음악 켜기')}>
       <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />{!on && <path d="M3 3l18 18" />}
+        <path d="M8.5 17V6.9c0-.7.5-1.3 1.2-1.5l7.5-1.7c.9-.2 1.8.5 1.8 1.4V15M8.5 10.3 19 7.9" /><ellipse cx="6" cy="17.2" rx="2.5" ry="2.2" /><ellipse cx="16.5" cy="15.2" rx="2.5" ry="2.2" />{!on && <path d="M3 3l18 18" />}
       </svg>
     </button>
   )

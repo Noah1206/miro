@@ -250,7 +250,7 @@ export function CommentCard({ slug, c, preview }: { slug: string; c: CommentItem
 const day = (d: Date, locale: string) => new Date(d).toLocaleDateString(locale, { year: 'numeric', month: '2-digit', day: '2-digit' })
 
 /** 11/20 사용자: 대화 시작하기 옆 버튼은 엄지 모양 좋아요(cta) — 48px 네모, 누르면 엄지가 채워진다. */
-const THUMB = <><path d="M7 10v12" /><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" /></>
+const THUMB = <><rect x="3" y="11" width="4" height="10" rx="1.6" /><path d="M10.5 12.2 13 5.1c.5-1.5 2.7-1.4 2.9.3.2 1.2 0 2.5-.5 4.1h3.1c1.5 0 2.5 1.4 2.1 2.8l-1.7 6.2c-.4 1.5-1.7 2.5-3.2 2.5h-2.4c-1 0-2-.3-2.8-.9Z" /></>
 
 export function LikeButton({ overlay = false, cta = false, slug, signedIn = true, initial = { count: 0, liked: false } }: { overlay?: boolean; cta?: boolean; slug?: string; signedIn?: boolean; initial?: { count: number; liked: boolean } }) {
   const t = useT()

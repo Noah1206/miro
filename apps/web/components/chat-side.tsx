@@ -7,7 +7,7 @@ import { getT } from '@/lib/i18n/server'
 import { ChatSideTop } from './chat-side-top'
 import { SideResizer } from './side-resizer'
 
-/** 12/16 사용자: 만들기는 사이드바 맨 아래 버튼으로 따로. */
+/** 만들기는 메뉴 줄이 아니라 따로 버튼으로(12/23 사용자: 메뉴 맨 위, 홈 위). */
 const MAKE_HREF = '/my/characters'
 const make = NAV_ITEMS.find(it => it.href === MAKE_HREF)
 /** 12/23 사용자: 팔로우(크리에이터 작품 모음)는 사이드바에만 — NAV_ITEMS 에 넣으면 휴대폰 하단 탭에도 생긴다. 프로필 바로 위. */
@@ -31,16 +31,15 @@ export async function ChatSide({ userId, current, children, list = true, active 
       {!children && <div className={styles.top}><TransitionLink href="/home" className={styles.brand} aria-label={t('홈')}><LogoMark size={26} /><span>MIRO</span></TransitionLink></div>}
       {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(홈·탐색·대화·팔로우·프로필, 만들기 버튼)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
+        {/* 12/23 사용자: 만들기는 홈 위, 메뉴 맨 위로 — 연한 라벤더 바탕, 로고를 닮은 네 잎 안의 흰 +. */}
+        {make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
+          <svg aria-hidden width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6a5.6 5.6 0 0 1 8.4 8.4 5.6 5.6 0 0 1-8.4 8.4A5.6 5.6 0 0 1 3.6 12 5.6 5.6 0 0 1 12 3.6Z" /><path d="M12 8.4v7.2M8.4 12h7.2" stroke="var(--color-accent-on)" strokeWidth="2.2" strokeLinecap="round" /></svg>
+          <span>{t(make.label)}</span>
+        </TransitionLink>}
         {SIDE_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
           <span>{t(it.label)}</span>
         </TransitionLink>)}
-        {/* 12/16 사용자: 만들기는 메뉴 줄 바로 밑에 붙은 라벤더 그라데이션 버튼 — 안의 정렬은 메뉴 줄과 같게, 높이는 조금 낮게. */}
-        {make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
-          {/* 12/16 사용자: 아이콘은 흰 네모 바탕 없이 + 만. */}
-          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-          <span>{t(make.label)}</span>
-        </TransitionLink>}
       </nav>}
       {/* 12/16 사용자: 채팅 내역은 선 아래 따로 '최근 대화' 섹션 — 접기(⌄), 없으면 빈 안내(12/17 오른쪽 '전체' 링크는 지움). */}
       {list && <details className={styles.recent} open>
