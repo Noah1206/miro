@@ -1,0 +1,9 @@
+/* 화면 전체를 덮는 눈 — 헤더(≤42)보다 위, 시트·팝업(50~)보다 아래. 움직임은 translate·transform 뿐이라 화면을 다시 그리지 않는다. */
+.snow { --flake: var(--color-white); position: fixed; inset: 0; z-index: 45; contain: strict; pointer-events: none; }
+/* 흰 바탕에서는 흰 눈이 안 보여 얼음빛 하늘색으로. */
+:global(:where(html[data-theme='light']:has([data-light]))) .snow { --flake: color-mix(in srgb, var(--color-info) 60%, var(--color-white)); }
+/* 움직임 줄이기를 켜면 globals.css 가 애니메이션을 끝내 눈송이가 모두 화면 위(-12px)에 숨는다. */
+.snow i { position: absolute; top: -12px; border-radius: 50%; background: radial-gradient(closest-side, var(--flake) 25%, transparent); animation: fall linear infinite, sway ease-in-out infinite alternate; }
+@keyframes fall { to { translate: 0 calc(100vh + 12px); } }
+@keyframes sway { from { transform: translateX(var(--sway)); } to { transform: translateX(calc(var(--sway) * -1)); } }
+@media (max-width: 767px) { .snow i:nth-child(n + 41) { display: none; } }

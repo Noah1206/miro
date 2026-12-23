@@ -11,6 +11,7 @@ import { getLanguage, getT, messagesFor } from '@/lib/i18n/server'
 import { translate, type T } from '@/lib/i18n'
 import { headers } from 'next/headers'
 import { PresenceBeacon } from '@/components/presence-beacon'
+import { Snow } from '@/components/snow'
 
 export async function generateMetadata(): Promise<Metadata> {
   // 11/28 검색 결과 제목이 영어로 잡혔다(봇이 Accept-Language: en 으로 긁음) — 검색·미리보기 봇에게는 언제나 한국어 제목을 준다.
@@ -86,6 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </LanguageProvider>
         {/* 11/13 운영자 현황용 '지금 접속 중' 신호(화면엔 아무것도 그리지 않음). */}
         <PresenceBeacon />
+        <Snow />
       </body>
     </html>
   )

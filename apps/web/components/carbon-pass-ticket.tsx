@@ -3,10 +3,8 @@ import { useAccountProfile } from '@/components/account-profile-provider'
 import { TransitionLink } from '@/components/ui'
 import type { AccountProfile } from '@/lib/account-profile'
 import { useT } from '@/lib/i18n/client'
+import { XMAS_UNTIL } from '@/components/snow'
 import styles from './carbon-pass-ticket.module.css'
-
-/** 산타 모자는 크리스마스 이벤트가 끝나는 12/31 까지만 — 마지막 날 받은 무료권은 1/7 까지 이어진다. */
-const HAT_UNTIL = Date.parse('2027-01-01T00:00:00+09:00')
 
 /**
  * 12/23 사용자: 카본 7일 무료권을 쓰는 동안 헤더에 새로 붙는 티켓(남은 날) — 프로필 사진 같은 기존 요소는 건드리지 않는다.
@@ -27,7 +25,8 @@ export function CarbonPassTicket({ profile: initial = null }: { profile?: Accoun
         <b className={styles.long}>{left}</b>
         <b className={styles.short}>{t('{days}일', { days })}</b>
       </span>
-      {Date.now() < HAT_UNTIL && (
+      {/* 모자는 이벤트가 끝나는 12/31 까지만 — 마지막 날 받은 무료권은 1/7 까지 이어진다. */}
+      {Date.now() < XMAS_UNTIL && (
         <svg aria-hidden className={styles.hat} viewBox="0 0 28 23">
           <path d="M4 15.5C4.5 7.5 9.5 1.8 15.5 2.2c4.8.3 8.2 3.6 9 8.3-1.9-1.5-3.9-2-5.5-1.5l1.8 6.5z" fill="#f0344b" />
           <path d="M19 9c-1.2.3-2.1 1.2-2.6 2.5l1 4h3.4z" fill="#c21d36" />
