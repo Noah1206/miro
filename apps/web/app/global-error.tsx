@@ -15,7 +15,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={() => reset()} style={{ ...btn, border: 0, background: 'var(--color-lavender-600)', color: 'var(--color-white)' }}>{t('다시 시도')}</button>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/home" style={{ ...btn, display: 'inline-flex', alignItems: 'center', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-primary)', textDecoration: 'none' }}>{t('홈으로')}</a>
+            <a href="/" style={{ ...btn, display: 'inline-flex', alignItems: 'center', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-primary)', textDecoration: 'none' }}>{t('홈으로')}</a>
           </div>
         </main>
       </body>

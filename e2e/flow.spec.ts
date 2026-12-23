@@ -37,14 +37,14 @@ test('onboarding cannot finish without the required terms, and ends with the wel
   await page.getByRole('checkbox', { name: '전체 동의' }).click()
   await expect(submit).toBeEnabled()
   await submit.click()
-  await expect(page).toHaveURL(/\/home\?welcome=1/)
+  await expect(page).toHaveURL(/\/\?welcome=1/)
   await expect(page.locator('[data-welcome-popup]')).toContainText(WELCOME_GRANT.units.toLocaleString('ko-KR'))
   await closeWelcome(page)
-  await expect(page).toHaveURL(/\/home$/)
+  await expect(page).toHaveURL(`${BASE}/`)
 })
 
 test('a visitor can browse before signing in, and lands back where they were', async ({ page }) => {
-  await page.goto(`${BASE}/home`)
+  await page.goto(`${BASE}/`)
   await dismissVisitorConsent(page)
   // 로그인 전 헤더에는 로그인 버튼 대신 알림 종(가입 선물 안내)이 있다 — 헤더 로그인 버튼은 뺐다(ff0009a).
   await expect(page.getByRole('button', { name: '알림, 가입 선물이 기다리고 있어요' })).toBeVisible()

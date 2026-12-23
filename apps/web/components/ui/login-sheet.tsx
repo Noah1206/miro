@@ -49,7 +49,7 @@ export function LoginSheetProvider({ providers, children }: { providers: LoginPr
     const query = new URLSearchParams(location.search)
     if (query.get('login') !== '1') return
     const to = query.get('next')
-    setNext(to?.startsWith('/') && !to.startsWith('//') ? to : '/home')
+    setNext(to?.startsWith('/') && !to.startsWith('//') ? to : '/')
     setNote(LOGIN_ERRORS[query.get('error') ?? ''] ?? null)
     setOpen(providers.length > 0)
     query.delete('login'); query.delete('next'); query.delete('error')

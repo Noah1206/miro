@@ -30,7 +30,7 @@ export function CreateTypePicker({ userId, saved: savedCharacters }: { userId: s
 
   return <main id="main" className="page" style={{ maxWidth: 560, paddingTop: 'var(--space-4)' }}>
     <header style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 'var(--space-7)' }}>
-      <TransitionLink href="/home" direction="back" aria-label={t('홈으로 돌아가기')} className="hit"
+      <TransitionLink href="/" direction="back" aria-label={t('홈으로 돌아가기')} className="hit"
         style={{ display: 'grid', placeItems: 'center', width: 44, height: 44, marginLeft: -10 }}>
         <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
       </TransitionLink>

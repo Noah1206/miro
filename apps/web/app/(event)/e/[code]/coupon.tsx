@@ -87,7 +87,7 @@ export function EventCoupon({ code, myCode, invited, coupon, referral }: Props) 
           {myCode && <p style={{ ...small, margin: 0 }}>내 추천인 코드 <strong style={{ color: 'var(--color-text-primary)', letterSpacing: '.08em' }}>{myCode}</strong></p>}
         </section>
 
-        <a href="/home" style={{ ...small, textAlign: 'center', color: 'var(--color-text-secondary)' }}>miroapp.app 둘러보기</a>
+        <a href="/" style={{ ...small, textAlign: 'center', color: 'var(--color-text-secondary)' }}>miroapp.app 둘러보기</a>
       </div>
     </main>
   )

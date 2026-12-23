@@ -11,7 +11,7 @@ export default async function OnboardingPage() {
   const user = await currentUser()
   if (!user) redirect('/login')
   const pending = await consentRedirect(user.id)
-  if (pending !== '/onboarding') redirect(pending ?? '/home')
+  if (pending !== '/onboarding') redirect(pending ?? '/')
   return (
     <Page style={{ maxWidth: 480, minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <OnboardingForm visitorConsent={await visitorConsent()} minAge={teenOpen() ? 14 : 19} allowChild={childOpen()} />

@@ -28,7 +28,7 @@ export default async function TransferConsentPage() {
   const user = await currentUser()
   if (!user) redirect('/login')
   const pending = await consentRedirect(user.id)
-  if (pending !== '/onboarding/transfer') redirect(pending ?? '/home')
+  if (pending !== '/onboarding/transfer') redirect(pending ?? '/')
   const t = await getT()
   return (
     <Page className={s.page}>

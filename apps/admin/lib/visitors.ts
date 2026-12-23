@@ -63,7 +63,7 @@ export async function stats(p: Period): Promise<Stats> {
   const by = (col: string) => sql`(select json_agg(t) from (select coalesce(${sql.raw(col)}::text, '알 수 없음') as k, count(*)::int as n, count(distinct anon)::int as visitors from s group by 1 order by 2 desc limit 12) t)`
   const [r] = await db.execute(sql`with raw as (
       select e.created_at as at, e.event, e.user_id, e.props->>'anonId' as anon,
-        regexp_replace(e.props->>'path', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', ':id', 'g') as path,
+        regexp_replace(regexp_replace(e.props->>'path', '^/home$', '/'), '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', ':id', 'g') as path,
         e.props->>'device' as device, e.props->>'browser' as browser, e.props->>'os' as os, e.props->>'ref' as ref, e.props->>'src' as src,
         case when e.props->>'w' ~ '^[0-9]+$' then (e.props->>'w')::int end as w
       from analytics_events e

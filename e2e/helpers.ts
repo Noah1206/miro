@@ -40,13 +40,13 @@ export async function signUp(page: Page, base: string, email = `u-${Date.now()}-
 
 function isLoginEntry(value: string): boolean {
   const url = new URL(value)
-  return url.pathname === '/login' || (url.pathname === '/home' && url.searchParams.get('login') === '1')
+  return url.pathname === '/login' || (url.pathname === '/' && url.searchParams.get('login') === '1')
 }
 
 async function ensureLoginEntry(page: Page, base: string) {
   const sheet = page.getByRole('dialog', { name: 'MIRO 로그인', exact: true })
   // The provider consumes ?login=1 with history.replaceState after opening the sheet.
-  if (new URL(page.url()).pathname === '/home') await sheet.waitFor({ state: 'visible', timeout: 1500 }).catch(() => undefined)
+  if (new URL(page.url()).pathname === '/') await sheet.waitFor({ state: 'visible', timeout: 1500 }).catch(() => undefined)
   if (!isLoginEntry(page.url()) && !(await sheet.isVisible())) await page.goto(`${base}/login`)
 }
 

@@ -14,5 +14,5 @@
 - 운영: 스터플
 
 ## 링크
-- 홈: https://miroapp.app/home
+- 홈: https://miroapp.app
 - 이용약관·개인정보처리방침: https://miroapp.app/terms

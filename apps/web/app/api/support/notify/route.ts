@@ -12,6 +12,6 @@ export async function POST(req: Request) {
   const userId = typeof body?.userId === 'string' && /^[0-9a-f-]{36}$/i.test(body.userId) ? body.userId : null
   if (!userId) return new Response(null, { status: 400 })
   publishSupport(userId)   // 열려 있는 문의 창에는 바로
-  const sent = await pushToUser(userId, { title: '미로 문의 답장이 왔어요', body: String(body?.text ?? '').slice(0, 80), url: '/home?support=1', tag: 'support' }).catch(() => null)
+  const sent = await pushToUser(userId, { title: '미로 문의 답장이 왔어요', body: String(body?.text ?? '').slice(0, 80), url: '/?support=1', tag: 'support' }).catch(() => null)
   return Response.json({ sent: sent?.sent ?? 0 })
 }

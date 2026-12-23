@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
 export default async function PlayPage({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ tab?: string; thread?: string }> }) {
   const user = await currentUser()
   const { runId } = await params
-  if (!user) redirect('/home')
+  if (!user) redirect('/')
   const run = await runFor(user.id, runId)
   if (!run) notFound()
   const [[story], def, messages, [settings]] = await Promise.all([db.select({ slug: stories.slug, public: stories.public }).from(stories).where(eq(stories.id, run.storyId)), definitionOf(run.storyId), messagesOf(run.id), db.select({ tz: userSettings.timeZone }).from(userSettings).where(eq(userSettings.userId, user.id))])

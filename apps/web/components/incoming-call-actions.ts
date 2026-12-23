@@ -19,5 +19,5 @@ export async function acceptIncomingCall(callId: string): Promise<void> {
 
 export async function declineIncomingCall(callId: string): Promise<void> {
   const user = await requireUser(); const call = await owned(user.id, callId)
-  await declineCall(user.id, callId); if (call) { revalidatePath(`/chat/${call.sessionId}`); revalidatePath(`/messages/${call.sessionId}`) }; revalidatePath('/home')
+  await declineCall(user.id, callId); if (call) { revalidatePath(`/chat/${call.sessionId}`); revalidatePath(`/messages/${call.sessionId}`) }; revalidatePath('/')
 }

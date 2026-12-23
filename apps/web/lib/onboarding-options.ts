@@ -13,7 +13,7 @@ export const WELCOME_PARAM = 'welcome'
 /** 11/13 가입을 마친 뒤 돌아갈 곳(로그인 전에 보던 화면)에 환영 표시를 붙인다 — 예전엔 늘 홈으로 보내 보던 작품을 잃었다. */
 export const withWelcome = (path: string) => `${path}${path.includes('?') ? '&' : '?'}${WELCOME_PARAM}=1`
 /** 주소로 받은 '돌아갈 곳' — 이 사이트 안의 경로만(가입 단계 화면은 제외), 아니면 홈. */
-export const afterSignup = (next: string | null | undefined) => next && isInternalPath(next) && !next.startsWith('/onboarding') && !next.startsWith('/login') ? next : '/home'
+export const afterSignup = (next: string | null | undefined) => next && isInternalPath(next) && !next.startsWith('/onboarding') && !next.startsWith('/login') ? next : '/'
 /** 12/4 보안: 이 사이트 안의 경로인지 — '//host' 뿐 아니라 '/\\host'(브라우저가 '//' 로 읽는다)·역슬래시·제어 문자도 거른다. */
 export function isInternalPath(path: string): boolean { return /^\/(?![/\\])[^\\\u0000-\u001f]*$/.test(path) }
 /**

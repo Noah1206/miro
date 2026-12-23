@@ -17,7 +17,7 @@ export function ChatSideTop() {
   const flip = () => setCollapsed(c => { try { localStorage.setItem(KEY, c ? '0' : '1') } catch { /* 무시 */ } return !c })
   return (
     <div className={styles.top}>
-      <TransitionLink href="/home" className={styles.brand} aria-label={t('홈')}><LogoMark size={26} /><span>MIRO</span></TransitionLink>
+      <TransitionLink href="/" className={styles.brand} aria-label={t('홈')}><LogoMark size={26} /><span>MIRO</span></TransitionLink>
       <button type="button" className={styles.fold} onClick={flip} aria-label={collapsed ? t('사이드바 펼치기') : t('사이드바 접기')} aria-expanded={!collapsed}>
         <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>
       </button>

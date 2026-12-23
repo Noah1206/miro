@@ -84,7 +84,7 @@ export function OnboardingForm({ visitorConsent, minAge, allowChild = false }: {
     go(2)
   }
   // 약관 단계가 열리면 다음 화면(홈)을 미리 받아 둔다 — '시작하기' 뒤에 바로 넘어가게.
-  useEffect(() => { if (step === ONBOARDING_STEPS) router.prefetch('/home') }, [step, router])
+  useEffect(() => { if (step === ONBOARDING_STEPS) router.prefetch('/') }, [step, router])
   const nameOk = nickname.trim().length > 0
   // 단계별로 '다음' 을 누를 수 있는가.
   const ready: Record<number, boolean> = { 1: nameOk, 2: !!gender }

@@ -6,5 +6,5 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const query = new URLSearchParams({ login: '1' })
   if (error) query.set('error', error)
   if (next?.startsWith('/') && !next.startsWith('//')) query.set('next', next)
-  redirect(`/home?${query}`)
+  redirect(`/?${query}`)
 }

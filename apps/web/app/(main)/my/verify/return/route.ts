@@ -18,19 +18,19 @@ export async function GET(req: Request) {
   // 11/20 만 14세 미만 가입의 보호자 동의 — 아이 계정의 성인 인증(confirmAdult)과 섞지 않는다.
   if (url.searchParams.get('next') === '/onboarding/guardian') {
     const ok = !!id && !url.searchParams.get('code') && (await confirmGuardian(user.id, { identityVerificationId: id })).ok
-    return NextResponse.redirect(new URL(ok ? '/home' : `/onboarding/guardian?r=${id && !url.searchParams.get('code') ? 'failed' : 'cancelled'}`, url))
+    return NextResponse.redirect(new URL(ok ? '/' : `/onboarding/guardian?r=${id && !url.searchParams.get('code') ? 'failed' : 'cancelled'}`, url))
   }
   // code 가 있으면 사용자가 창을 닫았거나 본인확인기관 오류다 — 결과를 받으러 가지 않는다.
   const r = !id || url.searchParams.get('code') ? 'cancelled' : (await confirmAdult(user.id, { identityVerificationId: id })).ok ? 'done' : 'failed'
   const next = url.searchParams.get('next')
   // 11/4: 캐릭터 상세의 흐린 사진에서 시작한 인증도 언베일을 켜고 그 캐릭터로 돌아간다.
   const character = next && /^\/character\/([a-zA-Z0-9-]+)\?unveil=enable$/.exec(next)
-  if (next === '/home?unveil=enable' || character) {
+  if (next === '/?unveil=enable' || next === '/home?unveil=enable' || character) {   // /home 은 12/24 주소를 바꾸기 전에 시작한 인증
     const jar = await cookies()
     const intended = jar.get('miro_home_verify')?.value === user.id
     jar.delete('miro_home_verify')
     if (r === 'done' && intended) await setHomeUnveilFor(user.id, true, true)
-    return NextResponse.redirect(new URL(character ? `/character/${character[1]}` : '/home', url))
+    return NextResponse.redirect(new URL(character ? `/character/${character[1]}` : '/', url))
   }
   // 가입 단계의 본인인증(11/8) — 끝났으면 보던 곳(없으면 홈), 아니면 그 단계로 결과와 함께.
   // 11/13 인증이 끝나면 로그인 전에 보던 곳(주소의 next, 없으면 홈)으로 — 홈으로만 보내면 보러 온 작품을 잃는다.

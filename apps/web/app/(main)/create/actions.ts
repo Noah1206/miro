@@ -114,7 +114,7 @@ export async function saveCharacter(form: FormData): Promise<string> {
   if (!result.duplicate) await scheduleVoiceCast(result.characterId, user.id)   // 11/10 등장인물 목소리 칸
   if (!result.duplicate && p.publish && p.isPublicOn) void noteCarbonPass(user.id, result.characterId, p.character.name)
 
-  revalidatePath('/home')
+  revalidatePath('/')
   revalidatePath('/miro')
   revalidatePath('/my')
 

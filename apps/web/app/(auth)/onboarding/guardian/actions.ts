@@ -9,5 +9,5 @@ export async function confirmGuardianAction(input: { identityVerificationId?: st
   const user = await requireUser()
   const r = await confirmGuardian(user.id, input)
   if (!r.ok) return { error: (await getT())(r.reason) }
-  redirect('/home')
+  redirect('/')
 }

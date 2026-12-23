@@ -41,7 +41,7 @@ export default async function MyLikes({ searchParams }: { searchParams: Promise<
         {cards.length === 0 ? (
           <section className={styles.empty} aria-label={t('좋아요한 캐릭터')}>
             <h2>{t('아직 좋아요한 캐릭터가 없어요')}</h2>
-            <TransitionLink href="/home" className={styles.createLink}>{t('둘러보기')}</TransitionLink>
+            <TransitionLink href="/" className={styles.createLink}>{t('둘러보기')}</TransitionLink>
           </section>
         ) : (
           <>

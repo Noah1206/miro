@@ -17,7 +17,7 @@ export default async function PersonaPage({ searchParams }: { searchParams: Prom
   const toChat = next !== '/my'
   const t = await getT()
   return (
-    <SettingsPage back={toChat ? '/home' : '/my'} title={persona ? t('내 페르소나') : t('나를 소개해 주세요')}>
+    <SettingsPage back={toChat ? '/' : '/my'} title={persona ? t('내 페르소나') : t('나를 소개해 주세요')}>
       <PersonaForm initial={persona} next={next} submitLabel={toChat ? t('저장하고 대화하기') : t('저장')} />
     </SettingsPage>
   )

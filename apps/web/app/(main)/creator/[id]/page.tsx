@@ -22,7 +22,7 @@ export default async function CreatorPage({ params }: { params: Promise<{ id: st
   const cheerId = creator.pen || creator.self || !user ? null : [...works].filter(c => !c.isOfficial).sort((a, b) => (b.chats ?? 0) - (a.chats ?? 0))[0]?.id ?? null
   return (
     <Page wide className={styles.page}>
-      <header className={styles.top}><Back href="/home" /><h2>{t('크리에이터 프로필')}</h2><span /></header>
+      <header className={styles.top}><Back href="/" /><h2>{t('크리에이터 프로필')}</h2><span /></header>
       <CreatorProfile creator={creator} works={works} signedIn={!!user} cheerId={cheerId} />
     </Page>
   )

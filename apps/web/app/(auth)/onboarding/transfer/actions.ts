@@ -11,5 +11,5 @@ export async function agreeTransfer(form: FormData): Promise<void> {
   const user = await requireUser()
   if (form.get('transfer') !== 'on') redirect('/onboarding/transfer?error=1')
   await db.update(termsConsents).set({ transferVersion: privacyVersion() }).where(eq(termsConsents.userId, user.id))
-  redirect((await takeNext()) ?? '/home')
+  redirect((await takeNext()) ?? '/')
 }

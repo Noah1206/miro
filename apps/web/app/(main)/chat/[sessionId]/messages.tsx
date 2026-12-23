@@ -300,7 +300,7 @@ function Message({ m, characterName, portrait, typing = false, mood = 'neutral',
         {veil
           ? <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
               <img {...characterImageSources(m.content, 'detail')} sizes={PHOTO_SIZES} alt="" className={styles.photo} decoding="async" onLoad={onGrow} />
-              <UnveilCover veiled label={t('언베일')} unlock={{ signedIn: true, returnTo: "/home?unveil=enable" }} />
+              <UnveilCover veiled label={t('언베일')} unlock={{ signedIn: true, returnTo: "/?unveil=enable" }} />
             </div>
           : <img {...characterImageSources(m.content, 'detail')} sizes={PHOTO_SIZES} alt={reality?.caption ? t('캐릭터가 보낸 사진 — {caption}', { caption: reality.caption }) : t('캐릭터가 보낸 사진')} className={styles.photo} decoding="async" onLoad={onGrow} />}
         {reality?.caption && <p className="t-caption t-quote">{reality.caption}</p>}

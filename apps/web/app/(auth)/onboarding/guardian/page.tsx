@@ -15,7 +15,7 @@ export default async function GuardianPage({ searchParams }: { searchParams: Pro
   const user = await currentUser()
   if (!user) redirect('/login')
   const pending = await consentRedirect(user.id)
-  if (pending !== '/onboarding/guardian') redirect(pending ?? '/home')
+  if (pending !== '/onboarding/guardian') redirect(pending ?? '/')
   const [[u], t, { r }] = await Promise.all([db.select({ name: users.displayName }).from(users).where(eq(users.id, user.id)).limit(1), getT(), searchParams])
   const provider = resolveAdultVerification()
   return (

@@ -11,7 +11,7 @@ export default function MainError({ reset }: { error: Error & { digest?: string 
       <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('잠시 후 다시 시도해 주세요.')}</p>
       <div style={{ display: 'flex', gap: 8 }}>
         <Button variant="primary" onClick={() => reset()}>{t('다시 시도')}</Button>
-        <ButtonLink href="/home">{t('홈으로')}</ButtonLink>
+        <ButtonLink href="/">{t('홈으로')}</ButtonLink>
       </div>
     </Page>
   )

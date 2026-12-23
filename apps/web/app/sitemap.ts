@@ -12,9 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .sort((a, b) => (b.recentPlays ?? 0) - (a.recentPlays ?? 0) || b.plays - a.plays).slice(0, 100)
   // 11/13 장르 페이지 — 성인 표시 없는 장르 중 목록이 비지 않은 것만(빈 페이지는 404).
   const genres = (await Promise.all(GENRES.map(async g => (await genreCards(g)).length ? g : null))).filter((g): g is string => !!g)
-  // '/' 는 /home 으로 넘기는 주소라 뺀다(넘어가는 주소는 사이트맵에 두지 않는다).
   return [
-    { url: `${BASE}/home`, priority: 1 },
+    { url: BASE, priority: 1 },
     ...genres.map(g => ({ url: `${BASE}/genre/${encodeURIComponent(g)}`, priority: 0.9 })),
     { url: `${BASE}/creators`, priority: 0.7 },   // 11/13 제작자 안내
     ...cards.map(c => ({ url: `${BASE}/character/${c.slug}`, lastModified: c.createdAt, priority: 0.8 })),

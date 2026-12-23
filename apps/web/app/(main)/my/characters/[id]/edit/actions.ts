@@ -109,7 +109,7 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   revalidatePath(`/character/${characterId}/archive`)
   revalidatePath('/my')
   revalidatePath('/my/characters')
-  revalidatePath('/home')
+  revalidatePath('/')
   revalidatePath('/miro')
   revalidatePath('/archive')
   if (sessionId) {
@@ -128,6 +128,6 @@ export async function deleteCharacter(characterId: string): Promise<string> {
   await db.update(characters).set({ deletedAt: new Date(), isPublic: false, linkShared: false }).where(eq(characters.id, characterId))
   revalidatePath(`/character/${characterId}`)
   revalidatePath('/my/characters')
-  revalidatePath('/home')
+  revalidatePath('/')
   return '/my/characters'
 }

@@ -18,7 +18,7 @@ export default async function RevisionsPage() {
   const list = [...REVISIONS].sort((a, b) => (a.to < b.to ? 1 : -1))
   const id = (r: (typeof list)[number]) => `r-${r.doc}-${r.to}`
   return (
-    <LegalShell current="revisions" title={t('약관 개정 안내')} back="/home"
+    <LegalShell current="revisions" title={t('약관 개정 안내')} back="/"
       toc={list.map((r) => ({ id: id(r), title: `${t(LEGAL_TITLES[r.doc])} · ${r.to}` }))}>
       <p className={styles.lead}>{t('바뀌는 내용과 적용일을 적용일 7일 전부터, 회원에게 불리하거나 중요한 변경은 30일 전부터 서비스 안에 알려요.')}</p>
       <p className={styles.important}>

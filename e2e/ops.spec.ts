@@ -101,6 +101,6 @@ test('account delete: impact shown, then login is refused', async ({ page }) => 
   await page.getByRole('button', { name: '계정 삭제 확정' }).click()
   await expect(page.locator('[data-account-deleted]')).toBeVisible()
   const back = await signInAgain(page, BASE, email)
-  expect(new URL(back).pathname).toBe('/home')
+  expect(new URL(back).pathname).toBe('/')
   await expect(page.getByRole('dialog', { name: 'MIRO 로그인', exact: true }).getByText(/삭제된 계정/)).toBeVisible()
 })

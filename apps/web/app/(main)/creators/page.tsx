@@ -35,7 +35,7 @@ export default function Creators() {
   const lines = ['미성년자이거나 미성년자로 보이는 캐릭터의 성적 묘사', '실존 인물', '다른 사람의 작품·그림을 허락 없이 가져온 것']
   return (
     <Page wide>
-      <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'var(--space-2) var(--gutter)' }}><Back href="/home" /></header>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'var(--space-2) var(--gutter)' }}><Back href="/" /></header>
       <div lang="ko" style={{ padding: '0 var(--gutter) var(--space-7)', maxWidth: 720, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
         <section>
           <h1 className="t-title-1" style={{ margin: '0 0 10px' }}>독점 없이, 첫 작품부터 {pct(CREATOR_REWARD_RATE)}</h1>

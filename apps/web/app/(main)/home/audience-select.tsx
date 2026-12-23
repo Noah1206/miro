@@ -46,7 +46,7 @@ export function AudienceSelect({ groups, audience }: { groups: DiscoveryGroup[];
         {([[undefined, '전체'], ['male', '남성향'], ['female', '여성향']] as const).map(([v, label]) => (
           <button key={label} type="button" aria-pressed={audience === v} onClick={() => {
             setOpen(false)
-            const url = v ? `/home?audience=${v}` : '/home'
+            const url = v ? `/?audience=${v}` : '/'
             startNavigation('forward', () => router.push(url), url)
           }}>{t(label)}</button>
         ))}

@@ -63,6 +63,6 @@ test('recharge shows refund terms and an empty wallet asks for tokens', async ({
 test('the recharge page requires a login', async ({ page }) => {
   await page.goto(`${BASE}/recharge`)
   await dismissVisitorConsent(page)
-  await expect(page).toHaveURL(/\/home(?:\?|$)/)
+  await expect(page).toHaveURL(new RegExp(`^${BASE}/(\\?|$)`))
   await expect(page.getByRole('dialog', { name: 'MIRO 로그인', exact: true })).toBeVisible()
 })

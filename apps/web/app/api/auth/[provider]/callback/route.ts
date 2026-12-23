@@ -52,5 +52,5 @@ export async function GET(req: Request, ctx: { params: Promise<{ provider: strin
   // 온보딩(프로필·약관)이나 국외 이전 동의가 남아 있으면 그 화면이 먼저다 — 돌아갈 곳은 쿠키에 그대로 두고 동의 후에 쓴다.
   const pending = await consentRedirect(r.userId)
   if (pending) return to(pending)
-  return to((await takeNext()) ?? '/home')
+  return to((await takeNext()) ?? '/')
 }

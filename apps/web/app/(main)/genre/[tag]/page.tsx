@@ -27,7 +27,7 @@ export default async function Genre({ params }: { params: Promise<{ tag: string 
   if (!cards.length) notFound()   // 빈 목록 페이지는 검색엔진에 내지 않는다
   return (
     <Page wide>
-      <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'var(--space-2) var(--gutter)' }}><Back href="/home" /></header>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'var(--space-2) var(--gutter)' }}><Back href="/" /></header>
       <section style={{ padding: '0 var(--gutter)', marginBottom: 'var(--space-5)' }}>
         <h1 className="t-title-2" style={{ margin: '0 0 8px' }}>{g} AI 캐릭터챗</h1>
         <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>

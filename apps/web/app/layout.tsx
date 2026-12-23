@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: { capable: true, title: 'MIRO', statusBarStyle: 'black-translucent' },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
     openGraph: {
-      type: 'website', siteName: '미로 AI 캐릭터챗', title, description, url: '/home', locale: 'ko_KR', images: [shareImage],
+      type: 'website', siteName: '미로 AI 캐릭터챗', title, description, url: '/', locale: 'ko_KR', images: [shareImage],
     },
     twitter: {
       card: 'summary_large_image', title, description, images: [shareImage],

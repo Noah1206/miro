@@ -18,7 +18,7 @@ export function DesktopHeader({ signedIn, wide = false, bare = false }: { signed
   const askLogin = useLoginSheet()
   const activeIndex = activeNavIndex(pathname)
   return <header className={styles.bar} data-desktop-header data-desktop-wide={wide || undefined} data-desktop-bare={bare || undefined}>
-    <TransitionLink href="/home" className={styles.brand}><LogoMark size={26} /><span>MIRO</span></TransitionLink>
+    <TransitionLink href="/" className={styles.brand}><LogoMark size={26} /><span>MIRO</span></TransitionLink>
     <nav aria-label={t('주요')} className={styles.menu}>
       {NAV_ITEMS.map((it, i) => !signedIn && it.auth
         ? <button key={it.href} type="button" className={styles.item} onClick={() => askLogin(it.href)}>{t(it.label)}</button>
@@ -26,6 +26,6 @@ export function DesktopHeader({ signedIn, wide = false, bare = false }: { signed
     </nav>
     {/* 12/16 사용자: 헤더 검색창(홈·탐색·팔로우는 바로가기 줄 오른쪽에 따로 — 거기선 이건 숨는다, chat-side.module.css). */}
     <HeaderSearchBox signedIn={signedIn} className={styles.search} />
-    {!signedIn && pathname !== '/home' && <button type="button" className={styles.login} onClick={() => askLogin(pathname)}>{t('로그인')}</button>}
+    {!signedIn && pathname !== '/' && <button type="button" className={styles.login} onClick={() => askLogin(pathname)}>{t('로그인')}</button>}
   </header>
 }

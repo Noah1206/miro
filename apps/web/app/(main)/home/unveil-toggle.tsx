@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n/client'
 export function HomeUnveilToggle({ enabled, signedIn }: { enabled: boolean; signedIn: boolean }) {
   const t = useT()
   const [on, setOn] = useState(enabled)
-  const { apply, pending, sheets } = useUnveilEnable({ signedIn, returnTo: '/home?unveil=enable', onChange: setOn })
+  const { apply, pending, sheets } = useUnveilEnable({ signedIn, returnTo: '/?unveil=enable', onChange: setOn })
   const descriptionId = useId()
   return <>
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

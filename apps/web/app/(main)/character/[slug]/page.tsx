@@ -138,7 +138,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
       {/* 11/20 사용자: 머리 줄을 조금 높이고(52→60) 안의 아이콘도 조금 크게, 가운데에 미로 마크와 '미로', 신고는 아이콘 버튼으로. */}
       <div className="detail-head" style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 60, padding: '4px var(--gutter)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Back href="/home" bold size={30} />
+          <Back href="/" bold size={30} />
           {/* 11/20 사용자: '프로필 상세' 글자는 뺐다 — 뒤로 가기만. */}
         </div>
         <span aria-hidden style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', display: 'inline-flex', alignItems: 'center', gap: 7, pointerEvents: 'none', color: 'var(--color-text-primary)', fontSize: 19, fontWeight: 700, letterSpacing: '-.02em' }}>

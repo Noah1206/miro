@@ -44,8 +44,8 @@ if (!probe || !fingerprint.ok || !(await fingerprint.text()).includes(label)) {
 }
 
 const routes = [
-  { name: 'miroToHome', from: '/miro', to: '/home', link: 'nav a[href="/home"]', marker: '#main #recommend-title', content: '#main a[href^="/character/"]' },
-  { name: 'homeToArchive', from: '/home', to: '/archive', link: 'nav a[href="/archive"]', marker: '#main [data-session-row]', content: '#main [data-session-row] a[href^="/chat/"]' },
+  { name: 'miroToHome', from: '/miro', to: '/', link: 'nav a[href="/"]', marker: '#main #recommend-title', content: '#main a[href^="/character/"]' },
+  { name: 'homeToArchive', from: '/', to: '/archive', link: 'nav a[href="/archive"]', marker: '#main [data-session-row]', content: '#main [data-session-row] a[href^="/chat/"]' },
 ]
 const modes = ['coldNoPrefetch', 'warmNoPrefetch', 'prefetchEnabled']
 const selectedRoutes = args.routes ? args.routes.split(',') : routes.map((route) => route.name)

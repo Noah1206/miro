@@ -44,7 +44,7 @@ export async function LegalShell({ current, title, back, toc, children }: {
           <div className={styles.crumbs}>
             <Back href={back} />
             <ol>
-              <li><TransitionLink href="/home">MIRO</TransitionLink></li>
+              <li><TransitionLink href="/">MIRO</TransitionLink></li>
               <li>{t('약관과 정책')}</li>
               <li aria-current="page">{title}</li>
             </ol>

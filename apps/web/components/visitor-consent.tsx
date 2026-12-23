@@ -18,7 +18,7 @@ export function VisitorConsent({ needed }: { needed: boolean }) {
   const [done, setDone] = useState(false), [dismissed, setDismissed] = useState(false)
   const [checked, setChecked] = useState<Record<string, boolean>>({})
   const [busy, setBusy] = useState(false), [error, setError] = useState(false)
-  const eligible = path === '/home' || path === '/search' || path === '/login' || path.startsWith('/character/')
+  const eligible = path === '/' || path === '/search' || path === '/login' || path.startsWith('/character/')
   return <Sheet open={needed && !done && !dismissed && eligible} onClose={() => setDismissed(true)} label={t('MIRO를 시작하기 전에')} compact snap={{ half: .9, full: .96 }}>
     <form className={styles.content} onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(false)

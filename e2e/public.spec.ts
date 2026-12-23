@@ -41,7 +41,7 @@ test('공개하지 않은 캐릭터는 다른 사람에게 보이지 않는다',
 
   const b = await (await browser.newContext()).newPage()
   await signUp(b, BASE)
-  await b.goto(`${BASE}/home`)
+  await b.goto(`${BASE}/`)
   await expect(b.getByRole('link', { name: '탐색', exact: true })).toBeVisible()
   await expect(b.getByRole('link', { name: new RegExp(name) })).toHaveCount(0)
 })
@@ -49,15 +49,15 @@ test('공개하지 않은 캐릭터는 다른 사람에게 보이지 않는다',
 test('예전 /discover·/home/search 링크는 홈으로 간다', async ({ page }) => {
   for (const path of ['/discover?q=%EB%B9%84%EA%B3%B5%EA%B0%9C', '/home/search?q=%EB%B9%84%EA%B3%B5%EA%B0%9C']) {
     await page.goto(`${BASE}${path}`)
-    await expect(page).toHaveURL(/\/home(\?|$)/)
+    await expect(page).toHaveURL(new RegExp(`^${BASE}/(\\?|$)`))
   }
 })
 
 test('하단 첫 탭은 미로(홈)이고, 공식 미로 캐릭터가 실린다', async ({ page }) => {
-  await page.goto(`${BASE}/home`)
+  await page.goto(`${BASE}/`)
   await dismissVisitorConsent(page)
   // 2026-09-30: 홈 탭 이름이 '미로' 이고 따로 있던 미로 탭(/miro)은 내비에서 빠졌다.
-  await expect(page.locator('nav a[href="/home"]')).toHaveText(/미로/)
+  await expect(page.locator('nav a[href="/"]')).toHaveText(/미로/)
   await expect(page.locator('nav a[href="/miro"]')).toHaveCount(0)
   await expect(page.locator('nav a[href="/discover"]')).toHaveCount(0)
   // 앱은 미로 캐릭터만 — 공식 시드도 미로 캐릭터라 홈에 실린다.

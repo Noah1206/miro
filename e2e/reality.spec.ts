@@ -41,7 +41,7 @@ test('the character reaches out while the user is away, in the world\'s own idio
       }),
     })
   }, [sessionId])
-  await page.goto(`${BASE}/home`)
+  await page.goto(`${BASE}/`)
 
   // 서버 스케줄러가 돈다 (앱이 닫혀 있어도 도는 경로)
   const cron = await request.get(`${BASE}${CRON}`, {

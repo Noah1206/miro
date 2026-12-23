@@ -31,7 +31,7 @@ export default async function NumbersPage() {
   let products: ReturnType<typeof rechargeCatalog>['products'] = []
   try { products = rechargeCatalog().products.filter(p => p.currency === 'KRW') } catch { /* 설정 오류면 표를 비운다 */ }
   return (
-    <LegalShell current="numbers" title={t('운영 숫자')} back="/home"
+    <LegalShell current="numbers" title={t('운영 숫자')} back="/"
       toc={[{ id: 'recharge', title: t('충전 상품') }, { id: 'now', title: t('지금 적용 중인 숫자') }, { id: 'price', title: t('모델별 한 턴 가격') }]}>
       <p className={styles.lead}>{t('이 화면의 숫자는 서비스가 실제로 쓰는 설정값을 그대로 읽어 보여 줘요. 값을 바꾸면 이 화면도 같이 바뀌어요.')}</p>
       <section>

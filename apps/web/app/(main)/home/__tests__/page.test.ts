@@ -1,7 +1,7 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Home from '../page'
+import Home from '../../page'
 
 // 홈은 여러 번 다시 짜였다(11/25 배너·랭킹·탐색 격자) — 예전 '미로 오리지널 줄·언베일 토글' 테스트 대신 지금 화면의 배너 규칙을 본다.
 type Viewer = { id: string; adultVerifiedAt: Date | null; displayName: null; email: null }

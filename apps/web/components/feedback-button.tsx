@@ -29,7 +29,7 @@ export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours }:
   const shownRef = useRef(false); shownRef.current = shown
   const load = useCallback(async () => { try { setLines(await supportLoad()) } catch { /* 다음에 다시 */ } }, [])
 
-  // 알림을 눌러 들어온 경우(/home?support=1) 바로 창을 연다.
+  // 알림을 눌러 들어온 경우(/?support=1) 바로 창을 연다.
   useEffect(() => { if (signedIn && new URLSearchParams(location.search).get('support') === '1') setShown(true) }, [signedIn])
   // 실시간 — 로그인한 동안 연결을 하나 열어 둔다. 창이 열려 있으면 다시 읽고, 닫혀 있으면 점만 켠다.
   useEffect(() => {

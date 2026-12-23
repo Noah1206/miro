@@ -40,7 +40,7 @@ export async function readStoryThread(runId: string, thread: string, messageIds?
   if (!user || !(await runFor(user.id, runId))) return
   await markThreadRead(runId, thread, new Date(), messageIds)
   revalidatePath('/archive')
-  revalidatePath('/home')
+  revalidatePath('/')
   return { ok: true as const }
 }
 

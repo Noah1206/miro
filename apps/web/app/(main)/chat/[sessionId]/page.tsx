@@ -163,7 +163,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
         <header className={styles.header}>
           <Back href="/archive" />
           <div className={styles.headerIdentity}><div className={styles.headerTitleRow}>{/* 11/12 사용자: 헤더에 작품·캐릭터 사진 없이 이름만 */}<h1 className={styles.title}>{coverTitle({ slug: loaded.characterSlug, name: loaded.characterName })}</h1></div></div>
-          {loaded.adult.since !== null && <TransitionLink href="/home" className="t-micro">{t('언베일')}</TransitionLink>}
+          {loaded.adult.since !== null && <TransitionLink href="/" className="t-micro">{t('언베일')}</TransitionLink>}
           {(rec?.bgm?.length ?? 0) > 0 && <ChatBgm sessionId={sessionId} />}
           {/* 11/22 사용자: 휴대폰 채팅방 머리에도 19 토글(컴퓨터는 위 사이트 머리에 이미 있다). */}
           <span className={styles.headerUnveil}><HomeUnveilToggle key={String(unveilOn)} enabled={unveilOn} signedIn /></span>

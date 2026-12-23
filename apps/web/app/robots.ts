@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       // 11/12 사용자: AI 학습·분석용 수집 봇은 사이트 전체를 막는다(검색엔진은 아래 규칙 그대로). robots.txt 는 지키는 봇에만 효과 — 실제 차단은 Cloudflare AI Crawl Control.
       { userAgent: AI_BOTS, disallow: '/' },
-      { userAgent: '*', allow: ['/', '/home', '/login', '/terms', '/character'], disallow: ['/chat', '/my', '/api', '/admin', '/create', '/messages', '/onboarding', '/character/*/comments', '/search', '/explore', '/stories', '/archive', '/persona', '/recharge', '/report', '/miro', '/auth', '/deleted', '/alpha', '/dev', '/mock-media'] },
+      { userAgent: '*', allow: ['/', '/login', '/terms', '/character'], disallow: ['/chat', '/my', '/api', '/admin', '/create', '/messages', '/onboarding', '/character/*/comments', '/search', '/explore', '/stories', '/archive', '/persona', '/recharge', '/report', '/miro', '/auth', '/deleted', '/alpha', '/dev', '/mock-media'] },
     ],
     sitemap: 'https://miroapp.app/sitemap.xml',
   }

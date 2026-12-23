@@ -40,7 +40,7 @@ test('state survives leaving and re-entering the chat', async ({ page }) => {
   await expect(page.getByLabel('토마스 대화').getByText('처음 뵙겠습니다.', { exact: true })).toBeVisible()
 
   // 앱을 떠났다가 돌아온다
-  await page.goto(`${BASE}/home`)
+  await page.goto(`${BASE}/`)
   await page.goto(url)
 
   // 마지막 메시지가 아니라 대화 전체와 세계 상태가 복구된다

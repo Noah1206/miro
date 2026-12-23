@@ -126,8 +126,7 @@ export function pageName(path: string, names: Map<string, string> = new Map()): 
   const name = (s: string | undefined) => (s && names.get(s)) || ''
   const with_ = (base: string, s?: string) => name(s) ? `${base} · ${name(s)}` : base
   switch (seg[0]) {
-    case undefined: return '첫 화면'
-    case 'home': return '홈'
+    case undefined: case 'home': return '홈'   // 12/24 부터 홈 = '/'(예전 기록은 /home)
     case 'explore': return '탐색'
     case 'search': return '검색'
     case 'genre': return `장르 · ${decodeURIComponent(seg[1] ?? '')}`
@@ -159,7 +158,7 @@ function activityOf(path: string, recent: LiveEvent | undefined, now: number): s
   if (recent && recent.event !== 'page_viewed' && now - Date.parse(recent.at) < 120_000) return recent.label
   const s = path.split('/')[1]
   return ({ chat: '채팅 중', messages: '문자 중', call: '통화 중', create: '캐릭터 만드는 중', recharge: '충전 화면', character: '캐릭터 보는 중',
-    home: '둘러보는 중', explore: '둘러보는 중', search: '검색 중', stories: '스토리 보는 중', onboarding: '가입 중', login: '로그인 중' } as Record<string, string>)[s ?? ''] ?? '보는 중'
+    '': '둘러보는 중', home: '둘러보는 중', explore: '둘러보는 중', search: '검색 중', stories: '스토리 보는 중', onboarding: '가입 중', login: '로그인 중' } as Record<string, string>)[s ?? ''] ?? '보는 중'
 }
 
 /** 주소 속 대화방 id·캐릭터 slug·스토리 slug → 이름. */
@@ -272,7 +271,7 @@ export async function userAnalytics() {
       select (select count(*) from recent where anon not in (select anon from old))::int as new, (select count(*) from recent where anon in (select anon from old))::int as returning`),
     rowsOf(sql`select extract(hour from kst)::int as hour, count(distinct anon)::int as visitors from ${visits} v
       where created_at > now() - interval '7 days' group by 1 order by 1`),
-    rowsOf(sql`select regexp_replace(props->>'path', '[0-9a-f]{8}-[0-9a-f-]{27}', ':id', 'g') as path, count(*)::int as views, count(distinct props->>'anonId')::int as people
+    rowsOf(sql`select regexp_replace(regexp_replace(props->>'path', '^/home$', '/'), '[0-9a-f]{8}-[0-9a-f-]{27}', ':id', 'g') as path, count(*)::int as views, count(distinct props->>'anonId')::int as people
       from analytics_events where event = 'page_viewed' and created_at > now() - interval '7 days' and ${notOps} group by 1 order by 2 desc limit 25`),
     rowsOf(sql`select
       (select count(*) from public.users where deleted_at is null and not is_guest and not (id = any(${ops}::uuid[])))::int as total,

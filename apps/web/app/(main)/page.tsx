@@ -1,18 +1,19 @@
-import { HeaderTools } from './home-chrome'
+import type { Metadata } from 'next'
+import { HeaderTools } from './home/home-chrome'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { currentUser } from '@/lib/auth'
 import { homeSections, hotCounts, interleaveAudience, type HomeCard } from '@/lib/home'
-import { HotRanking, type HotTab } from './hot-ranking'
+import { HotRanking, type HotTab } from './home/hot-ranking'
 import { CharacterCard } from '@/components/character-card'
 import { LogoMark, Page, TransitionLink } from '@/components/ui'
 import { measured } from '@/lib/observe'
 import { SiteFooter } from '@/components/site-footer'
-import styles from './home.module.css'
+import styles from './home/home.module.css'
 import { getLanguage, getT } from '@/lib/i18n/server'
 import { accountProfile } from '@/lib/account-profile'
-import { BannerSlider } from './banner-slider'
-import { HomeViewBeacon, HomeVoiceWake } from './view-beacon'
-import { VoiceSoonSheet } from './voice-soon-sheet'
+import { BannerSlider } from './home/banner-slider'
+import { HomeViewBeacon, HomeVoiceWake } from './home/view-beacon'
+import { VoiceSoonSheet } from './home/voice-soon-sheet'
 import { ChatSide } from '@/components/chat-side'
 import { feature, voicePaused } from '@miro/config'
 import { knownMinor } from '@/lib/payments/minor'
@@ -21,10 +22,10 @@ const SITE = 'https://miroapp.app'
 const homeJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/home`, name: '미로 AI 캐릭터챗', alternateName: ['미로', 'MIRO', 'miroapp.app'], inLanguage: 'ko-KR', publisher: { '@id': `${SITE}/#org` } },
+    { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: '미로 AI 캐릭터챗', alternateName: ['미로', 'MIRO', 'miroapp.app'], inLanguage: 'ko-KR', publisher: { '@id': `${SITE}/#org` } },
     { '@type': 'Organization', '@id': `${SITE}/#org`, name: 'MIRO', legalName: '스터플', url: SITE, logo: `${SITE}/icon-512.png` },
     {
-      '@type': 'WebApplication', name: '미로 AI 캐릭터챗', alternateName: 'MIRO', url: `${SITE}/home`, applicationCategory: 'EntertainmentApplication', operatingSystem: 'Web, iOS, Android',
+      '@type': 'WebApplication', name: '미로 AI 캐릭터챗', alternateName: 'MIRO', url: SITE, applicationCategory: 'EntertainmentApplication', operatingSystem: 'Web, iOS, Android',
       inLanguage: ['ko', 'en', 'ja', 'zh'], image: `${SITE}/miro-share-v3.png`,
       description: '성격과 세계관을 가진 AI 캐릭터와 1:1로 대화하고 문자를 주고받는 AI 캐릭터챗. 나만의 캐릭터도 직접 만들 수 있다.',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
@@ -32,6 +33,8 @@ const homeJsonLd = {
   ],
 }
 
+
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 /** 홈은 캐릭터 목록이 아니라 세계로 들어가는 입구다 — 주제를 가진 행으로 훑는다 (명세서 2.1). */
 /** 12/23 홈 배너의 작품 그림(public/events/work-<slug>.webp·-mobile.webp, 원본 output/work-banners). adult = 19 작품. */

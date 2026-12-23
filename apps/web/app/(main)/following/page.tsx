@@ -18,7 +18,7 @@ export async function generateMetadata() { const t = await getT(); return { titl
  */
 export default async function Following() {
   const user = await currentUser()
-  if (!user) redirect('/home?login=1&next=/following')
+  if (!user) redirect('/?login=1&next=/following')
   const t = await getT()
   const [follows, listed] = await Promise.all([
     db.select({ key: creatorFollows.creatorKey }).from(creatorFollows).where(eq(creatorFollows.followerId, user.id)).orderBy(desc(creatorFollows.createdAt)).limit(30),
@@ -33,7 +33,7 @@ export default async function Following() {
       {/* 12/16 사용자: 홈·탐색과 똑같이(PC) — 왼쪽 사이드바, 위 헤더에 검색창·오른쪽 도구. 휴대폰은 그대로. */}
       <DesktopChrome user={user} sideActive="/following" />
       {/* 12/16 사용자: PC(사이드바에 메뉴)는 탐색처럼 < 없이, 내용은 본문 폭 끝까지(home.module.css .follow*). */}
-      <header className={styles.followHead}><Back href="/home" /><h1 className="t-title-2" style={{ margin: 0 }}>{t('팔로우')}</h1></header>
+      <header className={styles.followHead}><Back href="/" /><h1 className="t-title-2" style={{ margin: 0 }}>{t('팔로우')}</h1></header>
       {cards.length === 0
         ? <p className={`empty-state ${styles.followEmpty}`}>{follows.length === 0 ? t('아직 팔로우한 크리에이터가 없어요. 작품을 만든 사람의 프로필에서 팔로우하면 그 사람의 작품이 여기에 모여요.') : t('팔로우한 크리에이터가 공개한 작품이 아직 없어요.')}</p>
         : <div className={`${styles.grid} ${styles.homeGrid} ${styles.followGrid}`}>{cards.map(c => <CharacterCard key={c.id} c={c} />)}</div>}

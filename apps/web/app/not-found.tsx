@@ -9,7 +9,7 @@ export default async function NotFound() {
       <LogoMark size={40} />
       <h1 className="t-title-3">{t('페이지를 찾을 수 없어요')}</h1>
       <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('주소가 바뀌었거나 더 이상 볼 수 없는 페이지예요.')}</p>
-      <ButtonLink href="/home" variant="primary">{t('홈으로')}</ButtonLink>
+      <ButtonLink href="/" variant="primary">{t('홈으로')}</ButtonLink>
     </Page>
   )
 }

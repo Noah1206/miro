@@ -22,7 +22,7 @@ test('messenger sends independently, keeps the draft editable, and only shows a 
   await db.insert(userPersonas).values({ userId: user!.id, name: '테스터' })
   await db.insert(userSettings).values({ userId: user!.id, timeZone: 'Asia/Seoul' })
   await page.context().addCookies([{ name: 'miro_session', value: token, url: BASE, httpOnly: true, sameSite: 'Lax' }])
-  await page.goto(`${BASE}/home`)
+  await page.goto(`${BASE}/`)
   const characterId = await realityCharacter(page, 'thomas')
   fixtureCharacter = characterId
   await page.goto(`${BASE}/character/${characterId}`)

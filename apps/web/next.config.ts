@@ -65,7 +65,7 @@ const config: NextConfig = {
       // www ↔ apex 는 Vercel 도메인 설정(Primary)이 맡는다 — 여기서 www 를 건드리면 플랫폼 리다이렉트와 맞물려 돈다.
       // /api/cron 은 제외 — pg_cron(Supabase)이 옛 주소로 부르는데 308 을 따라가지 않아 크론이 멈췄다(10/5 21:30~).
       { source: '/:path((?!api/cron).*)', has: [{ type: 'host', value: 'miro-web-ashen.vercel.app' }], destination: 'https://miroapp.app/:path', permanent: true },
-      ...['/discover', '/home/search'].map(source => ({ source, destination: '/home', permanent: false })),
+      ...['/discover', '/home/search'].map(source => ({ source, destination: '/', permanent: false })),
       // 12/8 하위 주소 전체(*.miroapp.app)가 터널로 온다 — 기록관 사이트(w-<id>)와 www 말고는 본 주소로.
       { source: '/:path*', has: [{ type: 'host', value: '(?!www\\.|w-[a-z0-9]{12}\\.)[^.]+\\.miroapp\\.app' }], destination: 'https://miroapp.app/:path*', permanent: false },
     ]
