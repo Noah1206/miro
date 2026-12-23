@@ -16,6 +16,7 @@ import { randomUUID } from 'crypto'
 import { PUBLIC_BUCKET, publicMediaName, publicMediaUrl, writeMedia } from '@/lib/storage/media'
 import { tagPhoto, type PhotoTagging } from '@/lib/photo-tags'
 import { carbonPassActive } from '@/lib/usage/creator-reward'
+import { noteCarbonPass } from '@/lib/ops/alerts'
 import { takeUserQuota } from '@/lib/usage/user-quota'
 import { BGM_LIMITS, BGM_TYPES } from '@/lib/bgm'
 import { parseCharacterForm, saveErrorOf, stripAdult, type SaveError } from './parse'
@@ -111,6 +112,7 @@ export async function saveCharacter(form: FormData): Promise<string> {
   // 관계 성격표는 저장 뒤에 성격 설명에서 만든다 — 편집기에서 확인하고 고친다(설정이 그대로면 모델을 부르지 않는다).
   if (!result.duplicate) await scheduleRelationshipProfile(result.characterId, user.id)
   if (!result.duplicate) await scheduleVoiceCast(result.characterId, user.id)   // 11/10 등장인물 목소리 칸
+  if (!result.duplicate && p.publish && p.isPublicOn) void noteCarbonPass(user.id, result.characterId, p.character.name)
 
   revalidatePath('/home')
   revalidatePath('/miro')

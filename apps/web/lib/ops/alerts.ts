@@ -3,6 +3,7 @@ import { and, eq, gte, lt, ne, sql } from 'drizzle-orm'
 import { db, aiBudgetCounters, aiUsage, bankTransferOrders, creatorPayouts, opsAlerts, opsBackupRuns, realityPushJobs } from '@miro/db'
 import { budgetPolicy, startOfDayKST } from '@/lib/usage/ai-usage'
 import { observe } from '@/lib/observe'
+import { carbonPassUntil } from '@/lib/usage/creator-reward'
 
 export type OpsAlert = { key: string; title: string; detail: string }
 
@@ -107,6 +108,19 @@ export async function postOperatorNote(content: string, kind?: 'server_error'): 
   if (kind) await queueForResponder(kind, content)
   const post = opsChannel()
   return post ? post(content) : false
+}
+
+/**
+ * 12/23 사용자: 작품을 처음 공개해 카본 7일 무료권을 받으면 서버 봇으로. 이벤트 기간이 아니면 보내지 않는다.
+ * 작품 이름과 주소만 보낸다 — 회원 이름·이메일은 처리방침의 텔레그램 전송 항목에 없다(만든 사람은 작품 화면에 보인다).
+ */
+export async function noteCarbonPass(userId: string, characterId: string, name: string): Promise<void> {
+  try {
+    const until = await carbonPassUntil(userId)
+    if (!until || until.getTime() < Date.now() + 6 * 86_400_000) return   // 이벤트가 끝난 뒤 공개한 작품 — 남아 있는 예전 무료권을 새로 받은 것으로 알리지 않는다
+    const end = until.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    if (!(await postOperatorNote(`**카본 7일 무료권 받음**\n작품: ${name}\n${end}까지\nhttps://miroapp.app/character/${characterId}`))) observe('ops.alert_failed', { key: 'carbon_pass' })
+  } catch (e) { observe('ops.alert_failed', { key: 'carbon_pass', error: e instanceof Error ? e.message.slice(0, 120) : 'unknown' }) }
 }
 
 /**

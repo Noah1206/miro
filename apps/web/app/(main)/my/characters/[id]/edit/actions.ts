@@ -18,6 +18,7 @@ import { inWrittenOrder } from '@/lib/simulation/commit'
 import { selectableEnsemble, selectableVoice } from '@/lib/voice'
 import { scheduleRelationshipProfile } from '@/lib/relationship-profile'
 import { scheduleVoiceCast } from '@/lib/voice-cast'
+import { noteCarbonPass } from '@/lib/ops/alerts'
 
 /**
  * 편집 저장. 만들기와 같은 폼, 같은 읽는 법(parse.ts).
@@ -99,6 +100,7 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   if (result.revisionId) await scheduleAgencyCompilation(result.revisionId, user.id)
   if (owned.character.experienceType === 'reality') await scheduleRelationshipProfile(characterId, user.id)
   await scheduleVoiceCast(characterId, user.id)   // 11/10 등장인물 목소리 칸 — 설정이 바뀌면 새 인물만 더한다
+  if (!stillDraft && p.isPublicOn && !owned.character.publishedAt) void noteCarbonPass(user.id, characterId, p.character.name)   // 처음 공개한 순간만
   const sessionId = result.sessionId
   // 12/8 기록관 사이트를 바꾸거나 뺐으면 옛 폴더를 지운다(저장이 끝난 뒤 — 실패해도 디스크만 남는다).
   if (owned.character.archiveSite && owned.character.archiveSite !== archiveSite) await removeSite(owned.character.archiveSite)
