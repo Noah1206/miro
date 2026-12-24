@@ -51,6 +51,7 @@ export function NoteEditor({ sessionId, initial, initialPresets }: { sessionId: 
 
   return (
     <div className={`create-page ${styles.noteForm}`}>
+      <div className={styles.column}>
       {/* 11/21 사용자: 페르소나와 같은 모양 — 칸 위 굵은 이름표 + 분홍 안내, 채운 칸, 글자 수는 칸 밑 오른쪽. */}
       <div className={form.group}>
         <span className={form.label}>{t('내 노트 보관함')}<b aria-hidden>*</b></span>
@@ -64,7 +65,9 @@ export function NoteEditor({ sessionId, initial, initialPresets }: { sessionId: 
           onChange={(e) => { setTitle(e.target.value); setStatus(null) }} />
         <span className={form.count}>{title.length}/{TITLE_MAX}</span>
       </div>
+      </div>
 
+      <div className={styles.column}>
       <div className={form.group}>
         <label htmlFor="note-text" className={form.label}>{t('내용')}<b aria-hidden>*</b></label>
         <textarea id="note-text" className={form.input} value={text} maxLength={MAX} rows={7} aria-label={t('유저노트')}
@@ -78,6 +81,7 @@ export function NoteEditor({ sessionId, initial, initialPresets }: { sessionId: 
         <button type="button" className={styles.primary} disabled={busy || !changed} onClick={save}>{t('저장')}</button>
       </div>
       {status && <p className="t-caption" role="status" style={{ color: 'var(--color-text-secondary)' }}>{status}</p>}
+      </div>
     </div>
   )
 }

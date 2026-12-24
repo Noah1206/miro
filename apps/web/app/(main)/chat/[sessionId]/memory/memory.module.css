@@ -102,3 +102,15 @@
     background: hsl(210 35% 94.9%)
 }
 /* @light-auto:end */
+
+/* 12/24 사용자: 노트 두 화면도 PC 에서 넓게 — 왼쪽 생각·단기 기억 | 오른쪽 장기·떠올린 기억, 유저노트는 왼쪽 보관함·제목 | 오른쪽 내용. 휴대폰은 한 줄 그대로. */
+.column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.column:empty { display: none; }
+.notesPage:global(.page) { max-width: 1200px; }
+@media (min-width: 1024px) {
+  .header { flex-direction: row; align-items: center; margin-bottom: 28px; }
+  .tabs { width: 420px; }
+  .notesPage .memoryPage, .notesPage .noteForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; padding-inline: 0 !important; }
+  .notesPage .meta, .notesPage .empty { grid-column: 1 / -1; }
+  .notesPage .noteForm textarea { min-height: 420px; }
+}

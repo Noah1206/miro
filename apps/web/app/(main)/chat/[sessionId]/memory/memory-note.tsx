@@ -58,6 +58,7 @@ export async function MemoryNote({ sessionId, userId }: { sessionId: string; use
         </div>
 
         {rows.length === 0 ? <p className={styles.empty}>{t('아직 기억이 없어요. 조금 더 이야기를 나누면 하나씩 쌓여요.')}</p> : <>
+          <div className={styles.column}>
           <Reflection sessionId={sessionId} name={leadName({ name: room.name, secret: room.secret, personality: room.intro, cast: room.cast })} initial={fresh} />
           {/* 11/17 크랙 요약 메모리처럼 단기 기억(지금 흐름)과 장기 기억(쌓인 것)을 나눈다. 캐릭터의 기억이라 보기만. */}
           {summary && <section className={styles.block}>
@@ -65,6 +66,8 @@ export async function MemoryNote({ sessionId, userId }: { sessionId: string; use
             <p className={styles.hint}>{t('최근 대화의 흐름이에요. 5턴마다 새로 정리돼요.')}</p>
             <div className={`${styles.card} ${styles.story}`}>{story(summary.content)}</div>
           </section>}
+          </div>
+          <div className={styles.column}>
           {longTerm > 0 && <section className={styles.block}>
             <h2 className={styles.label}>{t('장기 기억')}</h2>
             <p className={styles.hint}>{t('대화가 쌓이며 오래 남은 기억이에요.')}</p>
@@ -88,6 +91,7 @@ export async function MemoryNote({ sessionId, userId }: { sessionId: string; use
               <ul className={styles.list}>{r.items.map(m => <li key={m.id}>{line(m)}</li>)}</ul>
             </div>)}
           </section>}
+          </div>
         </>}
       </div>
   )

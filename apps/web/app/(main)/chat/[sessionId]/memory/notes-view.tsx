@@ -7,6 +7,7 @@ import { NoteEditor } from '../note/editor'
 import { listPresets } from '../note/actions'
 import { MemoryNote } from './memory-note'
 import { NotesSwitcher } from './notes-switcher'
+import styles from './memory.module.css'
 
 /** 11/17 기억 노트·유저노트 한 화면 — 두 판을 미리 그려 두고 토글은 화면 안에서만 바꾼다(새로고침 없이, 주소만 /memory·/note 로 갈아끼움). */
 export async function NotesView({ sessionId, active }: { sessionId: string; active: 'memory' | 'note' }) {
@@ -17,7 +18,7 @@ export async function NotesView({ sessionId, active }: { sessionId: string; acti
   if (!room) notFound()
   const presets = await listPresets()
   return (
-    <Page style={{ maxWidth: 640 }}>
+    <Page className={styles.notesPage}>
       <NotesSwitcher sessionId={sessionId} initial={active}
         memory={<MemoryNote sessionId={sessionId} userId={user.id} />}
         note={<NoteEditor sessionId={sessionId} initial={room.note} initialPresets={presets} />} />
