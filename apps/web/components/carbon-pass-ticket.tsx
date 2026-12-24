@@ -20,7 +20,7 @@ export function CarbonPassTicket({ profile: initial = null }: { profile?: Accoun
   const label = `${t('Carbon 무료 이용권')} · ${left}`
   return (
     <TransitionLink href="/my" aria-label={label} title={label} className={`hit ${styles.link}`}>
-      <span aria-hidden className={styles.ticket}>
+      <span aria-hidden data-carbon-ticket className={styles.ticket}>
         <i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c.9 7.4 4.6 11.1 12 12-7.4.9-11.1 4.6-12 12-.9-7.4-4.6-11.1-12-12C7.4 11.1 11.1 7.4 12 0z" /></svg></i>
         <b className={styles.long}>{left}</b>
         <b className={styles.short}>{t('{days}일', { days })}</b>

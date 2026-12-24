@@ -11,5 +11,8 @@
   .login { margin-left: auto; height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--color-accent); color: var(--color-accent-on); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 }
 @media (min-width: 1280px) {
-  .search { display: flex; flex: 0 1 300px; min-width: 180px; }
+  /* 12/24 사용자: 검색칸을 오른쪽으로 더 넓게(300 고정 → 화면 폭 따라 520까지). 오른쪽 도구는 따로 얹혀 검색칸을 밀지 못하므로,
+     화면 폭에서 검색칸 왼쪽 + 도구 + 사이 몫(--rest)을 빼서 겹치지 않게 한다. 무료권 티켓이 있으면 그 폭만큼 덜 넓힌다. */
+  .search { --rest: 1000px; display: flex; flex: 0 1 clamp(300px, 100vw - var(--rest), 520px); min-width: 180px; }
+  :global(.app-shell:has([data-carbon-ticket])) .search { --rest: 1130px; }
 }
