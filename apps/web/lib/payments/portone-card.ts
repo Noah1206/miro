@@ -40,7 +40,7 @@ export async function createCardOrder(opts: { userId: string; productId: string;
   const cfg = cardPaymentConfig(opts.userId)
   if (!cfg) throw new CardPaymentUnavailableError('CARD_PAYMENT_UNAVAILABLE')
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(opts.requestId)) throw new Error('INVALID_REQUEST_ID')
-  const product = rechargeProduct(opts.productId)
+  const product = rechargeProduct(opts.productId, opts.userId)
   if (!product || product.currency !== 'KRW') throw new Error('RECHARGE_PRODUCT_UNAVAILABLE')
   const row = await db.transaction(async tx => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'card-order:' + opts.userId}))`)

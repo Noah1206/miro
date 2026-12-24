@@ -25,7 +25,7 @@ export async function startCheckout(userId: string) {
  */
 export async function startRechargeCheckout(userId: string, productId: string) {
   if (productionRuntime()) throw new Error('BILLING_NOT_RELEASED')
-  const product = rechargeProduct(productId)
+  const product = rechargeProduct(productId, userId)
   if (!product) throw new Error('RECHARGE_PRODUCT_UNAVAILABLE')
   const provider = resolvePayment()
   if (!provider.createRechargeCheckout) throw new Error('RECHARGE_PRODUCT_UNAVAILABLE')
@@ -110,7 +110,7 @@ async function applyRechargeEvent(providerName: string, ev: PaymentEvent, userId
   }
   if (ev.type !== 'purchase') { observe('payment.failed', { userId, provider: providerName }); return 'applied' }
 
-  const product = rechargeProduct(ev.productId!)
+  const product = rechargeProduct(ev.productId!, userId)
   // 서버가 주문 시점에 확정한 지급량이 있으면 그것을 쓴다 — 접수 뒤 카탈로그가 바뀌어도
   // 사용자가 주문할 때 본 조건으로 지급된다. 없으면(외부 webhook) 카탈로그를 읽는다.
   const units = ev.serverUnits ?? product?.units

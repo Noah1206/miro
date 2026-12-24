@@ -93,17 +93,20 @@ export async function walletSnapshot(userId: string, orderId?: string): Promise<
   try {
     account = bankAccount()
     // The configured domestic bank accepts KRW only. Never relabel another currency as won.
-    if (account || card) products = rechargeCatalog().products.filter(p => p.currency === 'KRW')
+    if (account || card) products = rechargeCatalog(userId).products.filter(p => p.currency === 'KRW')
   } catch { observe('wallet.catalog_unavailable', {}) }
   // 11/12 상품마다 첫 구매 할인(정가의 6/7) — 아직 산 적 없는 상품에만 할인가를 붙인다(주문 금액은 두 주문 경로가 같은 기준으로 정한다).
   if (products.length) {
     const bought = await purchasedProductIds(userId)
-    products = products.map(p => (bought.has(p.id) ? p : { ...p, firstPriceMinor: firstPurchasePrice(p.priceMinor) }))
+    products = products.map(p => {
+      const first = firstPurchasePrice(p.priceMinor)
+      return bought.has(p.id) || first >= p.priceMinor ? p : { ...p, firstPriceMinor: first }
+    })
   }
   // 12/22 베타 — 상품을 팔 때만 잔액(분)과 상품을 싣는다. 첫 구매 할인은 없다.
   let beta: WalletSnapshot['beta'] = null
   try {
-    const sold = account || card ? betaProducts().filter(p => p.currency === 'KRW') : []
+    const sold = account || card ? betaProducts(userId).filter(p => p.currency === 'KRW') : []
     if (sold.length) beta = { minutes: await betaMinutes(userId), products: sold, paused: voicePaused() }
   } catch { observe('wallet.beta_unavailable', {}) }
   const o = orders[0]

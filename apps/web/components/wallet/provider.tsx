@@ -198,7 +198,9 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
         try {
           res = await (await portOne()).requestPayment({ storeId, channelKey, paymentId, orderName, totalAmount, currency: 'CURRENCY_KRW', payMethod: 'CARD',
             customer: { customerId: started.customerId, fullName: buyer.name, phoneNumber: buyer.phone, email: buyer.email },
-            redirectUrl: `${location.origin}/recharge/card/return` })
+            redirectUrl: `${location.origin}/recharge/card/return`,
+            // 12/24 이니시스는 1,000원 미만 카드 결제를 기본으로 막는다 — 결제 확인용 1원 상품에만 푸는 옵션(PC·모바일 이름이 다르다).
+            ...(totalAmount < 1000 ? { bypass: { inicis_v2: { acceptmethod: ['below1000'], P_RESERVED: ['below1000=Y'] } } } : {}) })
         } catch { if (token === epoch.current) { setError(msg('결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.')); setState('failed'); toBank = true }; return }
         if (res && !res.code) attempt.paymentId = paymentId   // 창을 마쳤다 — 화면을 옮겼어도 남겨 둔다
         if (token !== epoch.current) return

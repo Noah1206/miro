@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { rechargeCatalog, rechargeProduct } from '../recharge-policy'
+import { firstPurchasePrice, rechargeCatalog, rechargeProduct } from '../recharge-policy'
 
 const ok = { id: 'pack_s', name: '작은 충전', units: 50, priceMinor: 1900, currency: 'KRW' }
 const set = (v: unknown) => vi.stubEnv('MIRO_RECHARGE_PRODUCTS', typeof v === 'string' ? v : JSON.stringify(v))
@@ -30,12 +30,23 @@ describe('recharge catalog', () => {
       [{ ...ok, id: 'Pack S' }],
       [{ ...ok, name: '' }],
       [{ ...ok, validDays: 0 }],
+      [{ ...ok, onlyUsers: 'u1' }],
       [ok, ok],                                    // 같은 id 두 번
       [{ units: 50, priceMinor: 1900, currency: 'KRW' }],
     ]) {
       set(bad)
       expect(() => rechargeCatalog()).toThrow('invalid recharge catalog')
     }
+  })
+
+  it('shows and sells an onlyUsers product to those users alone', () => {
+    set([{ ...ok, id: 'krw_1', units: 1, priceMinor: 1, onlyUsers: ['u1'] }, ok])
+    expect(rechargeCatalog().products.map(p => p.id)).toEqual(['pack_s'])          // 공개 가격표
+    expect(rechargeCatalog('u2').products.map(p => p.id)).toEqual(['pack_s'])
+    expect(rechargeProduct('krw_1', 'u2')).toBeNull()                              // id 를 알아도 못 산다
+    expect(rechargeCatalog('u1').products.map(p => p.id)).toEqual(['krw_1', 'pack_s'])
+    expect(rechargeCatalog('u1').products[0]).not.toHaveProperty('onlyUsers')      // 사용자 id 는 화면으로 안 나간다
+    expect(firstPurchasePrice(1)).toBe(1)                                          // 첫 구매 할인이 0원을 만들지 않는다
   })
 
   it('treats a missing expiry as no expiry rather than inventing one', () => {

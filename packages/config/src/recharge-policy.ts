@@ -45,8 +45,9 @@ export type RechargeProduct = {
   firstPriceMinor?: number
 }
 
-/** 11/12 사용자 결정: 상품마다 첫 구매 한 번은 정가의 6/7(2,800→2,400원, 약 14.3% 할인), 100원 단위(6,500→5,600 · 13,000→11,100 · 28,000→24,000 · 46,500→39,900). */
-export const firstPurchasePrice = (priceMinor: number) => Math.round(priceMinor * 6 / 7 / 100) * 100
+/** 11/12 사용자 결정: 상품마다 첫 구매 한 번은 정가의 6/7(2,800→2,400원, 약 14.3% 할인), 100원 단위(6,500→5,600 · 13,000→11,100 · 28,000→24,000 · 46,500→39,900).
+ *  12/24 100원 단위로 맞추면 0원이 되는 작은 금액(결제 확인용 1원)은 정가 그대로. */
+export const firstPurchasePrice = (priceMinor: number) => Math.round(priceMinor * 6 / 7 / 100) * 100 || priceMinor
 
 export type RechargeCatalog = { products: RechargeProduct[] }
 
@@ -64,7 +65,8 @@ export const unitsLabel = (productId: string | null | undefined, units: number) 
 const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/
 const CURRENCY = /^[A-Z]{3}$/
 
-function allProducts(): RechargeProduct[] {
+/** 12/24 onlyUsers(사용자 id 목록)를 적은 상품은 그 사람에게만 보이고 팔린다 — 누구인지 모르면(공개 가격표) 숨긴다. 운영자가 실제 카드로 확인하는 1원 상품에 쓴다. */
+function allProducts(userId?: string): RechargeProduct[] {
   const raw = process.env.MIRO_RECHARGE_PRODUCTS
   if (!raw) return []
   let parsed: unknown
@@ -75,7 +77,7 @@ function allProducts(): RechargeProduct[] {
   const products: RechargeProduct[] = []
   const seen = new Set<string>()
   for (const item of list) {
-    const p = item as Partial<RechargeProduct>
+    const p = item as Partial<RechargeProduct> & { onlyUsers?: unknown[] }
     if (typeof p.id !== 'string' || !ID.test(p.id) || seen.has(p.id)) throw new Error('invalid recharge catalog')
     if (typeof p.name !== 'string' || p.name.trim() === '' || p.name.length > 60) throw new Error('invalid recharge catalog')
     if (!Number.isSafeInteger(p.units) || (p.units as number) <= 0) throw new Error('invalid recharge catalog')
@@ -85,21 +87,23 @@ function allProducts(): RechargeProduct[] {
     if (!Number.isSafeInteger(p.priceMinor) || (p.priceMinor as number) <= 0) throw new Error('invalid recharge catalog')
     if (typeof p.currency !== 'string' || !CURRENCY.test(p.currency)) throw new Error('invalid recharge catalog')
     if (p.validDays !== undefined && (!Number.isSafeInteger(p.validDays) || p.validDays <= 0)) throw new Error('invalid recharge catalog')
+    if (p.onlyUsers !== undefined && !Array.isArray(p.onlyUsers)) throw new Error('invalid recharge catalog')
     seen.add(p.id)
+    if (p.onlyUsers && !(userId && p.onlyUsers.includes(userId))) continue
     products.push({ id: p.id, name: p.name, units: p.units as number, priceMinor: p.priceMinor as number, currency: p.currency, ...(p.validDays === undefined ? {} : { validDays: p.validDays }) })
   }
   return products
 }
 
 /** 알파 충전 상품만 — 베타 상품은 betaProducts(). */
-export function rechargeCatalog(): RechargeCatalog {
-  return { products: allProducts().filter(p => !isBetaProduct(p.id)) }
+export function rechargeCatalog(userId?: string): RechargeCatalog {
+  return { products: allProducts(userId).filter(p => !isBetaProduct(p.id)) }
 }
-export function betaProducts(): RechargeProduct[] {
-  return allProducts().filter(p => isBetaProduct(p.id))
+export function betaProducts(userId?: string): RechargeProduct[] {
+  return allProducts(userId).filter(p => isBetaProduct(p.id))
 }
 
 /** 판매 중인 상품만 서버가 인정한다(알파·베타 모두). 브라우저가 보낸 id 는 반드시 여기를 통과해야 한다. */
-export function rechargeProduct(id: string): RechargeProduct | null {
-  return allProducts().find(p => p.id === id) ?? null
+export function rechargeProduct(id: string, userId?: string): RechargeProduct | null {
+  return allProducts(userId).find(p => p.id === id) ?? null
 }

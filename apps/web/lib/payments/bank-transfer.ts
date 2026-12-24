@@ -56,7 +56,7 @@ export async function createBankOrder(opts: {
 
   let amountMinor: number, currency: string, units: number | null, productId: string | null
   if (opts.kind === 'recharge') {
-    const product = opts.productId ? rechargeProduct(opts.productId) : null
+    const product = opts.productId ? rechargeProduct(opts.productId, opts.userId) : null
     if (!product) throw new Error('RECHARGE_PRODUCT_UNAVAILABLE')
     if (product.currency !== 'KRW') throw new Error('RECHARGE_CURRENCY_UNSUPPORTED')
     ;({ priceMinor: amountMinor, currency } = product)

@@ -65,7 +65,7 @@ export async function approveTelegramBankOrder(orderId:string, adminId:string, t
     if (order.settledAt) return {approved:false,units:order.units,amount:order.amountMinor,label}
     if (!['awaiting','approved'].includes(order.status) || (order.status==='awaiting' && order.expiresAt<=new Date())) throw new Error('ORDER_NOT_PENDING')
     const now=new Date(), note=`Telegram 입금 승인 · ${telegramUserId}`
-    const ref=`bank_rc:${order.id}`,validDays=order.productId?rechargeProduct(order.productId)?.validDays:undefined
+    const ref=`bank_rc:${order.id}`,validDays=order.productId?rechargeProduct(order.productId,order.userId)?.validDays:undefined
     // 12/22 베타 상품은 베타 잔액으로(크론 지급 경로 applyRechargeEvent 와 같은 줄 이름).
     if (isBetaProduct(order.productId)) await grantBeta(order.userId,betaReference('bank_transfer',ref),order.units,tx)
     else await tx.insert(rechargeGrants).values({userId:order.userId,amount:order.units,source:'purchase',provider:'bank_transfer',externalRef:ref,
