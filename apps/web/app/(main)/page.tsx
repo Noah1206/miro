@@ -40,9 +40,7 @@ export const metadata: Metadata = { alternates: { canonical: '/' } }
 /** 12/23 홈 배너의 작품 그림(public/events/work-<slug>.webp·-mobile.webp, 원본 output/work-banners). adult = 19 작품. */
 const WORK_BANNERS: Array<{ slug: string; title: string; adult?: true }> = [
   { slug: 'official-m-store-girl', title: '편의점 그녀는 내 시간을 외우고 있다' },
-  { slug: 'official-m-gumiho-partner', title: '내 짝꿍은 구미호' },
   { slug: 'official-m-apocalypse-bully', title: '종말에 만난 일진' },
-  { slug: 'official-hyeokryeon-mu', title: '천마의 외원' },
   { slug: 'official-m-rogue-noble', title: '기사단장의 노비', adult: true },
   { slug: 'official-m-friend-unsubscribe', title: '청담동 비밀 과외', adult: true },
   { slug: 'official-m-jeong-seoyun', title: '서큐버스 대학교', adult: true },
