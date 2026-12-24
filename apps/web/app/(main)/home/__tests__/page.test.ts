@@ -46,7 +46,7 @@ describe('home banner', () => {
   it.each([['a visitor', null], ['a member whose age is unknown', member()]])('shows the adult work pictures to %s', async (_who, user) => {
     h.user = user
     const html = await render()
-    expect(html).toContain('/character/official-m-rogue-noble')
+    expect(html).toContain('/character/official-m-frustrated-madam')
     expect(html).toContain('/character/official-m-store-girl')
     expect(html).toContain('data-ranking="safe"')
   })
@@ -55,13 +55,13 @@ describe('home banner', () => {
   it('leaves out the adult work pictures for a member known to be a minor', async () => {
     h.user = member(); h.minor = true
     const html = await render()
-    expect(html).not.toContain('official-m-rogue-noble')
+    expect(html).not.toContain('official-m-frustrated-madam')
     expect(html).toContain('/character/official-m-store-girl')
     expect(html).toContain('data-ranking="safe"')
   })
 
   it('does not consult the minor check for a member whose adult verification is valid', async () => {
     h.user = member(new Date()); h.minor = true
-    expect(await render()).toContain('/character/official-m-rogue-noble')
+    expect(await render()).toContain('/character/official-m-frustrated-madam')
   })
 })

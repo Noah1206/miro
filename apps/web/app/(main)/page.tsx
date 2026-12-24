@@ -41,7 +41,7 @@ export const metadata: Metadata = { alternates: { canonical: '/' } }
 const WORK_BANNERS: Array<{ slug: string; title: string; adult?: true }> = [
   { slug: 'official-m-store-girl', title: '편의점 그녀는 내 시간을 외우고 있다' },
   { slug: 'official-m-apocalypse-bully', title: '종말에 만난 일진' },
-  { slug: 'official-m-rogue-noble', title: '기사단장의 노비', adult: true },
+  { slug: 'official-m-frustrated-madam', title: '마님은 욕구불만입니다.', adult: true },
   { slug: 'official-m-friend-unsubscribe', title: '청담동 비밀 과외', adult: true },
   { slug: 'official-m-jeong-seoyun', title: '서큐버스 대학교', adult: true },
   { slug: 'official-m-ski-resort', title: '스키장에서 생긴 일', adult: true },
