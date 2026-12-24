@@ -1,6 +1,7 @@
 /* 12/16 PC 헤더 검색창 모양(보일지 말지는 쓰는 쪽 className).
    12/16 사용자 레퍼런스: 바탕 없이 가는 테두리 · 모서리 10 · 돋보기는 왼쪽(글자색), 누르면 테두리만 조금 진하게. */
-.box { align-items: center; gap: 10px; height: 40px; padding: 0 16px; box-sizing: border-box; border: 1px solid var(--color-border); border-radius: 10px; background: transparent; transition: border-color .15s; }
+/* 12/24 사용자: 테두리가 다크·라이트 모두 바탕에 묻혀 잘 안 보여 장식용(--color-border) 대신 입력칸용 테두리 색으로. 검색 화면의 검색칸(search.module.css .field)도 같이. */
+.box { align-items: center; gap: 10px; height: 40px; padding: 0 16px; box-sizing: border-box; border: 1px solid var(--color-border-input); border-radius: 10px; background: transparent; transition: border-color .15s; }
 .box:focus-within { border-color: var(--color-text-tertiary); }
 .box svg { flex: none; color: var(--color-text-primary); }
 .box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--color-text-primary); font: inherit; font-size: 15px; font-weight: 400; }
