@@ -8,7 +8,8 @@ import { settleCardPayment } from '@/lib/payments/portone-card'
  */
 export async function GET(req: Request) {
   const url = new URL(req.url)
-  const back = (card: string) => NextResponse.redirect(new URL(`/recharge?card=${card}`, url.origin))
+  // 터널 뒤라 url.origin 은 localhost 다 — 로그인 콜백처럼 공개 주소로 돌려보낸다(12/24).
+  const back = (card: string) => NextResponse.redirect(new URL(`/recharge?card=${card}`, process.env.AUTH_BASE_URL || url.origin))
   const user = await currentUser()
   const paymentId = url.searchParams.get('paymentId')
   if (!user || !paymentId) return back('failed')

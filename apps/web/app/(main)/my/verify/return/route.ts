@@ -12,13 +12,15 @@ import { afterSignup, withWelcome } from '@/lib/onboarding-options'
  */
 export async function GET(req: Request) {
   const url = new URL(req.url)
+  // 터널 뒤라 url.origin 은 localhost 다 — 로그인 콜백처럼 공개 주소로 돌려보낸다(12/24).
+  const to = (path: string) => NextResponse.redirect(new URL(path, process.env.AUTH_BASE_URL || url.origin))
   const user = await currentUser()
-  if (!user) return NextResponse.redirect(new URL('/login', url))
+  if (!user) return to('/login')
   const id = url.searchParams.get('identityVerificationId')
   // 11/20 만 14세 미만 가입의 보호자 동의 — 아이 계정의 성인 인증(confirmAdult)과 섞지 않는다.
   if (url.searchParams.get('next') === '/onboarding/guardian') {
     const ok = !!id && !url.searchParams.get('code') && (await confirmGuardian(user.id, { identityVerificationId: id })).ok
-    return NextResponse.redirect(new URL(ok ? '/' : `/onboarding/guardian?r=${id && !url.searchParams.get('code') ? 'failed' : 'cancelled'}`, url))
+    return to(ok ? '/' : `/onboarding/guardian?r=${id && !url.searchParams.get('code') ? 'failed' : 'cancelled'}`)
   }
   // code 가 있으면 사용자가 창을 닫았거나 본인확인기관 오류다 — 결과를 받으러 가지 않는다.
   const r = !id || url.searchParams.get('code') ? 'cancelled' : (await confirmAdult(user.id, { identityVerificationId: id })).ok ? 'done' : 'failed'
@@ -30,7 +32,7 @@ export async function GET(req: Request) {
     const intended = jar.get('miro_home_verify')?.value === user.id
     jar.delete('miro_home_verify')
     if (r === 'done' && intended) await setHomeUnveilFor(user.id, true, true)
-    return NextResponse.redirect(new URL(character ? `/character/${character[1]}` : '/', url))
+    return to(character ? `/character/${character[1]}` : '/')
   }
   // 가입 단계의 본인인증(11/8) — 끝났으면 보던 곳(없으면 홈), 아니면 그 단계로 결과와 함께.
   // 11/13 인증이 끝나면 로그인 전에 보던 곳(주소의 next, 없으면 홈)으로 — 홈으로만 보내면 보러 온 작품을 잃는다.
@@ -38,9 +40,9 @@ export async function GET(req: Request) {
     const q = new URLSearchParams(next.split('?')[1] ?? '')
     const welcome = q.has('welcome'), dest = afterSignup(q.get('next'))
     const back = `/onboarding/verify?r=${r}${welcome ? '&welcome=1' : ''}&next=${encodeURIComponent(dest)}`
-    return NextResponse.redirect(new URL(r === 'done' ? (welcome ? withWelcome(dest) : dest) : back, url))
+    return to(r === 'done' ? (welcome ? withWelcome(dest) : dest) : back)
   }
   // 채팅에서 시작한 인증은 해당 대화로 복귀한다. 외부 주소는 허용하지 않는다.
-  if (next && /^\/chat\/[a-zA-Z0-9-]+$/.test(next)) return NextResponse.redirect(new URL(next, url))
-  return NextResponse.redirect(new URL(`/my/verify?r=${r}`, url))
+  if (next && /^\/chat\/[a-zA-Z0-9-]+$/.test(next)) return to(next)
+  return to(`/my/verify?r=${r}`)
 }

@@ -17,5 +17,6 @@ export async function POST(req: Request) {
   if (!type.startsWith('Transaction.') || typeof paymentId !== 'string') return NextResponse.json({ result: 'ignored' })
   const status = await settleCardPayment(paymentId)
   observe('card_payment.webhook', { type, paymentId, status })
-  return NextResponse.json({ result: status })
+  // 결제를 조회하지 못했으면 5xx — 포트원은 실패한 알림만 다시 보낸다. 200 이면 지급·회수가 그대로 빠진다(12/24).
+  return NextResponse.json({ result: status }, { status: status === 'lookup_failed' ? 503 : 200 })
 }

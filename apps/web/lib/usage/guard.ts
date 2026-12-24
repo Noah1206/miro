@@ -356,14 +356,14 @@ export async function settleTokensInTransaction(tx: UsageTransaction, reservatio
 export async function grantRecharge(opts: {
   userId: string; amount: number; source: 'purchase' | 'grant' | 'refund_reversal'
   provider?: string; externalRef?: string; expiresAt?: Date | null
-}): Promise<{ grantId: string; granted: boolean }> {
+}, tx: UsageTransaction | typeof db = db): Promise<{ grantId: string; granted: boolean }> {
   if (!Number.isSafeInteger(opts.amount) || opts.amount <= 0) throw new Error('invalid recharge amount')
-  const [row] = await db.insert(rechargeGrants).values({
+  const [row] = await tx.insert(rechargeGrants).values({
     userId: opts.userId, amount: opts.amount, source: opts.source,
     provider: opts.provider ?? null, externalRef: opts.externalRef ?? null, expiresAt: opts.expiresAt ?? null,
   }).onConflictDoNothing().returning({ id: rechargeGrants.id })
   if (row) return { grantId: row.id, granted: true }
-  const [existing] = await db.select({ id: rechargeGrants.id }).from(rechargeGrants)
+  const [existing] = await tx.select({ id: rechargeGrants.id }).from(rechargeGrants)
     .where(and(eq(rechargeGrants.provider, opts.provider ?? ''), eq(rechargeGrants.externalRef, opts.externalRef ?? ''))).limit(1)
   if (!existing) throw new Error('recharge grant failed')
   observe('recharge.duplicate_grant', { userId: opts.userId, provider: opts.provider, externalRef: opts.externalRef })
@@ -374,8 +374,8 @@ export async function grantRecharge(opts: {
  * 환불·결제 취소. 아직 쓰지 않은 잔액만 회수한다 — 이미 쓴 만큼은 되돌리지 않는다.
  * 부분 사용 후 환불에서 잔액이 음수가 되지 않게 남은 양까지만 refunded 로 옮긴다.
  */
-export async function revokeRecharge(provider: string, externalRef: string): Promise<{ revoked: number }> {
-  return db.transaction(async (tx) => {
+export async function revokeRecharge(provider: string, externalRef: string, existingTx?: UsageTransaction): Promise<{ revoked: number }> {
+  const work = async (tx: UsageTransaction) => {
     const [g] = await tx.select().from(rechargeGrants)
       .where(and(eq(rechargeGrants.provider, provider), eq(rechargeGrants.externalRef, externalRef))).limit(1).for('update')
     if (!g) return { revoked: 0 }
@@ -383,7 +383,8 @@ export async function revokeRecharge(provider: string, externalRef: string): Pro
     if (unused > 0) await tx.update(rechargeGrants).set({ refunded: g.refunded + unused }).where(eq(rechargeGrants.id, g.id))
     await tx.update(rechargeGrants).set({ status: 'revoked' }).where(eq(rechargeGrants.id, g.id))
     return { revoked: unused }
-  })
+  }
+  return existingTx ? work(existingTx) : db.transaction(work)
 }
 
 export type RechargeHistoryItem = {

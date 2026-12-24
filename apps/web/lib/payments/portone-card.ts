@@ -83,18 +83,18 @@ async function cancelPayment(paymentId: string, reason: string): Promise<boolean
   } catch { return false }
 }
 
-export type CardStatus = 'paid' | 'pending' | 'failed' | 'cancelled' | 'unknown'
+export type CardStatus = 'paid' | 'pending' | 'failed' | 'cancelled' | 'unknown' | 'lookup_failed'
 
 /**
  * 결제 결과를 포트원에서 다시 받아 주문에 반영한다 — 브라우저 확인과 웹훅이 둘 다 부르고, 몇 번 불려도 결과가 같다.
- * userId 를 주면(브라우저 확인) 그 사용자의 주문만 본다.
+ * userId 를 주면(브라우저 확인) 그 사용자의 주문만 본다. 없으면(웹훅) 조회 실패를 'lookup_failed' 로 알린다 — 재전송을 받아야 해서.
  */
 export async function settleCardPayment(paymentId: string, userId?: string): Promise<CardStatus> {
   if (!cardPaymentConfig() || typeof paymentId !== 'string' || paymentId.length > 80) return 'unknown'
   const [order] = await db.select().from(cardPaymentOrders).where(eq(cardPaymentOrders.id, paymentId)).limit(1)
   if (!order || (userId && order.userId !== userId)) return 'unknown'
   const p = await fetchPayment(paymentId)
-  if (!p) return order.status === 'paid' || order.status === 'cancelled' ? order.status : 'pending'
+  if (!p) return !userId ? 'lookup_failed' : order.status === 'paid' || order.status === 'cancelled' ? order.status : 'pending'
   if (p.storeId && p.storeId !== process.env.PORTONE_STORE_ID) { observe('card_payment.store_mismatch', { paymentId }); return 'unknown' }
   // 테스트 채널 결제(실제 돈 없음)는 허용 목록이 있고 그 안의 사용자일 때만 지급.
   if (p.channel?.type === 'TEST' && !(process.env.PORTONE_PAYMENT_ONLY_USERS?.trim() && cardAllowed(order.userId))) { observe('card_payment.test_blocked', { paymentId }); return 'failed' }

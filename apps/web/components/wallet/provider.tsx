@@ -60,7 +60,8 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
   const locked = useRef(false)
   const refreshing = useRef(false)
   const executing = useRef(false)
-  const purchase = useRef<{ productId: string; requestId: string } | null>(null)
+  /** paymentId: 결제창은 마쳤는데 결과를 아직 모르는 카드 결제(확인 중·연결 끊김). */
+  const purchase = useRef<{ productId: string; requestId: string; paymentId?: string } | null>(null)
   const depositRequest=useRef<{orderId:string;requestId:string}|null>(null)
   const settledSeen = useRef<string | null>(null)
 
@@ -185,21 +186,26 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
     // '확인 중'·'알 수 없음'이거나 상태를 못 읽은 경우는 카드에서 돈이 나갔을 수 있어 넘기지 않는다(두 번 내게 하면 안 된다).
     let toBank = false
     if (!purchase.current || purchase.current.productId !== key) purchase.current = { productId: key, requestId: crypto.randomUUID() }
+    const attempt = purchase.current
     try {
-      const started = await startCardPayment(choice, purchase.current.requestId, !!wallet?.minor)
-      if (token !== epoch.current) return
-      if (!started.ok) { setError(started.error); setState('failed'); toBank = true; return }
-      const { storeId, channelKey, paymentId, orderName, totalAmount } = started.payment
-      let res
-      try {
-        res = await (await portOne()).requestPayment({ storeId, channelKey, paymentId, orderName, totalAmount, currency: 'CURRENCY_KRW', payMethod: 'CARD',
-          customer: { customerId: started.customerId, fullName: buyer.name, phoneNumber: buyer.phone, email: buyer.email },
-          redirectUrl: `${location.origin}/recharge/card/return` })
-      } catch { if (token === epoch.current) { setError(msg('결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.')); setState('failed'); toBank = true }; return }
-      if (token !== epoch.current) return
-      // 창을 닫았거나 카드사·PG 오류 — 다음 시도는 새 주문으로(같은 결제 건을 다시 쓰지 않는다).
-      if (!res || res.code) { purchase.current = null; setError(res?.message || msg('결제를 마치지 않았어요.')); setState('idle'); toBank = true; return }
-      const confirmed = await confirmCardPayment(paymentId)
+      // 12/24 결과를 아직 모르는 결제가 있으면 창을 또 열지 않고 그 결제부터 확인한다 — 이미 낸 주문으로 다시 시작하면 '실패'로 나와 계좌이체로 넘어갔다(두 번 내게 됨).
+      if (!attempt.paymentId) {
+        const started = await startCardPayment(choice, attempt.requestId, !!wallet?.minor)
+        if (token !== epoch.current) return
+        if (!started.ok) { setError(started.error); setState('failed'); toBank = true; return }
+        const { storeId, channelKey, paymentId, orderName, totalAmount } = started.payment
+        let res
+        try {
+          res = await (await portOne()).requestPayment({ storeId, channelKey, paymentId, orderName, totalAmount, currency: 'CURRENCY_KRW', payMethod: 'CARD',
+            customer: { customerId: started.customerId, fullName: buyer.name, phoneNumber: buyer.phone, email: buyer.email },
+            redirectUrl: `${location.origin}/recharge/card/return` })
+        } catch { if (token === epoch.current) { setError(msg('결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.')); setState('failed'); toBank = true }; return }
+        if (res && !res.code) attempt.paymentId = paymentId   // 창을 마쳤다 — 화면을 옮겼어도 남겨 둔다
+        if (token !== epoch.current) return
+        // 창을 닫았거나 카드사·PG 오류 — 다음 시도는 새 주문으로(같은 결제 건을 다시 쓰지 않는다).
+        if (!attempt.paymentId) { purchase.current = null; setError(res?.message || msg('결제를 마치지 않았어요.')); setState('idle'); toBank = true; return }
+      }
+      const confirmed = await confirmCardPayment(attempt.paymentId)
       if (token !== epoch.current) return
       sync(confirmed.wallet)
       if (confirmed.status === 'paid') {

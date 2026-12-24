@@ -122,6 +122,15 @@ describeDb('payments', () => {
       expect(await rechargeBalance(u)).toBe(50)
     })
 
+    it('a grant that failed leaves no record, so the resent event still grants', async () => {
+      vi.stubEnv('MIRO_RECHARGE_PRODUCTS', CATALOG)
+      const u = await user()
+      const event = rc(u)
+      await expect(applyPaymentEvent('mock', { ...event, serverUnits: -1 })).rejects.toThrow('invalid recharge amount')
+      expect(await applyPaymentEvent('mock', event)).toBe('applied')
+      expect(await rechargeBalance(u)).toBe(50)
+    })
+
     it('a resent payment under a new event id still grants only once', async () => {
       vi.stubEnv('MIRO_RECHARGE_PRODUCTS', CATALOG)
       const u = await user()

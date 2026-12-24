@@ -4,7 +4,7 @@ import { usagePolicy, rechargeProduct, isBetaProduct, POLICY } from '@miro/confi
 import { db, paymentEvents, subscriptions, usageWindows } from '@miro/db'
 import { applyExpiry, applyPurchase, applyRefund, isEntitled, type Subscription } from '@miro/domain'
 import { resolvePayment, type PaymentEvent } from '@miro/providers'
-import { grantRecharge, revokeRecharge } from '@/lib/usage/guard'
+import { grantRecharge, revokeRecharge, type UsageTransaction } from '@/lib/usage/guard'
 import { betaReference, grantBeta, revokeBeta } from '@/lib/speech/beta'
 import { observe } from '@/lib/observe'
 import { track } from '@/lib/analytics/track'
@@ -44,21 +44,17 @@ export async function startRechargeCheckout(userId: string, productId: string) {
 export async function applyPaymentEvent(providerName: string, ev: PaymentEvent): Promise<'applied' | 'duplicate' | 'unknown_user'> {
   if (providerName === 'mock' && !mockProvidersAllowed()) throw new Error('MOCK_PAYMENT_DISABLED')
   const now = new Date()
-  /** 충전 지급은 이벤트 기록이 커밋된 뒤에 한다 — 기록이 롤백되면 잔액도 늘지 않는다. */
-  const deferred: { ev: PaymentEvent; userId: string | null }[] = []
-  const result = await db.transaction(async (tx) => {
-    // 트랜잭션 안에서 UNIQUE 위반이 나면 트랜잭션 전체가 abort 되므로 먼저 조회한다.
-    // 동시 재전송 레이스는 UNIQUE 인덱스가 막고, 그 경우 PG 의 재시도가 여기서 duplicate 를 본다.
-    const [seen] = await tx.select({ id: paymentEvents.id }).from(paymentEvents)
-      .where(and(eq(paymentEvents.provider, providerName), eq(paymentEvents.externalEventId, ev.externalEventId))).limit(1)
-    if (seen) { observe('payment.duplicate_prevented', { provider: providerName, eventId: ev.externalEventId }); return 'duplicate' }
-    await tx.insert(paymentEvents).values({
+  return db.transaction(async (tx) => {
+    // 같은 이벤트가 동시에 오면(브라우저 확인과 웹훅) 늦은 쪽은 앞이 끝날 때까지 UNIQUE 에서 기다렸다가 duplicate 를 본다. 앞이 되돌아갔으면 늦은 쪽이 적용한다.
+    const [fresh] = await tx.insert(paymentEvents).values({
       userId: ev.userId, provider: providerName, externalEventId: ev.externalEventId, externalRef: ev.externalRef,
       type: ev.type, periodEnd: ev.periodEnd, payload: ev.raw,
-    })
+    }).onConflictDoNothing().returning({ id: paymentEvents.id })
+    if (!fresh) { observe('payment.duplicate_prevented', { provider: providerName, eventId: ev.externalEventId }); return 'duplicate' }
 
     // 충전 구매는 구독과 다른 길로 간다 — 잔액만 늘리고 Pro 자격은 건드리지 않는다.
-    if (ev.productId) { deferred.push({ ev, userId: ev.userId }); return 'applied' }
+    // 기록과 지급·회수는 함께 남거나 함께 없다. 기록만 남으면 다시 온 알림이 duplicate 로 끝나 돈만 받고 지급이 빠진다(12/24).
+    if (ev.productId) return applyRechargeEvent(providerName, ev, ev.userId, tx)
 
     // 사용자 연결: 이벤트에 없으면 externalRef 로 기존 구독을 찾는다 (갱신/해지 webhook).
     let userId = ev.userId
@@ -94,9 +90,6 @@ export async function applyPaymentEvent(providerName: string, ev: PaymentEvent):
     observe('payment.applied', { userId, provider: providerName, type: ev.type })
     return 'applied'
   })
-  const recharge = deferred[0]
-  if (recharge) return applyRechargeEvent(providerName, recharge.ev, recharge.userId)
-  return result
 }
 
 /**
@@ -106,12 +99,12 @@ export async function applyPaymentEvent(providerName: string, ev: PaymentEvent):
  * 성공이 아니면 아무것도 지급하지 않고, 환불·취소는 아직 쓰지 않은 잔액만 회수한다.
  * 같은 결제(provider, externalRef)로는 한 번만 지급된다 — DB UNIQUE 가 보장한다.
  */
-async function applyRechargeEvent(providerName: string, ev: PaymentEvent, userId: string | null): Promise<'applied' | 'unknown_user'> {
+async function applyRechargeEvent(providerName: string, ev: PaymentEvent, userId: string | null, tx: UsageTransaction): Promise<'applied' | 'unknown_user'> {
   if (!userId) { observe('payment.unknown_user', { provider: providerName, ref: ev.externalRef }); return 'unknown_user' }
   // 12/22 베타 상품(음성 전용 재화)은 알파 잔액이 아니라 베타 잔액으로 간다 — 지급·회수 모두.
   const beta = isBetaProduct(ev.productId)
   if (ev.type === 'refund' || ev.type === 'cancel') {
-    const { revoked } = beta ? await revokeBeta(betaReference(providerName, ev.externalRef)) : await revokeRecharge(providerName, ev.externalRef)
+    const { revoked } = beta ? await revokeBeta(betaReference(providerName, ev.externalRef), tx) : await revokeRecharge(providerName, ev.externalRef, tx)
     observe('recharge.revoked', { userId, provider: providerName, ref: ev.externalRef, revoked })
     return 'applied'
   }
@@ -122,11 +115,11 @@ async function applyRechargeEvent(providerName: string, ev: PaymentEvent, userId
   // 사용자가 주문할 때 본 조건으로 지급된다. 없으면(외부 webhook) 카탈로그를 읽는다.
   const units = ev.serverUnits ?? product?.units
   if (!units) { observe('recharge.unknown_product', { userId, provider: providerName, productId: ev.productId }); return 'applied' }
-  const { granted } = beta ? await grantBeta(userId, betaReference(providerName, ev.externalRef), units) : await grantRecharge({
+  const { granted } = beta ? await grantBeta(userId, betaReference(providerName, ev.externalRef), units, tx) : await grantRecharge({
     userId, amount: units, source: 'purchase',
     provider: providerName, externalRef: ev.externalRef,
     expiresAt: product?.validDays ? new Date(Date.now() + product.validDays * 86_400_000) : null,
-  })
+  }, tx)
   if (granted) {
     observe('recharge.granted', { userId, provider: providerName, productId: ev.productId, units })
     void track(userId, 'recharge_purchased', { provider: providerName, productId: ev.productId!, units })

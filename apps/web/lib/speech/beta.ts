@@ -48,8 +48,8 @@ export async function grantBeta(userId: string, reference: string, minutes: numb
 }
 
 /** 환불·취소 — 아직 안 쓴 분만 거둔다(쓴 분은 그대로). 거둔 분 수를 돌려준다. */
-export async function revokeBeta(reference: string): Promise<{ revoked: number }> {
-  return db.transaction(async tx => {
+export async function revokeBeta(reference: string, existingTx?: UsageTransaction): Promise<{ revoked: number }> {
+  const work = async (tx: UsageTransaction) => {
     await tx.execute(creditGate)
     const [g] = await tx.execute<{ id: string; seconds: number; consumed: number; reserved: number }>(sql`SELECT id,seconds,consumed,reserved
       FROM speech_credit_grants WHERE reference=${reference} AND kind='purchase' FOR UPDATE`)
@@ -59,7 +59,8 @@ export async function revokeBeta(reference: string): Promise<{ revoked: number }
     if (keep) await tx.execute(sql`UPDATE speech_credit_grants SET seconds=${keep} WHERE id=${g.id}`)
     else await tx.execute(sql`DELETE FROM speech_credit_grants WHERE id=${g.id}`)
     return { revoked: Math.floor((g.seconds - keep) / 60) }
-  })
+  }
+  return existingTx ? work(existingTx) : db.transaction(work)
 }
 
 /** 결제 경로가 쓰는 줄 이름 — 계좌이체 승인(텔레그램·크론)과 카드가 같은 결제를 같은 이름으로 부른다. */
