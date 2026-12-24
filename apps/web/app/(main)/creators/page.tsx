@@ -36,14 +36,14 @@ export default function Creators() {
   return (
     <Page wide>
       <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'var(--space-2) var(--gutter)' }}><Back href="/" /></header>
-      <div lang="ko" style={{ padding: '0 var(--gutter) var(--space-7)', maxWidth: 720, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      <div lang="ko" style={{ padding: '0 var(--gutter) var(--space-7)', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
         <section>
           <h1 className="t-title-1" style={{ margin: '0 0 10px' }}>독점 없이, 첫 작품부터 {pct(CREATOR_REWARD_RATE)}</h1>
           <p style={muted}>미로는 캐릭터를 만든 사람에게 대화 보상을 가장 먼저 돌려줍니다. 채워야 할 등급도, 묶이는 계약도 없습니다.</p>
         </section>
         <section aria-labelledby="c-terms">
           <h2 id="c-terms" className="t-title-3" style={{ margin: '0 0 12px' }}>받는 것</h2>
-          <div style={{ display: 'grid', gap: 10 }}>
+          <div className="pc-cols" style={{ display: 'grid', gap: 10, '--pc-cols': 'repeat(3, minmax(0, 1fr))', alignItems: 'stretch' } as React.CSSProperties}>
             {terms.map(([name, rate, text]) => (
               <div key={name} style={card}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
@@ -57,7 +57,7 @@ export default function Creators() {
         </section>
         <section aria-labelledby="c-why">
           <h2 id="c-why" className="t-title-3" style={{ margin: '0 0 12px' }}>미로에서 만들면</h2>
-          <div style={{ display: 'grid', gap: 14 }}>
+          <div className="pc-cols" style={{ display: 'grid', gap: 14 }}>
             {points.map(([h, text]) => <div key={h}><strong>{h}</strong><p className="t-caption" style={{ ...muted, marginTop: 4 }}>{text}</p></div>)}
           </div>
         </section>

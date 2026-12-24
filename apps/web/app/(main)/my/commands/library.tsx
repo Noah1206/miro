@@ -57,7 +57,7 @@ export function CommandLibrary({ adultAllowed }: { adultAllowed: boolean }) {
     {failed ? <button type="button" onClick={() => setRetry(v => v + 1)} className="t-body" style={{ minHeight: 44, border: 0, borderRadius: 'var(--radius-button)', background: 'var(--color-surface-3)', color: 'var(--color-text-primary)', cursor: 'pointer' }}>{t('다시 불러오기')}</button>
       : shown === null ? <p className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{t('불러오는 중…')}</p>
       : shown.length === 0 ? <p className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{mineOnly ? t('아직 만든 명령어가 없어요.') : t('명령어가 없어요.')}</p>
-      : <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
+      : <ul className="stack pc-cols" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
         {shown.map(cmd => <li key={cmd.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px 14px', ...box(false) }}>
           <div className="stack" style={{ gap: 3, flex: 1, minWidth: 0 }}>
             <span className="t-body" style={{ fontWeight: 'var(--weight-semibold)' }}>/{cmd.name}</span>

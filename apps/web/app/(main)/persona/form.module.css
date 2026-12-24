@@ -61,3 +61,11 @@ textarea.input { padding: 16px 18px; min-height: 200px; line-height: 1.6; resize
     background: color-mix(in srgb, var(--color-lavender-500) 28%, hsl(210 35% 93.9%))
 }
 /* @light-auto:end */
+
+/* 12/24 PC 페르소나 화면(대화방 시트는 그대로): 이름·나이를 한 줄에, 저장 버튼은 오른쪽 아래. */
+@media (min-width: 1024px) {
+  .wide .form { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+  .wide .form > * { grid-column: 1 / -1; }
+  .wide .form > .group:has(> input.input) { grid-column: auto; }
+  .wide .submit { justify-self: end; width: 280px; }
+}

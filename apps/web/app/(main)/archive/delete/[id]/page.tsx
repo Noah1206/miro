@@ -21,8 +21,10 @@ export default async function DeleteConfirm({ params }: { params: Promise<{ id: 
   if (row.deletedAt) redirect('/archive?deleted=1')
   const [t, language] = await Promise.all([getT(), getLanguage()])
   return (
-    <Page style={{ maxWidth: 480, paddingTop: 'var(--space-7)' }}>
+    <Page wide style={{ paddingTop: 'var(--space-7)' }}>
+      <div className="pc-cols">
       <h1 className="t-title-2 t-quote" style={{ marginBottom: 14 }}>{t('{name}의 시간을 지울까요?', { name: language === 'ko' ? withParticle(row.name, '과', '와', '와') : row.name })}</h1>
+      <div>
       <ul className="t-body" style={{ color: 'var(--color-text-secondary)', lineHeight: 1.85, paddingLeft: 18, margin: '0 0 var(--space-6)' }}>
         <li>{t('대화, 세계·관계·사건 상태, 기억이 목록에서 사라집니다.')}</li>
         <li>{t('{n}일 동안은 복구를 요청할 수 있으며, 그 뒤 영구 삭제됩니다.', { n: POLICY.retention.deletedSessionDays })}</li>
@@ -32,6 +34,8 @@ export default async function DeleteConfirm({ params }: { params: Promise<{ id: 
         <ButtonLink href="/archive" direction="back" variant="secondary" style={{ flex: 1 }}>{t('취소')}</ButtonLink>
         <SubmitButton variant="destructive" full style={{ flex: 1 }}>{t('삭제 확정')}</SubmitButton>
       </form>
+      </div>
+      </div>
     </Page>
   )
 }

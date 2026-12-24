@@ -13,3 +13,5 @@
 .history li small { font-size: 12px; color: var(--color-text-secondary); }
 .history li strong { font-size: 15px; }
 .history li strong[data-sign='plus'] { color: var(--color-accent); }
+/* 12/24 PC: 설정·프로필과 같은 제목 크기. */
+@media (min-width: 768px) { .header { margin-bottom: 28px; } .header h1 { font-size: 32px; letter-spacing: -.04em; } .card { padding: 28px 32px; } .balance { font-size: 40px; } }

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
 import { SettingsPage } from '@/components/ui/settings-page'
 import { getPersona, personaNext } from '@/lib/persona'
+import styles from './form.module.css'
 import { PersonaForm } from './form'
 import { getT } from '@/lib/i18n/server'
 
@@ -18,7 +19,7 @@ export default async function PersonaPage({ searchParams }: { searchParams: Prom
   const t = await getT()
   return (
     <SettingsPage back={toChat ? '/' : '/my'} title={persona ? t('내 페르소나') : t('나를 소개해 주세요')}>
-      <PersonaForm initial={persona} next={next} submitLabel={toChat ? t('저장하고 대화하기') : t('저장')} />
+      <div className={styles.wide}><PersonaForm initial={persona} next={next} submitLabel={toChat ? t('저장하고 대화하기') : t('저장')} /></div>
     </SettingsPage>
   )
 }

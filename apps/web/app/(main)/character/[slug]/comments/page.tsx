@@ -28,7 +28,7 @@ export default async function CommentsPage({ params, searchParams }: {
   ])
 
   return (
-    <Page>
+    <Page wide>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
         <Back href={`/character/${slug}`} />
       </div>

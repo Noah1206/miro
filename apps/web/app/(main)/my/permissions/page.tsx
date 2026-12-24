@@ -32,7 +32,7 @@ export default async function PermissionsPage() {
   ]
   return (
     <SettingsPage title={t('권한')} back="/my/settings">
-      <Stagger className="stack" style={{ gap: 10 }}>
+      <Stagger className="stack pc-cols" style={{ gap: 10 }}>
         {/* 알림: 캐릭터가 앱 밖에서 먼저 연락하는 길. 이 기기에서 켜고, 켠 기기 전부에 확인용 알림을 보내 볼 수 있다 (2026-09-29). */}
         <StaggerItem>
           <section data-push-section style={{ padding: 18, background: 'var(--color-surface-1)', borderRadius: 'var(--radius-lg)' }}>

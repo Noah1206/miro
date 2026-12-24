@@ -21,7 +21,7 @@ export default async function RechargePage({ searchParams }: { searchParams: Pro
   const { order, card } = await searchParams
   const [wallet, t] = await Promise.all([walletSnapshot(user.id), getT()])
   const result = card ? CARD_RESULT[card] : undefined
-  return <Page style={{ maxWidth: 480 }}>
+  return <Page wide>
     <PageHeader back="/my/subscription" title="Miro Pay" />
     {result && !result[1] && <Notice role="status">{t(result[0])}</Notice>}
     {/* 12/15 실패·닫힘은 안내 박스 대신 위에서 내려오는 실패 토스트 + 계좌이체를 골라 둔 충전 시트(Wallet) */}

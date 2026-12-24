@@ -35,7 +35,8 @@ export function Wallet({ initial, children, showOrder = false, cardFailed = fals
     } catch { setError(true) }
     finally { setLoading(false) }
   }
-  return <div className={styles.stack}>
+  return <div className={`${styles.stack} pc-cols`}>
+    <div className={styles.stack}>
     {/* 잔액 카드는 안쪽 여백을 한 단계 줄여 라벨·?·버튼이 모서리 가까이 붙는다. */}
     <Card style={{ padding: 'var(--space-4)' }}>
       <div className={styles.balanceLine}><p className={`t-caption ${styles.muted}`}>{t('보유 알파')}</p><HelpToggle open={help} onToggle={() => setHelp(v => !v)} controls="wallet-help" /></div>
@@ -73,6 +74,7 @@ export function Wallet({ initial, children, showOrder = false, cardFailed = fals
     {value.order && !value.order.settledAt && ['awaiting', 'approved'].includes(value.order.status) && <Button full onClick={openRecharge}>
       {value.order.status === 'approved' ? t('입금 확인 · 지급 대기') : t('입금 대기 중')} · {t('안내 보기')}
     </Button>}
+    </div>
     <section aria-labelledby="wallet-history-title" className={styles.list}>
       <div className={styles.balanceLine}>
         <h2 id="wallet-history-title" className="t-title-3">{t('최근 내역')}</h2>

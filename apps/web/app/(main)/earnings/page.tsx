@@ -15,8 +15,9 @@ export default async function EarningsPage() {
   const t = await getT()
   const [balance, history] = await Promise.all([withdrawableTokens(user.id), earningsHistory(user.id)])
   return (
-    <Page>
+    <Page wide>
       <header className={styles.header}><Back href="/my/characters" /><h1>{t('수익')}</h1></header>
+      <div className="pc-cols">
       <section className={styles.card}>
         <span className={styles.caption}>{t('수익 잔액')}</span>
         <strong className={styles.balance}>{balance.toLocaleString('ko-KR')} <small>{t('알파')}</small></strong>
@@ -43,6 +44,7 @@ export default async function EarningsPage() {
           </ul>
         )}
       </section>
+      </div>
     </Page>
   )
 }

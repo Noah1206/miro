@@ -860,3 +860,10 @@ html[data-theme='light']:has([data-light]) .character-detail-theme { --color-sur
    휴대폰은 전처럼 내용 전체를 숨긴다(머리가 내용 안에 섞여 있어 하나만 남으면 어색하다). */
 [data-nav-pending] { visibility: hidden; }
 @media (min-width: 768px) { [data-nav-pending] [data-chrome] { visibility: visible; } }
+
+/* 12/24 사용자: 휴대폰 폭 기둥이던 화면(설정·권한·충전·수익·신고…)도 PC 에서는 홈 본문 폭으로 — <Page wide> 에 이 클래스를 붙인 묶음은 넓은 창에서 두 칸으로 나뉜다.
+   칸 비율은 --pc-cols 로 바꾼다. 1024px 아래에서는 원래 배치 그대로 한 줄. 클래스를 두 번 쓴 것은 CSS 모듈의 display 를 이기려는 것. */
+@media (min-width: 1024px) {
+  .pc-cols.pc-cols { display: grid; grid-template-columns: var(--pc-cols, repeat(2, minmax(0, 1fr))); column-gap: 24px; align-items: start; }
+  .pc-cols > * { min-width: 0; margin-top: 0 !important; }
+}

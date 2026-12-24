@@ -18,9 +18,11 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
   const coupon = (await searchParams).coupon?.trim().slice(0, 40) || null
   if (!user) redirect(`/login?next=${encodeURIComponent(`/my/subscription${coupon ? `?coupon=${encodeURIComponent(coupon)}` : ''}`)}`)
   const [wallet, usage, referral, t] = await Promise.all([walletSnapshot(user.id), usageHistory(user.id), myReferral(user.id), getT()])
-  return <Page style={{ maxWidth: 720 }}>
+  return <Page wide>
     <PageHeader back="/my" title={t('사용 내역')} />
+    <div className="pc-cols" style={{ '--pc-cols': 'minmax(0, 1fr) minmax(340px, 40%)' } as React.CSSProperties}>
     <UsageHistoryView initial={usage} beta={!!wallet.beta} earnings={wallet.earnings ?? 0} />
     <div className={`${styles.tokenVars} ${styles.flat}`} style={{ marginTop: 20 }}><CouponCard referral={referral} initialCode={coupon} /></div>
+    </div>
   </Page>
 }

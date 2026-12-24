@@ -4,6 +4,7 @@ import { Back, Page } from '@/components/ui'
 import { getT } from '@/lib/i18n/server'
 import { myPayouts, PAYOUT_KRW_PER_TOKEN, PAYOUT_MIN_KRW, payoutOpen, withdrawableTokens } from '@/lib/usage/creator-payout'
 import { PayoutForm } from './form'
+import styles from '../earnings.module.css'
 
 const STATUS: Record<string, string> = { requested: '송금 대기', paid: '송금 완료', rejected: '반려' }
 
@@ -15,8 +16,10 @@ export default async function PayoutPage() {
   const [withdrawable, history] = await Promise.all([withdrawableTokens(user.id), myPayouts(user.id)])
   const won = (n: number) => t('{n}원', { n: n.toLocaleString('ko-KR') })
   return (
-    <Page>
-      <header style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}><Back href="/earnings" /><h1 style={{ fontSize: 18, margin: 0 }}>{t('출금 신청')}</h1></header>
+    <Page wide>
+      <header className={styles.header}><Back href="/earnings" /><h1>{t('출금 신청')}</h1></header>
+      <div className="pc-cols">
+      <div>
       <section style={{ padding: '16px', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface-1)', border: '1px solid var(--color-border)', marginBottom: 16 }}>
         <span className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('수익 잔액')}</span>
         <strong style={{ display: 'block', fontSize: 22, margin: '2px 0' }}>{withdrawable.toLocaleString('ko-KR')} <small style={{ fontSize: 14, fontWeight: 500 }}>≈ {won(withdrawable * PAYOUT_KRW_PER_TOKEN)}</small></strong>
@@ -26,6 +29,8 @@ export default async function PayoutPage() {
           {t('사업소득 3.3%(소득세 3%·지방소득세 0.3%)를 원천징수한 뒤 보내 드려요.')}
         </p>
       </section>
+      </div>
+      <div>
       {!payoutOpen() ? <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('출금 신청은 12월 22일부터 받아요(약관 개정 시행일).')}</p> : <PayoutForm withdrawable={withdrawable} krwPerToken={PAYOUT_KRW_PER_TOKEN} minTokens={Math.ceil(PAYOUT_MIN_KRW / PAYOUT_KRW_PER_TOKEN)} />}
       {history.length > 0 && (
         <section aria-label={t('신청 내역')} style={{ marginTop: 24 }}>
@@ -41,6 +46,8 @@ export default async function PayoutPage() {
           </ul>
         </section>
       )}
+      </div>
+      </div>
     </Page>
   )
 }

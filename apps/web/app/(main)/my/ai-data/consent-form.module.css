@@ -5,3 +5,10 @@
 .details { color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
 .details summary { display: list-item; width: fit-content; padding: 8px 0; cursor: pointer; }
 .details p { padding: 4px 0 8px; }
+/* 12/24 PC: 두 동의 칸을 나란히, 저장 버튼은 오른쪽 아래. */
+@media (min-width: 1024px) {
+  .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .group { padding: 20px 24px; border-radius: 14px; }
+  .form > :not(.group) { grid-column: 1 / -1; }
+  .form > button { width: 280px !important; justify-self: end; } /* 버튼 컴포넌트가 폭을 인라인으로 넣는다 */
+}

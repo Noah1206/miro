@@ -19,7 +19,8 @@ export default async function SettingsHome({ searchParams }: { searchParams: Pro
   const [t, language, { verify, r }] = await Promise.all([getT(), getLanguage(), searchParams])
   return (
     <SettingsPage title={t('설정')}>
-      <div className={`${styles.sections} ${styles.profileVars}`}>
+      <div className={`${styles.sections} ${styles.profileVars} pc-cols`}>
+        <div className={styles.column}>
         <MenuSection title={t('앱 설정')}>
           <InstallAppButton className={styles.row}><MenuItemContent label={t('홈 화면에 추가')} icon="download" /></InstallAppButton>
           {/* 11/20 사용자: 언어 메뉴 삭제(온보딩 언어 단계도 삭제) — 화면 언어는 기기 언어·쿠키 그대로 */}
@@ -30,6 +31,7 @@ export default async function SettingsHome({ searchParams }: { searchParams: Pro
           <MenuRow href={`mailto:${OPERATOR.email}`} label={t('문의하기')} icon="help" />{/* 11/12 사용자: 이메일 주소는 표시하지 않음(누르면 메일 앱) */}
           <MenuRow href="/my/ai-data" label={t('AI 개선 참여')} icon="data" />
         </MenuSection>
+        </div>
         {/* 11/13 사용자: 홈에 있던 자주 묻는 질문을 프로필 섹션으로. 원문 한국어라 한국어 화면에서만. */}
         {language === 'ko' && <MenuSection title="자주 묻는 질문">
           {faqList().map(([q, a]) => (
