@@ -1,4 +1,4 @@
-import { confirmConversationPersona, closeWelcome, dismissVisitorConsent, passOnboardingProfile, signUp } from './helpers'
+import { confirmConversationPersona, closeWelcome, consentSheet, passOnboardingProfile, signUp } from './helpers'
 import { WELCOME_GRANT } from '../packages/config/src'
 import { expect, test } from '@playwright/test'
 
@@ -10,7 +10,6 @@ const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
  */
 test('onboarding cannot finish without the required terms, and ends with the welcome gift', async ({ page }) => {
   await page.goto(`${BASE}/login`)
-  await dismissVisitorConsent(page)
   await page.getByRole('link', { name: 'Google로 계속하기' }).click()
   await page.getByPlaceholder('이메일').fill(`gate-${Date.now()}@miro.dev`)
   await page.getByRole('button', { name: '계속' }).click()
@@ -43,9 +42,32 @@ test('onboarding cannot finish without the required terms, and ends with the wel
   await expect(page).toHaveURL(`${BASE}/`)
 })
 
+test('the consent sheet opens at sign-up, and agreeing there leaves only the age line', async ({ page }) => {
+  await page.goto(`${BASE}/login`)
+  await expect(consentSheet(page)).toHaveCount(0)
+  await page.getByRole('link', { name: 'Google로 계속하기' }).click()
+  await page.getByPlaceholder('이메일').fill(`consent-${Date.now()}@miro.dev`)
+  await page.getByRole('button', { name: '계속' }).click()
+  await expect(page).toHaveURL(/\/onboarding/)
+  await consentSheet(page).getByRole('button', { name: '동의합니다', exact: true }).click()
+  await expect(consentSheet(page)).toBeHidden()
+
+  await page.getByLabel('닉네임').fill('테스터')
+  await page.getByRole('button', { name: '다음' }).click()
+  await page.getByRole('radio', { name: '밝히지 않음' }).click()
+  await page.getByRole('button', { name: '다음' }).click()
+  await expect(page.getByRole('heading', { name: '캐릭터의 연락을 받아보세요' })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: /서비스 이용약관/ })).toHaveCount(0)
+  const submit = page.getByRole('button', { name: '시작하기', exact: true })
+  await expect(submit).toBeDisabled()
+  await page.getByRole('checkbox', { name: /^\[필수\] 만 / }).click()
+  await submit.click()
+  await expect(page).not.toHaveURL(/\/onboarding/)
+  await closeWelcome(page)
+})
+
 test('a visitor can browse before signing in, and lands back where they were', async ({ page }) => {
   await page.goto(`${BASE}/`)
-  await dismissVisitorConsent(page)
   // 로그인 전 헤더에는 로그인 버튼 대신 알림 종(가입 선물 안내)이 있다 — 헤더 로그인 버튼은 뺐다(ff0009a).
   await expect(page.getByRole('button', { name: '알림, 가입 선물이 기다리고 있어요' })).toBeVisible()
 
@@ -73,7 +95,6 @@ test('signup through entering a roleplay', async ({ page }) => {
   // 로그인 전에도 홈이 먼저다 — 무엇이 있는지 보여주고 나서 묻는다.
   await page.goto(`${BASE}/`)
   await expect(page).toHaveURL(/\/home/)
-  await dismissVisitorConsent(page)
   await expect(page.getByText('토마스').first()).toBeVisible()
   // 헤더의 알림 종도 화면을 떠나지 않고 로그인 시트로 묻는다 — 홈이 뒤에 그대로 남고, 돌아올 곳은 홈이다.
   await page.getByRole('button', { name: '알림, 가입 선물이 기다리고 있어요' }).click()

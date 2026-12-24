@@ -1,14 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
-/** Dismiss the optional first-visit sheet; account onboarding tests verify their own required consent. */
-export async function dismissVisitorConsent(page: Page) {
-  const sheet = page.getByRole('dialog', { name: 'MIRO를 시작하기 전에', exact: true })
-  await sheet.waitFor({ state: 'visible', timeout: 1500 }).catch(() => undefined)
-  if (await sheet.isVisible()) {
-    await sheet.getByRole('button', { name: '닫기', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  }
-}
+/** 가입 화면을 열면 먼저 뜨는 약관 동의 시트(12/24 — 전에는 첫 방문 때 떴다). */
+export const consentSheet = (page: Page) => page.getByRole('dialog', { name: 'MIRO를 시작하기 전에', exact: true })
 
 /**
  * 소셜 로그인(개발 시뮬레이션)으로 새 계정을 만들고 온보딩(언어·닉네임·성별·생년월일·약관)까지 통과한다. 사용한 이메일을 돌려준다.
@@ -18,7 +11,6 @@ export async function dismissVisitorConsent(page: Page) {
 export async function signUp(page: Page, base: string, email = `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@miro.dev`, opts: { persona?: boolean } = {}): Promise<string> {
   // 이미 로그인 화면이면 그대로 진행한다 — 다시 이동하면 ?next= 가 날아간다.
   await ensureLoginEntry(page, base)
-  await dismissVisitorConsent(page)
   await page.getByRole('link', { name: 'Google로 계속하기' }).click()
   await expect(page).toHaveURL(/\/auth\/mock\/google/)
   await page.getByPlaceholder('이메일').fill(email)
@@ -70,8 +62,10 @@ export async function confirmConversationPersona(page: Page) {
   }
 }
 
-/** 현재 가입 흐름: 취향 단계 없이 필수 생년월일을 입력하고 약관 단계 앞에서 멈춘다. */
+/** 현재 가입 흐름: 동의 시트를 닫고(마지막 단계에서 약관 전체를 받는다) 닉네임·성별을 채워 약관 단계 앞에서 멈춘다. */
 export async function passOnboardingProfile(page: Page, nickname = '테스터') {
+  await consentSheet(page).getByRole('button', { name: '닫기', exact: true }).click()
+  await expect(consentSheet(page)).toBeHidden()
   await page.getByLabel('닉네임').fill(nickname)
   await page.getByRole('button', { name: '다음' }).click()
   await page.getByRole('radio', { name: '밝히지 않음' }).click()
@@ -111,7 +105,6 @@ export async function realityCharacter(page: Page, slug = 'thomas'): Promise<str
 export async function signInAgain(page: Page, base: string, email: string): Promise<string> {
   // 이미 로그인 화면이면 그대로 진행한다 — 다시 이동하면 ?next= 가 날아간다.
   await ensureLoginEntry(page, base)
-  await dismissVisitorConsent(page)
   await page.getByRole('link', { name: 'Google로 계속하기' }).click()
   await page.getByPlaceholder('이메일').fill(email)
   await page.getByRole('button', { name: '계속' }).click()

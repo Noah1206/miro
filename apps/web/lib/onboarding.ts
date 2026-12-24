@@ -61,7 +61,7 @@ export async function precheckNickname(userId: string, nickname: string): Promis
  * 저장. 닉네임은 페르소나 이름으로 저장한다 — 길이·빈 값이 틀리면 닉네임 단계로 돌려보낸다.
  * 가입 보상은 계정당 한 번 — (provider 'welcome', 사용자 id) UNIQUE 가 두 번째 지급을 막는다.
  */
-export async function completeOnboarding(userId: string, input: OnboardingInput, consentAt?: string): Promise<({ ok: true; welcomed: boolean }) | ({ ok: false } & OnboardingError)> {
+export async function completeOnboarding(userId: string, input: OnboardingInput): Promise<({ ok: true; welcomed: boolean }) | ({ ok: false } & OnboardingError)> {
   const existing = await getPersona(userId)
   // 닉네임 단계에서 미리 저장해 둔 이름이면(precheckNickname) 성별만 맞춘다.
   const saved = existing?.name === input.nickname
@@ -72,7 +72,7 @@ export async function completeOnboarding(userId: string, input: OnboardingInput,
   const now = new Date()
   await db.transaction(async (tx) => {
     // 국외 이전 동의는 처리방침 버전으로 따로 남긴다(REQUIRED_TERMS 가 체크를 보장한다).
-    await tx.insert(termsConsents).values({ userId, termsVersion: termsVersion(now), privacyVersion: privacyVersion(now), transferVersion: privacyVersion(now), ...(consentAt ? { agreedAt: new Date(consentAt) } : {}) })
+    await tx.insert(termsConsents).values({ userId, termsVersion: termsVersion(now), privacyVersion: privacyVersion(now), transferVersion: privacyVersion(now) })
     const consents = { language: input.language, marketingConsentAt: input.marketing ? now : null, nightMarketingConsentAt: input.nightMarketing ? now : null }
     await tx.insert(userSettings).values({ userId, ...consents })
       .onConflictDoUpdate({ target: userSettings.userId, set: { ...consents, updatedAt: now } })

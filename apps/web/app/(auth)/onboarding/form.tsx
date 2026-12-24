@@ -9,10 +9,10 @@ import { box } from '@/app/(main)/create/form-parts'
 import { duration, ease, press, spring } from '@/lib/motion/tokens'
 import { ONBOARDING_STEPS, REQUIRED_TERMS } from '@/lib/onboarding-options'
 import { useLanguage, useT } from '@/lib/i18n/client'
-import type { VisitorConsent } from '@/lib/visitor-consent'
 import { msg } from '@/lib/i18n'
 import { useRouter } from 'next/navigation'
 import { checkNickname, finishOnboarding } from './actions'
+import { ConsentSheet } from './consent-sheet'
 import { markPushAsked, settingsPath, subscribeToPush } from '@/components/push-subscribe'
 
 const COPY = [
@@ -45,7 +45,7 @@ const NEXT_RADIUS = 16
  * 11/20 사용자: 언어 단계는 뺐다 — 지금 화면 언어(기기 언어·쿠키)로 저장한다. 설정의 언어 메뉴도 같은 날 뺐다.
  * 값은 이 컴포넌트가 들고 있다가 마지막 단계에서 숨은 칸으로 한 번에 보낸다. 서버가 틀린 칸을 알려 주면 그 단계로 돌아간다.
  */
-export function OnboardingForm({ visitorConsent, minAge, allowChild = false }: { visitorConsent: VisitorConsent | null; minAge: 14 | 19; allowChild?: boolean }) {
+export function OnboardingForm({ minAge, allowChild = false }: { minAge: 14 | 19; allowChild?: boolean }) {
   const reduce = useReducedMotion()
   const t = useT()
   const language = useLanguage()
@@ -53,7 +53,10 @@ export function OnboardingForm({ visitorConsent, minAge, allowChild = false }: {
   const [step, setStep] = useState(1)
   const [nickname, setNickname] = useState('')
   const [gender, setGender] = useState('')
-  const [checked, setChecked] = useState<Record<string, boolean>>(visitorConsent ? { terms: true, privacy: true, transfer: true, ai: true, marketing: visitorConsent.marketing, nightMarketing: visitorConsent.nightMarketing } : {})
+  const [checked, setChecked] = useState<Record<string, boolean>>({})
+  // 동의 시트에서 동의하면 마지막 단계는 나이·알림만 묻고, 그냥 닫으면 마지막 단계에서 약관 전체를 받는다.
+  const [consent, setConsent] = useState<'ask' | 'agreed' | 'closed'>('ask')
+  const agreed = consent === 'agreed'
   const [error, setError] = useState<string | null>(null)
   // 11/20 '만 14세 미만 — 보호자 동의'(시행일부터, allowChild). 나이 줄과 둘 중 하나만 켜진다.
   const [under14, setUnder14] = useState(false)
@@ -91,7 +94,7 @@ export function OnboardingForm({ visitorConsent, minAge, allowChild = false }: {
   const requiredOk = REQUIRED_TERMS.every((k) => checked[k] || (k === 'age' && under14))
   const allOn = TERMS.every((t) => checked[t.key])
   const agreeAll = (on: boolean) => setChecked(Object.fromEntries(TERMS.map((t) => [t.key, on])))
-  const copy = visitorConsent && step === 3 ? { title: msg('캐릭터의 연락을 받아보세요'), lead: msg('약관 동의는 완료됐어요. 이 기기에서 알림을 받을지만 설정해 주세요.') } : COPY[step - 1]!
+  const copy = agreed && step === 3 ? { title: msg('캐릭터의 연락을 받아보세요'), lead: msg('약관 동의는 완료됐어요. 이 기기에서 알림을 받을지만 설정해 주세요.') } : COPY[step - 1]!
   const fail = (why: string, path: string | null = null) => { focusHeading.current = true; setError(why); setPushPath(path) }
   /**
    * 브라우저 알림 권한을 묻는다. 허용이면 true. 웹 알림이 없는 브라우저(홈 화면에 추가하지 않은 iPhone, 카톡·인스타 안 브라우저 등)는
@@ -144,7 +147,9 @@ export function OnboardingForm({ visitorConsent, minAge, allowChild = false }: {
       .then(() => { flushSync(() => setAsking(false)); pushHandled.current = true; form.requestSubmit(submitter) })
   }
 
-  return (
+  return (<>
+    <ConsentSheet open={consent === 'ask'} onClose={() => setConsent('closed')}
+      onAgree={(optional) => { setChecked((c) => ({ ...c, ...optional, terms: true, privacy: true, transfer: true, ai: true })); setConsent('agreed') }} />
     <form action={action} onSubmit={askPushThenSubmit} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && step < ONBOARDING_STEPS) e.preventDefault() }}>
       <input type="hidden" name="language" value={language} />
@@ -189,9 +194,9 @@ export function OnboardingForm({ visitorConsent, minAge, allowChild = false }: {
           {step === 3 && (
             // 약관은 글자 줄로 — 토스 약관 동의 화면처럼(2026-09-30 요청): 위에 큰 '전체 동의'(동그라미 체크), 아래에 항목 줄(작은 체크 + 글자 + 보기 화살표).
             <div>
-              {!visitorConsent && <TermsCheck all checked={allOn} title={t('전체 동의')} onToggle={() => { agreeAll(!allOn); if (!allOn && !checked.push) turnOnPush() }} />}
+              {!agreed && <TermsCheck all checked={allOn} title={t('전체 동의')} onToggle={() => { agreeAll(!allOn); if (!allOn && !checked.push) turnOnPush() }} />}
               <hr style={{ border: 0, borderTop: '1px solid var(--color-border)', margin: '8px 0' }} />
-              {TERMS.filter(item => !visitorConsent || item.key === 'push' || item.key === 'age').map((item) => (
+              {TERMS.filter(item => !agreed || item.key === 'push' || item.key === 'age').map((item) => (
                 <TermsCheck key={item.key} checked={!!checked[item.key]} title={item.key === 'age' && minAge === 14 ? t('[필수] 만 14세 이상이에요') : t(item.title)} sub={'sub' in item ? t(item.sub) : undefined}
                   onToggle={() => toggleTerm(item.key)}
                   link={'href' in item ? { href: item.href, label: t('{title} 전문 보기', { title: t(item.title) }) } : undefined} />
@@ -215,7 +220,7 @@ export function OnboardingForm({ visitorConsent, minAge, allowChild = false }: {
         </motion.div>
       </AnimatePresence>
     </form>
-  )
+  </>)
 }
 
 function NicknameField({ value, onChange, onEnter, invalid }: { value: string; onChange: (v: string) => void; onEnter: () => void; invalid: boolean }) {

@@ -1,6 +1,3 @@
-import { currentUser } from '@/lib/auth'
-import { visitorConsent } from '@/lib/visitor-consent'
-import { VisitorConsent } from '@/components/visitor-consent'
 import type { Metadata, Viewport } from 'next'
 import { voicePaused } from '@miro/config'
 import Script from 'next/script'
@@ -59,7 +56,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: '#1c1c1c', width: 'device-width', initialScale: 1, viewportFit: 'cover', interactiveWidget: 'resizes-visual' }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const needsConsent = !(await currentUser()) && !(await visitorConsent())
   const language = await getLanguage()
   const t = await getT()
   return (
@@ -86,7 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <LanguageProvider language={language} messages={messagesFor(language)}>
-          <a href="#main" className="skip-link">{t('본문으로 건너뛰기')}</a><Providers>{children}<VisitorConsent needed={needsConsent} /></Providers>
+          <a href="#main" className="skip-link">{t('본문으로 건너뛰기')}</a><Providers>{children}</Providers>
         </LanguageProvider>
         {/* 11/13 운영자 현황용 '지금 접속 중' 신호(화면엔 아무것도 그리지 않음). */}
         <PresenceBeacon />
