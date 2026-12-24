@@ -18,6 +18,10 @@
   }
   .headerTools > [data-header-wallet], .headerProfile { background: var(--color-surface-2) !important; }
   .headerTools > [data-header-wallet]:hover, .headerProfile:hover, .headerProfile[aria-expanded='true'] { background: var(--color-surface-3) !important; }
+  /* 12/24 사용자: 다크에서 잔액 알약 바탕을 더 옅은(밝은) 회색으로 — --color-surface-2 는 화면 바탕과 거의 같아 묻혔다. 올리면 한 단계 더. 라이트·프로필 알약은 그대로.
+     값을 박은 이유: 회색 토큰이 화면마다(만들기·작품 상세) 달라, 어느 화면에서나 헤더가 같은 색이게. */
+  :global(html:not([data-theme='light'])) .headerTools > [data-header-wallet] { background: #333333 !important; }
+  :global(html:not([data-theme='light'])) .headerTools > [data-header-wallet]:hover { background: #3c3c3c !important; }
   /* 12/18 사용자: 19 토글은 올렸을 때 둘레 띠(바탕) 없이 스위치 안쪽 색만 한 단계 짙게. */
   .headerTools [role='switch'] > span > span:last-child { transition: filter .15s; }
   .headerTools [role='switch']:hover > span > span:last-child { filter: brightness(.85); }
