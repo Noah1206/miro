@@ -188,7 +188,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
     if (!purchase.current || purchase.current.productId !== key) purchase.current = { productId: key, requestId: crypto.randomUUID() }
     const attempt = purchase.current
     try {
-      // 12/24 결과를 아직 모르는 결제가 있으면 창을 또 열지 않고 그 결제부터 확인한다 — 이미 낸 주문으로 다시 시작하면 '실패'로 나와 계좌이체로 넘어갔다(두 번 내게 됨).
+      // 12/24 결과를 아직 모르는 결제가 있으면 창을 또 열지 않고 그 결제부터 확인한다 — 이미 낸 결제 번호로 창을 또 열면 포트원이 거절하고, 그다음에 누르면 새 결제가 됐다(두 번 내게 됨).
       if (!attempt.paymentId) {
         const started = await startCardPayment(choice, attempt.requestId, !!wallet?.minor)
         if (token !== epoch.current) return
@@ -215,9 +215,11 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
       } else if (confirmed.status === 'pending') { setError(msg('결제를 확인하고 있어요. 잠시 후 잔액에 반영돼요.')); setState('idle') }
       else { purchase.current = null; setError(msg('결제가 완료되지 않았어요. 카드에서 빠져나간 금액이 있으면 자동으로 취소돼요.')); setState('failed'); toBank = confirmed.status === 'failed' || confirmed.status === 'cancelled' }
     } catch { if (token === epoch.current) { setError(msg('결제 상태를 확인하지 못했어요. 잠시 후 잔액을 확인해 주세요.')); setState('failed') } }
-    finally { if (token === epoch.current) locked.current = false }
-    // 12/15 사용자: 실패는 위에서 내려오는 실패 토스트로 알리고, 같은 금액의 계좌이체 주문을 바로 연다.
-    if (toBank && token === epoch.current) { toast(t('결제에 실패하였습니다.'), 'error'); await checkout(choice) }
+    finally {
+      if (token === epoch.current) locked.current = false
+      // 12/15 사용자: 실패는 위에서 내려오는 실패 토스트로 알리고, 같은 금액의 계좌이체 주문을 바로 연다. (위에서 return 해도 지나도록 finally 안에 둔다 — 12/24 전에는 밖에 있어 창을 닫거나 열지 못했을 때 넘어가지 않았다)
+      if (toBank && token === epoch.current) { toast(t('결제에 실패하였습니다.'), 'error'); await checkout(choice) }
+    }
   }
 
   async function checkout(choice = selected) {
