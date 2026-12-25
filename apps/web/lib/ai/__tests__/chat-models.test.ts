@@ -3,6 +3,8 @@ import { ModelRegistry, AIOrchestrator } from '@miro/providers'
 import { POLICY } from '@miro/config'
 import { chatModelOptions, resolveChatModel } from '../chat-models'
 const plan = vi.hoisted(() => vi.fn(async () => 'free'))
+const pass = vi.hoisted(() => vi.fn(async () => false))
+vi.mock('@/lib/usage/creator-reward', () => ({ CARBON_PASS_MODEL: 'basic', carbonPassActive: pass }))
 vi.mock('@/lib/usage/guard', () => ({ effectivePlan: plan }))
 // 11/26 가입 1년 할인: 값을 낼 때 가입일을 DB 에서 읽는다 — 단위 테스트는 DB 없이, '회원 없음'(= 할인 받는 사람, 방문자와 같은 값)으로 답하는 가짜 조회를 쓴다.
 vi.mock('@miro/db', async original => {
@@ -87,6 +89,13 @@ describe('chat model choice', () => {
   })
   it('never lets an unknown choice pass itself off as unmetered chat', async () => {
     for (const forged of ['echo', 'MIRO', 'free', '']) await expect(resolveChatModel('u', forged)).rejects.toThrow('invalid')
+  })
+  it('marks only the pass model as sendable without alpha while the carbon pass is on', async () => {
+    expect((await chatModelOptions('u')).choices.some(c => c.free)).toBe(false)
+    pass.mockResolvedValueOnce(true)
+    const free = (await chatModelOptions('u')).choices.filter(c => c.free)
+    expect(free.length).toBeGreaterThan(0)
+    expect(free.every(c => c.id.startsWith('model:basic:'))).toBe(true)
   })
   it('both are ready together, and neither without a dialogue model', async () => {
     expect(await chatModelOptions('u')).toMatchObject({ freeReady: true, proReady: true })

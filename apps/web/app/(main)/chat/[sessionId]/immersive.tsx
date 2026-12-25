@@ -10,6 +10,7 @@ import { playVoiceSelection, type VoicePlaybackStatus } from '@/lib/voice-playba
 import { VoiceStreamPlayer } from '@/lib/voice-stream'
 import { sfxClips, voicedClip } from '@/lib/voice-sfx'
 import { useTurns } from './turns'
+import { useChatModel } from './model-picker'
 import type { Msg } from './messages'
 import { SpeechPanel } from './speech-panel'
 import styles from './chat.module.css'
@@ -40,11 +41,13 @@ let alphaNoticed = false
 // 토글을 누른 손가락으로 재생을 한 번 열어 둔다 — iOS 는 제스처 밖에서 처음 만든 소리를 막는다.
 const SILENT = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
 
-export function ImmersiveProvider({ sessionId, media, portrait, children, initialMessages=[], characterName, voiceSpeakers=[], enabled=false, soon=false, adult=false }: { sessionId: string; media: CharacterMedia; portrait?: string | null; children: ReactNode; initialMessages?:Msg[];characterName?:string
+export function ImmersiveProvider({ sessionId, media, portrait, children, initialMessages=[], characterName, voiceSpeakers=[], enabled=false, soon=false, adult=false, freeModels=[] }: { sessionId: string; media: CharacterMedia; portrait?: string | null; children: ReactNode; initialMessages?:Msg[];characterName?:string
   /** 히로인별 목소리가 있는 이름(11/4) — 서버(lib/speech/access)와 같은 목록이어야 part 번호가 맞는다. */
   voiceSpeakers?:string[];enabled?:boolean;
   /** 11/23 사용자: 일상 대화에 빠는 소리가 났다 — 효과음(살·빠는·헛구역질)은 언베일 켠 방에서만. */
   adult?:boolean
+  /** 12/25 알파 없이 보낼 수 있는 모델 선택지(카본 무료권) — 이 모델을 고른 동안에는 알파가 부족해도 음성이 이어진다. */
+  freeModels?:string[]
   /** 11/12 음성 서버가 멈춰 있는 동안(MIRO_VOICE_PAUSED=1) — 켤 수 없고 방 메뉴에 '곧 열림' 으로만 보인다. */
   soon?:boolean }) {
   const key = `miro:immersive:${sessionId}`
@@ -179,9 +182,9 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   const lastWake=useRef(0)
   // 12/25 사용자: 알파가 부족해 새 답을 못 받으면 서버가 깨우지 않고(409) 베타도 빼지 않는다. 음성은 켜 둔다 — 다시 듣기는 그대로 되고, 알파가 채워지면 바로 이어진다.
   // notice — 방에 들어올 때·켤 때만 알린다(글을 쓰는 중에 충전 시트가 뜨지 않게, 그때는 보내기가 알린다).
-  const alphaLow=useRef(false)
+  const alphaLow=useRef(false),freeModel=freeModels.includes(useChatModel().model),free_=useRef(freeModel);free_.current=freeModel
   const outOfAlpha=(notice:boolean)=>{alphaLow.current=true;if(!notice||alphaNoticed)return;alphaNoticed=true;toast(t('알파가 부족해 음성 모드를 멈췄어요. 베타는 줄지 않아요'));openRecharge()}
-  const sendWake=(notice=false)=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta()}).catch(()=>{})}
+  const sendWake=(notice=false)=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId,free:free_.current}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta()}).catch(()=>{})}
   const wake=()=>{if(on&&!soon&&Date.now()-lastWake.current>120_000)sendWake()}
   // 11/24 사용자: 토글을 끄거나 브라우저를 닫으면 Modal 을 유지하지 않는다 — 끌 때·방을 나갈 때·탭을 닫을 때 서버에 알린다(탭이 닫히는 중에도 가도록 sendBeacon).
   const leave=()=>{lastWake.current=0;const body=JSON.stringify({leave:true})
@@ -196,15 +199,15 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   useEffect(()=>{if(on&&!soon)sendWake(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[on,sessionId,soon])
-  // 충전·출석으로 알파가 다시 차면 2분 간격을 기다리지 않고 깨운다.
-  const enoughAlpha=(wallet?.available??0)>=MIN_TURN_BALANCE
+  // 충전·출석으로 알파가 다시 차거나 무료 모델로 바꾸면 2분 간격을 기다리지 않고 깨운다.
+  const enoughAlpha=freeModel||(wallet?.available??0)>=MIN_TURN_BALANCE
   useEffect(()=>{if(on&&!soon&&enoughAlpha&&alphaLow.current)sendWake()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[enoughAlpha])
   // 11/19 음성 모드가 켜져 있고 화면이 보이는 동안 1분마다 '아직 듣는 중' — 신호가 끊기면 서버가 몇 분 안에 꺼진다(api/tts route).
   useEffect(()=>{
     if(!on)return
-    const beat=()=>{if(document.visibilityState==='visible')void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({beat:true}),keepalive:true}).then(r=>{if(r.status===402)outOfBeta()}).catch(()=>{})}
+    const beat=()=>{if(document.visibilityState==='visible')void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({beat:true,free:free_.current}),keepalive:true}).then(r=>{if(r.status===402)outOfBeta()}).catch(()=>{})}
     const id=setInterval(beat,60_000)
     document.addEventListener('visibilitychange',beat)
     return()=>{clearInterval(id);document.removeEventListener('visibilitychange',beat)}

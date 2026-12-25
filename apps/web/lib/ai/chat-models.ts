@@ -2,6 +2,7 @@ import { adultRegistry, registryFromEnv, providerFromEnv, type ModelDefinition }
 import { POLICY, tokenPricing, tokenQuote, tokenRates, tokensForCost, productionRuntime } from '@miro/config'
 import { db, users } from '@miro/db'
 import { eq } from 'drizzle-orm'
+import { CARBON_PASS_MODEL, carbonPassActive } from '@/lib/usage/creator-reward'
 
 export type ChatModel = string
 /** 11/19 사용자: 오픈 이벤트 — 11/20~11/26(KST) 채팅방 Haiku 대화는 토큰을 깎지 않는다(음성 턴은 평소대로). ponytail: 날짜 고정, 다음 이벤트 때 env 로. */
@@ -213,6 +214,8 @@ export async function chatModelOptions(userId: string, adult = false) {
   try {
     const base = tokenPricing()
     const discounted = await welcomeDiscount(userId)
+    // 12/25 카본 무료권 — 서버는 알파가 없어도 받는데 화면이 무료인 줄 몰라 보내기를 막았다. 방문자(빈 id)는 없음, 조회가 실패하면 평소대로 알파로.
+    const pass = !!userId && await carbonPassActive(userId).catch(() => false)
     const choices: ChatModelChoice[] = choiceModels(adult).flatMap(({ key, model }) => LENGTHS.map(length => {
       const pricing = pricingFor(model, discounted, base)
       const tier = POLICY.chatTier[TIER_OF[length]]
@@ -222,7 +225,7 @@ export async function chatModelOptions(userId: string, adult = false) {
       const cap = turnCap(model, floor)
       const typical = Math.min(quote.maximumTokens, cap, Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
       return { id: choiceId(key, length), name: displayName(model.providerModelId) + (freeChatTurn(model.id) ? ' · 무료' : ''), provider: model.provider, length: tier.replyLength,
-        maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id),
+        maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && model.id === CARBON_PASS_MODEL,
         ...(discounted ? { listTokens: Math.round(typical / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}) }
     }))
     return { freeReady: choices.length > 0, proReady: choices.length > 0, choices }

@@ -131,7 +131,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   const thinking = useChosenThinking()
   const [pacing] = useChatPace()   // 11/24 전개 설정 — 이 기기에서 고른 값을 턴마다 싣는다
   const thinkScale = thinking ? ({ low: 1, medium: 2, high: 3, xhigh: 4, max: 5 } as const)[thinking] : 1
-  const tokenCeiling = choice ? Math.min(choice.maximumTokens * thinkScale, wallet?.available ?? choice.maximumTokens * thinkScale) : undefined
+  const tokenCeiling = choice ? Math.min(choice.maximumTokens * thinkScale, choice.free ? Infinity : wallet?.available ?? Infinity) : undefined
   const previousModel = useRef(model)
   useEffect(() => { if (previousModel.current !== model) { setRequestId(crypto.randomUUID()); previousModel.current = model } }, [model])
   const [requestId, setRequestId] = useState('')

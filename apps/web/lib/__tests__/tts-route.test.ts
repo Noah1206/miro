@@ -44,6 +44,9 @@ describe('authenticated committed dialogue to TTS', () => {
     expect(wake.status).toBe(409); expect(await wake.json()).toEqual({ error: 'alpha_balance_low' })
     expect((await POST(req({ beat: true }))).status).toBe(204)
     expect(h.spend).not.toHaveBeenCalled()
+    h.pass = true   // 무료권이 있어도 카본이 아닌 모델을 고른 동안에는 답을 못 받는다
+    expect((await POST(req({ wake: true, free: false }))).status).toBe(409)
+    h.pass = false
     expect((await POST(req({ part: 0 }))).status).toBe(200)
     expect(h.spend).toHaveBeenCalledOnce()
     expect((await POST(req({ beat: true }))).status).toBe(204)
