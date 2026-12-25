@@ -6,9 +6,11 @@ import { privacyVersion, termsVersion } from '@/lib/legal'
 import { uploadCharacterImage } from '@/lib/storage/images'
 import { activateUserVoice, issueVoicePrompt, readVoicePrompt, createUserVoice, retireUserVoices, updateUserVoice, type VoiceUploadError } from '@/lib/voice'
 import { isUuid } from '@/lib/uuid'
+import { asForm } from '@/lib/form-input'
 
 /** 녹음 올리기 — 동의 두 개(본인 목소리·복제와 서비스 사용)는 필수, 공개·언베일 사용은 선택. */
 export async function createVoice(form: FormData): Promise<{ id: string } | { error: VoiceUploadError }> {
+  form = asForm(form)
   const user = await requireUser()
   if (!feature('characterVoice')) return { error: 'unavailable' }
   const audio = form.get('audio')
@@ -43,7 +45,7 @@ export async function activateVoice(id: string): Promise<boolean> {
 
 export async function setVoiceOption(id: string, patch: { shared?: boolean; adultAllowed?: boolean }) {
   const user = await requireUser()
-  await updateUserVoice(user.id, id, { ...(typeof patch.shared === 'boolean' ? { shared: patch.shared } : {}), ...(typeof patch.adultAllowed === 'boolean' ? { adultAllowed: patch.adultAllowed } : {}) })
+  await updateUserVoice(user.id, id, { ...(typeof patch?.shared === 'boolean' ? { shared: patch.shared } : {}), ...(typeof patch?.adultAllowed === 'boolean' ? { adultAllowed: patch.adultAllowed } : {}) })
   revalidatePath('/my/voices')
 }
 

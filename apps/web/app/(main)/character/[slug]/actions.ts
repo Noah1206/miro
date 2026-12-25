@@ -4,10 +4,14 @@ import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 import { createRoleplaySession } from '@/lib/simulation/start'
 import { track } from '@/lib/analytics/track'
+import { asForm } from '@/lib/form-input'
 
 /** 역할극 시작 (n18). 세션 생성 규칙은 lib/simulation/start 에 있다 — 알파와 같은 경로. */
 export async function startRoleplay(key: string, form?: FormData): Promise<void> {
   const user = await requireUser()
+  // 12/25 브라우저가 보낸 값의 종류를 확인한다 — 문자열·폼이 아니면 서버 오류가 났다.
+  if (typeof key !== 'string') redirect('/')
+  const f = form === undefined ? undefined : asForm(form)
   // 12/4 보안: 가입 동의(약관·국외 이전·만 14세 미만 보호자 동의)는 화면((main) 레이아웃)에서만 막아, 액션을 직접 부르면 동의 없이 방이 열렸다.
   const pending = await (await import('@/lib/consent-gate')).consentRedirect(user.id)
   if (pending) redirect(pending)
@@ -17,8 +21,8 @@ export async function startRoleplay(key: string, form?: FormData): Promise<void>
   const c = await getCharacterByKey(key, user.id)
   if (c?.adultOnly && c.ownerId !== user.id && !(await homeUnveilEnabled(user.id))) redirect(`/character/${key}`)
   // 고른 시작 상황(상세 화면의 도입부 칩). 이미 대화방이 있으면 무시되고 이어진다.
-  const scene = form?.get('scene')
-  const s = await createRoleplaySession(user.id, key, { scene: typeof scene === 'string' ? scene : undefined, fresh: form?.get('fresh') === '1' })
+  const scene = f?.get('scene')
+  const s = await createRoleplaySession(user.id, key, { scene: typeof scene === 'string' ? scene : undefined, fresh: f?.get('fresh') === '1' })
   if (s.created) {
     void track(user.id, 'character_selected', { characterId: s.characterId, official: s.isOfficial })
     void track(user.id, 'rp_started', { sessionId: s.sessionId, characterId: s.characterId })

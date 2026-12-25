@@ -7,6 +7,7 @@ import { characters, db, messages, roleplaySessions } from '@miro/db'
 import { requireUser } from '@/lib/auth'
 import { adultModeGateFor } from '@/lib/ops/safety'
 import { auxiliaryLLM } from '@/lib/simulation/mock-llm'
+import { isUuid } from '@/lib/uuid'
 
 const Choice = z.object({ pick: z.number().int().min(0).max(50) })
 
@@ -16,7 +17,7 @@ const Choice = z.object({ pick: z.number().int().min(0).max(50) })
  */
 export async function pickBgm(sessionId: string, current: string | null): Promise<string | null> {
   const user = await requireUser()
-  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return null
+  if (!isUuid(sessionId)) return null
   const [room] = await db.select({ bgm: characters.bgm, name: characters.name, characterId: characters.id }).from(roleplaySessions)
     .innerJoin(characters, eq(characters.id, roleplaySessions.characterId))
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, user.id), isNull(roleplaySessions.deletedAt))).limit(1)

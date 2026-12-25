@@ -19,6 +19,7 @@ import { selectableEnsemble, selectableVoice } from '@/lib/voice'
 import { scheduleRelationshipProfile } from '@/lib/relationship-profile'
 import { scheduleVoiceCast } from '@/lib/voice-cast'
 import { noteCarbonPass } from '@/lib/ops/alerts'
+import { isForm } from '@/lib/form-input'
 
 /**
  * 편집 저장. 만들기와 같은 폼, 같은 읽는 법(parse.ts).
@@ -28,10 +29,12 @@ import { noteCarbonPass } from '@/lib/ops/alerts'
  */
 /** 12/19 편집 폼이 부르는 저장 — 고칠 수 있는 실패는 오류 코드로 돌려준다(만들기의 saveCharacterForm 과 같다). */
 export async function updateCharacterForm(characterId: string, form: FormData): Promise<string | { error: SaveError }> {
+  if (!isForm(form)) return { error: 'NAME_REQUIRED' }
   try { return await updateCharacter(characterId, form) } catch (e) { const code = saveErrorOf(e); if (code) return { error: code }; throw e }
 }
 
 export async function updateCharacter(characterId: string, form: FormData): Promise<string> {
+  if (!isForm(form)) throw new Error('NAME_REQUIRED')
   const user = await requireUser()
   const owned = await getOwnedCharacter(characterId, user.id)
   if (!owned) notFound()

@@ -5,13 +5,13 @@ import { observe } from '@/lib/observe'
 import { isMinor } from '@/lib/payments/minor'
 import { CardPaymentUnavailableError, createCardOrder, settleCardPayment } from '@/lib/payments/portone-card'
 import { walletSnapshot } from '@/lib/wallet/service'
+import { isUuid } from '@/lib/uuid'
 
-const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 
 /** 카드 결제 시작(11/13) — 브라우저는 상품 id 만 보낸다. 금액·주문명은 서버가 정해 결제창에 넘길 값으로 돌려준다. */
 export async function startCardPayment(selection: string, requestId: string, guardianConsent = false) {
   const user = await requireUser()
-  if (!UUID.test(requestId) || typeof selection !== 'string' || !selection.startsWith('recharge:')) return { ok: false as const, error: msg('주문 정보를 확인해 주세요.') }
+  if (!isUuid(requestId) || typeof selection !== 'string' || !selection.startsWith('recharge:')) return { ok: false as const, error: msg('주문 정보를 확인해 주세요.') }
   // 계좌이체와 같은 규칙 — 만 19세 미만은 법정대리인 동의 확인 후에만(민법 제5조). 동의 기록은 취소 요청 때 대조한다.
   if (await isMinor(user.id)) {
     if (guardianConsent !== true) return { ok: false as const, error: msg('법정대리인(부모님) 동의를 확인해 주세요.') }

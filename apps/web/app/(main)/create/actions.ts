@@ -25,6 +25,7 @@ import { inWrittenOrder } from '@/lib/simulation/commit'
 import { selectableEnsemble, selectableVoice } from '@/lib/voice'
 import { scheduleRelationshipProfile } from '@/lib/relationship-profile'
 import { scheduleVoiceCast } from '@/lib/voice-cast'
+import { asForm, isForm } from '@/lib/form-input'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -39,10 +40,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  */
 /** 12/19 만들기 폼이 부르는 저장 — 고칠 수 있는 실패는 오류 코드로 돌려준다(그 밖은 그대로 던진다). */
 export async function saveCharacterForm(form: FormData): Promise<string | { error: SaveError }> {
+  if (!isForm(form)) return { error: 'NAME_REQUIRED' }
   try { return await saveCharacter(form) } catch (e) { const code = saveErrorOf(e); if (code) return { error: code }; throw e }
 }
 
 export async function saveCharacter(form: FormData): Promise<string> {
+  if (!isForm(form)) throw new Error('NAME_REQUIRED')
   const user = await requireUser()
   const p = parseCharacterForm(form)
   if (await isMinor(user.id)) stripAdult(p)
@@ -131,6 +134,7 @@ export async function saveCharacter(form: FormData): Promise<string> {
 
 /** 상황별 사진 한 장(10/28) — 고르자마자 올리고 URL 만 폼에 남긴다. 저장 한 번에 실으면 서버 액션 본문 한도(4MB)를 넘는다. */
 export async function uploadSituationImage(form: FormData): Promise<{ url: string } | { error: string }> {
+  form = asForm(form)
   const user = await requireUser()
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: msg('사진을 고르지 못했어요.') }
@@ -157,6 +161,7 @@ export async function tagSituationImage(url: string, hint = ''): Promise<PhotoTa
  * 작품에 붙는 건 저장할 때(그때 본인이 올린 것인지 다시 본다). 회원당 하루 20번.
  */
 export async function uploadArchiveSite(form: FormData): Promise<{ id: string; url: string } | { error: string }> {
+  form = asForm(form)
   const user = await requireUser()
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: msg('zip 파일을 고르지 못했어요.') }
@@ -178,6 +183,7 @@ export async function describeSituationImage(url: string): Promise<PhotoTagging 
 
 /** 12/8 대화방 화면 zip 올리기 — index.html 사이트면 화면 하나(사이트), 아니면 .jsx·.html 파일마다 화면 하나. 하루 20번. */
 export async function uploadScreensZip(form: FormData): Promise<{ screens: Array<{ name: string; kind: 'html' | 'jsx' | 'site'; code: string }>; skipped?: number } | { error: string }> {
+  form = asForm(form)
   const user = await requireUser()
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: msg('zip 파일을 고르지 못했어요.') }
@@ -191,6 +197,7 @@ export async function uploadScreensZip(form: FormData): Promise<{ screens: Array
 
 /** 11/19 상황별 BGM 파일 하나 올리기 — 사진과 같은 서버 디스크(공개 읽기). */
 export async function uploadBgm(form: FormData): Promise<{ url: string } | { error: string }> {
+  form = asForm(form)
   const user = await requireUser()
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: msg('음악 파일을 고르지 못했어요.') }

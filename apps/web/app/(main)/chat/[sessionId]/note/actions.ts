@@ -20,6 +20,7 @@ export async function listPresets(): Promise<NotePreset[]> {
 /** 이 방에 적용 중인 노트를 저장한다(빈 글이면 지운다). */
 export async function saveRoomNote(sessionId: string, content: string): Promise<boolean> {
   const user = await currentUser()
+  if (typeof content !== 'string') return false
   const note = content.trim()
   if (!user || !isUuid(sessionId) || note.length > NOTE_MAX) return false
   const rows = await db.update(roleplaySessions).set({ userNote: note }).where(room(sessionId, user.id)).returning({ id: roleplaySessions.id })
@@ -29,6 +30,7 @@ export async function saveRoomNote(sessionId: string, content: string): Promise<
 /** 보관함에 저장 — id 가 있으면 그 노트를 고치고, 없으면 새로(회원당 20개까지). 저장된 노트 id 를 돌려준다. */
 export async function savePreset(id: string | null, title: string, content: string): Promise<{ id: string } | 'invalid' | 'full'> {
   const user = await currentUser()
+  if (typeof title !== 'string' || typeof content !== 'string') return 'invalid'
   const t = title.trim().slice(0, TITLE_MAX), c = content.trim()
   if (!user || !t || !c || c.length > NOTE_MAX) return 'invalid'
   if (isUuid(id)) {

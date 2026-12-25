@@ -5,13 +5,14 @@ import { requireUser } from '@/lib/auth'
 import { takeUserQuota } from '@/lib/usage/user-quota'
 import { isMinor } from '@/lib/payments/minor'
 import { isUnveilCommand, parseCommands } from './parse'
+import { isUuid } from '@/lib/uuid'
 
 export type LibraryCommand = CharacterCommand & { id: string; uses: number; mine: boolean; owner: string | null }
 
 /** 명령어 라이브러리(10/19) — 공개된 것 전부와 내 것. 이름·설명으로 거르고 많이 쓰인 순. */
 export async function searchCommands(query: string): Promise<LibraryCommand[]> {
   const user = await requireUser()
-  const q = query.trim().slice(0, 40).replace(/[%_\\]/g, ch => `\\${ch}`)
+  const q = (typeof query === 'string' ? query : '').trim().slice(0, 40).replace(/[%_\\]/g, ch => `\\${ch}`)
   const rows = await db.select({ id: commandBook.id, name: commandBook.name, hint: commandBook.hint, prompt: commandBook.prompt, uses: commandBook.uses, ownerId: commandBook.ownerId, owner: users.displayName })
     .from(commandBook).leftJoin(users, eq(users.id, commandBook.ownerId))
     .where(and(isNull(commandBook.deletedAt), or(eq(commandBook.isPublic, true), eq(commandBook.ownerId, user.id)),
@@ -35,7 +36,7 @@ export async function saveCommand(input: { name: string; hint: string; prompt: s
 /** 라이브러리에서 가져다 붙였다 — 정렬용 횟수만 올린다. */
 export async function markCommandUsed(id: string): Promise<void> {
   const user = await requireUser()
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return
+  if (!isUuid(id)) return
   if (!(await takeUserQuota(user.id, 'command_used', [{ ms: 86_400_000, max: 100 }]))) return   // 12/4 보안: 반복 호출로 라이브러리 순위를 올리지 못하게
   await db.update(commandBook).set({ uses: sql`${commandBook.uses} + 1` }).where(eq(commandBook.id, id))
 }
@@ -43,6 +44,6 @@ export async function markCommandUsed(id: string): Promise<void> {
 /** 내가 올린 명령어를 라이브러리에서 내린다. 이미 붙인 캐릭터의 복사본은 그대로다. */
 export async function removeCommand(id: string): Promise<void> {
   const user = await requireUser()
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return
+  if (!isUuid(id)) return
   await db.update(commandBook).set({ deletedAt: new Date() }).where(and(eq(commandBook.id, id), eq(commandBook.ownerId, user.id)))
 }

@@ -2,6 +2,7 @@ import { desc, eq, sql } from 'drizzle-orm'
 import { creatorPayouts, db, rechargeGrants, sealPii } from '@miro/db'
 import { revisionEffective } from '@/lib/legal/revisions'
 import { commit, earningsBalance, EARNINGS_PROVIDERS, reserve, UsageExceededError } from './guard'
+import { isUuid } from '@/lib/uuid'
 
 /**
  * 창작 보상 3단계(11/11) — 받은 토큰을 현금으로 출금 신청. 운영자가 직접 송금한다(관리자 /payouts).
@@ -49,7 +50,7 @@ export async function requestPayout(opts: { userId: string; tokens: number; real
   if (!realName || realName.length > 40 || !bank || bank.length > 30) throw new PayoutError('invalid_input')
   if (!/^\d{8,20}$/.test(accountNumber)) throw new PayoutError('invalid_account')
   if (!validRrn(rrn)) throw new PayoutError('invalid_rrn')
-  if (!/^[0-9a-f-]{36}$/i.test(opts.requestId)) throw new PayoutError('invalid_request')
+  if (!isUuid(opts.requestId)) throw new PayoutError('invalid_request')
   const sealed = sealPii(rrn)
   const quote = payoutQuote(opts.tokens)
   await db.transaction(async tx => {
@@ -75,7 +76,7 @@ export const TRANSFER_PROVIDER = 'earnings_transfer'
 /** 수익 → 일반 지갑(단방향). 옮긴 토큰은 대화 등에 쓰이고 다시 수익·출금으로 돌아오지 않는다. 받은 쪽 기록 = (provider, 예약 id) 로 한 번만. */
 export async function transferToWallet(opts: { userId: string; amount: number; requestId: string }): Promise<void> {
   if (!Number.isSafeInteger(opts.amount) || opts.amount <= 0) throw new PayoutError('invalid_amount')
-  if (!/^[0-9a-f-]{36}$/i.test(opts.requestId)) throw new PayoutError('invalid_request')
+  if (!isUuid(opts.requestId)) throw new PayoutError('invalid_request')
   await db.transaction(async tx => {
     const reservation = await reserve({ userId: opts.userId, kind: 'earnings_transfer', tokenAmount: opts.amount, onlyProviders: EARNINGS_PROVIDERS, idempotencyKey: `transfer:${opts.userId}:${opts.requestId}` }, tx)
       .catch(e => { throw e instanceof UsageExceededError ? new PayoutError('over_withdrawable') : e })

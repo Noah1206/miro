@@ -93,7 +93,7 @@ async function turnState(userId: string, form: FormData, opts: TurnOpts, resend?
       case 'restricted': return fail(COPY.error.restricted)
       case 'conflict': {
         const id = String(form.get('requestId') ?? '')
-        const valid = /^[0-9a-f-]{36}$/i.test(id)
+        const valid = UUID.test(id)
         const [request] = valid ? await db.select({ status: conversationRequests.status }).from(conversationRequests)
           .where(and(eq(conversationRequests.id, id), eq(conversationRequests.userId, userId), eq(conversationRequests.sessionId, sessionId))).limit(1) : []
         return { ...fail(COPY.error.saveConflict), retryWithSameId: request?.status !== 'failed' }

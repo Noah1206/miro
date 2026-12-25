@@ -23,6 +23,7 @@ export async function listStories(): Promise<StoryCard[]> {
 }
 
 export async function storyBySlug(slug: string): Promise<StoryCard | null> {
+  if (typeof slug !== 'string') return null
   const [r] = await db.select({ id: stories.id, public: stories.public, published: stories.isPublished }).from(stories).where(eq(stories.slug, slug)).limit(1)
   if (!r || (!r.published && !devApiAllowed())) return null
   return { ...(r.public as StoryPublic), id: r.id, published: r.published }

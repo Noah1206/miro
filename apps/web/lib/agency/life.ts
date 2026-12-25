@@ -8,6 +8,7 @@ import { routineFor } from '@/lib/reality/routine'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { createAIWithAdultFallback } from '@/lib/ai/adult-fallback'
 import { roomAdult } from '@/lib/simulation/room-adult'
+import { isUuid } from '@/lib/uuid'
 
 const toEvent = (r: typeof characterLifeEvents.$inferSelect): LifeEvent => ({ id: r.id, occurredAt: r.occurredAt.toISOString(), block: r.block,
   kind: r.kind, summary: r.summary, valence: r.valence, intensity: r.intensity, shareable: r.shareable })
@@ -18,7 +19,7 @@ const toEvent = (r: typeof characterLifeEvents.$inferSelect): LifeEvent => ({ id
  */
 export async function recentLife(sessionId: string, now = new Date(), ids: string[] = []): Promise<LifeEvent[]> {
   const since = new Date(now.getTime() - POLICY.life.contextHours * 3_600_000)
-  const linked = ids.filter(id => /^[0-9a-f-]{36}$/i.test(id))
+  const linked = ids.filter(isUuid)
   const rows = await db.select().from(characterLifeEvents)
     .where(and(eq(characterLifeEvents.sessionId, sessionId), lte(characterLifeEvents.occurredAt, now),
       linked.length ? or(gte(characterLifeEvents.occurredAt, since), inArray(characterLifeEvents.id, linked)) : gte(characterLifeEvents.occurredAt, since)))

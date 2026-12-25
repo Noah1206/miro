@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/auth'
 import { setHomeUnveilFor } from '@/lib/home-mode'
+import { asForm } from '@/lib/form-input'
 
 export async function setHomeUnveil(enabled: boolean, agreed = false) {
   const user = await requireUser()
@@ -50,6 +51,7 @@ export async function supportSend(text: string, image: string | null = null): Pr
 
 /** 문의에 붙일 사진 올리기 — 캐릭터 사진과 같은 검증(형식·5MB·하루 한도). */
 export async function supportUpload(form: FormData): Promise<{ url: string } | { error: string }> {
+  form = asForm(form)
   const user = await requireUser()
   const file = form.get('file')
   if (!(file instanceof File)) return { error: '사진을 골라 주세요.' }

@@ -1,5 +1,6 @@
 import { pushToUser } from '@/lib/push/to-user'
 import { publishSupport } from '@/lib/support'
+import { isUuid } from '@/lib/uuid'
 
 /**
  * 12/12 문의 채팅 — 관리자 콘솔이 답장을 저장한 뒤 부른다(CRON_SECRET, 이 맥 안에서만). 회원 기기로 '답장이 왔어요' 알림.
@@ -9,7 +10,7 @@ export async function POST(req: Request) {
   const secret = process.env.CRON_SECRET
   if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) return new Response(null, { status: 404 })
   const body = await req.json().catch(() => null) as { userId?: unknown; text?: unknown } | null
-  const userId = typeof body?.userId === 'string' && /^[0-9a-f-]{36}$/i.test(body.userId) ? body.userId : null
+  const userId = typeof body?.userId === 'string' && isUuid(body.userId) ? body.userId : null
   if (!userId) return new Response(null, { status: 400 })
   publishSupport(userId)   // 열려 있는 문의 창에는 바로
   const sent = await pushToUser(userId, { title: '미로 문의 답장이 왔어요', body: String(body?.text ?? '').slice(0, 80), url: '/?support=1', tag: 'support' }).catch(() => null)

@@ -8,11 +8,13 @@ import { setContactPermission } from '@/lib/stories/view'
 import { db, userSettings } from '@miro/db'
 import { storyUnveilAllowed } from '@/lib/home-mode'
 import { msg } from '@/lib/i18n'
+import { asForm } from '@/lib/form-input'
 
 export type StartState = { error: string | null }
 
 /** 주인공 설정을 받아 회차를 시작하거나(새 회차) 이어 간다. */
 export async function startStory(slug: string, _prev: StartState, form: FormData): Promise<StartState> {
+  form = asForm(form)
   const user = await currentUser()
   if (!user) return { error: '로그인이 필요해요.' }
   const story = await storyBySlug(slug)
@@ -32,12 +34,13 @@ export async function startStory(slug: string, _prev: StartState, form: FormData
 export async function setStoryContact(runId: string, character: string, value: 'allowed' | 'stopped') {
   const user = await currentUser()
   if (!user) return { ok: false as const, error: 'unauthorized' }
+  if (typeof character !== 'string' || (value !== 'allowed' && value !== 'stopped')) return { ok: false as const, error: 'character' }
   return setContactPermission(user.id, runId, character, value)
 }
 
 export async function readStoryThread(runId: string, thread: string, messageIds?: string[]) {
   const user = await currentUser()
-  if (!user || !(await runFor(user.id, runId))) return
+  if (!user || typeof thread !== 'string' || (messageIds !== undefined && !Array.isArray(messageIds)) || !(await runFor(user.id, runId))) return
   await markThreadRead(runId, thread, new Date(), messageIds)
   revalidatePath('/archive')
   revalidatePath('/')
@@ -48,6 +51,7 @@ export async function readStoryThread(runId: string, thread: string, messageIds?
 export async function setStoryTimeZone(timeZone: string) {
   const user = await currentUser()
   if (!user) return { ok: false as const }
+  if (typeof timeZone !== 'string') return { ok: false as const }
   try { new Intl.DateTimeFormat('en', { timeZone }) } catch { return { ok: false as const } }
   await db.insert(userSettings).values({ userId: user.id, timeZone }).onConflictDoUpdate({ target: userSettings.userId, set: { timeZone, updatedAt: new Date() } })
   return { ok: true as const }

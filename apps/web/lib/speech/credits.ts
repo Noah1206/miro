@@ -2,6 +2,7 @@ import { db, sql } from '@miro/db'
 import { commit, reserve, type UsageTransaction } from '../usage/guard'
 import { SpeechError } from './policy'
 import { speechCreditsEnabled, speechProducts, speechTrial } from './credits-policy'
+import { isUuid } from '@/lib/uuid'
 
 export const creditGate = sql`SELECT pg_advisory_xact_lock(hashtext('miro:speech:credits'))`
 type Grant = { id: string; seconds: number; consumed: number; reserved: number }
@@ -58,7 +59,7 @@ export async function speechBalance(userId:string, grantTrial=true) {
 export async function purchaseSpeech(userId:string, productId:string, requestId:string) {
   if(!speechCreditsEnabled()) throw new SpeechError('voice_not_ready')
   const product=speechProducts().find(p=>p.id===productId)
-  if(!product || !/^[0-9a-f-]{36}$/i.test(requestId)) throw new SpeechError('invalid_speech_product',400)
+  if(!product || !isUuid(requestId)) throw new SpeechError('invalid_speech_product',400)
   await db.transaction(async tx=>{
     await tx.execute(creditGate)
     const reference=`purchase:${userId}:${requestId}`

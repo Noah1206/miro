@@ -55,7 +55,7 @@ export async function roomGallery(sessionId: string): Promise<{ items: Array<{ i
  */
 export async function startNewRoom(sessionId: string): Promise<{ sessionId: string } | { error: string }> {
   const user = await requireUser()
-  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return { error: msg('대화방을 찾을 수 없어요.') }
+  if (!isUuid(sessionId)) return { error: msg('대화방을 찾을 수 없어요.') }
   const [room] = await db.select({ characterId: roleplaySessions.characterId }).from(roleplaySessions)
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, user.id), isNull(roleplaySessions.deletedAt))).limit(1)
   if (!room) return { error: msg('대화방을 찾을 수 없어요.') }
@@ -70,7 +70,7 @@ export type CharacterRoom = { id: string; createdAt: string; lastAt: string; tur
 /** 11/26 사용자: 같은 캐릭터의 대화방들 — 대화 목록에는 캐릭터당 한 줄만 두고, 채팅방 메뉴에서 이 목록으로 오간다. */
 export async function listCharacterRooms(sessionId: string): Promise<CharacterRoom[]> {
   const user = await requireUser()
-  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return []
+  if (!isUuid(sessionId)) return []
   const [room] = await db.select({ characterId: roleplaySessions.characterId }).from(roleplaySessions)
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, user.id), isNull(roleplaySessions.deletedAt))).limit(1)
   if (!room) return []
@@ -85,7 +85,7 @@ export async function listCharacterRooms(sessionId: string): Promise<CharacterRo
 /** 11/26 다른 대화방으로 옮길 때 — 그 방을 진행 중으로, 같은 캐릭터의 다른 방은 보관으로(대화 목록엔 진행 중인 방 한 줄). */
 export async function openCharacterRoom(fromSessionId: string, toSessionId: string): Promise<{ ok: true } | { error: string }> {
   const user = await requireUser()
-  if (![fromSessionId, toSessionId].every(id => /^[0-9a-f-]{36}$/i.test(id))) return { error: msg('대화방을 찾을 수 없어요.') }
+  if (![fromSessionId, toSessionId].every(isUuid)) return { error: msg('대화방을 찾을 수 없어요.') }
   const rows = await db.select({ id: roleplaySessions.id, characterId: roleplaySessions.characterId }).from(roleplaySessions)
     .where(and(eq(roleplaySessions.userId, user.id), isNull(roleplaySessions.deletedAt), sql`${roleplaySessions.id} in (${fromSessionId}::uuid, ${toSessionId}::uuid)`))
   const target = rows.find(r => r.id === toSessionId), from = rows.find(r => r.id === fromSessionId)

@@ -18,6 +18,7 @@ import { usageStatus } from '@/lib/usage/guard'
 import { liveTurn, turnInProgress } from '@/lib/simulation/live-turns'
 import { adultModeGateFor } from '@/lib/ops/safety'
 import { observe } from '@/lib/observe'
+import { isUuid } from '@/lib/uuid'
 
 export const runtime = 'nodejs'
 // The actual native model's cold load exceeded30s in the local comparison.
@@ -189,7 +190,7 @@ async function handle(req: Request) {
     if (!(await takeVoiceWake(user.id)) && !voice.released) return Response.json({ error: 'voice_rate_limited' }, { status: 429 })
     if (!(await chargeVoiceMinute(user.id, true))) return balanceLow()
     // 11/12 방을 함께 주면 그 방의 목소리 기억도 미리 불러온다(본인 방인지는 따로 보지 않는다 — 기억을 읽어 둘 뿐 아무것도 돌려주지 않는다).
-    const room = typeof body.sessionId === 'string' && /^[0-9a-f-]{36}$/i.test(body.sessionId) ? body.sessionId : undefined
+    const room = typeof body.sessionId === 'string' && isUuid(body.sessionId) ? body.sessionId : undefined
     voiceUsed(!room)
     const known = await resolveTts()?.warm?.(AbortSignal.timeout(60_000), room)
     // 11/16 사용자: 처음부터 이어 말하는 목소리 — 이 방의 목소리 기억이 비어 있으면 지난 답 두 개를 뒤에서 미리 읽혀 기억을 만든다(소리는 버린다).
@@ -200,7 +201,7 @@ async function handle(req: Request) {
   // 글은 클라이언트가 아니라 서버 메모리의 진행 중 턴(live-turns)에서 꺼낸다 — 저장된 답과 같은 원칙(사용자가 보낸 글은 읽지 않는다).
   // 저장 뒤 한 턴 통째(turn) 요청은 이미 읽은 첫 줄을 빼고 읽는다(earlySpoken). 음성 분량 차감이 켜진 운영에선 쓰지 않는다.
   if (body?.early === true) {
-    const sid = typeof body.sessionId === 'string' && /^[0-9a-f-]{36}$/i.test(body.sessionId) ? body.sessionId : ''
+    const sid = typeof body.sessionId === 'string' && isUuid(body.sessionId) ? body.sessionId : ''
     const live = sid ? liveTurn(sid, user.id, 'chat') : null
     if (!live || speechCreditsEnabled()) return new Response(null, { status: 204 })
     const [row] = await db.select({ name: characters.name, voice: officialVoices.providerVoiceId, ...voiceColumns, characterOwnerId: characters.ownerId, adultSince: roleplaySessions.adultSince,
@@ -238,7 +239,7 @@ async function handle(req: Request) {
     } catch { release(); return Response.json({ error: 'voice_generation_failed' }, { status: 502 }) }
   }
   const sessionId = typeof body?.sessionId === 'string' ? body.sessionId : '', messageId = typeof body?.messageId === 'string' ? body.messageId : ''
-  if (!/^[0-9a-f-]{36}$/i.test(sessionId) || !/^[0-9a-f-]{36}$/i.test(messageId)
+  if (!isUuid(sessionId) || !isUuid(messageId)
     || (body?.plan !== undefined && typeof body.plan !== 'boolean')
     || (body?.reuseOnly !== undefined && typeof body.reuseOnly !== 'boolean')
     || (body?.part !== undefined && (!Number.isInteger(body.part) || Number(body.part) < 0 || Number(body.part) > 11))) return new Response(null, { status: 400 })

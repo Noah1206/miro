@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/auth'
 import { submitReport } from '@/lib/ops/reports'
 import { track } from '@/lib/analytics/track'
 import { msg } from '@/lib/i18n'
+import { asForm } from '@/lib/form-input'
 
 const Form = z.object({
   type: z.enum(['message', 'photo', 'live_scene', 'character']), id: z.string().uuid(),
@@ -14,6 +15,7 @@ export type ReportState = { error: string | null }
 
 /** n32 — 신고 제출. 중복은 안내하고, 성공 시 접수 완료(n33)로. */
 export async function submit(_p: ReportState, form: FormData): Promise<ReportState> {
+  form = asForm(form)
   const user = await requireUser()
   const parsed = Form.safeParse({ type: form.get('type'), id: form.get('id'), reason: form.get('reason'), detail: String(form.get('detail') ?? '').trim() })
   if (!parsed.success) return { error: msg('신고 사유를 선택해 주세요.') }

@@ -18,6 +18,7 @@ import { randomUUID } from 'node:crypto'
 import { prepareAgencyTurn } from '@/lib/agency/turn-context'
 import { runMemoryJobs } from '@/lib/ai/memory-jobs'
 import { afterResponse } from '@/lib/defer'
+import { asForm } from '@/lib/form-input'
 
 export type CallTurnState = { error: string | null }
 
@@ -26,6 +27,7 @@ export type CallTurnState = { error: string | null }
  * 통화에서 한 말이 관계·세계·기억에 그대로 반영된다. 사용량은 통화 시간으로 이미 차감된다.
  */
 export async function callTurn(_prev: CallTurnState, form: FormData): Promise<CallTurnState> {
+  form = asForm(form)
   const user = await requireUser()
   const callId = String(form.get('callId') ?? '')
   const input = String(form.get('input') ?? '').trim()
@@ -96,6 +98,7 @@ export type PlaceCallState = { error: string | null }
 
 /** Chat 의 통화 버튼 (n41). 한도 초과면 인라인 안내, 성공이면 통화 화면으로. */
 export async function placeCallAction(_prev: PlaceCallState, form: FormData): Promise<PlaceCallState> {
+  form = asForm(form)
   const user = await requireUser()
   const sessionId = String(form.get('sessionId') ?? '')
   const channel = form.get('channel') === 'video' ? 'video' : 'voice'

@@ -35,9 +35,10 @@ const KNOWN_LABEL: Record<(typeof QUICK_FILL_KNOWN)[number], string> = {
  */
 export async function quickFill(description: string, known: Partial<Record<(typeof QUICK_FILL_KNOWN)[number], string>>): Promise<QuickFill> {
   const user = await requireUser()
-  const text = description.trim().slice(0, 300)
+  const text = (typeof description === 'string' ? description : '').trim().slice(0, 300)
   const facts = QUICK_FILL_KNOWN.flatMap(key => {
-    const value = (known[key] ?? '').trim().slice(0, 600)
+    const raw: unknown = known?.[key]
+    const value = (typeof raw === 'string' ? raw : '').trim().slice(0, 600)
     return value ? [`${KNOWN_LABEL[key]}: ${value}`] : []
   })
   if (!text && facts.length === 0) throw new Error('DESCRIPTION_REQUIRED')
@@ -70,7 +71,10 @@ export type TestBlock = { type: string; text: string }
  */
 export async function testTurn(entries: Array<[string, string]>, history: TestTurnMessage[], input: string): Promise<{ blocks: TestBlock[] } | { error: string }> {
   const user = await requireUser()
-  const text = input.trim().slice(0, 500)
+  // 12/25 브라우저가 보낸 값의 모양을 믿지 않는다 — 배열·문자열이 아니면 빈 값으로(전엔 서버 오류).
+  entries = (Array.isArray(entries) ? entries : []).filter(e => Array.isArray(e))
+  history = (Array.isArray(history) ? history : []).filter(m => !!m && (m.role === 'user' || m.role === 'character') && typeof m.text === 'string')
+  const text = (typeof input === 'string' ? input : '').trim().slice(0, 500)
   if (!text) return { error: msg('메시지를 입력해 주세요.') }
   if (history.filter(m => m.role === 'user').length >= TEST_CHAT_LIMIT) return { error: msg('테스트 대화는 10번까지예요. 게시하면 계속 이야기할 수 있어요.') }
   // 11/10 위 턴 수는 화면이 보낸 기록이라 우회된다 — 회원당 하루 100턴을 서버에서 센다.

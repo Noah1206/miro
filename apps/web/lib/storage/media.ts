@@ -22,7 +22,7 @@ export const publicMediaUrl = (name: string) => `/media/${PUBLIC_BUCKET}/${name.
 /** 우리 공개 사진 주소(/media/character-images/…)면 버킷 안 이름을, 아니면 null. */
 export function publicMediaName(url: string): string | null {
   const prefix = `/media/${PUBLIC_BUCKET}/`
-  if (!url.startsWith(prefix)) return null
+  if (typeof url !== 'string' || !url.startsWith(prefix)) return null
   try { return decodeURIComponent(url.slice(prefix.length).split('?')[0]!) } catch { return null }
 }
 export async function writeMedia(bucket: string, name: string, bytes: Uint8Array): Promise<void> {

@@ -18,6 +18,7 @@ import { Page, PageHeader } from '@/components/ui'
 import { getT } from '@/lib/i18n/server'
 import { segmentReply, type Segment } from '../reply-segments'
 import styles from './webtoon.module.css'
+import { isUuid } from '@/lib/uuid'
 
 /**
  * 12/15 웹툰으로 보기 — 새로 그리지 않는다. 대화 원문과 그 대화 중에 실제로 나온 사진(제작자가 올린 그림)을
@@ -34,7 +35,7 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
   const user = await currentUser()
   if (!user) redirect('/login')
   const { sessionId } = await params
-  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) notFound()
+  if (!isUuid(sessionId)) notFound()
   const t = await getT()
   const [[room], rows, unveilOn] = await Promise.all([
     db.select({ name: characters.name, persona: roleplaySessions.userPersona, coverUnveil: characters.coverUnveil, secret: characters.secret, personality: characters.personality, ensemble: characters.ensembleCast })

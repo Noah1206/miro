@@ -9,11 +9,13 @@ import { confirmAdult, type AdultVerifyOutcome } from '@/lib/adult-verify'
 import { adultVerified } from '@/lib/adult-valid'
 import { INTL_LOCALE, msg } from '@/lib/i18n'
 import { getLanguage, getT } from '@/lib/i18n/server'
+import { asForm } from '@/lib/form-input'
 
 export type VerifyState = { error: string | null; done: boolean }
 
 /** n64/n65 — 성인 인증(생년월일 폼). 실패 시 24시간 뒤 재시도 (명세서 7.1 예외). 정책 동의도 함께 기록한다. */
 export async function verifyAdult(_p: VerifyState, form: FormData): Promise<VerifyState> {
+  form = asForm(form)
   const user = await requireUser()
   if (form.get('agree') !== 'on') return { error: msg('성인 콘텐츠 사용 정책에 동의해 주세요.'), done: false }
   return toState(await confirmAdult(user.id, { birthDate: String(form.get('birthDate') ?? '') }))

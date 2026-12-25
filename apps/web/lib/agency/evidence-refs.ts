@@ -1,4 +1,5 @@
 import { isCommunicationPreference, type AgencyState, type Memory } from '@miro/domain'
+import { isUuid } from '@/lib/uuid'
 
 /** Reserve original preference sources before bounded historical references can crowd them out. */
 export function agencyEvidenceMessageRefs(input: {
@@ -17,6 +18,6 @@ export function agencyEvidenceMessageRefs(input: {
     ...openGoals.flatMap(goal => goal.evidenceIds), ...activeBeliefs.flatMap(belief => belief.evidenceIds),
     ...pending.flatMap(action => action.outcomeEvidenceId ? [action.outcomeEvidenceId] : []),
     ...scoped.map(memory => memory.sourceMessageId!),
-  ].map(id => id.replace(/:(?:queued|sent)$/, '')).filter(id => /^[0-9a-f-]{36}$/i.test(id))
+  ].map(id => id.replace(/:(?:queued|sent)$/, '')).filter(isUuid)
   return [...new Set(refs)].slice(0, 64)
 }

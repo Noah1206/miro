@@ -10,6 +10,7 @@ import { accountProfile, type AccountProfile } from '@/lib/account-profile'
 import { checkIn } from '@/lib/attendance'
 import { redeemCoupon } from '@/lib/coupon'
 import { applyReferral } from '@/lib/referral'
+import { asForm } from '@/lib/form-input'
 
 export type ProfileResult = { ok: true; profile: AccountProfile } | { ok: false; error: string } | null
 
@@ -19,6 +20,7 @@ export type ProfileResult = { ok: true; profile: AccountProfile } | { ok: false;
  * 닉네임 검사를 통과한 뒤 사진을 올린다. 업로드가 실패하면 이름도 저장하지 않는다.
  */
 export async function saveProfile(_: ProfileResult, form: FormData): Promise<ProfileResult> {
+  form = asForm(form)
   const user = await requireUser()
   const existing = await getPersona(user.id)
   const nickname = String(form.get('nickname') ?? '').trim()

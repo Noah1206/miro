@@ -13,6 +13,7 @@ import { COPY } from '@/lib/copy'
 import { msg } from '@/lib/i18n'
 import { randomUUID } from 'node:crypto'
 import { prepareAgencyTurn } from '@/lib/agency/turn-context'
+import { asForm } from '@/lib/form-input'
 
 export type LiveState = { error: string | null; notice: string | null }
 
@@ -24,6 +25,7 @@ export type LiveState = { error: string | null; notice: string | null }
  * Chat 으로 돌아가면 이어진다.
  */
 export async function liveTurn(_prev: LiveState, form: FormData): Promise<LiveState> {
+  form = asForm(form)
   if (!feature('liveScene')) return { error: COPY.error.featureOff, notice: null }
   const user = await requireUser()
   const sessionId = String(form.get('sessionId') ?? '')

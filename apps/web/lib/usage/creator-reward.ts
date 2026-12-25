@@ -169,7 +169,7 @@ async function sharesDevice(userId: string, ownerId: string, anonId?: string | n
 /** 처리했으면 알림용 정보(만든 사람·캐릭터·받은 양), 같은 requestId 로 이미 처리된 거면 null. */
 export async function sendCheer(opts: { userId: string; characterId: string; amount: number; requestId: string; anonId?: string | null }): Promise<{ ownerId: string; characterName: string; images: string[]; earned: number } | null> {
   if (!CHEER_AMOUNTS.includes(opts.amount as typeof CHEER_AMOUNTS[number])) throw new CheerError('invalid_amount')
-  if (!/^[0-9a-f-]{36}$/i.test(opts.requestId)) throw new CheerError('invalid_request')
+  if (!isUuid(opts.requestId)) throw new CheerError('invalid_request')
   if (!isUuid(opts.characterId)) throw new CheerError('not_cheerable')
   const [c] = await db.select({ ownerId: characters.ownerId, isOfficial: characters.isOfficial, isPublic: characters.isPublic, linkShared: characters.linkShared, deletedAt: characters.deletedAt, name: characters.name, images: characters.images })
     .from(characters).where(eq(characters.id, opts.characterId)).limit(1)

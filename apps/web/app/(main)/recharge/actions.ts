@@ -3,12 +3,14 @@ import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 import { isMinor } from '@/lib/payments/minor'
 import { BankTransferUnavailableError, OrderPendingError, createBankOrder } from '@/lib/payments/bank-transfer'
+import { asForm } from '@/lib/form-input'
 
 /**
  * 계좌이체 주문 접수. **지급하지 않는다** — 운영자가 입금을 확인해 승인해야 반영된다.
  * 금액과 지급량은 서버 카탈로그에서만 온다.
  */
 export async function orderByTransfer(formData: FormData) {
+  formData = asForm(formData)
   const user = await requireUser()
   const kind = formData.get('kind') === 'recharge' ? 'recharge' as const : 'pass' as const
   const productId = String(formData.get('productId') ?? '') || undefined

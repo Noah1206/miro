@@ -19,6 +19,7 @@ import { msg } from '@/lib/i18n'
 import { getT } from '@/lib/i18n/server'
 import { observe } from '@/lib/observe'
 import { explicitText } from '@/lib/explicit-text'
+import { asForm } from '@/lib/form-input'
 
 /** job = 뒤에서 만들고 있는 사진 묶음 번호 — 화면이 photoJob 으로 끝났는지 묻는다. */
 export type MediaState = { error: string | null; notice: string | null; job?: string }
@@ -48,6 +49,7 @@ export async function photoJob(id: string): Promise<{ status: PhotoJob['status']
  * 현재 World State 를 읽으므로 Chat 에서 이동한 장소가 그대로 반영된다.
  */
 export async function requestPhoto(_prev: MediaState, form: FormData): Promise<MediaState> {
+  form = asForm(form)
   if (!feature('imageGeneration')) return { error: COPY.error.featureOff, notice: null }
   const user = await requireUser()
   const sessionId = String(form.get('sessionId') ?? '')
