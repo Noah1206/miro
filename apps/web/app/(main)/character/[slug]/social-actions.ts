@@ -7,8 +7,10 @@ import { characters, db } from '@miro/db'
 import { currentUser } from '@/lib/auth'
 import { msg } from '@/lib/i18n'
 import { addComment, removeComment, toggleBookmark, toggleCommentLike } from '@/lib/social'
+import { asForm } from '@/lib/form-input'
 
 async function characterIdOf(slug: string): Promise<string | null> {
+  if (typeof slug !== 'string') return null
   const [c] = await db.select({ id: characters.id }).from(characters).where(eq(characters.slug, slug)).limit(1)
   return c?.id ?? null
 }
@@ -19,12 +21,15 @@ function loginThenBack(slug: string): never {
 }
 
 export async function postComment(slug: string, form: FormData): Promise<void> {
+  form = asForm(form)
   const user = await currentUser()
   if (!user) loginThenBack(slug)
-  const id = await characterIdOf(slug)
-  if (!id) return
+  // 12/25 볼 수 있는 작품에만 — 주소 이름만 맞으면 삭제했거나 비공개인 작품에도 댓글이 저장됐다. 작품 id 로 연 화면에서도 찾는다.
+  const { getCharacterByKey } = await import('@/lib/characters')
+  const c = await getCharacterByKey(slug, user.id)
+  if (!c) return
   const parentId = String(form.get('parentId') ?? '') || null
-  await addComment(id, user.id, String(form.get('body') ?? ''), parentId)
+  await addComment(c.id, user.id, String(form.get('body') ?? ''), parentId)
   revalidatePath(`/character/${slug}`)
   revalidatePath(`/character/${slug}/comments`)
 }
