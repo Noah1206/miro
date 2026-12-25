@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { and, eq, gt, sql } from 'drizzle-orm'
 import { db, characters, conversationRequests, messages, roleplaySessions, stateTransitions, users, worldStates } from '@miro/db'
 import { storyDaysBetween, validStoryDate, type NarrativeCalendar } from '@miro/domain'
+import { isUuid } from '@/lib/uuid'
 
 type Failure = 'invalid' | 'not_found' | 'busy' | 'conflict'
 export type StoryDateResult = { ok: false; reason: Failure } | {
@@ -11,6 +12,7 @@ export type StoryDateResult = { ok: false; reason: Failure } | {
 
 /** Serializes with conversation admission and versions the world so an old model result cannot overwrite it. */
 export async function changeStoryDate(sessionId: string, userId: string, date: string, expectedDate: string | null): Promise<StoryDateResult> {
+  if (!isUuid(sessionId)) return { ok: false, reason: 'not_found' }
   if (!validStoryDate(date) || (expectedDate !== null && !validStoryDate(expectedDate))) return { ok: false, reason: 'invalid' }
   return db.transaction(async tx => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`conversation:${sessionId}`}))`)

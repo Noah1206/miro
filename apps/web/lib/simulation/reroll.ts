@@ -4,6 +4,7 @@ import {
   roleplaySessions, turnUndos, userMoments, worldStates,
 } from '@miro/db'
 import { rollbackInTransaction } from '@/lib/usage/guard'
+import { isUuid } from '@/lib/uuid'
 
 export type UndoResult =
   | { ok: true; messageIds: string[]; input: string; command: string | null; commandId: string | null }
@@ -18,6 +19,7 @@ export type UndoResult =
  * ponytail: 응답 뒤 기억 작업이 이 턴 때문에 바꾼 옛 기억(교체·요약 덮어쓰기)은 되살리지 않는다 — 다음 요약 작업이 다시 만든다.
  */
 export async function undoLastTurn(userId: string, sessionId: string, replyId: string, opts: { refund?: boolean } = {}): Promise<UndoResult> {
+  if (!isUuid(sessionId)) return { ok: false, reason: 'not_found' }
   return db.transaction(async (tx) => {
     // 턴 시작(beginRequest)과 같은 잠금 — 되돌리는 사이 새 턴이 끼어들지 않는다.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`conversation:${sessionId}`}))`)

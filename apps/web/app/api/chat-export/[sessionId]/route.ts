@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { characters, db, messages, roleplaySessions } from '@miro/db'
 import { currentUser } from '@/lib/auth'
+import { isUuid } from '@/lib/uuid'
 
 export const runtime = 'nodejs'
 
@@ -13,6 +14,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ sessionId:
   const user = await currentUser()
   if (!user) return new Response('unauthorized', { status: 401 })
   const { sessionId } = await params
+  if (!isUuid(sessionId)) return new Response('not found', { status: 404 })
   const [room] = await db.select({ name: characters.name }).from(roleplaySessions).innerJoin(characters, eq(characters.id, roleplaySessions.characterId))
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, user.id), isNull(roleplaySessions.deletedAt), isNull(roleplaySessions.restrictedAt))).limit(1)
   if (!room) return new Response('not found', { status: 404 })

@@ -10,6 +10,7 @@ import { msg } from '@/lib/i18n'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { takeUserQuota } from '@/lib/usage/user-quota'
 import { userAdult } from '@/lib/simulation/room-adult'
+import { isUuid } from '@/lib/uuid'
 
 const ai = async (userId: string, origin: string) => {
   installAIUsageSink()
@@ -44,6 +45,7 @@ export async function creatorHelp(command: string, entries: Array<[string, strin
 /** 12/8 에덴 '자동 번역' — 저장된 내 작품의 제목·한 줄 소개·소개를 영어·일본어·중국어로. 작품 페이지가 보는 사람 언어로 보여 준다. 하루 10번. */
 export async function translateWork(characterId: string): Promise<{ ok: true } | { error: string }> {
   const user = await requireUser()
+  if (!isUuid(characterId)) return { error: msg('내 작품만 번역할 수 있어요.') }
   const [c] = await db.select({ ownerId: characters.ownerId, name: characters.name, tagline: characters.tagline, personality: characters.personality }).from(characters).where(eq(characters.id, characterId)).limit(1)
   if (!c || c.ownerId !== user.id) return { error: msg('내 작품만 번역할 수 있어요.') }
   if (!(await takeUserQuota(user.id, 'translate_work', [{ ms: 86_400_000, max: 10 }]))) return { error: msg('오늘은 더 번역할 수 없어요.') }

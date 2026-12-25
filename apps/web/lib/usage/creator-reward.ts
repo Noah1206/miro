@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, like, or, sql } from 'drizzle-orm'
 import { characters, db, officialVoices, rechargeGrants, rechargeLedger, turnUndos, usageLedger, users } from '@miro/db'
 import { commit, reserve, type UsageTransaction } from './guard'
 import { revisionEffective } from '@/lib/legal/revisions'
+import { isUuid } from '@/lib/uuid'
 
 /**
  * 창작 보상 1단계(11/11) — 다른 사람이 내 캐릭터와 대화하며 실제로 쓴 토큰의 일부를 만든 사람 지갑에 미로 토큰으로 적립한다(현금 아님).
@@ -169,6 +170,7 @@ async function sharesDevice(userId: string, ownerId: string, anonId?: string | n
 export async function sendCheer(opts: { userId: string; characterId: string; amount: number; requestId: string; anonId?: string | null }): Promise<{ ownerId: string; characterName: string; images: string[]; earned: number } | null> {
   if (!CHEER_AMOUNTS.includes(opts.amount as typeof CHEER_AMOUNTS[number])) throw new CheerError('invalid_amount')
   if (!/^[0-9a-f-]{36}$/i.test(opts.requestId)) throw new CheerError('invalid_request')
+  if (!isUuid(opts.characterId)) throw new CheerError('not_cheerable')
   const [c] = await db.select({ ownerId: characters.ownerId, isOfficial: characters.isOfficial, isPublic: characters.isPublic, linkShared: characters.linkShared, deletedAt: characters.deletedAt, name: characters.name, images: characters.images })
     .from(characters).where(eq(characters.id, opts.characterId)).limit(1)
   if (!c || c.deletedAt || !(c.isPublic || c.linkShared) || c.isOfficial || !c.ownerId) throw new CheerError('not_cheerable')

@@ -4,6 +4,7 @@ import { contactGate, dueAt, localParts, rulesToSchedule, shouldCancel, type Sto
 import { observe } from '@/lib/observe'
 import { enqueueStoryPush } from './push-outbox'
 import { definitionOf } from './repo'
+import { isUuid } from '@/lib/uuid'
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -99,9 +100,10 @@ export async function deliverOne(contactId: string, now: Date): Promise<Delivery
 }
 
 export async function markThreadRead(runId: string, thread: string, now = new Date(), messageIds?: string[]) {
-  if (messageIds && !messageIds.length) return
+  const ids = messageIds?.filter(isUuid).slice(0, 500)
+  if (ids && !ids.length) return
   await db.update(storyMessages).set({ readAt: now })
-    .where(and(eq(storyMessages.runId, runId), eq(storyMessages.channel, 'dm'), eq(storyMessages.thread, thread), eq(storyMessages.role, 'character'), isNull(storyMessages.readAt), messageIds ? inArray(storyMessages.id, messageIds.slice(0, 500)) : undefined))
+    .where(and(eq(storyMessages.runId, runId), eq(storyMessages.channel, 'dm'), eq(storyMessages.thread, thread), eq(storyMessages.role, 'character'), isNull(storyMessages.readAt), ids ? inArray(storyMessages.id, ids) : undefined))
 }
 
 export async function pendingContacts(runId: string) {

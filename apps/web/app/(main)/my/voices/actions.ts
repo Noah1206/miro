@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/auth'
 import { privacyVersion, termsVersion } from '@/lib/legal'
 import { uploadCharacterImage } from '@/lib/storage/images'
 import { activateUserVoice, issueVoicePrompt, readVoicePrompt, createUserVoice, retireUserVoices, updateUserVoice, type VoiceUploadError } from '@/lib/voice'
+import { isUuid } from '@/lib/uuid'
 
 /** 녹음 올리기 — 동의 두 개(본인 목소리·복제와 서비스 사용)는 필수, 공개·언베일 사용은 선택. */
 export async function createVoice(form: FormData): Promise<{ id: string } | { error: VoiceUploadError }> {
@@ -48,6 +49,7 @@ export async function setVoiceOption(id: string, patch: { shared?: boolean; adul
 
 export async function deleteVoice(id: string) {
   const user = await requireUser()
+  if (!isUuid(id)) return
   await retireUserVoices(user.id, [id])
   revalidatePath('/my/voices')
 }

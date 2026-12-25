@@ -2,6 +2,7 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { db, roleplaySessions, userNotePresets } from '@miro/db'
 import { currentUser } from '@/lib/auth'
+import { isUuid } from '@/lib/uuid'
 
 /** 11/17 유저노트 — 이 방에 적용 중인 노트 저장 + 베이비챗식 보관함(여러 개 저장, 방마다 하나 적용). */
 export type NotePreset = { id: string; title: string; content: string }
@@ -20,7 +21,7 @@ export async function listPresets(): Promise<NotePreset[]> {
 export async function saveRoomNote(sessionId: string, content: string): Promise<boolean> {
   const user = await currentUser()
   const note = content.trim()
-  if (!user || note.length > NOTE_MAX) return false
+  if (!user || !isUuid(sessionId) || note.length > NOTE_MAX) return false
   const rows = await db.update(roleplaySessions).set({ userNote: note }).where(room(sessionId, user.id)).returning({ id: roleplaySessions.id })
   return rows.length > 0
 }
@@ -30,7 +31,7 @@ export async function savePreset(id: string | null, title: string, content: stri
   const user = await currentUser()
   const t = title.trim().slice(0, TITLE_MAX), c = content.trim()
   if (!user || !t || !c || c.length > NOTE_MAX) return 'invalid'
-  if (id) {
+  if (isUuid(id)) {
     const rows = await db.update(userNotePresets).set({ title: t, content: c, updatedAt: new Date() })
       .where(and(eq(userNotePresets.id, id), eq(userNotePresets.userId, user.id))).returning({ id: userNotePresets.id })
     if (rows[0]) return rows[0]
@@ -43,6 +44,6 @@ export async function savePreset(id: string | null, title: string, content: stri
 
 export async function deletePreset(id: string): Promise<void> {
   const user = await currentUser()
-  if (!user) return
+  if (!user || !isUuid(id)) return
   await db.delete(userNotePresets).where(and(eq(userNotePresets.id, id), eq(userNotePresets.userId, user.id)))
 }

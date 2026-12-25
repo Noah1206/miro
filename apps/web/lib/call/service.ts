@@ -9,6 +9,7 @@ import { commit, reserve, rollback, UsageExceededError } from '@/lib/usage/guard
 import { track } from '@/lib/analytics/track'
 import { observe } from '@/lib/observe'
 import { characterAvailability } from '@/lib/reality/routine'
+import { isUuid } from '@/lib/uuid'
 
 export { UsageExceededError }
 
@@ -21,6 +22,7 @@ const usageKind = (c: CallChannel): 'voiceCallPerMinute' | 'videoCallPerMinute' 
  */
 /** 이 방의 캐릭터 유형(대화만/음성/음성+영상). 통화 문을 여닫는 기준(10/19). 모르는 방이면 text. */
 export async function sessionMedia(sessionId: string, userId: string): Promise<CharacterMedia> {
+  if (!isUuid(sessionId)) return 'text'
   const [row] = await db.select({ presentation: contactProfiles.presentation })
     .from(roleplaySessions).innerJoin(contactProfiles, eq(contactProfiles.characterId, roleplaySessions.characterId))
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, userId))).limit(1)
@@ -28,6 +30,7 @@ export async function sessionMedia(sessionId: string, userId: string): Promise<C
 }
 
 export async function startOutgoingCall(userId: string, sessionId: string, channel: CallChannel, now = new Date(), requestId: string = randomUUID()) {
+  if (!isUuid(sessionId)) throw new Error('SESSION_NOT_FOUND')
   const [session] = await db.select({ id: roleplaySessions.id, experienceType: characters.experienceType, character: characters, timeZone: userSettings.timeZone, pendingIntent: roleplaySessions.pendingRealityIntent, turnCount: roleplaySessions.turnCount, presentation: contactProfiles.presentation })
     .from(roleplaySessions).innerJoin(characters, eq(characters.id, roleplaySessions.characterId))
     .leftJoin(contactProfiles, eq(contactProfiles.characterId, characters.id))
@@ -263,6 +266,7 @@ export async function ringingFor(userId: string) {
 }
 
 export async function owned(userId: string, callId: string) {
+  if (!isUuid(callId)) return null
   const rows = await db.select({ call: callSessions })
     .from(callSessions)
     .innerJoin(roleplaySessions, eq(roleplaySessions.id, callSessions.sessionId))

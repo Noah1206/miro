@@ -8,6 +8,7 @@ import { requireUser } from '@/lib/auth'
 import { msg } from '@/lib/i18n'
 import { changeStoryDate, type StoryDateResult } from '@/lib/simulation/story-date'
 import { undoLastTurn } from '@/lib/simulation/reroll'
+import { isUuid } from '@/lib/uuid'
 
 // 캐릭터챗 한 턴은 스트리밍 경로(/api/turn)로 간다(10/9) — 서버 액션은 답을 받는 대로 보낼 수 없다.
 
@@ -35,6 +36,7 @@ export async function setStoryDate(sessionId: string, date: string, expectedDate
  */
 export async function roomGallery(sessionId: string): Promise<{ items: Array<{ image: string | null; blurred: boolean }> }> {
   const user = await requireUser()
+  if (!isUuid(sessionId)) return { items: [] }
   const [s] = await db.select({ characterId: roleplaySessions.characterId, adultSince: roleplaySessions.adultSince, images: characters.situationImages })
     .from(roleplaySessions).innerJoin(characters, eq(characters.id, roleplaySessions.characterId))
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, user.id), isNull(roleplaySessions.deletedAt))).limit(1)

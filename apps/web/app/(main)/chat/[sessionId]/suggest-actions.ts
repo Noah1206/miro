@@ -12,6 +12,7 @@ import { takeUserQuota } from '@/lib/usage/user-quota'
 
 import { SUGGEST_OUT as Out, SUGGEST_SYSTEM as SYSTEM, type Suggestion } from '@/lib/suggest-prompt'
 import { responseJsonSchema } from '@miro/engine'
+import { isUuid } from '@/lib/uuid'
 export type { Suggestion }
 
 /**
@@ -21,6 +22,7 @@ export type { Suggestion }
  */
 export async function suggestReplies(sessionId: string): Promise<{ options: Suggestion[] } | { error: string }> {
   const user = await requireUser()
+  if (!isUuid(sessionId)) return { error: msg('대화를 찾을 수 없습니다.') }
   // 방 확인과 최근 대화를 한 바퀴에 읽는다 — 대화는 방 주인이 확인된 뒤에만 쓴다.
   const [loaded, rows, mem] = await Promise.all([loadSession(sessionId, user.id, '', { view: true }),
     db.select({ role: messages.role, content: messages.content, blocks: messages.blocks }).from(messages)

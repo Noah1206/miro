@@ -3,6 +3,7 @@ import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { db, officialVoices } from '@miro/db'
 import { readMedia, writeMedia } from '@/lib/storage/media'
+import { isUuid } from '@/lib/uuid'
 
 /**
  * 목소리 — 공식(ownerId null) + 회원이 직접 읽은 녹음(10/31). 엔진 쪽 목소리 ID 는 싣지 않는다 — 화면에는 이름만 간다.
@@ -228,6 +229,7 @@ export async function activateUserVoice(userId: string, id: string): Promise<boo
 
 /** 공개·언베일 사용 바꾸기. 동의 기록에도 바뀐 시각을 남긴다. */
 export async function updateUserVoice(userId: string, id: string, patch: { shared?: boolean; adultAllowed?: boolean }) {
+  if (!isUuid(id)) return
   const [row] = await db.select({ rights: officialVoices.rights }).from(officialVoices)
     .where(and(eq(officialVoices.id, id), eq(officialVoices.ownerId, userId), ne(officialVoices.status, 'retired'))).limit(1)
   if (!row) return

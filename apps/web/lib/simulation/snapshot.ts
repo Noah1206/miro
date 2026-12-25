@@ -23,6 +23,7 @@ import { auxiliaryLLM } from './mock-llm'
 import { bridgeSummarizer, decideAdultTurn, inlineMirrorEnabled, maskExplicitHistory } from './inline-mirror'
 import { POLICY } from '@miro/config'
 import type { SimulationSnapshot } from '@miro/engine'
+import { isUuid } from '@/lib/uuid'
 
 export type LoadedSession = {
   entry?: CharacterEntry | null
@@ -67,6 +68,7 @@ export async function loadSession(
   /** view: 화면을 그리기만 할 때(대화방·문자방 페이지, 10/27). AI 턴에만 쓰는 조회(기억 검색·NPC·지난 사건·장면·선연락·외형·통화·기억 지연·자기 삶·일정·생활 리듬)를 건너뛴다. 소유 확인과 언베일 판정·최근 대화·마스킹은 그대로 돈다. AI 호출에는 쓰지 말 것. */
   opts: { view?: boolean } = {},
 ): Promise<LoadedSession | null> {
+  if (!isUuid(sessionId)) return null
   const ai = <T>(work: () => Promise<T>, empty: T): Promise<T> => opts.view ? Promise.resolve(empty) : work()
   const rows = await db
     .select({ session: roleplaySessions, character: characters, world: worldStates,

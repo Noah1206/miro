@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import { characterLikes, characterBookmarks, characterCommentLikes, characterComments, characters, db, rechargeGrants, roleplaySessions, users, worlds } from '@miro/db'
 import { genreKeywords } from './genres'
 import { msg } from '@/lib/i18n'
+import { isUuid } from '@/lib/uuid'
 
 export type CommentItem = {
   id: string
@@ -124,12 +125,14 @@ async function grantCommentReward(userId: string): Promise<void> {
 
 /** 자기 댓글만 지울 수 있다. 운영자의 숨김과는 별개다. */
 export async function removeComment(commentId: string, userId: string): Promise<void> {
+  if (!isUuid(commentId)) return
   await db.delete(characterComments)
     .where(and(eq(characterComments.id, commentId), eq(characterComments.userId, userId)))
 }
 
 /** 좋아요 토글. 이미 눌렀으면 뗀다. */
 export async function toggleCommentLike(commentId: string, userId: string): Promise<boolean> {
+  if (!isUuid(commentId)) return false
   const [existing] = await db.select({ id: characterCommentLikes.id }).from(characterCommentLikes)
     .where(and(eq(characterCommentLikes.commentId, commentId), eq(characterCommentLikes.userId, userId))).limit(1)
   if (existing) {

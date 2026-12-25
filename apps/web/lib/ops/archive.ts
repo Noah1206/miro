@@ -4,6 +4,7 @@ import { inlineMirrorEnabled } from '@/lib/simulation/inline-mirror'
 import { and, eq, isNull, isNotNull, lt, sql } from 'drizzle-orm'
 import { db, realityContacts, roleplaySessions } from '@miro/db'
 import { purgeBefore } from '@miro/domain'
+import { isUuid } from '@/lib/uuid'
 
 export type ArchiveItem = {
   id: string
@@ -156,6 +157,7 @@ export async function setArchived(userId: string, sessionId: string, archived: b
 
 /** 삭제 확정. 이미 삭제된 경우 그대로 둔다 — 반복 요청은 중복 처리되지 않는다 (명세서 8.1 예외). */
 export async function softDelete(userId: string, sessionId: string): Promise<'deleted' | 'already' | 'not_found'> {
+  if (!isUuid(sessionId)) return 'not_found'
   const [s] = await db.select({ deletedAt: roleplaySessions.deletedAt }).from(roleplaySessions)
     .where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, userId))).limit(1)
   if (!s) return 'not_found'

@@ -3,6 +3,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm'
 import { db, memories, roleplaySessions } from '@miro/db'
 import { buildMemoryGraph, layerOf, type MemoryGraph, type MemoryLayer, type MemoryType, type Memory } from '@miro/domain'
 import { currentUser } from '@/lib/auth'
+import { isUuid } from '@/lib/uuid'
 
 export const runtime = 'nodejs'
 
@@ -23,6 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ session
   const user = await currentUser()
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const { sessionId } = await params
+  if (!isUuid(sessionId)) return NextResponse.json({ nodes: [], edges: [], tags: [], items: [], note: '' } satisfies MemoryNotes)
 
   const [rows, [room]] = await Promise.all([db.select({ m: memories }).from(memories)
     .innerJoin(roleplaySessions, eq(roleplaySessions.id, memories.sessionId))
@@ -44,6 +46,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ session
   const user = await currentUser()
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const { sessionId } = await params
+  if (!isUuid(sessionId)) return NextResponse.json({ error: 'not_found' }, { status: 404 })
   const [room] = await db.select({ characterId: roleplaySessions.characterId }).from(roleplaySessions).where(scope(sessionId, user.id)).limit(1)
   if (!room) return NextResponse.json({ error: 'not_found' }, { status: 404 })
   const body = await req.json().catch(() => null) as { action?: unknown; content?: unknown } | null

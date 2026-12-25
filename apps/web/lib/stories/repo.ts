@@ -3,6 +3,7 @@ import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { db, stories, storyPrivate, storyRuns } from '@miro/db'
 import { devApiAllowed } from '@miro/config'
 import { initialState, toPublic, validateDefinition, type StoryDefinition, type StoryPublic, type StoryState } from '@miro/domain'
+import { isUuid } from '@/lib/uuid'
 
 /** 결정적 직렬화(키 정렬) — 시드 해시가 키 순서에 흔들리지 않게. */
 export function stableJson(v: unknown): string {
@@ -61,6 +62,7 @@ export async function liveRun(userId: string, storyId: string, adult = false) {
 }
 
 export async function runFor(userId: string, runId: string) {
+  if (!isUuid(runId)) return null
   const [r] = await db.select().from(storyRuns).where(and(eq(storyRuns.id, runId), eq(storyRuns.userId, userId))).limit(1)
   return r ?? null
 }
