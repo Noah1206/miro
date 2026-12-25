@@ -157,7 +157,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
   const t = useT()
   const { profile, refresh: refreshProfile } = useAccountProfile(initialProfile)
   const locale = INTL_LOCALE[useLanguage()]
-  const { available, soon, on, toggle } = useImmersive()
+  const { available, soon, on, started, toggle } = useImmersive()
   const toast = useToast()
   const { wallet, openRecharge, refreshBalance, live } = useWallet()
   const { screen, go, back } = useRoomScreen()
@@ -185,15 +185,21 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
   const archiveHref = messenger ? '/archive?channel=dm' : '/archive'
   const row = (href: string, icon: IconName, label: string) => <TransitionLink href={href} className={styles.row} onClick={close}><MenuIcon name={icon}/><span>{label}</span><Chevron/></TransitionLink>
   // 11/19 사용자: 이 계정에서 음성 모드를 처음 켜면 토스트 대신 안내 시트(무엇이 되는지·비용·끄는 곳). 두 번째부터는 토스트.
-  const [voiceIntro, setVoiceIntro] = useState(false)
+  // 12/25 음성이 정말 시작될 때 연다(started) — 알파·베타가 모자라 멈췄는데 '켜졌어요'가 충전 창 뒤에 떴다. 본 것으로 적는 것도 그때.
+  const [voiceIntro, setVoiceIntro] = useState(false), [introDue, setIntroDue] = useState(false)
+  const introKey = `miro:voice-intro:${profile.userId}`
+  useEffect(() => {
+    if (!introDue || !started) return
+    setIntroDue(false); setVoiceIntro(true)
+    try { localStorage.setItem(introKey, '1') } catch { /* 다음에 한 번 더 보인다 */ }
+  }, [introDue, started, introKey])
   const voiceToggle = () => {
     if (!on) {
-      const key = `miro:voice-intro:${profile.userId}`
       let seen = true
-      try { seen = localStorage.getItem(key) === '1'; localStorage.setItem(key, '1') } catch { /* 저장소를 막은 브라우저 — 토스트로 */ }
+      try { seen = localStorage.getItem(introKey) === '1' } catch { /* 저장소를 막은 브라우저 — 토스트로 */ }
       // 12/22 베타를 파는 동안에는 남은 베타 안내(immersive)가 따로 뜬다.
       if (seen) { if (!wallet?.beta) toast(t('음성 모드가 켜졌어요. 읽는 대사 100자마다 10알파가 더 들어요')) }
-      else setVoiceIntro(true)
+      else setIntroDue(true)
     }
     toggle()
   }

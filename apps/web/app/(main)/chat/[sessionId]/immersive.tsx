@@ -21,7 +21,7 @@ import styles from './chat.module.css'
  * 통화가 아니다 — 턴은 그대로 채팅 턴이고, 소리는 저장된 답을 읽는다.
  */
 export type SpeechChoice={messageId:string;part:number;text:string}
-type Immersive = { media: CharacterMedia; available:boolean; soon:boolean; on: boolean;
+type Immersive = { media: CharacterMedia; available:boolean; soon:boolean; on: boolean; /** 켜져 있고 알파·베타도 있어 음성이 실제로 이어지는 중. */ started:boolean;
   /** 11/16 글·음성 맞추기: 음성이 아직 시작되지 않은 새 답 — 화면이 그 글을 잡아 뒀다가 소리와 같이 보여 준다. */
   held:(id:string)=>boolean; holding:boolean; toggle: () => void; status: VoicePlaybackStatus; retry: () => void;
   choices:SpeechChoice[];listen:(choice:SpeechChoice,amount:'standard'|'extended',reuseOnly?:boolean)=>Promise<boolean>;stop:()=>void;sessionId:string
@@ -33,7 +33,7 @@ type Immersive = { media: CharacterMedia; available:boolean; soon:boolean; on: b
   markSend:(voiced:boolean)=>void
   /** 11/24 음성이 켜진 방에서 곧 쓸 것 같을 때(글을 쓰기 시작·보내기) 서버를 깨운다 — 2분에 한 번만 실제로 나간다. */
   wake:()=>void }
-const Ctx = createContext<Immersive>({ media: 'text', available:false, soon:false, on: false, held:()=>false, holding:false, toggle: () => {}, status: 'idle', retry: () => {},choices:[],listen:async()=>false,stop:()=>{},sessionId:'',free:false,replay:()=>{},markSend:()=>{},wake:()=>{},live:false })
+const Ctx = createContext<Immersive>({ media: 'text', available:false, soon:false, on: false, started:false, held:()=>false, holding:false, toggle: () => {}, status: 'idle', retry: () => {},choices:[],listen:async()=>false,stop:()=>{},sessionId:'',free:false,replay:()=>{},markSend:()=>{},wake:()=>{},live:false })
 export const useImmersive = () => useContext(Ctx)
 /** 12/25 알파 부족 안내는 방을 옮길 때마다 되풀이하지 않는다 — 앱을 연 동안 한 번, 음성을 다시 켜면 또 한 번. */
 let alphaNoticed = false
@@ -162,13 +162,8 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // 음성 분량 차감이 켜진 운영(유료)에선 저절로 읽지 않는다 — 지금처럼 골라 듣는 패널(묻지 않고 차감하지 않게).
   const [free,setFree]=useState<boolean|null>(null)
   // 12/22 음성 모드는 베타(음성 전용 재화, 1 베타 = 1분)로 — 켤 때 남은 분을 한 번 알리고, 모자라면 서버가 402 를 주고 화면이 음성을 끄고 베타 충전 시트를 연다. beta 가 null 이면 차감 없음.
-  // 12/25 이 안내는 서버가 실제로 깨웠을 때만(woken) — 알파가 부족해 멈춘 사람에게 '베타가 줄어요'와 '줄지 않아요'가 같이 떴다. 알파를 채워 이어지면 그때 뜬다.
   const priceNoticed=useRef(false)
   const [betaLeft,setBetaLeft]=useState<number|null>(null),[woken,setWoken]=useState(false)
-  useEffect(()=>{if(!on||!woken||betaLeft===null||priceNoticed.current)return
-    priceNoticed.current=true;toast(t('음성 모드는 켜 둔 1분마다 베타 1분이 줄어요 (남은 베타 {n}분)').replace('{n}',(wallet?.beta?.minutes??betaLeft).toLocaleString()))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[on,woken,betaLeft])
   useEffect(()=>{if(!on)return;setFree(null);const a=new AbortController()
     void fetch('/api/tts/credits',{cache:'no-store',signal:a.signal}).then(r=>r.ok?r.json():null).then((b:{enabled?:boolean;beta?:number|null}|null)=>{setFree(!!b&&!b.enabled)
       if(typeof b?.beta==='number')setBetaLeft(b.beta)}).catch(()=>{})
@@ -218,6 +213,13 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
     document.addEventListener('visibilitychange',beat)
     return()=>{clearInterval(id);document.removeEventListener('visibilitychange',beat)}
   },[on])
+  // 12/25 '베타가 줄어요' 안내와 첫 켬 소개 창(room-menu)은 음성이 정말 시작될 때만 — 알파·베타가 모자라 멈춘 사람에게 '켜졌어요'가 같이 떴다. 채워서 이어지면 그때 뜬다.
+  // 깨우기 응답(woken)은 음성 서버가 켜질 때까지 최대 60초 걸려, 화면이 아는 잔액으로 먼저 정한다.
+  const started=on&&!soon&&(woken||!!wallet&&enoughAlpha&&wallet.beta?.minutes!==0)
+  useEffect(()=>{if(!started||betaLeft===null||priceNoticed.current)return
+    priceNoticed.current=true;toast(t('음성 모드는 켜 둔 1분마다 베타 1분이 줄어요 (남은 베타 {n}분)').replace('{n}',(wallet?.beta?.minutes??betaLeft).toLocaleString()))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[started,betaLeft])
   // Voice is opt-in for every character, including those originally created as text.
   useEffect(() => { try { setOn(localStorage.getItem(key) === '1') } catch { setOn(false) } }, [key])
   const unlock = () => { audio.current ??= new Audio(); audio.current.src = SILENT; audio.current.play().catch(() => {}); (player.current ??= new VoiceStreamPlayer()).unlock() }
@@ -290,7 +292,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
     enqueue(m.id,parts)
   }
   return (
-    <Ctx.Provider value={{ media, available:enabled, soon, on, held, holding:arrived.some(m=>held(m.id)), toggle, status, retry:()=>{},choices,listen,stop,sessionId,free:free===true,replay,markSend,wake,live:liveVoice&&!(earlyStarted&&livePid===earlyStarted) }}>
+    <Ctx.Provider value={{ media, available:enabled, soon, on, started, held, holding:arrived.some(m=>held(m.id)), toggle, status, retry:()=>{},choices,listen,stop,sessionId,free:free===true,replay,markSend,wake,live:liveVoice&&!(earlyStarted&&livePid===earlyStarted) }}>
       <div data-immersive={on ? media : undefined} style={{ display: 'contents' }}>
         {on && media === 'video' && portrait && <div aria-hidden className={styles.backdrop} style={{ backgroundImage: `url(${JSON.stringify(portrait)})` }} />}
         {children}
