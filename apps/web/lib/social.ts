@@ -3,6 +3,7 @@ import { characterLikes, characterBookmarks, characterCommentLikes, characterCom
 import { genreKeywords } from './genres'
 import { msg } from '@/lib/i18n'
 import { isUuid } from '@/lib/uuid'
+import { takeUserQuota } from '@/lib/usage/user-quota'
 
 export type CommentItem = {
   id: string
@@ -106,7 +107,18 @@ export async function addComment(characterId: string, userId: string, body: stri
   // 12/8 제작자가 댓글을 닫은 작품은 쓰지 않는다.
   const [c] = await db.select({ on: characters.commentsEnabled }).from(characters).where(eq(characters.id, characterId)).limit(1)
   if (!c?.on) return
-  await db.insert(characterComments).values({ characterId, userId, parentId: parentId ?? null, body: trimmed.slice(0, 500) })
+  // 12/25 답글 대상은 서버가 확인한다 — 브라우저가 보낸 id 를 그대로 넣어, 다른 작품의 댓글·숨긴 댓글·답글에 붙인 답글이 화면 어디에도 안 보인 채
+  // 댓글 수에만 잡혔고, 없는 id 는 서버 오류였다. 답글에 단 답글은 맨 위 댓글에 묶는다(답글은 1단계만 — 화면이 그렇게 그린다).
+  let parent: string | null = null
+  if (parentId) {
+    const [p] = isUuid(parentId) ? await db.select({ parentId: characterComments.parentId }).from(characterComments)
+      .where(and(eq(characterComments.id, parentId), eq(characterComments.characterId, characterId), isNull(characterComments.hiddenAt))).limit(1) : []
+    if (!p) return
+    parent = p.parentId ?? parentId
+  }
+  // 12/25 도배 방지 — 평소 쓰는 양으로는 닿지 않는 한도(1분 10개·하루 300개). 넘으면 저장하지 않는다.
+  if (!(await takeUserQuota(userId, 'comment', [{ ms: 60_000, max: 10 }, { ms: 86_400_000, max: 300 }]))) return
+  await db.insert(characterComments).values({ characterId, userId, parentId: parent, body: trimmed.slice(0, 500) })
   await grantCommentReward(userId)
 }
 
