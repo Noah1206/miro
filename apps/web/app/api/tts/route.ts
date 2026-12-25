@@ -8,13 +8,14 @@ import { submitSpeech, speechFailure, quoteSpeech } from '@/lib/speech/http'
 import { speechAmount, speechCreditsEnabled } from '@/lib/speech/credits-policy'
 import { betaOn, spendBetaMinute } from '@/lib/speech/beta'
 import { spokenSegments, type SpokenSegment } from '@/lib/voice-text'
-import { feature, voicePaused } from '@miro/config'
+import { feature, MIN_TURN_BALANCE, voicePaused } from '@miro/config'
 import { voiceColumns } from '@/lib/voice'
 import { segmentVoice, speechSource } from '@/lib/speech/access'
 import { takeUserQuota, takeVoiceWake } from '@/lib/usage/user-quota'
 import type { TtsProvider, TtsRequest } from '@miro/providers'
-import { accrueVoiceReward } from '@/lib/usage/creator-reward'
-import { liveTurn } from '@/lib/simulation/live-turns'
+import { accrueVoiceReward, carbonPassActive } from '@/lib/usage/creator-reward'
+import { usageStatus } from '@/lib/usage/guard'
+import { liveTurn, turnInProgress } from '@/lib/simulation/live-turns'
 import { adultModeGateFor } from '@/lib/ops/safety'
 import { observe } from '@/lib/observe'
 
@@ -83,6 +84,18 @@ async function chargeVoiceMinute(userId: string, used: boolean): Promise<boolean
   if (!betaOn()) return true
   return spendBetaMinute(userId, Math.floor(now / MIN))
 }
+/**
+ * 12/25 사용자: 알파가 부족해 새 답을 못 받는 동안에는 음성도 멈춘다 — 전엔 음성을 켜 두기만 해도 대화 없이 베타가 1분마다 줄었다.
+ * 깨우기·beat 만 막는다. 이미 받은 답 읽기와 다시 듣기는 그대로다. 답을 받는 중에는 알파가 예약돼 잔액이 잠깐 줄어 보이므로 막지 않는다.
+ * ponytail: 카본 무료권은 고른 모델과 상관없이 통과(깨우기는 모델을 모른다). 무료 모델 이벤트(freeChatTurn)를 다시 열면 여기도 통과시킬 것.
+ */
+async function canGetReply(userId: string): Promise<boolean> {
+  if (turnInProgress(userId)) return true
+  const s = await usageStatus(userId)
+  return s.remaining + s.rechargeRemaining >= MIN_TURN_BALANCE || carbonPassActive(userId)
+}
+/** 듣는 사람에서 빼고, 서버를 붙잡고 있었으면 놓는다. 이미 놓았으면 부르지 않는다 — /hold 요청이 꺼진 Modal 을 깨운다. */
+const stopHolding = (userId: string) => { if (voice.released) listeners.delete(userId); else leaveVoice(userId) }
 const balanceLow = () => Response.json({ error: 'voice_balance_low' }, { status: 402 })
 const g = globalThis as { miroVoiceTimer?: ReturnType<typeof setInterval> }
 g.miroVoiceTimer ??= setInterval(() => {
@@ -161,6 +174,7 @@ async function handle(req: Request) {
   listeners.set(user.id, Date.now())
   // 11/19 음성 모드가 켜진 방이 보이는 동안 1분마다 — '아직 듣고 있다'는 신호(서버를 깨우지 않는다, 대기 판단만).
   if (body?.beat === true) {
+    if (!(await canGetReply(user.id))) { stopHolding(user.id); return new Response(null, { status: 204 }) }
     voice.lastBeat = Date.now()
     if (!(await chargeVoiceMinute(user.id, false))) { leaveVoice(user.id); return balanceLow() }
     if (voice.released && Date.now() < voice.lastUse + 10 * MIN) holdVoice(true)
@@ -169,6 +183,7 @@ async function handle(req: Request) {
   // 11/6: 음성 모드를 켜면 서버를 미리 깨운다 — 대사를 누를 때 켜지는 시간(24~33초)을 기다리지 않게. 글·대화 없이 상태 확인만.
   // 11/10 깨우기는 회원당 5분에 한 번(GPU 를 계속 켜 두지 못하게).
   if (body?.wake === true) {
+    if (!(await canGetReply(user.id))) { stopHolding(user.id); return Response.json({ error: 'alpha_balance_low' }, { status: 409 }) }
     // 11/24 서버를 놓은 상태(토글을 껐다 다시 켬 등)에서는 2분 한도에 걸려도 깨운다 — 안 그러면 다시 켠 직후 첫 대사가 꺼진 서버를 기다린다.
     if (!(await takeVoiceWake(user.id)) && !voice.released) return Response.json({ error: 'voice_rate_limited' }, { status: 429 })
     if (!(await chargeVoiceMinute(user.id, true))) return balanceLow()

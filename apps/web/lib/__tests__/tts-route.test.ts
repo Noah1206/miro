@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PgDialect } from 'drizzle-orm/pg-core'
-const h = vi.hoisted(() => ({ row: null as any, user: { id: 'owner-only' } as any, queries: [] as any[], selectCalls: 0, ready: true, speak: vi.fn() }))
+const h = vi.hoisted(() => ({ row: null as any, user: { id: 'owner-only' } as any, queries: [] as any[], selectCalls: 0, ready: true, speak: vi.fn(), alpha: 10_000, pass: false, turning: false, spend: vi.fn() }))
 vi.mock('@miro/db', async () => {
   const schema = await import('../../../../packages/db/src/schema/index')
   return { ...schema, sql: (await import('drizzle-orm')).sql, db: { select: vi.fn(() => {
@@ -15,6 +15,11 @@ vi.mock('@miro/db', async () => {
 vi.mock('@/lib/auth', () => ({ currentUser: async () => h.user }))
 // 11/10 합성 횟수 한도(분당 30·하루 600)는 DB 트랜잭션으로 센다 — 이 테스트의 가짜 DB 밖이라 늘 통과시킨다.
 vi.mock('@/lib/usage/user-quota', () => ({ takeUserQuota: async () => true, takeVoiceWake: async () => true }))
+// 12/25 알파가 부족하면 음성도 멈춘다 — 잔액·무료권·진행 중 턴과 베타 차감은 여기서 정한다.
+vi.mock('@/lib/usage/guard', async importOriginal => ({ ...await importOriginal<object>(), usageStatus: async () => ({ remaining: 0, rechargeRemaining: h.alpha }) }))
+vi.mock('@/lib/usage/creator-reward', () => ({ accrueVoiceReward: vi.fn(), carbonPassActive: async () => h.pass }))
+vi.mock('@/lib/simulation/live-turns', () => ({ liveTurn: () => null, turnInProgress: () => h.turning }))
+vi.mock('@/lib/speech/beta', () => ({ betaOn: () => true, spendBetaMinute: h.spend }))
 vi.mock('@miro/providers', () => ({ resolveTts: () => h.ready ? { speak: h.speak } : null }))
 import { POST } from '../../app/api/tts/route'
 const sessionId = '12345678-1234-1234-1234-123456789012', messageId = '12345678-1234-1234-1234-123456789013'
@@ -23,6 +28,7 @@ beforeEach(() => {
   vi.stubEnv('MIRO_FEATURE_CHARACTER_VOICE','1')
   vi.stubEnv('MIRO_TTS_QUEUE_ENABLED','0')
   h.user = { id: 'owner-only' }; h.queries = []; h.selectCalls = 0; h.ready = true
+  h.alpha = 10_000; h.pass = false; h.turning = false; h.spend.mockReset().mockResolvedValue(true)
   h.speak.mockReset().mockResolvedValue({ audio: new ArrayBuffer(2), contentType: 'audio/wav' })
   h.row = { role: 'character', name: '토마스', voice: 'male-a', voiceStatus: 'active', content: 'whole text', blocks: [
     { type: 'narrative', text: '서술은 읽지 않는다.' },
@@ -32,6 +38,22 @@ beforeEach(() => {
 })
 afterEach(()=>vi.unstubAllEnvs())
 describe('authenticated committed dialogue to TTS', () => {
+  it('takes no beta for waking or listening while there is not enough alpha for a reply, but still replays', async () => {
+    h.alpha = 499
+    const wake = await POST(req({ wake: true }))
+    expect(wake.status).toBe(409); expect(await wake.json()).toEqual({ error: 'alpha_balance_low' })
+    expect((await POST(req({ beat: true }))).status).toBe(204)
+    expect(h.spend).not.toHaveBeenCalled()
+    expect((await POST(req({ part: 0 }))).status).toBe(200)
+    expect(h.spend).toHaveBeenCalledOnce()
+    expect((await POST(req({ beat: true }))).status).toBe(204)
+    expect(h.spend).toHaveBeenCalledOnce()
+  })
+  it.each([['enough alpha', { alpha: 500 }], ['a carbon pass', { alpha: 0, pass: true }], ['a reply in progress', { alpha: 0, turning: true }]])('wakes and takes beta with %s', async (_name, state) => {
+    Object.assign(h, state)
+    expect((await POST(req({ wake: true }))).status).toBe(204)
+    expect(h.spend).toHaveBeenCalledOnce()
+  })
   it('blocks even legacy synchronous requests before database or provider work when voice is deferred',async()=>{
     vi.stubEnv('MIRO_FEATURE_CHARACTER_VOICE','0')
     expect((await POST(req({part:0}))).status).toBe(404)

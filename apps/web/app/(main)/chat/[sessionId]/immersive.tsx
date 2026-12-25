@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import type { CharacterMedia } from '@miro/config'
+import { MIN_TURN_BALANCE, type CharacterMedia } from '@miro/config'
 import { useT } from '@/lib/i18n/client'
 import { useToast } from '@/components/ui'
 import { useWallet } from '@/components/wallet/provider'
@@ -34,6 +34,8 @@ type Immersive = { media: CharacterMedia; available:boolean; soon:boolean; on: b
   wake:()=>void }
 const Ctx = createContext<Immersive>({ media: 'text', available:false, soon:false, on: false, held:()=>false, holding:false, toggle: () => {}, status: 'idle', retry: () => {},choices:[],listen:async()=>false,stop:()=>{},sessionId:'',free:false,replay:()=>{},markSend:()=>{},wake:()=>{},live:false })
 export const useImmersive = () => useContext(Ctx)
+/** 12/25 알파 부족 안내는 방을 옮길 때마다 되풀이하지 않는다 — 앱을 연 동안 한 번, 음성을 다시 켜면 또 한 번. */
+let alphaNoticed = false
 
 // 토글을 누른 손가락으로 재생을 한 번 열어 둔다 — iOS 는 제스처 밖에서 처음 만든 소리를 막는다.
 const SILENT = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
@@ -50,7 +52,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   const on=enabled&&preferredOn
   const audio = useRef<HTMLAudioElement | null>(null)
   const [status, setStatus] = useState<VoicePlaybackStatus>('idle')
-  const toast=useToast(),busyNoticed=useRef(false),t=useT(),{openBeta}=useWallet()
+  const toast=useToast(),busyNoticed=useRef(false),t=useT(),{openBeta,openRecharge,wallet}=useWallet()
   const {appended,live:liveTurn,playbackKeys}=useTurns()
   const controller=useRef<AbortController|null>(null)
   useEffect(()=>{if(!enabled){controller.current?.abort();audio.current?.pause();setStatus('idle')}},[enabled])
@@ -175,7 +177,11 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // 11/24 사용자(Modal 비용을 최대한 아끼며 빠르게): 음성이 꺼진 방에 들어올 때는 더 깨우지 않는다(11/23엔 음성을 써 본 사람이면 깨웠다 — 그날 방 깨우기 26번 중 대부분이 음성 없이 끝났다).
   // 대신 음성이 켜진 방에서 '곧 쓸 때'만 깨운다 — 들어올 때·켤 때(아래), 글을 쓰기 시작할 때·보낼 때(wake). 서버가 꺼져 있으면 켜지는 데 약 30초라, 글 쓰는 시간과 답이 만들어지는 시간에 겹쳐 둔다.
   const lastWake=useRef(0)
-  const sendWake=()=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId}),keepalive:true}).then(r=>{if(r.status===402)outOfBeta()}).catch(()=>{})}
+  // 12/25 사용자: 알파가 부족해 새 답을 못 받으면 서버가 깨우지 않고(409) 베타도 빼지 않는다. 음성은 켜 둔다 — 다시 듣기는 그대로 되고, 알파가 채워지면 바로 이어진다.
+  // notice — 방에 들어올 때·켤 때만 알린다(글을 쓰는 중에 충전 시트가 뜨지 않게, 그때는 보내기가 알린다).
+  const alphaLow=useRef(false)
+  const outOfAlpha=(notice:boolean)=>{alphaLow.current=true;if(!notice||alphaNoticed)return;alphaNoticed=true;toast(t('알파가 부족해 음성 모드를 멈췄어요. 베타는 줄지 않아요'));openRecharge()}
+  const sendWake=(notice=false)=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta()}).catch(()=>{})}
   const wake=()=>{if(on&&!soon&&Date.now()-lastWake.current>120_000)sendWake()}
   // 11/24 사용자: 토글을 끄거나 브라우저를 닫으면 Modal 을 유지하지 않는다 — 끌 때·방을 나갈 때·탭을 닫을 때 서버에 알린다(탭이 닫히는 중에도 가도록 sendBeacon).
   const leave=()=>{lastWake.current=0;const body=JSON.stringify({leave:true})
@@ -187,9 +193,14 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
     return()=>{window.removeEventListener('pagehide',leave);leave()}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[on,sessionId])
-  useEffect(()=>{if(on&&!soon)sendWake()
+  useEffect(()=>{if(on&&!soon)sendWake(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[on,sessionId,soon])
+  // 충전·출석으로 알파가 다시 차면 2분 간격을 기다리지 않고 깨운다.
+  const enoughAlpha=(wallet?.available??0)>=MIN_TURN_BALANCE
+  useEffect(()=>{if(on&&!soon&&enoughAlpha&&alphaLow.current)sendWake()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[enoughAlpha])
   // 11/19 음성 모드가 켜져 있고 화면이 보이는 동안 1분마다 '아직 듣는 중' — 신호가 끊기면 서버가 몇 분 안에 꺼진다(api/tts route).
   useEffect(()=>{
     if(!on)return
@@ -206,7 +217,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
     const next = !on
     setOn(next)
     try { localStorage.setItem(key, next ? '1' : '0') } catch { /* 이번엔 켜진다 */ }
-    if (next) unlock()
+    if (next) { alphaNoticed = false; unlock() }
     else stop()
   }
   const listen=async(choice:SpeechChoice,amount:'standard'|'extended',reuseOnly=false)=>{

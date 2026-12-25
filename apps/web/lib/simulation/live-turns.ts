@@ -22,6 +22,9 @@ export function beginLive(sessionId: string, userId: string, mode: Live['mode'],
   }
 }
 
+/** 이 회원이 어느 방에서든 답을 받는 중인가. */
+export const turnInProgress = (userId: string) => [...rooms.values()].some(l => l.userId === userId && !l.done)
+
 /** 이 회원의 이 방에서 진행 중인 턴. 없으면 null. */
 export function liveTurn(sessionId: string, userId: string, mode: Live['mode']): Live | null {
   const live = rooms.get(sessionId)

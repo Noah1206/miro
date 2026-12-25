@@ -2887,6 +2887,7 @@
  "음성 베타": "Voice Beta",
  "음성 모드는 켜 둔 1분마다 베타 1분이 줄어요 (남은 베타 {n}분)": "Voice mode uses 1 minute of Beta for every minute it stays on ({n} min of Beta left)",
  "베타가 부족해 음성 모드를 껐어요": "Voice mode was turned off because you are out of Beta",
+ "알파가 부족해 음성 모드를 멈췄어요. 베타는 줄지 않아요": "Voice mode paused because you are out of Alpha. Your Beta is not being used",
  "베타 충전": "Beta top-up",
  "베타 체험": "Beta trial",
  "베타 충전 주문": "Beta top-up order",
