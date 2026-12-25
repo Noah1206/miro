@@ -162,10 +162,16 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // 음성 분량 차감이 켜진 운영(유료)에선 저절로 읽지 않는다 — 지금처럼 골라 듣는 패널(묻지 않고 차감하지 않게).
   const [free,setFree]=useState<boolean|null>(null)
   // 12/22 음성 모드는 베타(음성 전용 재화, 1 베타 = 1분)로 — 켤 때 남은 분을 한 번 알리고, 모자라면 서버가 402 를 주고 화면이 음성을 끄고 베타 충전 시트를 연다. beta 가 null 이면 차감 없음.
+  // 12/25 이 안내는 서버가 실제로 깨웠을 때만(woken) — 알파가 부족해 멈춘 사람에게 '베타가 줄어요'와 '줄지 않아요'가 같이 떴다. 알파를 채워 이어지면 그때 뜬다.
   const priceNoticed=useRef(false)
+  const [betaLeft,setBetaLeft]=useState<number|null>(null),[woken,setWoken]=useState(false)
+  useEffect(()=>{if(!on||!woken||betaLeft===null||priceNoticed.current)return
+    priceNoticed.current=true;toast(t('음성 모드는 켜 둔 1분마다 베타 1분이 줄어요 (남은 베타 {n}분)').replace('{n}',(wallet?.beta?.minutes??betaLeft).toLocaleString()))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[on,woken,betaLeft])
   useEffect(()=>{if(!on)return;setFree(null);const a=new AbortController()
     void fetch('/api/tts/credits',{cache:'no-store',signal:a.signal}).then(r=>r.ok?r.json():null).then((b:{enabled?:boolean;beta?:number|null}|null)=>{setFree(!!b&&!b.enabled)
-      if(typeof b?.beta==='number'&&!priceNoticed.current){priceNoticed.current=true;toast(t('음성 모드는 켜 둔 1분마다 베타 1분이 줄어요 (남은 베타 {n}분)').replace('{n}',b.beta.toLocaleString()))}}).catch(()=>{})
+      if(typeof b?.beta==='number')setBetaLeft(b.beta)}).catch(()=>{})
     return()=>a.abort()},[on])
   const outOfBeta=()=>{setOn(false);try{localStorage.setItem(key,'0')}catch{/* 이번엔 꺼진다 */}stop();toast(t('베타가 부족해 음성 모드를 껐어요'));openBeta()}
   const enqueue=(id:string,parts:number[]|null)=>{
@@ -184,7 +190,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // notice — 방에 들어올 때·켤 때만 알린다(글을 쓰는 중에 충전 시트가 뜨지 않게, 그때는 보내기가 알린다).
   const alphaLow=useRef(false),freeModel=freeModels.includes(useChatModel().model),free_=useRef(freeModel);free_.current=freeModel
   const outOfAlpha=(notice:boolean)=>{alphaLow.current=true;if(!notice||alphaNoticed)return;alphaNoticed=true;toast(t('알파가 부족해 음성 모드를 멈췄어요. 베타는 줄지 않아요'));openRecharge()}
-  const sendWake=(notice=false)=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId,free:free_.current}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta()}).catch(()=>{})}
+  const sendWake=(notice=false)=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId,free:free_.current}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta();else if(r.ok||r.status===429)setWoken(true)}).catch(()=>{})}
   const wake=()=>{if(on&&!soon&&Date.now()-lastWake.current>120_000)sendWake()}
   // 11/24 사용자: 토글을 끄거나 브라우저를 닫으면 Modal 을 유지하지 않는다 — 끌 때·방을 나갈 때·탭을 닫을 때 서버에 알린다(탭이 닫히는 중에도 가도록 sendBeacon).
   const leave=()=>{lastWake.current=0;const body=JSON.stringify({leave:true})
