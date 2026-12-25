@@ -7,7 +7,8 @@ import { applyReferral, normalizeReferralCode, REF_COOKIE } from '@/lib/referral
  * 로그인돼 있으면 바로 추천을 적용하고, 아니면 코드를 쿠키(30일)에 두었다가 로그인·가입 콜백이 적용한다.
  */
 export async function GET(req: Request, ctx: { params: Promise<{ code: string }> }) {
-  const code = normalizeReferralCode(decodeURIComponent((await ctx.params).code))
+  // 12/25 Next 가 이미 푼 값이다 — 한 번 더 풀면 '%' 가 든 주소에서 서버 오류가 났다(코드는 영문·숫자뿐이라 풀 것도 없다).
+  const code = normalizeReferralCode((await ctx.params).code)
   const origin = process.env.AUTH_BASE_URL ?? new URL(req.url).origin
   const landing = process.env.MIRO_INVITE_LANDING ?? '/e/ARCA1118'
   const res = NextResponse.redirect(`${origin}${landing}${code ? '?invited=1' : ''}`, 302)

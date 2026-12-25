@@ -14,12 +14,15 @@ const SANDBOX = [
 ].join('; ')
 const HEADERS = { 'content-security-policy': SANDBOX, 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'public, max-age=31536000, immutable' }
 
+// 12/25 Next 가 이미 푼 경로를 한 번 더 푸는 것은 예전 그대로 두되, '%' 가 든 이름에서 실패해 서버 오류가 나지 않게 — 못 풀면 받은 그대로 쓴다.
+const plain = (s: string) => { try { return decodeURIComponent(s) } catch { return s } }
+
 export async function GET(req: Request, { params }: { params: Promise<{ id: string; path?: string[] }> }) {
   const { id, path } = await params
   const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(':')[0]!
   const local = process.env.NODE_ENV !== 'production'
   if (!SITE_ID.test(id) || (!local && SITE_HOST.exec(host)?.[1] !== id)) return new Response(null, { status: 404 })
-  const name = await resolveSiteFile(id, (path ?? []).map(decodeURIComponent).join('/'))
+  const name = await resolveSiteFile(id, (path ?? []).map(plain).join('/'))
   const bytes = name ? await readMedia(SITE_BUCKET, `${id}/${name}`) : null
   const type = name ? SITE_TYPES[extname(name).toLowerCase()] : null
   if (!bytes || !type) return new Response('not found', { status: 404, headers: { 'cache-control': 'public, max-age=60' } })
