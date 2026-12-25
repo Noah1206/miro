@@ -31,11 +31,18 @@ const ASK: Record<string, string> = {
 export async function creatorHelp(command: string, entries: Array<[string, string]>, question = ''): Promise<{ answer: string } | { error: string }> {
   const user = await requireUser()
   if (!(await takeUserQuota(user.id, 'creator_help', [{ ms: 86_400_000, max: 50 }]))) return { error: msg('오늘은 도우미를 더 쓸 수 없어요.') }
-  const fields = entries.filter(([k, v]) => LABEL[k] && typeof v === 'string' && v.trim()).map(([k, v]) => `## ${LABEL[k]}\n${v.slice(0, k === 'personality' ? 6000 : 2000)}`).join('\n\n')
-  const ask = ASK[command] ?? (question.trim().slice(0, 1000) || ASK.guide!)
+  // 12/25 칸마다 처음 것 하나만 읽는다 — 칸 길이만 자르고 개수는 세지 않아, 같은 칸을 수백 번 실어 보내면 그만큼 긴 글이 AI 로 갔다.
+  const byKey = new Map<string, string>()
+  for (const e of Array.isArray(entries) ? entries : []) {
+    if (Array.isArray(e) && typeof e[0] === 'string' && Object.hasOwn(LABEL, e[0]) && typeof e[1] === 'string' && e[1].trim() && !byKey.has(e[0])) byKey.set(e[0], e[1])
+  }
+  const fields = [...byKey].map(([k, v]) => `## ${LABEL[k]}\n${v.slice(0, k === 'personality' ? 6000 : 2000)}`).join('\n\n')
+  // 정해 둔 명령만 이름으로 받는다 — 그 밖의 값은 자유 질문(ask)으로 보고, 사용 기록(prompt_version)에도 그 이름으로만 남긴다.
+  const preset = typeof command === 'string' && Object.hasOwn(ASK, command) ? command : null
+  const ask = preset ? ASK[preset]! : ((typeof question === 'string' ? question : '').trim().slice(0, 1000) || ASK.guide!)
   const Out = z.object({ answer: z.string() })
   try {
-    const r = await (await ai(user.id, 'character:helper')).generateStructured({ task: 'event_generation', promptVersion: `creator-help:${command}:v1`, maxTokens: 4000, schema: Out, responseSchema: responseJsonSchema(Out),
+    const r = await (await ai(user.id, 'character:helper')).generateStructured({ task: 'event_generation', promptVersion: `creator-help:${preset ?? 'ask'}:v1`, maxTokens: 4000, schema: Out, responseSchema: responseJsonSchema(Out),
       system: '너는 AI 롤플레이 작품을 만드는 사람을 돕는 편집자다. 한국어로, 짧고 구체적으로. JSON {"answer": "..."} 로만 답한다.',
       prompt: `지금 작품 칸:\n${fields || '(아직 비어 있음)'}\n\n요청: ${ask}` })
     return { answer: r.answer.trim() }
