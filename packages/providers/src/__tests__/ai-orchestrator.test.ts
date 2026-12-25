@@ -466,4 +466,19 @@ describe('missing closing bracket', () => {
     await expect(new AIOrchestrator({ chain: [provider(true)], maxRetries: 0 }).execute({ task: 'dialogue', system: '', prompt: '', schema }))
       .rejects.toThrow(/max_tokens/)
   })
+
+  it('keeps the finished blocks of a long scene the output limit cut off, without a second call', async () => {
+    const block = (i: number) => `{"type":"narrative","text":"${i} ${'가'.repeat(100)}"}`
+    const cut = `{"rp":{"blocks":[${Array.from({ length: 30 }, (_, i) => block(i)).join(',')},{"type":"dialogue","speaker":"유진","text":"말하다가 끊`
+    let calls = 0
+    const cutProvider = (text: string): AIProvider => ({ info: { mode: 'live', name: 'raw/test', notice: null }, healthCheck: async () => true,
+      generate: async () => { calls++; return { text, provider: 'raw', model: 'test', inputTokens: 1, outputTokens: 8192, latencyMs: 1, truncated: true } } })
+    const out = await new AIOrchestrator({ chain: [cutProvider(cut)] }).execute({ task: 'dialogue', system: '', prompt: '', schema })
+    expect(out.rp.blocks).toHaveLength(30)
+    expect(calls).toBe(1)
+    // 장면 답이 아닌 목록(성격표·배역표)과, 한 블록만 끝없이 쓴 답은 살리지 않는다.
+    const list = cut.replace('{"rp":{"blocks":', '{"rules":{"items":'), runaway = `{"rp":{"blocks":[${block(0)},{"type":"dialogue","text":"${'아'.repeat(5000)}`
+    await expect(new AIOrchestrator({ chain: [cutProvider(list)], maxRetries: 0 }).execute({ task: 'dialogue', system: '', prompt: '', schema: z.object({ rules: z.object({ items: z.array(z.unknown()) }) }) })).rejects.toThrow(/max_tokens/)
+    await expect(new AIOrchestrator({ chain: [cutProvider(runaway)], maxRetries: 0 }).execute({ task: 'dialogue', system: '', prompt: '', schema })).rejects.toThrow(/max_tokens/)
+  })
 })

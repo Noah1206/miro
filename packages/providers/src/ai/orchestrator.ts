@@ -125,8 +125,8 @@ export class AIOrchestrator implements LLMProvider {
       ? (() => { try { return responseJsonSchema(opts.schema as never) } catch { return undefined } })() : undefined
     const production = this.run({ ...request, task, json: true, ...(geminiResponseSchema ? { geminiResponseSchema } : {}) }, (text, truncated) => {
       // 잘린 답은 닫는 괄호를 채워 완성하지 않는다 — 없는 끝을 지어내는 것이다. 공급자가 다 썼다고 알린 답의 빠진 괄호만 채운다
-      // (끝을 알리지 않는 공급자의 답은 채우지 않는다).
-      const value = extractJson(text, { closeUnclosed: truncated === false })
+      // (끝을 알리지 않는 공급자의 답은 채우지 않는다). 잘린 장면 답은 다 쓴 블록까지만 살린다(finishedPart).
+      const value = extractJson(text, { closeUnclosed: truncated === false }) ?? (truncated && task === 'dialogue' ? finishedPart(text) : null)
       const parsed = opts.schema.safeParse(value)
       // Schema paths and issue codes only, never output text: enough to see which field a model keeps breaking.
       if (!parsed.success) {
@@ -428,6 +428,21 @@ export function extractJson(raw: string, opts: { closeUnclosed?: boolean } = {})
   const closers = openClosers(balanced)
   if (!closers) return null
   try { return JSON.parse(balanced + closers) } catch { return null }
+}
+
+/**
+ * 12/25 출력 한도에 잘린 장면 답(rp)에서 다 쓴 블록까지만 남긴다 — 마지막 `}` 뒤의 쓰다 만 글은 버리고 열린 괄호만 닫으므로 없는 끝을 지어내지 않는다
+ * (글까지 못 간 반쪽 블록은 호출자의 스키마가 거른다). 성격표·배역표처럼 목록이 다 있어야 하는 답은 rp 가 없어 예전처럼 실패한다.
+ * 운영 12/22: Carbon '아주 길게'(지시 9,000자 이상, 한도 8,192토큰)가 4/4 잘려, 2분 넘게 쓴 글을 버리고 처음부터 다시 쓰다 턴이 실패했다.
+ * ponytail: 남은 JSON 이 2,000자(짧은 답 한 번쯤)에 못 미치면 null — 한 블록만 끝없이 쓴 답이나 일찍 끊긴 연결은 예전처럼 다시 받는다.
+ */
+function finishedPart(text: string): unknown {
+  const body = text.slice(Math.max(0, text.indexOf('{')), text.lastIndexOf('}') + 1)
+  const closers = body.length < 2000 ? null : openClosers(body)
+  try {
+    const value = closers && JSON.parse(body + closers)
+    return value?.rp ? value : null
+  } catch { return null }
 }
 
 /** 문자열 밖에서 열린 채 남은 괄호를 닫는 문자열. 끝이 문자열 안이거나 닫을 것이 없으면 null. */
