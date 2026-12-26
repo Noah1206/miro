@@ -157,7 +157,7 @@ export async function publishCharacter(page: Page, base: string, c: { name: stri
 export async function openRecharge(page: Page) {
   const sheet = page.getByRole('dialog', { name: '충전', exact: true })
   await expect(sheet).toBeVisible()
-  await sheet.getByRole('checkbox', { name: /만 19세 이상이거나/ }).check({ force: true })
+  await sheet.getByRole('checkbox', { name: /만 19세 이상이거나/ }).check()
   return sheet
 }
 
