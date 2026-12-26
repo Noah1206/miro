@@ -14,6 +14,7 @@ vi.mock('@/lib/home', () => ({
   homeSections: async () => ({ all: [card('safe')], hiddenAdult: [card('adult', { adultOnly: true }), card('explicit-cover', { adultOnly: true, coverExplicit: true })] }),
   hotCounts: async () => new Map(),
   interleaveAudience: (list: unknown[]) => list,
+  pinnedFirst: (list: unknown[]) => list,
 }))
 vi.mock('@/lib/home-mode', () => ({ homeUnveilEnabled: async () => false }))
 vi.mock('@/lib/payments/minor', () => ({ knownMinor: async () => h.minor }))

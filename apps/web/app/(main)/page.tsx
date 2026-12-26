@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { HeaderTools } from './home/home-chrome'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { currentUser } from '@/lib/auth'
-import { homeSections, hotCounts, interleaveAudience, type HomeCard } from '@/lib/home'
+import { homeSections, hotCounts, interleaveAudience, pinnedFirst, type HomeCard } from '@/lib/home'
 import { HotRanking, type HotTab } from './home/hot-ranking'
 import { CharacterCard } from '@/components/character-card'
 import { LogoMark, Page, TransitionLink } from '@/components/ui'
@@ -73,7 +73,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   // 11/26 사용자: 탭은 신작·전체 두 개만. 신작 = 올리면 바로 1위(최근 3주 작품을 최신순, 11/27 사용자: 공식 작품은 넣지 않는다 — 제작자가 올린 작품만), 전체 = 누적 인원 순.
   const hotLists: Record<HotTab, HomeCard[]> = { new: interleaveAudience(pool.filter(c => !c.isOfficial && !c.slug?.startsWith('official-') && (c.createdAt ?? '') >= cutoff).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))).slice(0, 10),
     // 12/11 사용자: '전체' 탭 대신 월간(30일)·주간(7일) — 그 기간에 대화한 사람 수 순, 같으면 누적 순(기간 안 기록이 없는 작품도 뒤에 채운다).
-    month: interleaveAudience(rank('month', () => true), true).slice(0, 10), week: interleaveAudience(rank('week', () => true), true).slice(0, 10) }
+    month: pinnedFirst(interleaveAudience(rank('month', () => true), true)).slice(0, 10), week: pinnedFirst(interleaveAudience(rank('week', () => true), true)).slice(0, 10) }
   // 11/13 사용자: 인증 직후(하루)와 로그인 전에는 안내 시트(음성 예고·제작자 모집)를 띄우지 않는다 — 인증한 10명 중 9명이 홈에서 대화를 시작하지 않았다.
   const settled = !!user && (!user.adultVerifiedAt || Date.now() - new Date(user.adultVerifiedAt).getTime() > 86_400_000)
 
