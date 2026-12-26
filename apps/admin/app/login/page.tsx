@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation'
 import { currentAdmin, login } from '@/lib/auth'
+import { asForm } from '@/lib/input'
 
 async function submit(form: FormData) {
   'use server'
+  form = asForm(form)
   const ok = await login(String(form.get('email') ?? ''), String(form.get('password') ?? ''))
   redirect(ok ? '/reports' : '/login?error=1')
 }

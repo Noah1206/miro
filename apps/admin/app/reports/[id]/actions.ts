@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
 import { act } from '@/lib/reports'
 import type { ReportAction } from '@miro/domain'
+import { asForm, noteOf } from '@/lib/input'
 
 export type ActState = { message: string | null; ok: boolean }
 const MESSAGES: Record<string, string> = {
@@ -11,10 +12,11 @@ const MESSAGES: Record<string, string> = {
 }
 /** n77 — 조치 확정. 권한이 없으면 실행되지 않는다. */
 export async function applyAction(_p: ActState, form: FormData): Promise<ActState> {
+  form = asForm(form)
   let admin
   try { admin = await requireAdmin('reports.act') } catch { return { ok: false, message: '조치 권한이 없습니다.' } }
   const reportId = String(form.get('reportId') ?? '')
-  const r = await act(admin.id, reportId, Number(form.get('version')), form.get('action') as ReportAction, String(form.get('note') ?? ''))
+  const r = await act(admin.id, reportId, Number(form.get('version')), form.get('action') as ReportAction, noteOf(form))
   revalidatePath(`/reports/${reportId}`)
   return { ok: r === 'ok', message: MESSAGES[r] ?? r }
 }

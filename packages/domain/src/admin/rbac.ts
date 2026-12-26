@@ -34,8 +34,9 @@ const TRANSITIONS: Record<ReportAction, { from: ReportStatus[]; to: ReportStatus
 }
 
 export function nextStatus(current: ReportStatus, action: ReportAction): ReportStatus | null {
-  const t = TRANSITIONS[action]
-  return t.from.includes(current) ? t.to : null
+  // 12/26 정해진 조치가 아니면(폼 값이 비었거나 틀림) '할 수 없는 조치'로 답한다 — 전엔 표에 없는 값에서 오류가 났다.
+  const t = Object.hasOwn(TRANSITIONS, action) ? TRANSITIONS[action] : null
+  return t?.from.includes(current) ? t.to : null
 }
 
 /** 제한 조치(hide/restrict)는 정책 위반이 확인된 경우에만 — 근거 메모가 필요하다. */

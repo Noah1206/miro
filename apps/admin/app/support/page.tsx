@@ -4,6 +4,7 @@ import { can } from '@miro/domain'
 import { currentAdmin } from '@/lib/auth'
 import { listSupportThreads, supportThread } from '@/lib/support'
 import { reply } from './actions'
+import { isUuid } from '@/lib/input'
 
 export const dynamic = 'force-dynamic'
 const SITE = process.env.MIRO_SITE_URL ?? 'https://miroapp.app'
@@ -14,7 +15,7 @@ export default async function Support({ searchParams }: { searchParams: Promise<
   const admin = await currentAdmin()
   if (!admin || !can(admin.role, 'reports.view')) redirect('/login')
   const { user } = await searchParams
-  const [threads, thread] = await Promise.all([listSupportThreads(), user && /^[0-9a-f-]{36}$/i.test(user) ? supportThread(user) : null])
+  const [threads, thread] = await Promise.all([listSupportThreads(), isUuid(user) ? supportThread(user) : null])
   const canReply = can(admin.role, 'reports.act')
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 20, alignItems: 'start' }}>

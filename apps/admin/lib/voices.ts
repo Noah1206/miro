@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNotNull, ne, sql } from 'drizzle-orm'
 import { db, officialVoices, voiceJobs } from '@miro/db'
+import { isUuid } from './input'
 
 /** 목소리 만들기 작업 목록(최근 50) — /voices 화면. 워커가 stage·log 를 채운다. */
 export async function listVoiceJobs() {
@@ -23,6 +24,8 @@ export async function createVoiceJob(input: { voiceId: string; label: string; so
  * 녹음 파일은 웹 정리 크론(purgeAbandonedVoices)이 Modal 에서 지운다 — 관리자 콘솔은 Modal 키를 갖지 않는다.
  */
 export async function retireMemberVoice(id: string) {
+  // 12/26 형식이 틀린 id 는 DB 로 보내지 않는다 — uuid 로 바꾸다 실패하면 서버 오류가 난다.
+  if (!isUuid(id)) return
   await db.update(officialVoices).set({ status: 'retired', retiredAt: sql`now()`, shared: false })
     .where(and(eq(officialVoices.id, id), isNotNull(officialVoices.ownerId), ne(officialVoices.status, 'retired')))
 }

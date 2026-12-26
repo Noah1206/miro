@@ -2,12 +2,14 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
 import { createVoiceJob, retireMemberVoice } from '@/lib/voices'
+import { asForm } from '@/lib/input'
 
 export type JobState = { message: string | null; ok: boolean }
 const BASES = ['own_voice', 'written_consent', 'license', 'unverified'] as const
 
 /** 유튜브 링크로 목소리 만들기 작업을 건다. 권한은 characters.manage(superadmin). 실제 일은 맥북 워커가 한다. */
 export async function createJob(_p: JobState, form: FormData): Promise<JobState> {
+  form = asForm(form)
   let admin
   try { admin = await requireAdmin('characters.manage') } catch { return { ok: false, message: '목소리 등록 권한이 없습니다.' } }
   const urls = String(form.get('urls') ?? '').split(/[\s,]+/).map((u) => u.trim()).filter((u) => /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u)).slice(0, 3)

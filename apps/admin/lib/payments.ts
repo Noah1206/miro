@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, inArray } from 'drizzle-orm'
 import { db, adminActions, bankTransferOrders, users } from '@miro/db'
+import { isUuid } from './input'
 
 export type OrderStatus = 'awaiting' | 'approved' | 'rejected' | 'expired'
 
@@ -62,6 +63,8 @@ export async function awaitingCount(): Promise<number> {
  * 않는다). 조건부 UPDATE 라 두 운영자가 동시에 눌러도 승인은 한 번이다.
  */
 export async function approveBankOrder(adminId: string, orderId: string, note = '', now = new Date()): Promise<'approved' | 'not_pending'> {
+  // 12/26 형식이 틀린 id 는 DB 로 보내지 않는다 — uuid 로 바꾸다 실패하면 서버 오류가 난다.
+  if (!isUuid(orderId)) return 'not_pending'
   const [order] = await db.update(bankTransferOrders)
     .set({ status: 'approved', decidedBy: adminId, decidedAt: now, note })
     .where(and(eq(bankTransferOrders.id, orderId), eq(bankTransferOrders.status, 'awaiting')))
@@ -76,6 +79,7 @@ export async function approveBankOrder(adminId: string, orderId: string, note = 
 
 /** 입금이 확인되지 않은 주문 거절. 지급하지 않으며 근거를 남긴다. */
 export async function rejectBankOrder(adminId: string, orderId: string, note: string, now = new Date()): Promise<'rejected' | 'not_pending'> {
+  if (!isUuid(orderId)) return 'not_pending'
   const reason = note.trim()
   if (!reason) throw new Error('NOTE_REQUIRED')
   const [order] = await db.update(bankTransferOrders)

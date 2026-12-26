@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { db, adminActions, characters, roleplaySessions, users } from '@miro/db'
+import { isUuid } from './input'
 
 export type ExperienceType = 'chat' | 'reality'
 
@@ -35,6 +36,8 @@ export type SetTypeResult =
  * 조건부 UPDATE 라 이미 그 유형이면 아무것도 하지 않고 감사 기록도 남기지 않는다.
  */
 export async function setExperienceType(adminId: string, characterId: string, type: ExperienceType, note = ''): Promise<SetTypeResult> {
+  // 12/26 형식이 틀린 id 는 DB 로 보내지 않는다 — uuid 로 바꾸다 실패하면 서버 오류가 난다.
+  if (!isUuid(characterId)) return { result: 'unchanged' }
   return db.transaction(async (tx) => {
     const [changed] = await tx.update(characters).set({ experienceType: type })
       .where(and(eq(characters.id, characterId), ne(characters.experienceType, type), isNull(characters.deletedAt)))

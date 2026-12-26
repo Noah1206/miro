@@ -4,13 +4,14 @@ import { reportDetail } from '@/lib/reports'
 import { can } from '@miro/domain'
 import { ActionPanel } from './panel'
 import { retireVoice } from '../../voices/actions'
+import { isUuid } from '@/lib/input'
 
 /** n75/n76 — 신고 상세: 대상 스냅샷, 맥락, 처리 이력. 관계 수치는 보여주지 않는다. */
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await currentAdmin()
   if (!admin || !can(admin.role, 'reports.view')) redirect('/login')
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
+  if (!isUuid(id)) notFound()
   const d = await reportDetail(id)
   if (!d) notFound()
   const r = d.report

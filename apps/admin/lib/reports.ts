@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, lte } from 'drizzle-orm'
 import { db, adminActions, adminUsers, characters, messages, officialVoices, reports, roleplaySessions, users } from '@miro/db'
 import { nextStatus, requiresNote, type ReportAction, type ReportStatus } from '@miro/domain'
+import { isUuid } from './input'
 
 export async function listReports(status: ReportStatus | 'all') {
   return db.select({
@@ -43,6 +44,8 @@ export type ActResult = 'ok' | 'stale' | 'invalid_transition' | 'note_required' 
  * 제한 조치는 대상 콘텐츠(숨김) 또는 역할극 경험(제한)에 적용된다 (명세서 9.2).
  */
 export async function act(adminId: string, reportId: string, expectedVersion: number, action: ReportAction, note: string): Promise<ActResult> {
+  // 12/26 형식이 틀린 id 는 DB 로 보내지 않는다 — uuid 로 바꾸다 실패하면 서버 오류가 난다.
+  if (!isUuid(reportId)) return 'not_found'
   if (requiresNote(action) && note.trim().length < 3) return 'note_required'
   return db.transaction(async (tx) => {
     const [r] = await tx.select().from(reports).where(eq(reports.id, reportId)).limit(1)

@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm'
 import { db, adminActions, creatorPayouts, openPii, rechargeGrants, rechargeLedger, usageLedger, users } from '@miro/db'
+import { isUuid } from './input'
 
 export type PayoutStatus = 'requested' | 'paid' | 'rejected'
 
@@ -22,6 +23,8 @@ export async function listPayouts(status: PayoutStatus | 'all' = 'requested') {
 
 /** 송금을 마친 뒤 누른다. */
 export async function markPayoutPaid(adminId: string, id: string, note: string): Promise<'paid' | 'stale'> {
+  // 12/26 형식이 틀린 id 는 DB 로 보내지 않는다 — uuid 로 바꾸다 실패하면 서버 오류가 난다.
+  if (!isUuid(id)) return 'stale'
   return db.transaction(async tx => {
     const [r] = await tx.update(creatorPayouts).set({ status: 'paid', note, decidedBy: adminId, decidedAt: new Date() })
       .where(and(eq(creatorPayouts.id, id), eq(creatorPayouts.status, 'requested'))).returning({ id: creatorPayouts.id })
@@ -34,6 +37,7 @@ export async function markPayoutPaid(adminId: string, id: string, note: string):
 
 /** 반려 — 신청 때 뺀 창작 보상 토큰을 그 잔액 그대로 되돌린다(web guard 의 rollback 과 같은 순서, 출금은 월간 제공량을 안 쓴다). */
 export async function rejectPayout(adminId: string, id: string, note: string): Promise<'rejected' | 'stale'> {
+  if (!isUuid(id)) return 'stale'
   return db.transaction(async tx => {
     const [r] = await tx.update(creatorPayouts).set({ status: 'rejected', note, decidedBy: adminId, decidedAt: new Date() })
       .where(and(eq(creatorPayouts.id, id), eq(creatorPayouts.status, 'requested'))).returning({ ledgerId: creatorPayouts.ledgerId, userId: creatorPayouts.userId })

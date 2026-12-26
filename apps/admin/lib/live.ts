@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { db } from '@miro/db'
+import { isUuid } from './input'
 
 /**
  * 11/18 실시간 현황(관리자 /live). 새 표 없이 이미 쌓이는 것만 읽는다:
@@ -209,7 +210,7 @@ export type UserDetail = {
 
 /** id 는 계정 id 이거나(로그인 사용자) 익명 ID(로그인 전 방문자). */
 export async function userDetail(id: string): Promise<UserDetail | null> {
-  if (!/^[0-9a-f-]{36}$/.test(id)) return null
+  if (!isUuid(id)) return null
   const [u] = await db.execute(sql`select u.id::text, ${WHO} as who, u.created_at, u.plan, u.adult_verified_at is not null as adult, u.deleted_at is not null as deleted
     from public.users u where u.id = ${id}::uuid`) as unknown as Array<{ id: string; who: string; created_at: string; plan: string; adult: boolean; deleted: boolean }>
   if (!u) {
