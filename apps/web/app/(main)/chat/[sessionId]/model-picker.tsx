@@ -15,6 +15,7 @@ import { Outfit } from 'next/font/google'
 import { RoomControlsProvider, useRoomControls } from '@/components/room-controls'
 import { ModelBrandIcon } from '@/components/model-brand-icon'
 import { chatModelFamily, modelPresentation, selectedChatChoice } from '@/lib/ai/model-presentation'
+import { useToast } from '@/components/ui'
 
 /** 11/21 사용자: 모델 버튼을 누르면 먼저 보이는 추천 모델. */
 const RECOMMENDED = ['Claude Sonnet 5.5', 'Gemini 3.8 Flash', 'Claude Opus 5.5', 'Claude Fable 5.2']
@@ -23,20 +24,24 @@ const brand = Outfit({ subsets: ['latin'], weight: ['500'], display: 'swap' })
 
 const Selection = createContext({ model: 'miro', setModel: (_model: string) => {} })
 /** initialWallet 은 선택 — 대화방·문자방은 렌더를 늦추지 않으려 넘기지 않고 레이아웃이 읽은 잔액을 쓴다(10/27). */
-export function ChatModelProvider({ children, initialWallet, initialModel = 'miro', storageKey, modelChoices, lengthFor }: { children: ReactNode; initialWallet?: WalletSnapshot; initialModel?: string; storageKey?: string; modelChoices?: string[]; /** 12/8 제작자가 정한 모델별 권장 출력량 { 모델 키: 길이 } */ lengthFor?: Record<string, string> }) {
+export function ChatModelProvider({ children, initialWallet, initialModel = 'miro', storageKey, modelChoices, lengthFor, capTo }: { children: ReactNode; initialWallet?: WalletSnapshot; initialModel?: string; storageKey?: string; modelChoices?: string[]; /** 12/8 제작자가 정한 모델별 권장 출력량 { 모델 키: 길이 } */ lengthFor?: Record<string, string>; /** 12/26 카본 무료권으로 못 쓰는 출력량 { 선택지 id: 대신 쓸 선택지 id } */ capTo?: Record<string, string> }) {
   const { seed } = useWallet()
   useEffect(() => { if (initialWallet) seed(initialWallet) }, [initialWallet, seed])
-  const [model, setModel] = useState(initialModel)
+  const t = useT(), toast = useToast()
+  const [model, setModel] = useState(capTo?.[initialModel] ?? initialModel)
   useEffect(() => {
     if (!storageKey) return
-    try { const saved = localStorage.getItem(storageKey); if (saved && modelChoices?.includes(saved)) setModel(saved) }
+    try { const saved = localStorage.getItem(storageKey); if (saved && modelChoices?.includes(saved)) setModel(capTo?.[saved] ?? saved) }
     catch { /* The current selection still works if device storage is unavailable. */ }
-  }, [storageKey, modelChoices])
+  }, [storageKey, modelChoices, capTo])
   const select = (picked: string) => {
     // 12/8 다른 모델로 바꾸면 그 모델의 권장 출력량으로(제작자가 정해 둔 경우).
     const key = (id: string) => id.replace(/^model:/, '').replace(/:[a-z]+$/, '')
     const want = lengthFor?.[decodeURIComponent(key(picked))]
-    const value = want && key(picked) !== key(model) && modelChoices?.includes(`model:${key(picked)}:${want}`) ? `model:${key(picked)}:${want}` : picked
+    const wanted = want && key(picked) !== key(model) && modelChoices?.includes(`model:${key(picked)}:${want}`) ? `model:${key(picked)}:${want}` : picked
+    // 12/26 사용자: 카본 무료권은 '조금 길게'까지 — 더 긴 출력량을 고르면 거기까지만 고르고, 막힌 동작 토스트(빨간 아이콘, 11/18)로 알린다.
+    const value = capTo?.[wanted] ?? wanted
+    if (value !== wanted) toast(t('Carbon 무료 이용권은 {length}까지 쓸 수 있어요', { length: ({ short: t('짧게'), scene: t('기본'), plus: t('조금 길게'), long: t('길게'), saga: t('아주 길게') } as Record<string, string>)[value.split(':').pop() ?? ''] ?? '' }), 'error')
     setModel(value)
     if (storageKey) try { localStorage.setItem(storageKey, value) } catch { /* Keep the in-memory choice. */ }
   }

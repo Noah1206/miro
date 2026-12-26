@@ -95,7 +95,9 @@ const TIER_OF = { short: 'short', scene: 'miro', plus: 'plus', long: 'echo', sag
 const LENGTHS = ['short', 'scene', 'plus', 'long', 'saga'] as const
 export type ChatModelChoice = { id: string; name: string; provider?: string; providerLabel?: string; length: ChatLength; maximumTokens: number; typicalTokens: number; maxOutputTokens: number; thinking?: boolean; free?: boolean
   /** 11/21 기간 한정 할인 중이면 정가(보통 한 턴)와 할인율. */
-  listTokens?: number; discountRate?: number }
+  listTokens?: number; discountRate?: number
+  /** 12/26 카본 무료권으로는 못 쓰는 출력량('길게'·'아주 길게') — 화면이 이 선택지(조금 길게)로 바꾸고 안내한다. 서버도 같은 기준으로 낮춘다(turn.ts). */
+  capTo?: string }
 /** 11/16 생각 강도가 실제로 먹는 모델만 — Claude·GPT 5/6·Gemini 3/4(3.5 Flash 는 생각을 끈 모델). DeepSeek·Grok·Gemma 는 화면에서 막대를 숨기고 서버도 무시한다. */
 export const modelThinks = (providerModelId: string) => /(^|\/)(claude-|gpt-[56]|gemini-(3-|3\.[1678]|4-))/.test(providerModelId)
 function availableModels(adult: boolean) {
@@ -226,7 +228,8 @@ export async function chatModelOptions(userId: string, adult = false) {
       const typical = Math.min(quote.maximumTokens, cap, Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
       return { id: choiceId(key, length), name: displayName(model.providerModelId) + (freeChatTurn(model.id) ? ' · 무료' : ''), provider: model.provider, length: tier.replyLength,
         maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && key === CARBON_PASS_MODEL,
-        ...(discounted ? { listTokens: Math.round(typical / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}) }
+        ...(discounted ? { listTokens: Math.round(typical / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}),
+        ...(pass && key === CARBON_PASS_MODEL && (length === 'long' || length === 'saga') ? { capTo: choiceId(key, 'plus') } : {}) }
     }))
     return { freeReady: choices.length > 0, proReady: choices.length > 0, choices }
   } catch { return { freeReady: false, proReady: false, choices: [] as ChatModelChoice[] } }
