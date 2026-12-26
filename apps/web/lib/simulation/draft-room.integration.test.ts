@@ -5,7 +5,7 @@ import { characters, conversationRequests, db, roleplaySessions, users } from '@
 import { AIOrchestrator, ModelRegistry, type AIContext, type GenerationRequest } from '@miro/providers'
 
 // 12/26 초안으로 대화해 보기 — 남은 못 열고, 카본 10턴은 무료이고, 그 방은 대화 수에 안 잡힌다. 게시·이전 글·내리기·댓글 알림까지 한 흐름으로 본다.
-const state = vi.hoisted(() => ({ user: '', pushes: [] as string[] }))
+const state = vi.hoisted(() => ({ user: '', pushes: [] as string[], profiles: 0, voices: 0 }))
 const definition = { id: 'gemini-carbon', provider: 'openai', providerModelId: 'test-carbon', tier: 'standard', capabilities: ['dialogue', 'memory_extraction', 'memory_summary', 'semantic_event'], inputCost: 0.1, outputCost: 0.2, maxContextTokens: 200000, maxOutputTokens: 8000, enabled: true, priority: 1 }
 vi.mock('@/lib/simulation/mock-llm', () => {
   const llm = (name: string, context: AIContext) => new AIOrchestrator({ context, explicitModel: new ModelRegistry([definition as never]).models[0]!, maxRetries: 0, chain: [{ info: { mode: 'live', name: 'local-fixture', notice: null }, healthCheck: async () => true,
@@ -16,11 +16,12 @@ vi.mock('@/lib/simulation/mock-llm', () => {
 vi.mock('@/lib/auth', () => ({ requireUser: async () => ({ id: state.user }), currentUser: async () => ({ id: state.user }) }))
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
 vi.mock('@/lib/push/to-user', () => ({ pushToUser: async (id: string) => { state.pushes.push(id); return { devices: 0, sent: 0, gone: 0 } } }))
-vi.mock('@/lib/relationship-profile', async (load) => ({ ...await load<object>(), scheduleRelationshipProfile: async () => {} }))
-vi.mock('@/lib/voice-cast', () => ({ scheduleVoiceCast: async () => {} }))
+vi.mock('@/lib/relationship-profile', async (load) => ({ ...await load<object>(), scheduleRelationshipProfile: async () => { state.profiles++ } }))
+vi.mock('@/lib/consent-gate', () => ({ consentRedirect: async () => null }))
+vi.mock('@/lib/voice-cast', () => ({ scheduleVoiceCast: async () => { state.voices++ } }))
 vi.mock('@/lib/ops/alerts', async (load) => ({ ...await load<object>(), noteCarbonPass: async () => {} }))
 
-import { saveCharacter } from '@/app/(main)/create/actions'
+import { openDraftRoom, saveCharacter } from '@/app/(main)/create/actions'
 import { listVersions, readVersion, setWorkDown, updateCharacter } from '@/app/(main)/my/characters/[id]/edit/actions'
 import { playCounts } from '@/lib/home'
 import { addComment, countChats } from '@/lib/social'
@@ -106,6 +107,22 @@ describeDb('draft room', () => {
     await vi.waitFor(() => expect(state.pushes).toEqual([owner]))
     const [c] = await db.select({ seen: characters.commentsSeenAt }).from(characters).where(eq(characters.id, id))
     expect(c!.seen).toBeInstanceOf(Date)
+  }, 60_000)
+
+  it('does not call the model for a draft nobody has chatted with, only once a room opens or it is published', async () => {
+    const owner = await person(); state.user = owner; state.profiles = state.voices = 0
+    const id = randomUUID(), create = form('draft'); create.set('creationId', id)
+    await saveCharacter(create); await updateCharacter(id, form('draft', { personality: '고침 1' })); await updateCharacter(id, form('draft', { personality: '고침 2' }))
+    expect([state.profiles, state.voices]).toEqual([0, 0])
+    const opened = await openDraftRoom(id)
+    expect(opened).toHaveProperty('href')
+    expect([state.profiles, state.voices]).toEqual([1, 1])
+    expect(await openDraftRoom(id)).toEqual(opened)   // 있던 방으로 — 다시 부르지 않는다
+    expect([state.profiles, state.voices]).toEqual([1, 1])
+    await updateCharacter(id, form('draft', { personality: '고침 3' }))   // 대화 중인 초안은 고칠 때마다
+    expect([state.profiles, state.voices]).toEqual([2, 2])
+    await updateCharacter(id, form('publish', { personality: '고침 4' }))
+    expect([state.profiles, state.voices]).toEqual([3, 3])
   }, 60_000)
 
   it('keeps ten versions and records the text that was there before the first tracked save', async () => {

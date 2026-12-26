@@ -370,7 +370,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     try { return localStorage.getItem('miro:create:full') !== '1' } catch { return true }
   })
   const showAll = () => { setBasic(false); try { localStorage.setItem('miro:create:full', '1') } catch { /* 저장소를 못 쓰면 이번만 편다 */ } }
-  const [versionList, setVersionList] = useState<Array<{ id: string; at: string }> | null>(null)
+  const [versionList, setVersionList] = useState<Array<{ id: string; at: string }> | 'loading' | null>(null)
   const [downOpen, setDownOpen] = useState(false)
   const [downReason, setDownReason] = useState('')
   const useVersion = async (id: string) => {
@@ -903,7 +903,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       {/* 11/20 사용자: 만든 작품을 지울 수 있게 — 두 번 눌러야 지운다(한 번 누르면 확인 문구로 바뀐다). 기존 대화방은 남는다. */}
       {mode === 'edit' && onDelete && <div style={{ padding: 'var(--space-6) 0 var(--space-4)', textAlign: 'center' }}>
         {/* 12/26 이전 판·내리기 — 삭제와 같은 자리, 삭제보다 앞에. 내리기는 되돌릴 수 있고 하던 방이 이어진다. */}
-        {versions && <button type="button" onClick={() => { setVersionList([]); versions.list().then(setVersionList, () => { setVersionList(null); toast(msg('이전 글을 불러오지 못했어요.')) }) }} className="hit" style={footButton}>{t('이전 글')}</button>}
+        {versions && <button type="button" onClick={() => { setVersionList('loading'); versions.list().then(setVersionList, () => { setVersionList(null); toast(msg('이전 글을 불러오지 못했어요.')) }) }} className="hit" style={footButton}>{t('이전 글')}</button>}
         {down && <button type="button" onClick={() => { setDownReason(''); if (down.now) void applyDown(false); else setDownOpen(true) }} className="hit" style={footButton}>{down.now ? t('작품 다시 올리기') : t('작품 내리기')}</button>}
         <button type="button" disabled={deleteStep === 'busy'} onClick={async () => {
           if (deleteStep === 'idle') { setDeleteStep('confirm'); return }
@@ -916,7 +916,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       <Sheet open={versionList !== null} onClose={() => setVersionList(null)} title={t('이전 글')}>
         <div style={{ display: 'grid', gap: 'var(--space-3)', paddingBottom: 'var(--space-3)' }}>
           <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>{t('저장할 때마다 최근 10개를 남겨요. 고르면 화면만 그때 글로 채워지고, 저장해야 바뀌어요.')}</p>
-          {(versionList?.length ?? 0) < 2 ? <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-tertiary)' }}>{t('아직 이전 글이 없어요.')}</p>
+          {versionList === 'loading' ? <p role="status" style={{ margin: 0, fontSize: 14, color: 'var(--color-text-tertiary)' }}>{t('불러오는 중')}</p>
+            : (versionList?.length ?? 0) < 2 ? <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-tertiary)' }}>{t('아직 이전 글이 없어요.')}</p>
             : <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{versionList!.map((v, n) => <li key={v.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, borderBottom: '1px solid var(--color-border)', fontSize: 14 }}>
               <span>{new Date(v.at).toLocaleString(language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
               {n === 0 ? <span style={{ color: 'var(--color-text-tertiary)' }}>{t('지금 저장된 글')}</span> : <button type="button" className="hit" onClick={() => void useVersion(v.id)} style={{ minHeight: 44, padding: '0 4px', border: 0, background: 'none', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>{t('이 글로 채우기')}</button>}

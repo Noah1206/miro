@@ -178,8 +178,9 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
           <span className={styles.headerUnveil}><HomeUnveilToggle key={String(unveilOn)} enabled={unveilOn} signedIn /></span>
           <RoomMenu sessionId={sessionId} initialPersona={s.userPersona ?? null} characterName={loaded.characterName} profile={profile} entry={loaded.entry} portrait={loaded.characterPhoto} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} characterHref={characterHref} choices={modelOptions.choices} turnCount={s.turnCount} roomVoice={roomVoice} avgCharge={avgCharge} avgTurns={recentCharges.length} />
         </header>
-        {loaded.draft && <DraftBar characterId={loaded.characterId} sessionId={sessionId} left={await draftLeft} />}
-        <WorkNote sessionId={sessionId} down={loaded.down && !unveilOn && explicitText(loaded.down) ? '' : loaded.down} change={loaded.change && !unveilOn && explicitText(loaded.change.text) ? null : loaded.change} />
+        {/* 12/26 머리가 대화 위에 겹쳐 뜨므로(margin-bottom 음수) 안내 띠는 머리 높이만큼 내려 둔다 — 전에는 머리 밑에 깔려 안 보였다. */}
+        <div className={styles.roomNotes}>{loaded.draft && <DraftBar characterId={loaded.characterId} sessionId={sessionId} left={await draftLeft} />}
+          <WorkNote sessionId={sessionId} down={loaded.down && !unveilOn && explicitText(loaded.down) ? '' : loaded.down} change={loaded.change && !unveilOn && explicitText(loaded.change.text) ? null : loaded.change} /></div>
         <VoiceStatus />
 
         <div className={styles.transcript}>

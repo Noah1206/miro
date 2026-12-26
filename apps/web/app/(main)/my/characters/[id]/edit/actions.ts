@@ -117,8 +117,10 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   })
   await keepVersion(characterId, form, images)   // 12/26 이전 판
   if (result.revisionId) await scheduleAgencyCompilation(result.revisionId, user.id)
-  if (owned.character.experienceType === 'reality') await scheduleRelationshipProfile(characterId, user.id)
-  await scheduleVoiceCast(characterId, user.id)   // 11/10 등장인물 목소리 칸 — 설정이 바뀌면 새 인물만 더한다
+  // 12/26 대화방을 열지 않은 초안은 성격표·목소리 배정을 미룬다 — 방을 열거나 게시할 때 만든다(임시저장마다 AI 를 부르지 않게).
+  const [room] = stillDraft ? await db.select({ id: roleplaySessions.id }).from(roleplaySessions).where(and(eq(roleplaySessions.characterId, characterId), isNull(roleplaySessions.deletedAt))).limit(1) : [true]
+  if (room && owned.character.experienceType === 'reality') await scheduleRelationshipProfile(characterId, user.id)
+  if (room) await scheduleVoiceCast(characterId, user.id)   // 11/10 등장인물 목소리 칸 — 설정이 바뀌면 새 인물만 더한다
   if (!stillDraft && p.isPublicOn && !owned.character.publishedAt) void noteCarbonPass(user.id, characterId, p.character.name)   // 처음 공개한 순간만
   const sessionId = result.sessionId
   // 12/8 기록관 사이트를 바꾸거나 뺐으면 옛 폴더를 지운다(저장이 끝난 뒤 — 실패해도 디스크만 남는다).

@@ -129,7 +129,8 @@ export async function compileRelationshipProfile(llm: LLMProvider, source: Tempe
   const answer = await llm.generateStructured({
     // 운영 레지스트리에서 캐릭터를 쓰는 모델은 dialogue 담당이다(생활 리듬과 같은 이유, reality/routine). 캐릭터 저장당 한 번.
     // 성격에서 반응을 추론하는 일이라 생각 수준을 올린다(대사는 low). 생각 토큰도 maxTokens 를 쓰므로 넉넉히.
-    schema: ProfileAnswer, task: 'dialogue', promptVersion: RELATIONSHIP_PROFILE_VERSION, system: SYSTEM, temperature: 0.4, maxTokens: 4096, thinking: 'medium',
+    // 12/26 4096 → 8192: 성공한 답이 4,082 까지 찼고 넘친 답은 값만 내고 버려진 뒤 다시 불렀다(운영 5번 중 3번).
+    schema: ProfileAnswer, task: 'dialogue', promptVersion: RELATIONSHIP_PROFILE_VERSION, system: SYSTEM, temperature: 0.4, maxTokens: 8192, thinking: 'medium',
     responseSchema: responseJsonSchema(ProfileShape),
     prompt: JSON.stringify({
       settings: source.map(s => `${s.label}: ${s.text}`),
