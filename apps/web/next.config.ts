@@ -47,6 +47,8 @@ const config: NextConfig = {
   ...(process.env.MIRO_DIST_DIR ? { distDir: process.env.MIRO_DIST_DIR } : {}),
   transpilePackages: ['@miro/domain', '@miro/db', '@miro/config', '@miro/providers', '@miro/engine'],
   poweredByHeader: false,
+  // 타입 검사는 build 스크립트가 next build 바로 뒤에 TypeScript 7 로 한다(웹 14초 → 1~2초). next build 만 따로 부르면 타입을 보지 않는다.
+  typescript: { ignoreBuildErrors: true },
   // 11/16 캐릭터 사진 크기 변환(components/character-visual 의 IMAGE_WIDTHS 와 같은 폭만) — 파일이 바뀌지 않으므로 변환본을 1년 둔다.
   images: { imageSizes: [96, 192, 320], deviceSizes: [640, 720, 1080], qualities: [80], minimumCacheTTL: 31536000,
     // 12/4 보안: 변환본 디스크 캐시는 2GB 까지 — 기본은 '여유 디스크의 절반'이라 주소의 ?v= 만 바꿔 불러 디스크(운영 DB 와 같은 디스크)를 채울 수 있었다.
