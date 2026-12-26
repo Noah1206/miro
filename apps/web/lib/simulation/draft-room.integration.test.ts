@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { characters, conversationRequests, db, roleplaySessions, users } from '@miro/db'
 import { AIOrchestrator, ModelRegistry, type AIContext, type GenerationRequest } from '@miro/providers'
 
-// 12/26 초안으로 대화해 보기 — 남은 못 열고, 카본 10턴은 무료이고, 그 방은 대화 수에 안 잡힌다. 게시·이전 글·내리기·댓글 알림까지 한 흐름으로 본다.
+// 12/26 초안으로 대화해 보기 — 남은 못 열고, 카본 2턴은 무료이고, 그 방은 대화 수에 안 잡힌다. 게시·이전 글·내리기·댓글 알림까지 한 흐름으로 본다.
 const state = vi.hoisted(() => ({ user: '', pushes: [] as string[], profiles: 0, voices: 0 }))
 const definition = { id: 'gemini-carbon', provider: 'openai', providerModelId: 'test-carbon', tier: 'standard', capabilities: ['dialogue', 'memory_extraction', 'memory_summary', 'semantic_event'], inputCost: 0.1, outputCost: 0.2, maxContextTokens: 200000, maxOutputTokens: 8000, enabled: true, priority: 1 }
 vi.mock('@/lib/simulation/mock-llm', () => {
@@ -25,7 +25,7 @@ import { openDraftRoom, saveCharacter } from '@/app/(main)/create/actions'
 import { listVersions, readVersion, setWorkDown, updateCharacter } from '@/app/(main)/my/characters/[id]/edit/actions'
 import { playCounts } from '@/lib/home'
 import { addComment, countChats } from '@/lib/social'
-import { draftTurnsLeft } from '@/lib/usage/draft-turns'
+import { DRAFT_FREE, draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { loadSession } from './snapshot'
 import { createRoleplaySession } from './start'
 import { runConversationTurn } from './turn'
@@ -46,7 +46,7 @@ afterEach(() => vi.unstubAllEnvs())
 afterAll(async () => { for (const id of ids) await db.delete(users).where(eq(users.id, id)) })
 
 describeDb('draft room', () => {
-  it('lets only the owner chat with a draft, free for ten turns, without counting it, and keeps the room after publishing', async () => {
+  it('lets only the owner chat with a draft, free for the first turns, without counting it, and keeps the room after publishing', async () => {
     const owner = await person(), other = await person()
     state.user = owner
     const create = form('draft'); const id = randomUUID(); create.set('creationId', id)
@@ -58,10 +58,10 @@ describeDb('draft room', () => {
 
     const first = await say(owner, sessionId, '열쇠랑 지도 어디 있어?')
     expect(first).toMatchObject({ ok: true, tokensCharged: 0, lore: { on: [{ name: '규칙', words: [] }, { name: '열쇠', words: ['열쇠'] }], cut: [{ name: '지도', words: ['지도'] }] } })
-    expect(await draftTurnsLeft(owner, id)).toBe(9)
+    expect(await draftTurnsLeft(owner, id)).toBe(DRAFT_FREE.perWork - 1)
     const [request] = await db.select({ result: conversationRequests.result }).from(conversationRequests).where(eq(conversationRequests.sessionId, sessionId))
     expect((request!.result as { lore?: unknown }).lore).toBeDefined()
-    for (let n = 0; n < 9; n++) expect((await say(owner, sessionId, `이야기 ${n}`)).ok).toBe(true)
+    for (let n = 1; n < DRAFT_FREE.perWork; n++) expect((await say(owner, sessionId, `이야기 ${n}`)).ok).toBe(true)
     expect(await draftTurnsLeft(owner, id)).toBe(0)
     const paid = await say(owner, sessionId, '한 번 더')
     expect(paid.ok === false && paid.reason === 'usage' || paid.ok && (paid.tokensCharged ?? 0) > 0).toBe(true)

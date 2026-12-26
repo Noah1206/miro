@@ -1,8 +1,8 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { conversationRequests, db, roleplaySessions } from '@miro/db'
 
-/** 12/26 초안으로 대화해 보기 — 카본으로 작품마다 10턴, 한 사람이 하루 30턴까지 무료. 끝난 턴만 세므로 실패한 턴은 줄지 않는다. */
-export const DRAFT_FREE = { perWork: 10, perDay: 30 } as const
+/** 12/26 초안으로 대화해 보기 — 카본으로 작품마다 2턴(12/26 사용자: 10 → 2), 한 사람이 하루 30턴까지 무료. 끝난 턴만 세므로 실패한 턴은 줄지 않는다. */
+export const DRAFT_FREE = { perWork: 2, perDay: 30 } as const
 export async function draftTurnsLeft(userId: string, characterId: string): Promise<number> {
   const [r] = await db.select({
     work: sql<number>`(count(*) filter (where ${roleplaySessions.characterId} = ${characterId}))::int`,
