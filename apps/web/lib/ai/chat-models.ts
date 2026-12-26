@@ -285,5 +285,6 @@ export function recommendedChoice(choices: ChatModelChoice[], rec: { model: stri
  */
 export function firstChoice(choices: ChatModelChoice[], adult: boolean): string | undefined {
   const key = adult ? process.env.MIRO_ADULT_CHAT_MODEL_ID : undefined
-  return (key ? choices.find(c => c.id === choiceId(key, LENGTHS[0])) : undefined)?.id ?? choices[0]?.id
+  // 무료로 보낼 수 있는 모델(카본 무료권)이 있는 회원은 그 모델이 먼저다 — 무료권은 언베일 방에서도 통한다(12/26).
+  return choices.find(c => c.free)?.id ?? (key ? choices.find(c => c.id === choiceId(key, LENGTHS[0])) : undefined)?.id ?? choices[0]?.id
 }
