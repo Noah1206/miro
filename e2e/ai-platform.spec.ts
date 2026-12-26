@@ -5,7 +5,8 @@ const BASE=process.env.E2E_BASE ?? 'http://localhost:3000'
 test('monthly usage and independently revocable AI consent',async({page})=>{
   await signUp(page,BASE)
   await page.goto(`${BASE}/my/subscription`)
-  await expect(page.getByRole('heading',{name:'토큰 사용 내역'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'사용 내역'})).toBeVisible()
+  await page.goto(`${BASE}/recharge`)
   await expect(page.locator('main [data-token-balance]:visible').last()).toHaveAttribute('data-token-balance',String(WELCOME_GRANT.units))
   const usage=await page.request.get(`${BASE}/api/usage`)
   const body=await usage.json()

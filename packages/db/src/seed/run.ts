@@ -19,6 +19,7 @@ export async function seedOfficials(): Promise<void> {
       slug: c.slug,
       ownerId: null,
       isOfficial: true,
+      isPublic: true,
       name: c.name,
       age: c.age,
       nationality: c.nationality,

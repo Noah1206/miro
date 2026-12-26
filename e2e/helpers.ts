@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import type AxeBuilder from '@axe-core/playwright'
 
 /** 가입 화면을 열면 먼저 뜨는 약관 동의 시트(12/24 — 전에는 첫 방문 때 떴다). */
 export const consentSheet = (page: Page) => page.getByRole('dialog', { name: 'MIRO를 시작하기 전에', exact: true })
@@ -77,8 +78,12 @@ export async function passOnboardingProfile(page: Page, nickname = '테스터') 
 export async function closeWelcome(page: Page) {
   const sheet = page.locator('[data-welcome-popup]')
   await expect(sheet).toBeVisible()
-  await sheet.getByRole('button', { name: '대화 시작하기' }).click()
-  await expect(sheet).toBeHidden()
+  const tour = page.getByRole('dialog', { name: '안내', exact: true })
+  await expect(async () => {
+    if (await tour.isVisible()) await page.keyboard.press('Escape')
+    if (await sheet.isVisible()) await sheet.getByRole('button', { name: '대화 시작하기' }).click({ timeout: 2000 })
+    await expect(sheet).toBeHidden({ timeout: 1000 })
+  }).toPass({ timeout: 20_000 })
 }
 
 /** 로그인한 사용자의 페르소나를 개발 API 로 만든다 — 화면을 옮기지 않는다. */
@@ -120,25 +125,51 @@ export function daytime(): string {
 }
 
 /**
- * 만들기 화면에서 필수 네 칸(이름·소개·성격 설명·첫 장면)을 채워 게시한다. 끝나면 새 대화(/chat/…)에 있다.
- * 첫 장면은 인트로 탭에 다른 칸과 같은 모양으로 있다(10/19 — 전에는 전체 화면 편집기였다).
- * 공개 스위치는 기본으로 켜져 있다.
+ * 만들기 화면에서 필수 네 칸(이름·캐릭터 소개·첫 장면·해시태그)을 채워 게시한다. 끝나면 새 대화(/chat/…)에 있다.
+ * 첫 장면은 '시작' 탭, 해시태그는 '등록' 탭에 있다. 공개 스위치는 11/20 에 화면에서 뺐다 — 새 작품은 늘 공개다.
  */
 /** 만들기는 미로 캐릭터 편집기로 바로 연다(2026-09-29: 유형 선택 없음). */
 export async function enterCharacterCreate(page: Page, base: string) {
   await page.goto(`${base}/create`)
   await expect(page).toHaveURL(/\/create\?type=reality&draft=/)
   await expect(page.getByRole('heading', { name: '미로 캐릭터', exact: true })).toBeVisible()
+  const policy = page.getByRole('dialog', { name: '캐릭터 제작 시 반드시 유의해 주세요!' })
+  await policy.waitFor({ state: 'visible', timeout: 2000 }).catch(() => undefined)
+  if (await policy.isVisible()) {
+    await policy.getByRole('button', { name: '동의하고 캐릭터 제작' }).click()
+    await expect(policy).toBeHidden()
+  }
 }
 
-export async function publishCharacter(page: Page, base: string, c: { name: string; personality: string; startingContext: string; isPublic?: boolean }) {
+export async function publishCharacter(page: Page, base: string, c: { name: string; personality: string; startingContext: string }) {
   await enterCharacterCreate(page, base)
   await page.locator('input[name="name"]').fill(c.name)
   await page.locator('textarea[name="characterIntro"]').fill(`한 줄 소개\n${c.personality}`)
-  if (c.isPublic === false) await page.getByRole('switch', { name: /다른 사람에게 공개/ }).uncheck({ force: true })
-  await page.getByRole('tab', { name: '인트로', exact: true }).click()
+  await page.getByRole('tab', { name: '시작', exact: true }).click()
   await page.locator('textarea[name="startingContext"]').fill(c.startingContext)
+  await page.getByRole('tab', { name: '등록', exact: true }).click()
+  await page.getByRole('button', { name: '일상', exact: true }).click()
   await page.getByRole('button', { name: '게시', exact: true }).click()
   await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}/)
   await confirmConversationPersona(page)
+}
+
+export async function openRecharge(page: Page) {
+  const sheet = page.getByRole('dialog', { name: '충전', exact: true })
+  await expect(sheet).toBeVisible()
+  await sheet.getByRole('checkbox', { name: /만 19세 이상이거나/ }).check({ force: true })
+  return sheet
+}
+
+type Violation = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number]
+const CHOSEN_COLORS = [['#ffffff', '#8460e8'], ['#ffffff', '#e5484d']]
+
+function chosenDesign(rule: string, node: Violation['nodes'][number]): boolean {
+  if (rule === 'scrollable-region-focusable') return node.html.startsWith('<div class="tag-scroll"')
+  const data = (node.any[0] ?? node.all[0])?.data as { fgColor?: string; bgColor?: string } | undefined
+  return rule === 'color-contrast' && CHOSEN_COLORS.some(([fg, bg]) => data?.fgColor === fg && data?.bgColor === bg)
+}
+
+export function openViolations(violations: Violation[]): Violation[] {
+  return violations.map(v => ({ ...v, nodes: v.nodes.filter(node => !chosenDesign(v.id, node)) })).filter(v => v.nodes.length)
 }

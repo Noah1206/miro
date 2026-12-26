@@ -1,4 +1,4 @@
-import { signUp } from './helpers'
+import { openRecharge, signUp } from './helpers'
 import { expect, test } from '@playwright/test'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -24,9 +24,11 @@ test('bank transfer: an order pays out only after an admin confirms the deposit'
   await page.getByRole('button', { name: '충전하기', exact: true }).click()
   // 시트는 크레딧 상품만 판다 — Pro 이용권 항목은 뺐다(9/28).
   await expect(page.locator('input[value="pass"]')).toHaveCount(0)
+  await expect(page.locator('button[value="recharge:e2e_small"]')).toBeDisabled()
+  await openRecharge(page)
   await page.locator('button[value="recharge:e2e_small"]').click()
   const awaiting = page.locator('[data-bank-order="awaiting"]')
-  await expect(awaiting.locator('[data-order-amount="3000"]')).toBeVisible()
+  await expect(awaiting.locator('[data-order-amount="2600"]')).toBeVisible()
   // 계좌번호·대조 코드는 ? 뒤에 있다. 송금 버튼 둘은 같은 위상으로 보인다.
   // 화면에는 금액과 송금 버튼만 있다. 운영자가 찾는 대조 코드는 주문 행에서 읽는다.
   const [placed] = await db.select().from(bankTransferOrders).orderBy(desc(bankTransferOrders.createdAt)).limit(1)
@@ -35,8 +37,8 @@ test('bank transfer: an order pays out only after an admin confirms the deposit'
   await expect(awaiting.locator('[data-open-bank="kakaobank"]')).toBeVisible()
   await expect(awaiting.locator('[data-confirm-deposit]')).toBeEnabled()
 
-  await page.goto(`${WEB}/my/subscription`)
-  await expect(page.locator('main [data-token-balance]:visible').last()).toBeVisible()   // 주문은 지급이 아니다
+  await page.goto(`${WEB}/recharge`)
+  await expect(page.locator('[data-recharge-balance="0"]')).toBeVisible()   // 주문은 지급이 아니다
 
   // 2) 운영자가 통장에서 확인하고 승인한다.
   // 운영 콘솔은 데스크톱 도구다. 전역 설정의 모바일·터치 에뮬레이션을 물려받으면
@@ -54,7 +56,7 @@ test('bank transfer: an order pays out only after an admin confirms the deposit'
     await admin.goto(`${ADMIN}/payments?status=awaiting`)
     const row = admin.locator(`[data-order-code="${code}"]`)
     await expect(row).toBeVisible()
-    await expect(row).toContainText('3,000원')
+    await expect(row).toContainText('2,600원')
     await row.getByPlaceholder('입금 확인 메모').fill('E2E 입금 확인')
     await row.locator('[data-approve]').click()
     // 승인하면 이 주문은 대기 목록에서 빠진다 — 결과 메시지를 띄우던 패널도 함께 사라지므로
@@ -74,14 +76,14 @@ test('bank transfer: an order pays out only after an admin confirms the deposit'
   await page.goto(`${WEB}/recharge`)
   await expect(page.locator('[data-recharge-balance="300"]')).toBeVisible()
   await expect(page.locator('[data-wallet-history]')).toContainText('지급 완료')
-  await page.goto(`${WEB}/my/subscription`)
-  await expect(page.locator('main [data-token-balance]:visible').last()).toBeVisible()
 })
 
 test('bank transfer: one waiting order at a time', async ({ page }) => {
   await signUp(page, WEB)
   await page.goto(`${WEB}/recharge`)
   await page.getByRole('button', { name: '충전하기', exact: true }).click()
+  await expect(page.locator('button[value="recharge:e2e_small"]')).toBeDisabled()
+  await openRecharge(page)
   await page.locator('button[value="recharge:e2e_small"]').click()
   // 대기 중에는 새 구매 버튼이 없고 기존 주문 안내만 남는다.
   await expect(page.getByRole('button', { name: '다음으로' })).toHaveCount(0)

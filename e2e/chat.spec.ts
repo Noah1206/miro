@@ -27,7 +27,7 @@ test('a free-form turn persists and the world header reflects state', async ({ p
   // 만나서 나누는 장면이다: 속마음은 대사와 구분된 모양으로 보인다
   const thought = page.locator('[data-thought]').last()
   await expect(thought).toBeVisible()
-  await expect(thought).toHaveCSS('font-style', 'italic')
+  await expect(thought).toContainText('속마음')
 })
 
 test('state survives leaving and re-entering the chat', async ({ page }) => {
@@ -49,25 +49,21 @@ test('state survives leaving and re-entering the chat', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '토마스', exact: true })).toBeVisible()
 })
 
-test('conversation picker defaults to MIRO and lets any account choose the longer ECHO reply', async ({ page }) => {
+test('a longer reply length picked in the model sheet survives a reload', async ({ page }) => {
   await enterRoleplay(page)
-  const picker = page.getByRole('button', { name: '대화 방식 선택' })
-  await expect(picker).toHaveText('MIRO')
+  const picker = page.getByRole('button', { name: /^AI 모델 선택/ })
   await picker.click()
-  const dialog = page.getByRole('dialog', { name: '대화 방식 선택' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('button', { name: /MIRO.*기본 대화/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(dialog.getByRole('button', { name: /ECHO.*긴 대화/ })).toBeEnabled()
-  await expect(dialog).not.toContainText('무료')
-  await dialog.getByRole('button', { name: /ECHO.*긴 대화/ }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(picker).toHaveText('ECHO')
-  await picker.click()
+  const dialog = page.getByRole('dialog', { name: 'AI 모델' })
+  const length = dialog.getByRole('slider', { name: '답변 길이' })
+  await expect(length).toHaveAttribute('aria-valuetext', '조금 길게')
+  await dialog.getByRole('button', { name: '길게', exact: true }).click()
+  await expect(length).toHaveAttribute('aria-valuetext', '길게')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(picker).toBeFocused()
   await page.reload()
-  await expect(picker).toHaveText('MIRO')
+  await picker.click()
+  await expect(length).toHaveAttribute('aria-valuetext', '길게')
 })
 
 test('relationship numbers are never shown to the user', async ({ page }) => {
