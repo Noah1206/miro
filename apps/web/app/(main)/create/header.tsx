@@ -1,13 +1,14 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { TransitionLink } from '@/components/ui'
+import { Button, TransitionLink } from '@/components/ui'
 import { Sheet } from '@/components/ui/sheet'
 import { spring } from '@/lib/motion/tokens'
 import { msg } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 import { myDrafts } from './actions'
 import { importWork } from './import'
+import type { Cut } from './import-form'
 import { creatorHelp } from './helper'
 import { useRouter } from 'next/navigation'
 
@@ -89,6 +90,10 @@ function ImportButton() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // 12/26 옮긴 뒤 바로 넘어가지 않고 무엇이 어디로 갔고 무엇이 줄었는지 보여 준다 — 전에는 넘친 글이 말없이 잘렸다.
+  const [done, setDone] = useState<{ href: string; cuts: Cut[] } | null>(null)
+  const go = () => { if (done) { setOpen(false); router.push(done.href) } }
+  const count = (n: number, unit: Cut['unit']) => unit === 'chars' ? t('{n}자', { n: n.toLocaleString('en-US') }) : t('{n}개', { n })
   const readFiles = async (files: FileList | null) => {
     if (!files?.length) return
     const parts = await Promise.all(Array.from(files).slice(0, 20).map(f => f.text().then((x: string) => `### ${f.name}\n${x}`)))
@@ -96,14 +101,29 @@ function ImportButton() {
   }
   const run = async () => {
     setBusy(true); setError(null)
-    try { const r = await importWork(text); if ('href' in r) { setOpen(false); router.push(r.href) } else setError(r.error) }
+    try { const r = await importWork(text); if ('href' in r) setDone(r); else setError(r.error) }
     catch { setError(t('옮기지 못했어요. 다시 해 주세요.')) }
     finally { setBusy(false) }
   }
   return <>
     <button type="button" onClick={() => setOpen(true)} style={{ minHeight: 44, padding: '4px 6px', background: 'none', border: 0, color: 'var(--color-text-secondary)', cursor: 'pointer', ...ACTION_TEXT }}>{t('옮겨오기')}</button>
-    <Sheet open={open} onClose={() => !busy && setOpen(false)} title={t('다른 플랫폼에서 옮겨오기')}>
-      <div className="stack" style={{ gap: 10, paddingBottom: 'var(--space-4)' }}>
+    <Sheet open={open} onClose={() => { if (done) go(); else if (!busy) setOpen(false) }} title={done ? t('임시저장으로 옮겼어요') : t('다른 플랫폼에서 옮겨오기')}>
+      {done ? <div className="stack" style={{ gap: 12, paddingBottom: 'var(--space-4)', fontSize: 14, lineHeight: 1.6 }}>
+        <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--color-text-secondary)' }}>
+          <li>{t("긴 캐릭터 설정은 'AI만 보는 설정'에 넣었어요. 작품 페이지에 보일 소개를 써 주세요.")}</li>
+          <li>{t('세계관은 작품 페이지에 보여요. 숨길 내용이 있으면 게시하기 전에 옮겨 주세요.')}</li>
+        </ul>
+        {done.cuts.length > 0 && <div>
+          <strong style={{ display: 'block', marginBottom: 6 }}>{t('칸보다 길어서 줄어든 글')}</strong>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: '32dvh', overflowY: 'auto' }}>
+            {done.cuts.map((c, i) => <li key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderBottom: '1px solid var(--color-border)' }}>
+              <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{c.label.split(' · ').map((x, k) => (k === 0 ? t(x) : x)).join(' · ')}</span>
+              <span style={{ flex: 'none', color: 'var(--color-text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{count(c.from, c.unit)} → {count(c.to, c.unit)}</span>
+            </li>)}
+          </ul>
+        </div>}
+        <Button type="button" variant="primary" full onClick={go}>{t('편집 화면 열기')}</Button>
+      </div> : <div className="stack" style={{ gap: 10, paddingBottom: 'var(--space-4)' }}>
         <p className="t-caption" style={{ margin: 0, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>{t('다른 곳 작품의 설정·인트로·로어북을 통째로 붙여 넣으세요. AI가 칸을 나눠 임시저장으로 만들어요. 사진·음악은 나중에 올려요.')}</p>
         <textarea value={text} onChange={e => setText(e.target.value.slice(0, 60000))} rows={10} placeholder={t('여기에 붙여 넣기')} aria-label={t('옮길 글')}
           style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid var(--color-border)', background: 'var(--color-surface-1)', color: 'var(--color-text-primary)', fontSize: 14, fontFamily: 'inherit', resize: 'vertical' }} />
@@ -118,7 +138,7 @@ function ImportButton() {
           style={{ minHeight: 48, borderRadius: 10, border: 0, background: busy || text.trim().length < 30 ? 'var(--color-surface-3)' : 'var(--color-accent)', color: busy || text.trim().length < 30 ? 'var(--color-text-disabled)' : 'var(--color-accent-on)', cursor: busy ? 'wait' : 'pointer', fontSize: 15, fontWeight: 600 }}>
           {busy ? t('나누는 중… (30초쯤)') : t('칸 나눠서 만들기')}
         </button>
-      </div>
+      </div>}
     </Sheet>
   </>
 }

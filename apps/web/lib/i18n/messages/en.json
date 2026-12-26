@@ -2853,7 +2853,6 @@
   "같은 이름의 명령어가 이미 있어요.": "A command with this name already exists.",
   "태그 (선택, 쉼표로)": "Tags (optional, comma-separated)",
   "설명·키워드·태그 중 하나는 적어야 저장돼요.": "Add a description, keyword, or tag — otherwise this photo won't be saved.",
-  "{n}개 파일은 200KB를 넘어 빠졌어요.": "{n} file(s) over 200KB were skipped.",
   "올리는 중인 파일이 끝나면 바로 저장할게요.": "We'll save as soon as your uploads finish.",
   "글자 수가 넘는 칸이 있어요. 캐릭터 소개는 10,000자, 첫 장면은 1,000자까지예요.": "Something is too long. Character intro can be up to 10,000 characters and the first scene up to 1,000.",
   "인트로 대화에 비어 있거나 500자를 넘는 줄이 있어요.": "An intro line is empty or longer than 500 characters.",
@@ -2927,5 +2926,19 @@
  "이 기기에는 남아 있어서, 다시 열면 이어서 쓸 수 있어요.": "They're kept on this device, so you can continue when you reopen this.",
  "저장하고 나가기": "Save and leave",
  "그냥 나가기": "Leave without saving",
- "저장된 것으로 열면 이 글은 지워져요.": "Opening the saved version deletes this writing."
+ "저장된 것으로 열면 이 글은 지워져요.": "Opening the saved version deletes this writing.",
+ "긴 캐릭터 설정은 'AI만 보는 설정'에 넣었어요. 작품 페이지에 보일 소개를 써 주세요.": "The long character settings went into 'AI-only settings'. Please write the intro shown on the work page.",
+ "세계관은 작품 페이지에 보여요. 숨길 내용이 있으면 게시하기 전에 옮겨 주세요.": "The world setting is shown on the work page. Move anything you want hidden before publishing.",
+ "칸보다 길어서 줄어든 글": "Text shortened to fit",
+ "임시저장으로 옮겼어요": "Imported as a draft",
+ "편집 화면 열기": "Open the editor",
+ "{n}개 파일은 너무 커서 빠졌어요. 파일 하나에 10만 자(200KB)까지예요.": "{n} file(s) were too large and skipped. Each file can be up to 100,000 characters (200KB).",
+ "zip 안의 파일이 너무 커요. 파일 하나에 10만 자(200KB)까지예요. 나눠서 올려 주세요.": "The files in the zip are too large. Each file can be up to 100,000 characters (200KB). Please split them.",
+ "항상 실리는 항목이 {n}개인데 한 턴에 {limit}개까지만 실려요. '한 턴에' 수를 늘려 주세요.": "There are {n} always-on entries, but only {limit} fit per turn. Raise the 'per turn' number.",
+ "항상 실리는 항목이 {n}개라 키워드 항목이 들어갈 자리가 없어요. '한 턴에' 수를 늘려 주세요.": "{n} always-on entries leave no room for keyword entries. Raise the 'per turn' number.",
+ "항상 실리는 항목이 {n}개라 키워드 항목은 한 턴에 {room}개쯤 들어가요.": "With {n} always-on entries, about {room} keyword entries fit per turn.",
+ "AI 진행 규칙": "AI rules",
+ "크리에이터 코멘트": "Creator's comment",
+ "추천 첫 답변": "Suggested first replies",
+ "전개 예시": "Example exchanges"
 }

@@ -45,8 +45,8 @@ describe('character form parser', () => {
     expect(heroineName(secret, null)).toBeNull()   // 이름이 말풍선·알림에 나가지 않는다
     form.set('secret', secret)
     expect(parseCharacterForm(form).character.secret).toBe(secret)   // 다시 저장해도 그대로
-    form.set('secret', '가'.repeat(3500))
-    expect(parseCharacterForm(form).character.secret).toHaveLength(3000)
+    form.set('secret', '가'.repeat(10500))
+    expect(parseCharacterForm(form).character.secret).toHaveLength(10000)
   })
 
   it('requires an explicit type and rejects a change during edit', () => {

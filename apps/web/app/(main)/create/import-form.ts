@@ -1,0 +1,69 @@
+import { z } from 'zod'
+import { LORE_LIMITS } from '@miro/domain'
+import { msg } from '@/lib/i18n'
+import { SECRET_LIMIT } from './parse'
+
+const Line = z.object({ role: z.enum(['narrator', 'character']), text: z.string() })
+export const Port = z.object({
+  name: z.string(), tagline: z.string(), description: z.string(), worldSetting: z.string(), rules: z.string(),
+  startingContext: z.string(), intro: z.array(Line),
+  scenes: z.array(z.object({ name: z.string(), context: z.string(), intro: z.array(Line) })),
+  lore: z.array(z.object({ name: z.string(), keywords: z.array(z.string()), content: z.string() })),
+  examples: z.array(z.object({ user: z.string(), character: z.string() })),
+  statusFormat: z.string(), playGuide: z.string(), firstReplies: z.array(z.string()), hashtags: z.array(z.string()),
+  creatorComment: z.string(), audience: z.enum(['male', 'female']),
+})
+/** 옮기면서 줄어든 칸 — 이름(번역 키) · 원래 크기 · 담긴 크기. */
+export type Cut = { label: string; from: number; to: number; unit: 'chars' | 'items' }
+
+/** 인트로는 줄 20개·줄당 500자·합 2,000자(parseIntroDialogue) — 넘치면 앞에서부터 담고 자른다. */
+function fit(lines: Array<{ role: 'narrator' | 'character'; text: string }>) {
+  const out: typeof lines = []
+  let total = 0
+  for (const l of lines) {
+    const text = l.text.trim().slice(0, 500)
+    if (!text || out.length >= 20 || total + text.length > 2000) continue
+    out.push({ role: l.role, text }); total += text.length
+  }
+  return out
+}
+const size = (lines: Array<{ text: string }>) => lines.reduce((n, l) => n + l.text.trim().length, 0)
+
+/**
+ * AI 가 나눈 글 → 만들기 폼. 12/26: 한도를 넘긴 칸을 말없이 자르던 것을 cuts 로 알린다.
+ * 가장 긴 핵심 원고(description)는 소개가 아니라 'AI만 보는 설정'에 — 소개는 작품 페이지에 전문이 공개된다. 소개에는 한 줄 소개만 남고 나머지는 만든 사람이 쓴다.
+ * 유형은 새 작품과 같은 reality — chat 으로 저장하던 때는 게시해도 홈·탐색·검색에 안 나왔다.
+ */
+export function importForm(d: z.infer<typeof Port>, creationId: string): { form: FormData; cuts: Cut[] } {
+  const f = new FormData(), cuts: Cut[] = []
+  const note = (label: string, from: number, to: number, unit: Cut['unit'] = 'chars') => { if (from > to) cuts.push({ label, from, to, unit }) }
+  const set = (k: string, label: string, v: string, max: number) => { const text = v.trim(); note(label, text.length, max); if (text) f.set(k, text.slice(0, max)) }
+  f.set('creationId', creationId); f.set('intent', 'draft'); f.set('experienceType', 'reality'); f.set('contactEnabled', 'on'); f.set('audience', d.audience)
+  set('name', msg('이름'), d.name.trim() || '이름', 20); set('title', msg('캐릭터 소개'), d.tagline, 40); set('secret', msg('AI만 보는 설정'), d.description, SECRET_LIMIT)
+  set('worldSetting', msg('세계관'), d.worldSetting, 4000); set('rules', msg('AI 진행 규칙'), d.rules, 5000); set('startingContext', msg('첫 장면'), d.startingContext, 1000)
+  set('statusFormat', msg('상태창'), d.statusFormat, 2000); set('playGuide', msg('플레이 가이드'), d.playGuide, 500); set('creatorComment', msg('크리에이터 코멘트'), d.creatorComment, 1000)
+  const tags = d.hashtags.map(h => h.replace(/^#/, '').trim()).filter(Boolean)
+  note(msg('해시태그'), tags.length, 10, 'items'); if (tags.length) f.set('hashtags', tags.slice(0, 10).join(','))
+  const intro = fit(d.intro)
+  note(msg('인트로'), size(d.intro), size(intro)); f.set('introDialogue', JSON.stringify(intro))
+  const replies = d.firstReplies.map(r => r.trim()).filter(Boolean)
+  note(msg('추천 첫 답변'), replies.length, 3, 'items'); replies.slice(0, 3).forEach(r => f.append('firstReplies', r.slice(0, 200)))
+  const pairs = d.examples.slice(0, 3).flatMap(e => [{ role: 'user', text: e.user.trim() }, { role: 'character', text: e.character.trim() }]).filter(e => e.text)
+  const kept = pairs.map(e => ({ ...e, text: e.text.slice(0, 500) }))
+  note(msg('전개 예시'), d.examples.length, 3, 'items'); note(msg('전개 예시'), size(pairs), size(kept)); f.set('sampleDialogue', JSON.stringify(kept))
+  const lore = d.lore.filter(e => e.content.trim()), loreKept = lore.slice(0, LORE_LIMITS.entries)
+  note(msg('설정집'), lore.length, loreKept.length, 'items')
+  for (const e of loreKept) note(`${msg('설정집')} · ${e.name.trim().slice(0, LORE_LIMITS.name) || e.keywords[0] || '-'}`, e.content.trim().length, LORE_LIMITS.content)
+  f.set('lore', JSON.stringify(loreKept.map(e => ({ name: e.name, keywords: e.keywords, content: e.content }))))
+  f.set('extraScenesPresent', '1')
+  // 인트로 글이 없는 시작 상황은 폼이 받지 않는다 — 빠진 수를 알린다.
+  const scenes = d.scenes.filter(sc => sc.name.trim() && fit(sc.intro).length).slice(0, 10)
+  note(msg('시작 상황'), d.scenes.length, scenes.length, 'items')
+  for (const sc of scenes) {
+    const lines = fit(sc.intro), name = sc.name.trim().slice(0, 12)
+    note(`${msg('시작 상황')} · ${name}`, size(sc.intro) + sc.context.trim().length, size(lines) + Math.min(600, sc.context.trim().length))
+    f.append('extraScene', name); f.append('extraSceneDialogue', JSON.stringify(lines)); f.append('extraSceneContext', sc.context.trim().slice(0, 600))
+    for (const k of ['extraSceneLocation', 'extraSceneTime', 'extraSceneStatus', 'extraScenePrompt', 'extraSceneGuide', 'extraSceneReplies']) f.append(k, '')
+  }
+  return { form: f, cuts }
+}

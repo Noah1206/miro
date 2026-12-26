@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react'
 /**
  * 12/8 제작자 커스텀 화면(JSX·HTML) — 샌드박스 iframe(allow-same-origin 없음: 미로 쿠키·화면에 닿지 못함)에서 돌린다.
  * 화면 → 미로: sendMessage(text) / miro.send(text) 는 채팅 입력창에 넣고 보낸다, showNotification(msg) 은 알림.
- * 미로 → 화면: miro.state = { status }(지금 상태창 글). JSX 는 우리 도메인에 둔 React 18·Babel 로 그 자리에서 변환한다.
+ * 미로 → 화면: miro.state = { status }(지금 상태창 글). zip 사이트 화면은 iframe 이름(window.name)으로 넘긴다(lib/work-site UI_BRIDGE 가 읽는다). JSX 는 우리 도메인에 둔 React 18·Babel 로 그 자리에서 변환한다.
  */
 export type UiCode = { name: string; kind: 'html' | 'jsx' | 'site'; code: string }
 
@@ -44,6 +44,6 @@ export function UiFrame({ ui, status, onSend, onToast, height = 480 }: { ui: UiC
   }, [onSend, onToast])
   // 12/8 zip 으로 올린 화면 사이트는 그 하위 주소를 그대로 연다(서버가 샌드박스 CSP 를 붙인다).
   const src = ui.kind === 'site' ? (process.env.NODE_ENV === 'production' ? `https://w-${ui.code}.miroapp.app/` : `/work-site/${ui.code}/`) : undefined
-  return <iframe ref={frame} title={ui.name} {...(src ? { src } : { srcDoc: doc })} sandbox="allow-scripts allow-forms allow-modals allow-popups"
+  return <iframe ref={frame} title={ui.name} {...(src ? { src, name: JSON.stringify({ status }) } : { srcDoc: doc })} sandbox="allow-scripts allow-forms allow-modals allow-popups"
     style={{ display: 'block', width: '100%', height, border: 0, borderRadius: 12, background: 'var(--color-surface-1)' }} />
 }

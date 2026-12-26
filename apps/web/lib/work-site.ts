@@ -95,7 +95,7 @@ export async function resolveSiteFile(id: string, path: string): Promise<string 
 }
 
 /** 12/8 대화방 화면 zip — index.html 이 있으면 사이트 하나(sendMessage 연결 스크립트를 넣는다), 없으면 .jsx·.tsx·.html 파일 하나 = 화면 하나. */
-export const UI_BRIDGE = `<script>window.miro={send:function(t){parent.postMessage({miro:'send',text:String(t)},'*')},notify:function(m){parent.postMessage({miro:'toast',text:String(m)},'*')}};window.sendMessage=window.miro.send;window.showNotification=window.miro.notify;</script>`
+export const UI_BRIDGE = `<script>window.miro={state:{status:null},send:function(t){parent.postMessage({miro:'send',text:String(t)},'*')},notify:function(m){parent.postMessage({miro:'toast',text:String(m)},'*')}};window.sendMessage=window.miro.send;window.showNotification=window.miro.notify;try{window.miro.state=JSON.parse(window.name)||window.miro.state}catch(e){}</script>`
 export function readScreensZip(bytes: Uint8Array): { site: Map<string, Uint8Array>; title: string } | { files: Array<{ name: string; kind: 'jsx' | 'html'; code: string }>; skipped: number } | { error: string } {
   const site = readSiteZip(bytes)
   if ('files' in site) {
@@ -107,13 +107,15 @@ export function readScreensZip(bytes: Uint8Array): { site: Map<string, Uint8Arra
     return { site: site.files, title }
   }
   let raw: Record<string, Uint8Array>
-  // 12/19 200KB 넘는 파일은 말없이 빠졌다 — 몇 개가 빠졌는지 세어 알린다.
+  // 12/19 200KB 넘는 파일은 말없이 빠졌다 — 몇 개가 빠졌는지 세어 알린다. 12/26 10만 자를 넘는 코드도 — 전에는 뒤가 말없이 잘려 화면이 깨졌다.
   let big = 0
   try { raw = unzipSync(bytes, { filter: f => { if (!clean(f.name) || !/\.(jsx|tsx|html?)$/i.test(f.name)) return false; if (f.originalSize > 200_000) { big++; return false } return true } }) } catch { return { error: 'zip 파일을 열지 못했어요.' } }
   const files = Object.entries(raw).flatMap(([n, b]) => { const c = clean(n); if (!c) return []
+    const code = new TextDecoder().decode(b)
+    if (code.length > 100_000) { big++; return [] }
     const base = c.split('/').pop()!.replace(/\.[^.]+$/, '')
-    return [{ name: base.slice(0, 30), kind: /\.html?$/i.test(c) ? 'html' as const : 'jsx' as const, code: new TextDecoder().decode(b).slice(0, 100_000) }] }).slice(0, 10)
-  return files.length ? { files, skipped: big } : { error: big ? 'zip 안의 파일이 200KB를 넘어요. 파일을 나눠서 올려 주세요.' : 'zip 안에 index.html 이나 .jsx·.html 파일이 없어요.' }
+    return [{ name: base.slice(0, 30), kind: /\.html?$/i.test(c) ? 'html' as const : 'jsx' as const, code }] }).slice(0, 10)
+  return files.length ? { files, skipped: big } : { error: big ? 'zip 안의 파일이 너무 커요. 파일 하나에 10만 자(200KB)까지예요. 나눠서 올려 주세요.' : 'zip 안에 index.html 이나 .jsx·.html 파일이 없어요.' }
 }
 
 if (process.argv[1]?.endsWith('work-site.ts')) {
@@ -125,5 +127,7 @@ if (process.argv[1]?.endsWith('work-site.ts')) {
   const evil = readSiteZip(zipSync({ 'index.html': enc('x'), '../evil.html': enc('x'), 'run.sh': enc('x') }))
   console.assert('files' in evil && evil.files.size === 1, 'drops traversal and unknown types')
   console.assert(clean(String.fromCharCode(...new TextEncoder().encode('전투.jsx'))) === '전투.jsx', 'utf8 name')
+  const screens = readScreensZip(zipSync({ 'ok.html': enc('<b>1</b>'), 'long.html': enc('x'.repeat(100_001)) }))
+  console.assert('files' in screens && screens.files.length === 1 && screens.skipped === 1, 'counts screens over 100k chars')
   console.log('work-site ok')
 }

@@ -48,7 +48,7 @@ export async function inferAppearance(characterId: string): Promise<Appearance |
   const [c] = await db.select({
     name: characters.name, age: characters.age, nationality: characters.nationality,
     occupation: characters.occupation, personality: characters.personality,
-    socialPosition: characters.socialPosition,
+    socialPosition: characters.socialPosition, slug: characters.slug, secret: characters.secret,
   }).from(characters).where(eq(characters.id, characterId)).limit(1)
   if (!c) return null
 
@@ -64,6 +64,8 @@ export async function inferAppearance(characterId: string): Promise<Appearance |
         c.occupation ? `직업: ${c.occupation}` : null,
         c.socialPosition ? `위치: ${c.socialPosition}` : null,
         `성격: ${c.personality}`,
+        // 12/26 유저 작품은 외모를 'AI만 보는 설정'에 적기도 한다(옮겨온 원고).
+        !c.slug && c.secret ? `설정: ${c.secret}` : null,
       ].filter(Boolean).join('\n'),
     })
   } catch (e) {

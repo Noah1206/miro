@@ -4,6 +4,8 @@ import type { RecentMessage } from '@miro/engine'
 import { officialAi, officialSamples, officialStartingContext } from '@/lib/editorial/official-copy'
 import { photoMessageText } from '@/lib/messenger/photo-context'
 
+const OPEN_PARTS = '(작품 페이지에 싣지 않은 설정이다. 이 가운데 외모·직업·말투·관계처럼 만나면 아는 것은 평소대로 드러내고, 비밀·속마음·숨은 사연으로 적힌 것만 숨긴다.)'
+
 /** One authored identity projection for reply and proactive paths. No inferred demographic traits. */
 export function characterContext(
   c: typeof characters.$inferSelect,
@@ -11,11 +13,13 @@ export function characterContext(
 ): CharacterCore {
   // 11/6 남성향: 화면용으로 줄인 소개·말투·첫 장면 대신 작성한 원본 설정을 읽는다(없으면 DB 그대로).
   const ai = officialAi(c)
+  // 12/26 유저 작품의 'AI만 보는 설정'에는 비밀뿐 아니라 옮겨온 원고 전체도 들어온다 — 외모·직업까지 숨기지 않게 무엇을 숨길지 알려 준다(엔진은 이 칸을 '유저는 모른다'로 싣는다).
+  const secret = ai?.secret ?? (c.secret && !c.slug ? `${OPEN_PARTS}\n${c.secret}` : c.secret)
   return {
     id: c.id, ownerId: c.ownerId, isOfficial: c.isOfficial,
     identity: { name: c.name, age: c.age, nationality: c.nationality, occupation: c.occupation, mbti: c.mbti },
     personality: {
-      personality: ai?.personality ?? c.personality, secret: ai?.secret ?? c.secret, values: ai?.values ?? c.values, speechStyle: ai?.speechStyle ?? c.speechStyle,
+      personality: ai?.personality ?? c.personality, secret, values: ai?.values ?? c.values, speechStyle: ai?.speechStyle ?? c.speechStyle,
       userNickname: c.userNickname, hobbies: c.hobbies, dislikes: c.dislikes,
       jealousy: c.jealousy, initiative: c.initiative, emotionalExpression: c.emotionalExpression,
       bonding: bondingCurveOf(c, c.initialRelationship.bonding),

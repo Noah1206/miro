@@ -1262,7 +1262,8 @@ function sampleLines(c: SimulationSnapshot["character"]): string[] {
     "## 말투 예시 (이 캐릭터는 이렇게 말한다 — 분위기와 말투만 따르고 문장을 그대로 반복하지 않는다)",
     "견본은 사건의 사실이 아니라 목소리의 기준입니다. 캐릭터 대사의 말끝·호칭·문장 길이·말을 돌리거나 곧장 말하는 방식을 지금 상대와의 관계에 맞춰 사용합니다. 견본의 단어에 사용자 입력을 끼워 넣어 복사하지 않습니다.",
     ...turns.slice(0, 20).map((t) => {
-      const text = t.text.trim().slice(0, 300);
+      // 12/26 만들기 화면이 받는 길이(500자)와 같게 — 300자에서 말없이 잘렸다.
+      const text = t.text.trim().slice(0, 500);
       return t.role === "narrator"
         ? `(서술) ${text}`
         : t.role === "user"

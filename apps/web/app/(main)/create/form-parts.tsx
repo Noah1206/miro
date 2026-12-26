@@ -752,6 +752,13 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
   }))
   const fmt = (n: number) => n.toLocaleString('en-US')
   const always = value.filter(e => !e.keywords.length).reduce((n, e) => n + e.content.length, 0)
+  // 12/26 항상 실리는 항목이 한 턴 개수를 먼저 차지한다(lore.ts selectLore) — 키워드 항목이 들어갈 자리가 얼마나 남는지 알린다. 시작 설정 전용은 가장 많은 쪽으로 센다.
+  const fixed = value.filter(e => !e.keywords.length), ownScenes = [...new Set(fixed.flatMap(e => e.scene ? [e.scene] : []))]
+  const taken = fixed.filter(e => !e.scene).length + Math.max(0, ...ownScenes.map(s => fixed.filter(e => e.scene === s).length))
+  const roomNote = taken > limit ? t("항상 실리는 항목이 {n}개인데 한 턴에 {limit}개까지만 실려요. '한 턴에' 수를 늘려 주세요.", { n: taken, limit })
+    : !taken || fixed.length === value.length ? null
+    : taken === limit ? t("항상 실리는 항목이 {n}개라 키워드 항목이 들어갈 자리가 없어요. '한 턴에' 수를 늘려 주세요.", { n: taken })
+    : t('항상 실리는 항목이 {n}개라 키워드 항목은 한 턴에 {room}개쯤 들어가요.', { n: taken, room: limit - taken })
   return (
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name={name} value={JSON.stringify(value)} />
@@ -767,6 +774,7 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
           {t('개씩')}
         </label>
       </div>}
+      {roomNote && <p role="status" className="t-caption" style={{ margin: 0, color: taken >= limit ? 'var(--color-danger)' : 'var(--color-text-tertiary)' }}>{roomNote}</p>}
       {/* 12/8 사용자: '다른 작품에서 불러오기'는 지웠다. */}
       {/* 12/8 에덴 로어북 폴더 — 폴더별로 골라 본다. */}
       {[...new Set(rows.map(r => r.folder.trim()).filter(Boolean))].length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

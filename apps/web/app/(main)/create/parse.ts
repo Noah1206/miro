@@ -70,8 +70,8 @@ export const saveErrorOf = (e: unknown): SaveError | null => {
   return (SAVE_ERRORS as readonly string[]).includes(code) ? code as SaveError : null
 }
 
-/** 12/26 AI만 보는 설정(characters.secret) 한도. */
-export const SECRET_LIMIT = 3000
+/** 12/26 AI만 보는 설정(characters.secret) 한도 — 소개와 같게. 다른 곳에서 옮겨온 긴 원고가 여기로 들어온다. */
+export const SECRET_LIMIT = 10000
 /** 공식 작품이 쓰는 제목([여러 인물]·[히로인] 등)은 엔진이 인물 이름·진행 규칙으로 읽고, 그 이름이 말풍선·알림에 나간다. 유저가 같은 제목을 쓰면 괄호 모양만 바꿔 보통 글로 둔다(글자 수는 그대로). */
 const plainSecret = (v: string): string =>
   v.replace(/\[((?:여러 인물|히로인|숨긴 사정|이야기 흐름|결말 갈래)[^\]\n]*)(\]?)/g, (_, title: string, close: string) => `【${title}${close && '】'}`)
