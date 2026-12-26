@@ -12,6 +12,7 @@ import * as llms from '@/lib/simulation/mock-llm'
 import { reserve, usageStatus } from '@/lib/usage/guard'
 import { startOutgoingCall } from '@/lib/call/service'
 import { memoryRetriever } from '../memory'
+import { liftTurnTokens } from '../chat-models'
 import { POLICY } from '@miro/config'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { COPY } from '@/lib/copy'
@@ -69,7 +70,7 @@ describeDb('P0 real persistence paths', () => {
     expect(rows.filter(r => r.idempotencyKey.startsWith('turn:'))).toHaveLength(1)
   })
 
-  it('replaying a zero-cost ECHO turn commits one reservation', async () => {
+  it('replaying a zero-cost ECHO turn commits one reservation at the minimum charge', async () => {
     vi.stubEnv('AI_PROVIDER', 'mock')
     vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify(ECHO_REGISTRY))
     const s = await session(), requestId = randomUUID()
@@ -77,7 +78,7 @@ describeDb('P0 real persistence paths', () => {
     const first = await runConversationTurn({ ...s, requestId, input: '잘 지냈어?', chatModel: 'pro' })
     expect(first.ok).toBe(true)
     const charged = (await usageStatus(s.userId)).consumed
-    expect(charged).toBe(0) // This fixture's provider has zero cost; nonzero billing is covered by token-turn.
+    expect(charged).toBe(liftTurnTokens(0))
     expect(await runConversationTurn({ ...s, requestId, input: '잘 지냈어?', chatModel: 'pro' })).toEqual(first)
     expect((await usageStatus(s.userId)).consumed).toBe(charged)
     const rows = await db.select().from(usageLedger).where(eq(usageLedger.idempotencyKey, `turn:${requestId}`))
@@ -115,7 +116,7 @@ describeDb('P0 real persistence paths', () => {
     expect((await usageStatus(other.userId)).consumed).toBe(0)
     expect((await usageStatus(owner.userId)).consumed).toBe(0)
   })
-  it('replaces summaries and corrected facts atomically without touching another session', async () => {
+  it('archives the previous summary and replaces corrected facts atomically without touching another session', async () => {
     const s = await session(), other = await session()
     const loaded = (await loadSession(s.sessionId, s.userId))!
     const [old, summary] = await db.insert(memories).values([
@@ -136,8 +137,9 @@ describeDb('P0 real persistence paths', () => {
       worldVersion: current.snapshot.world.version, relationshipVersion: current.snapshot.relationship.version,
       currentRelationship: current.snapshot.relationship, existingMemories: current.snapshot.memories })
     const own = await db.select().from(memories).where(eq(memories.sessionId, s.sessionId))
-    expect(own.map(m => m.content).sort()).toEqual(['새 요약', '차를 좋아한다'])
-    expect(own.some(m => m.id === summary!.id)).toBe(false)
+    expect(own.map(m => m.content).sort()).toEqual(['새 요약', '옛 요약', '차를 좋아한다'])
+    expect(own.find(m => m.id === summary!.id)!.type).toBe('chapter')
+    expect(own.filter(m => m.type === 'short_term_summary').map(m => m.content)).toEqual(['새 요약'])
     expect(await db.select().from(memories).where(eq(memories.id, foreign!.id))).toHaveLength(1)
     expect((await memoryRetriever.retrieve({ sessionId: s.sessionId, userId: s.userId, query: 'unrelated', limit: 1 }))[0]!.content).toBe('새 요약')
   })

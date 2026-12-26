@@ -19,6 +19,7 @@ import { backOffFailing, runRealityMaintenance, runRealityScheduler } from '../s
 import { GET as runMaintenanceCron } from '@/app/api/cron/reality/maintenance/route'
 import { GET as runRealityCron } from '@/app/api/cron/reality/route'
 import * as pushOutbox from '../push-outbox'
+import * as messengerInboxRunner from '@/lib/messenger/inbox'
 import { cloneAsReality, dropRealityClones } from './fixtures'
 
 /** 시드 공식 캐릭터는 chat 이다. 엔진 테스트는 같은 성향의 reality 복제본 위에서 돈다 — slug 당 한 번. */
@@ -419,54 +420,32 @@ describeDb('reality scheduler', () => {
     return s!.id
   }
 
-  it('only considers sessions idle long enough, and does not re-check within the interval', async () => {
-    const active = await idleSession(5)                                        // 대화 중
+  it('leaves quiet rooms alone, however long they have been idle and whatever is waiting in them', async () => {
+    const active = await idleSession(5)
     const idle = await idleSession(POLICY.reality.idleMinutesBeforeContact + 30)
+    const eventful = await idleSession(POLICY.reality.idleMinutesBeforeContact + 30, true)
+    const generate = vi.spyOn(providers, 'generateRealityContent')
 
-    await runRealityScheduler(DAY)
+    expect(await runRealityScheduler(DAY)).toMatchObject({ claimed: 0, results: {}, errors: 0 })
 
-    const [a] = await db.select().from(roleplaySessions).where(eq(roleplaySessions.id, active))
-    const [i] = await db.select().from(roleplaySessions).where(eq(roleplaySessions.id, idle))
-    expect(a!.realityCheckedAt).toBeNull()                 // 대화 중인 세션은 건드리지 않는다
-    expect(i!.realityCheckedAt?.getTime()).toBe(DAY.getTime())
-
-    // 곧바로 다시 돌리면 같은 세션을 다시 잡지 않는다
-    const second = await runRealityScheduler(new Date(DAY.getTime() + 60_000))
-    const [i2] = await db.select().from(roleplaySessions).where(eq(roleplaySessions.id, idle))
-    expect(i2!.realityCheckedAt?.getTime()).toBe(DAY.getTime())
-    expect(second.errors).toBe(0)
+    for (const id of [active, idle, eventful]) {
+      const [s] = await db.select().from(roleplaySessions).where(eq(roleplaySessions.id, id))
+      expect(s!.realityCheckedAt).toBeNull()
+      expect(await db.select().from(realityContacts).where(eq(realityContacts.sessionId, id))).toHaveLength(0)
+    }
+    expect(generate).not.toHaveBeenCalled()
   })
 
-  it('retries an interrupted claim after the recheck interval', async () => {
-    const id = await idleSession(POLICY.reality.idleMinutesBeforeContact + 30)
-    await db.update(roleplaySessions).set({ realityCheckedAt: DAY }).where(eq(roleplaySessions.id, id))
-    await runRealityScheduler(new Date(DAY.getTime() + 15 * 60_000))
-    expect((await db.select({ at: roleplaySessions.realityCheckedAt }).from(roleplaySessions).where(eq(roleplaySessions.id, id)))[0]!.at?.getTime()).toBe(DAY.getTime())
-    const retryAt = new Date(DAY.getTime() + (POLICY.reality.recheckMinutes + 1) * 60_000)
-    await runRealityScheduler(retryAt)
-    expect((await db.select({ at: roleplaySessions.realityCheckedAt }).from(roleplaySessions).where(eq(roleplaySessions.id, id)))[0]!.at?.getTime()).toBe(retryAt.getTime())
-  })
-
-  it('includes an old due session when fresh sessions exceed the batch cap', async () => {
-    const old = await idleSession(POLICY.reality.idleMinutesBeforeContact + 60)
-    await db.update(roleplaySessions).set({ realityCheckedAt: new Date(DAY.getTime() - 120 * 60_000) }).where(eq(roleplaySessions.id, old))
-    for (let index = 0; index < 10; index++) await idleSession(POLICY.reality.idleMinutesBeforeContact + 30)
-    const run = await runRealityScheduler(DAY)
-    expect(run.claimed).toBeLessThanOrEqual(10)
-    expect((await db.select({ at: roleplaySessions.realityCheckedAt }).from(roleplaySessions).where(eq(roleplaySessions.id, old)))[0]!.at?.getTime()).toBe(DAY.getTime())
-  })
-
-  it('runs existing maintenance and push work before slow AI evaluation', async () => {
-    await idleSession(POLICY.reality.idleMinutesBeforeContact + 30, true)
+  it('runs existing maintenance and push work before slow messenger replies', async () => {
     const push = vi.spyOn(pushOutbox, 'deliverRealityPush').mockResolvedValue(0)
     let started!: () => void
     let release!: () => void
     const entered = new Promise<void>(resolve => { started = resolve })
     const blocked = new Promise<void>(resolve => { release = resolve })
-    vi.spyOn(providers, 'generateRealityContent').mockImplementation(async () => {
+    vi.spyOn(messengerInboxRunner, 'runMessengerInbox').mockImplementation(async () => {
       started()
       await blocked
-      return { text: '잘 지내요?', tone: 'warm' }
+      return { checked: 0 }
     })
     const run = runRealityScheduler(DAY)
     try {
@@ -484,12 +463,11 @@ describeDb('reality scheduler', () => {
     expect(push).toHaveBeenCalledTimes(1)
   })
 
-  it('a session that keeps failing backs off instead of retrying every cron', async () => {
-    const id = await idleSession(POLICY.reality.idleMinutesBeforeContact + 30, true)
-    vi.spyOn(providers, 'generateRealityContent').mockRejectedValue(new Error('bad format'))
-    expect((await runRealityScheduler(DAY)).errors).toBe(1)
+  it('a session that fails without a saved intent waits an hour and a half before the next check', async () => {
+    const id = await idleSession(30)
+    await backOffFailing(id, DAY)
     const [s] = await db.select().from(roleplaySessions).where(eq(roleplaySessions.id, id))
-    expect(s!.realityCheckedAt?.getTime()).toBe(DAY.getTime() + 90 * 60_000)   // 의도 없이 실패 → 한 시간 반 뒤
+    expect(s!.realityCheckedAt?.getTime()).toBe(DAY.getTime() + 90 * 60_000)
   })
 
   it('a failing saved intent waits longer each time and is dropped on the third — a reply keeps trying', async () => {
@@ -511,22 +489,21 @@ describeDb('reality scheduler', () => {
     expect(await pendingOf(reply)).toMatchObject({ failures: 3, notBefore: after(120), answers: 'user_message' })
   })
 
-  it('runs maintenance and push independently while a slow AI evaluation remains blocked', async () => {
+  it('runs maintenance and push independently while a slow messenger reply remains blocked', async () => {
     vi.stubEnv('CRON_SECRET', 'isolation-test')
     expect((await runMaintenanceCron(new Request('http://localhost/api/cron/reality/maintenance'))).status).toBe(401)
     expect((await runRealityCron(new Request('http://localhost/api/cron/reality?work=unknown', {
       headers: { authorization: 'Bearer isolation-test' },
     }))).status).toBe(400)
-    await idleSession(POLICY.reality.idleMinutesBeforeContact + 30, true)
     const push = vi.spyOn(pushOutbox, 'deliverRealityPush').mockResolvedValue(0)
     let started!: () => void
     let release!: () => void
     const entered = new Promise<void>(resolve => { started = resolve })
     const blocked = new Promise<void>(resolve => { release = resolve })
-    vi.spyOn(providers, 'generateRealityContent').mockImplementation(async () => {
+    vi.spyOn(messengerInboxRunner, 'runMessengerInbox').mockImplementation(async () => {
       started()
       await blocked
-      return { text: '잘 지내요?', tone: 'warm' }
+      return { checked: 0 }
     })
     const evaluation = runRealityCron(new Request(`http://localhost/api/cron/reality?work=ai&now=${encodeURIComponent(DAY.toISOString())}`, {
       headers: { authorization: 'Bearer isolation-test' },

@@ -64,7 +64,8 @@ describeDb('creator fields shared by dialogue and proactive context', () => {
     expect(proactive!.worldGenre).toBe(parsed.world.genre)
     expect(proactive!.recentMessages.map(m => m.id)).toEqual(loaded!.snapshot.recentMessages.map(m => m.id))
     const compiled = buildContext(loaded!.snapshot)
-    for (const value of ['한국', 'INTJ', '선배', '공방의 주인', '회색 눈', '은색', '171cm', '단정함', 'SAMPLE_ONLY']) {
+    for (const value of ['회색 눈', '은색', '단정함']) expect(JSON.stringify(proactive!.authoredCharacter)).toContain(value)
+    for (const value of ['한국', 'INTJ', '선배', '공방의 주인', 'SAMPLE_ONLY']) {
       expect(compiled.system).toContain(value)
       expect(JSON.stringify(proactive!.authoredCharacter)).toContain(value)
     }

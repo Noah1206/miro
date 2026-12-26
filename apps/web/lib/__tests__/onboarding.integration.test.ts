@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
+import { WELCOME_GRANT } from '@miro/config'
 import { db, rechargeGrants, termsConsents, userSettings, users } from '@miro/db'
 import { deleteAccount } from '@/lib/ops/account'
 import { getPersona } from '../persona'
@@ -12,13 +13,13 @@ function form(values: Record<string, string | string[]>): FormData {
   for (const [k, v] of Object.entries(values)) for (const x of [v].flat()) f.append(k, x)
   return f
 }
-const FULL = { language: 'en', nickname: ' 지우 ', gender: 'female', birthDate: '2000-02-29', terms: 'on', privacy: 'on', transfer: 'on', ai: 'on', push: 'on', marketing: 'on' }
+const FULL = { language: 'en', nickname: ' 지우 ', gender: 'female', age: 'on', terms: 'on', privacy: 'on', transfer: 'on', ai: 'on', push: 'on', marketing: 'on' }
 const TODAY = new Date('2026-09-30T00:00:00Z')
 
 describe('온보딩 입력', () => {
   it('reads every step and keeps only known values', () => {
     expect(parseOnboarding(form(FULL), TODAY)).toEqual({ ok: true, input: {
-      language: 'en', nickname: '지우', gender: 'female', birthDate: '2000-02-29', marketing: true, nightMarketing: false,
+      language: 'en', nickname: '지우', gender: 'female', birthDate: null, under14: false, marketing: true, nightMarketing: false,
     } })
     expect(parseOnboarding(form({ ...FULL, gender: 'none' }), TODAY)).toMatchObject({ ok: true, input: { gender: null } })
   })
@@ -29,14 +30,10 @@ describe('온보딩 입력', () => {
     expect(step({ ...FULL, nickname: '  ' })).toBe(1)
     expect(step({ ...FULL, nickname: '가'.repeat(13) })).toBe(1)
     expect(step({ ...FULL, gender: '' })).toBe(2)
-    for (const bad of ['2001-02-29', '2026-10-01', '1899-12-31', '2000/01/01']) expect(step({ ...FULL, birthDate: bad })).toBe(4)
-    expect(step({ ...FULL, birthDate: '' })).toBe(4)
-    expect(step({ ...FULL, birthDate: '2012-09-30' })).toBe(0)
-    expect(step({ ...FULL, birthDate: '2012-10-01' })).toBe(4)
-    expect(step({ ...FULL, ai: '' })).toBe(5)
+    expect(step({ ...FULL, age: '' })).toBe(3)
+    expect(step({ ...FULL, ai: '' })).toBe(3)
     expect(step({ ...FULL, push: '' })).toBe(0) // 캐릭터 알림은 선택(11/13, 그 전엔 필수)
-    expect(step({ ...FULL, transfer: '' })).toBe(5) // 국외 이전은 처리방침과 따로 받는 필수 동의(10/5)
-    expect(step({ ...FULL, birthDate: '2015-05-05' })).toBe(4) // 생년월일이 만 14세 미만이면 거절
+    expect(step({ ...FULL, transfer: '' })).toBe(3) // 국외 이전은 처리방침과 따로 받는 필수 동의(10/5)
   })
 })
 
@@ -58,7 +55,7 @@ describeDb('온보딩 저장', () => {
     vi.stubEnv('AI_PROVIDER', 'mock')
     const id = await user()
     expect(await completeOnboarding(id, INPUT)).toEqual({ ok: true, welcomed: true })
-    expect(await getPersona(id)).toEqual({ name: '지우', gender: 'female', description: null })
+    expect(await getPersona(id)).toEqual({ name: '지우', gender: 'female', description: null, age: null })
     const [u] = await db.select().from(users).where(eq(users.id, id))
     expect(u).toMatchObject({ displayName: '지우', birthDate: '2000-01-02' })
     expect(await db.select().from(termsConsents).where(eq(termsConsents.userId, id))).toHaveLength(1)
@@ -67,7 +64,7 @@ describeDb('온보딩 저장', () => {
     expect(s!.marketingConsentAt).not.toBeNull()
     expect(s!.nightMarketingConsentAt).toBeNull()
     const [g] = await db.select().from(rechargeGrants).where(eq(rechargeGrants.userId, id))
-    expect(g).toMatchObject({ amount: 1000, source: 'grant', provider: 'welcome', externalRef: id })
+    expect(g).toMatchObject({ amount: WELCOME_GRANT.units, source: 'grant', provider: 'welcome', externalRef: id })
     const days = (g!.expiresAt!.getTime() - g!.createdAt.getTime()) / 86_400_000
     expect(days).toBeGreaterThan(6.99); expect(days).toBeLessThan(7.01)
 

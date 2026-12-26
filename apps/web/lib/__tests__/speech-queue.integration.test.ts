@@ -18,7 +18,7 @@ const voice='speech-test-'+randomUUID().slice(0,12)
 const reference=createHash('sha256').update(voice).digest('hex')
 const blocks=SimulationProposal.parse({rp:{blocks:[{type:'narrative',text:'그는 다가와 목소리를 낮춘다.'},
  {type:'dialogue',speaker:'테스트남성',text:'괜찮아. 나 여기 있어.',delivery:{emotion:'hurt',tone:'whisper',pace:'slow',intensity:'soft',pauseAfterMs:400}},
- {type:'dialogue',speaker:'테스트남성',text:'오늘도 반가워.',delivery:{emotion:'happy',tone:'playful',pace:'normal',intensity:'normal',pauseAfterMs:0}}]}}).rp.blocks
+ {type:'thought',speaker:'테스트남성',text:'오늘도 반가워.'}]}}).rp.blocks
 const request=(part=0,sessionId=ids.session,messageId=ids.message)=>new Request('http://localhost/api/tts',{method:'POST',body:JSON.stringify({sessionId,messageId,part})})
 const params=(jobId:string)=>({params:Promise.resolve({jobId})})
 let policy:SpeechPolicy

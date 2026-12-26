@@ -12,7 +12,7 @@ import { testDatabaseUrl } from '../../../../tooling/test-database'
 const suite=process.env.DATABASE_URL?describe:describe.skip
 const id={u:randomUUID(),v:randomUUID(),c:randomUUID(),w:randomUUID(),s:randomUUID(),m:randomUUID()}
 const voice='credits-'+randomUUID().slice(0,10),reference=createHash('sha256').update(voice).digest('hex')
-const blocks=[{type:'narrative',text:'빗소리가 들린다.'},{type:'dialogue',speaker:'테스트',text:'오늘은 어땠어?'},{type:'dialogue',speaker:'테스트',text:'나 여기 있어.'}]
+const blocks=[{type:'narrative',text:'빗소리가 들린다.'},{type:'dialogue',speaker:'테스트',text:'오늘은 어땠어?'},{type:'thought',text:'나 여기 있어.'}]
 suite('voice seconds and wallet integration',()=>{
  beforeAll(async()=>{
   testDatabaseUrl(process.env.DATABASE_URL)
@@ -113,8 +113,8 @@ suite('voice seconds and wallet integration',()=>{
   await db.execute(sql`UPDATE speech_synthesis_usage SET lease_until=now()-interval '1 second' WHERE job_id=${next.id}`)
   expect(await store.claim(policy)).toBeNull();expect((await speechBalance(id.u)).remainingSeconds).toBe(15)
  })
- it('never synthesizes atmosphere, narrator or another speakers lines',async()=>{
-  await db.update(messages).set({blocks:[{type:'narrative',text:'빗소리가 들린다.'},{type:'dialogue',speaker:'다른 사람',text:'다른 대사'}]}).where(eq(messages.id,id.m))
+ it('never synthesizes atmosphere, narrator or the users own lines',async()=>{
+  await db.update(messages).set({blocks:[{type:'narrative',text:'빗소리가 들린다.'},{type:'dialogue',speaker:'나',text:'유저 몫의 대사'}]}).where(eq(messages.id,id.m))
   await expect(spec()).rejects.toBeDefined()
  })
  it('keeps voice grants and allocations behind RLS without public API grants',async()=>{

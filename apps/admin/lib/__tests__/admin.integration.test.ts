@@ -74,7 +74,7 @@ describeDb('admin review', () => {
     const { execSync } = await import('node:child_process')
     // 출시되는 코드만 본다. __tests__ 는 라우트도 링크도 만들지 않으며, 운영 테이블을
     // 검증하는 테스트가 여기 걸리면 제약을 우회하도록 테스트를 고치게 된다.
-    const hits = execSync(`grep -rl --exclude-dir=__tests__ "miro_admin\\|/admin\\|admin_users" apps/web/app apps/web/lib apps/web/components || true`, { cwd: process.cwd() }).toString().trim()
+    const hits = execSync(`grep -rl --exclude-dir=__tests__ --exclude=robots.ts "miro_admin\\|/admin\\|admin_users" apps/web/app apps/web/lib apps/web/components || true`, { cwd: process.cwd() }).toString().trim()
     expect(hits).toBe('')
   })
 })

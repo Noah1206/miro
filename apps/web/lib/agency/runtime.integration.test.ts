@@ -356,8 +356,11 @@ describeDb('agency runtime and atomic persistence (local test database)', () => 
     await db.update(characterRevisions).set({ status: 'pending', compiled: null, providerMode: null }).where(eq(characterRevisions.characterId, f.loaded.characterId))
     deferred.tasks = []
     const input = { id: randomUUID(), text: '안녕하세요.' }
-    const pending = await prepareAgencyTurn(f.sessionId, f.userId, f.loaded.snapshot, unusedProvider, input)
-    expect(pending).toEqual({ runtime: null, snapshot: f.loaded.snapshot, agency: undefined })
+    expect(await prepareAgencyTurn(f.sessionId, f.userId, f.loaded.snapshot, unusedProvider, input)).toEqual({ runtime: null, snapshot: f.loaded.snapshot, agency: undefined })
+    expect(deferred.tasks).toEqual([])
+    const call = { ...f.loaded.snapshot, mode: 'voice_call' as const }
+    const pending = await prepareAgencyTurn(f.sessionId, f.userId, call, unusedProvider, input)
+    expect(pending).toMatchObject({ runtime: null, snapshot: call, agency: undefined })
     expect(deferred.tasks).toHaveLength(1) // the compile is scheduled in the background
     const [pinned] = await db.select().from(characterRuntimeStates).where(eq(characterRuntimeStates.sessionId, f.sessionId))
     const [revision] = await db.select().from(characterRevisions).where(eq(characterRevisions.id, pinned!.revisionId))
@@ -365,7 +368,7 @@ describeDb('agency runtime and atomic persistence (local test database)', () => 
     // A revision that exhausted its attempts keeps the session on the old path instead of failing every turn.
     await db.update(characterRevisions).set({ status: 'failed', attempts: 3, leaseUntil: new Date(0) }).where(eq(characterRevisions.id, revision!.id))
     deferred.tasks = []
-    expect((await prepareAgencyTurn(f.sessionId, f.userId, f.loaded.snapshot, unusedProvider, input)).agency).toBeUndefined()
+    expect((await prepareAgencyTurn(f.sessionId, f.userId, call, unusedProvider, input)).agency).toBeUndefined()
     expect(deferred.tasks).toEqual([])
   })
 

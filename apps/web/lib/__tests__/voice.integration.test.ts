@@ -45,10 +45,10 @@ describeDb('official voices in Miro', () => {
       { id: retired, label: '내린 목소리', providerVoiceId: artifact(retired), status: 'retired', retiredAt: new Date(), ...record },
     ])
     const options = await voiceOptions(randomUUID())
-    expect(options).toContainEqual({ id: active, label: '맑은 소년' })
+    expect(options).toContainEqual({ id: active, label: '맑은 소년', mine: false, image: null, gender: null, description: null })
     expect(options.map(o => o.id)).not.toContain(retired)
-    // 화면에는 이름만 간다 — 엔진 쪽 목소리 ID 는 싣지 않는다.
-    expect(Object.keys(options[0]!).sort()).toEqual(['id', 'label'])
+    // 엔진 쪽 목소리 ID 는 싣지 않는다.
+    expect(Object.keys(options[0]!).sort()).toEqual(['description', 'gender', 'id', 'image', 'label', 'mine'])
     expect(await selectableVoice(retired, randomUUID())).toBeNull()
     expect(await selectableVoice('nope', randomUUID())).toBeNull()
 

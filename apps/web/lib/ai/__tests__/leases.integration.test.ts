@@ -128,21 +128,22 @@ describeDb('cross-process AI leases', () => {
     expect(await first.next('result')).toMatchObject({ value: 'ok' })
   }, 20_000)
 
-  it('retains a lease after timeout while an abort-ignoring provider remains active', async () => {
+  it('retains a lease past the per-call timeout while a slow provider remains active', async () => {
     const first = startWorker('fake-ignores-abort', { global: 2, provider: 1 }, 50)
     await first.next('started')
-    expect(await first.next('result')).toMatchObject({ attempts: 1, last: 'timeout 50ms' })
+    await new Promise(resolve => setTimeout(resolve, 200))
     const second = startWorker('fake-ignores-abort', { global: 2, provider: 1 })
     expect(await second.next('result')).toMatchObject({ attempts: 0, last: 'provider_overloaded' })
     first.child.send('release')
+    expect(await first.next('result')).toMatchObject({ value: 'ok' })
   }, 20_000)
 
   it('releases a bounded lease even when an abort-ignoring physical call never settles', async () => {
-    const first = startWorker('fake-max-hold', { global: 2, provider: 1 }, 50, process.env.DATABASE_URL!, false, 800)
+    const first = startWorker('fake-max-hold', { global: 2, provider: 1 }, 50, process.env.DATABASE_URL!, false, 6000)
     await first.next('started')
-    expect(await first.next('result')).toMatchObject({ attempts: 1, last: 'timeout 50ms' })
     const blocked = startWorker('fake-max-hold', { global: 2, provider: 1 })
     expect(await blocked.next('result')).toMatchObject({ attempts: 0, last: 'provider_overloaded' })
+    expect(await first.next('result')).toMatchObject({ attempts: 1, last: 'lease_hold_expired' })
     for (let attempt = 0; attempt < 100 && await leaseCount(); attempt++) await new Promise(resolve => setTimeout(resolve, 20))
     expect(await leaseCount()).toBe(0)
     const overlapping = startWorker('fake-max-hold', { global: 2, provider: 1 })
