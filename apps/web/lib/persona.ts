@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { and, eq, isNull, or } from 'drizzle-orm'
 import { db, userPersonas, roleplaySessions, characters, messages } from '@miro/db'
-import { PERSONA_LIMITS, mentionsMinor, type UserPersona } from '@miro/domain'
+import { PERSONA_LIMITS, personaMinor, type UserPersona } from '@miro/domain'
 import { personalize } from './personalize'
 import { introMessages } from './intro-dialogue'
 import { officialIntro } from './editorial/official-copy'
@@ -71,9 +71,7 @@ export async function saveConversationPersona(userId: string, sessionId: string,
     const [room] = await tx.select().from(roleplaySessions).where(and(eq(roleplaySessions.id, sessionId), eq(roleplaySessions.userId, userId), isNull(roleplaySessions.deletedAt))).for('update')
     if (!room) return { ok: false as const, error: msg('대화를 찾을 수 없습니다.') }
     const persona = parsed.persona
-    // 11/21 나이 칸 — 숫자가 19 미만이면 미성년자로 본다.
-    const youngAge = !!persona.age && /^\d+/.test(persona.age) && parseInt(persona.age, 10) < 19
-    if (room.adultSince && (youngAge || mentionsMinor(persona.name) || mentionsMinor(persona.description) || mentionsMinor(persona.age ?? null))) return { ok: false as const, error: msg('페르소나가 학생·미성년자로 되어 있으면 언베일을 켤 수 없어요.') }
+    if (room.adultSince && personaMinor(persona)) return { ok: false as const, error: msg('페르소나가 학생·미성년자로 되어 있으면 언베일을 켤 수 없어요.') }
     // Restore second-person wording only in untouched authored openings; preserve played dialogue.
     if (room.turnCount === 0) {
       const [c] = await tx.select().from(characters).where(eq(characters.id, room.characterId))

@@ -2,7 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { db, users, userSettings } from '@miro/db'
 import { adultModelReady, resolveAdultVerification } from '@miro/providers'
 import { productionRuntime } from '@miro/config'
-import { mentionsMinor } from '@miro/domain'
+import { mentionsMinor, personaMinor } from '@miro/domain'
 import { getPersona } from './persona'
 import { msg } from './i18n'
 import { track } from './analytics/track'
@@ -22,7 +22,7 @@ export async function setHomeUnveilFor(userId: string, enabled: boolean, agreed 
   if (enabled) {
     if (!adultModelReady() || (productionRuntime() && resolveAdultVerification().info.mode !== 'live')) return { ok: false, reason: 'unavailable', error: msg('현재 일반 등급 콘텐츠만 제공합니다.') }
     const persona = await getPersona(userId)
-    if (mentionsMinor(persona?.name) || mentionsMinor(persona?.description)) return { ok: false, reason: 'unavailable', error: msg('페르소나가 학생·미성년자로 되어 있으면 언베일을 켤 수 없어요.') }
+    if (personaMinor(persona)) return { ok: false, reason: 'unavailable', error: msg('페르소나가 학생·미성년자로 되어 있으면 언베일을 켤 수 없어요.') }
   }
   return db.transaction(async tx => {
     const [current] = await tx.select().from(users).where(and(eq(users.id, userId), isNull(users.deletedAt))).for('update')
@@ -48,5 +48,5 @@ export async function storyUnveilAllowed(userId: string, story: { protagonist: {
     .leftJoin(userSettings, eq(userSettings.userId, users.id)).where(and(eq(users.id, userId), isNull(users.deletedAt)))
   if (!adultVerified(row?.verified) || !row?.agreed || (opts.home && !row.enabled)) return false
   const persona = await getPersona(userId)
-  return !mentionsMinor(persona?.name) && !mentionsMinor(persona?.description)
+  return !personaMinor(persona)
 }

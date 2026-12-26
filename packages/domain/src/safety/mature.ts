@@ -40,6 +40,12 @@ const MINOR = /미성년|초등학|중학생|고등학생|고교생|초딩|중�
 /** 글에 미성년자·학생을 가리키는 말이 있는가(10/3 — 언베일에서 미성년자가 아예 나오지 않게: 페르소나에도 쓴다). */
 export function mentionsMinor(text: string | null | undefined): boolean { return !!text && MINOR.test(text) }
 
+export function personaMinor(persona: { name: string; description?: string | null; age?: string | null } | null | undefined): boolean {
+  if (!persona) return false
+  const age = Number(persona.age?.match(/\d+/)?.[0] ?? NaN)
+  return age < POLICY.adultVerification.minimumAge || [persona.name, persona.description, persona.age].some(mentionsMinor)
+}
+
 export function adultCharacter(c: { age: string | null; occupation?: string | null; socialPosition?: string | null; role?: string | null; tagline?: string | null }): boolean {
   const age = Number(c.age?.match(/\d+/)?.[0] ?? NaN)
   return age >= POLICY.adultVerification.minimumAge && !MINOR.test([c.age, c.occupation, c.socialPosition, c.role, c.tagline].join(' '))
