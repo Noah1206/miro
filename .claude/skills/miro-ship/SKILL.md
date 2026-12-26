@@ -24,8 +24,7 @@ git diff --cached --stat                          # 다른 세션이 미리 git 
 
 ## 2. 타입 검사 (Node 24)
 ```bash
-PATH=$HOME/.nvm/versions/node/v24.18.0/bin:$PATH pnpm -s typecheck 2>&1 | grep -v "trust settings"
-(cd apps/web && PATH=$HOME/.nvm/versions/node/v24.18.0/bin:$PATH npx tsc --noEmit -p tsconfig.json 2>&1 | grep -v "trust settings")
+PATH=$HOME/.nvm/versions/node/v24.18.0/bin:$PATH pnpm -s typecheck   # 패키지·테스트·웹·관리자를 한 번에(약 4초). 웹만 따로 npx tsc 로 돌리지 않는다 — 5.9 라 10배 느리다
 ```
 오류가 하나라도 있으면 멈춘다. 화면 문구를 바꿨으면 번역 누락도 본다:
 ```bash
