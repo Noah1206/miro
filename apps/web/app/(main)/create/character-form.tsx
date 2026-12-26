@@ -18,7 +18,7 @@ import type { Bgm } from '@/lib/bgm'
 import { PhotoScenesEditor } from './photo-scenes-editor'
 import { PresetPersonasEditor } from './preset-personas-editor'
 import { StatusEditor } from './status-editor'
-import { INTIMACY_LIMIT } from './parse'
+import { INTIMACY_LIMIT, SECRET_LIMIT } from './parse'
 import { ExamplesEditor } from './examples-editor'
 import { EndingsEditor } from './endings-editor'
 import { ArchiveEditor } from './archive-editor'
@@ -59,6 +59,8 @@ export type FormInitial = {
   ensembleCast?: CastProfile[]
   /** 11/13 성적 설정(언베일 방에서만 AI 에 전달). */
   intimacy?: string
+  /** 12/26 AI만 보는 설정(characters.secret). undefined 면 칸을 그리지 않는다(공식 작품). */
+  secret?: string | undefined
   eyes: string; nose: string; jaw: string; skin: string; distinctive: string
   hairColor: string; hairLength: string; hairStyle: string; expression: string; styleTags: string[]
   stage: string; trust: number; attraction: number; emotionalDistance: number; attachment: number; protectiveness: number; relJealousy: number
@@ -121,7 +123,7 @@ export type FormInitial = {
 /** 빈 폼. 숫자 기본값은 parse.ts 의 fallback 과 같아야 한다. */
 export const EMPTY: FormInitial = {
   name: '', title: '', worldSetting: '', age: '', mbti: '', nationality: '', occupation: '',
-  personality: '', hobbies: [], dislikes: [], mood: [], jealousy: 50, initiative: 50, emotionalExpression: 50,
+  personality: '', secret: '', hobbies: [], dislikes: [], mood: [], jealousy: 50, initiative: 50, emotionalExpression: 50,
   gender: 'male', build: 'average', height: '', detail: '', voiceId: '',
   eyes: '', nose: '', jaw: '', skin: '', distinctive: '',
   hairColor: '', hairLength: '', hairStyle: '', expression: '', styleTags: [],
@@ -209,6 +211,7 @@ type Resume = { id: string; name: string; discard: () => void }
 
 function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, resume }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null }) {
   const [resumeHidden, setResumeHidden] = useState(false)
+  const [secretNotice, setSecretNotice] = useState(false)
   const router = useRouter(), toast = useToast(), { refresh: refreshProfile } = useAccountProfile(null)
   const t = useT()
   const i: FormInitial = { ...EMPTY, ...initial }
@@ -224,6 +227,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     mountedRef.current = true
     return () => { mountedRef.current = false }
   }, [])
+
+  // 12/26 이미 게시한 작품을 처음 열 때 한 번 — 소개가 공개된다는 것과 숨길 칸이 생긴 것을 알린다(소개를 자동으로 옮기지는 않는다).
+  const secretNoticeKey = `miro:secret-notice:${userId ?? ''}`
+  const tellSecret = mode === 'edit' && !draft && experienceType === 'reality' && i.secret === ''
+  useEffect(() => {
+    try { setSecretNotice(tellSecret && !localStorage.getItem(secretNoticeKey)) } catch { /* 저장소를 못 쓰면 알리지 않는다 */ }
+  }, [tellSecret, secretNoticeKey])
 
   // 필수 판정에 쓰는 값만 통제한다. 나머지는 uncontrolled — 제출 때 FormData 가 모은다.
   const [name, setName] = useState(i.name)
@@ -403,6 +413,11 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <button type="button" className="hit" onClick={() => { resume.discard(); setResumeHidden(true) }}
             style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', font: 'inherit' }}>{t('지우기')}</button>
         </div>}
+        {secretNotice && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px var(--gutter) 0', padding: '10px 12px', borderRadius: 10, background: 'var(--color-surface-2)', fontSize: 14 }}>
+          <span style={{ flex: '1 1 160px', minWidth: 0 }}>{t("소개에 적은 글은 작품 페이지에 보여요. 숨기고 싶은 부분은 'AI만 보는 설정'으로 옮길 수 있어요.")}</span>
+          <button type="button" className="hit" onClick={() => { setSecretNotice(false); try { localStorage.setItem(secretNoticeKey, '1') } catch { /* 저장소를 못 쓰면 이번만 닫는다 */ } }}
+            style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', font: 'inherit' }}>{t('확인')}</button>
+        </div>}
         {saveError && <p role="alert" className="t-caption" style={{ padding: '8px var(--gutter)', color: 'var(--color-danger)' }}>{t(saveError)}</p>}
         {mode === 'create' && <CreatePolicySheet />}
 
@@ -458,9 +473,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
                     {/* 소개(한 줄)와 성격 설명을 한 칸으로(10/19). 서버 칸 이름은 그대로 — 첫 줄이 title, 나머지가 personality. */}
                     <input type="hidden" name="title" value={title} />
                     <input type="hidden" name="personality" value={personality} />
-                    <LabeledField label={t('캐릭터 소개')} required hint={t('첫 줄은 카드에 걸리는 한 줄 소개가 돼요(40자). 그 아래에 외모·성격·말투·가치관·비밀·배경 이야기를 자유롭게 적어 주세요. AI는 여기 적힌 대로 연기해요.')}>
+                    <LabeledField label={t('캐릭터 소개')} required hint={`${experienceType === 'reality' ? `${t('작품 페이지에 보여요.')} ` : ''}${t('첫 줄은 카드에 걸리는 한 줄 소개가 돼요(40자). 그 아래에 외모·성격·말투·가치관·배경 이야기를 자유롭게 적어 주세요. AI는 여기 적힌 대로 연기해요.')}`}>
                       <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={10} />
                     </LabeledField>
+                    {/* 12/26 사용자 승인: 소개는 작품 페이지에 공개되므로 숨길 글은 여기에. AI 에는 '유저는 모른다'는 지시와 함께 실린다(engine context.ts). */}
+                    {i.secret !== undefined && <LabeledField label={t('AI만 보는 설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.')}>
+                      <CountedTextArea name="secret" ariaLabel={t('AI만 보는 설정')} max={SECRET_LIMIT} rows={4} defaultValue={i.secret} placeholder={t('예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.')} />
+                    </LabeledField>}
                     {/* 11/20 사용자: 반응 성향은 화면에서 뺐다 — 저장된 값은 숨은 칸으로 그대로 보낸다. */}
                     {experienceType === 'reality' && <div hidden><ReactionTraits initial={i} /></div>}
                   </div>
@@ -492,7 +511,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <Panel id="personality" show={tab === 'lore'}>{/* 12/8 사용자: 세계관 탭이 빠진 뒤(11/21) 안 보이던 네 칸을 설정 탭 맨 위로 */}
           <Section title={t('세계관')}>
             <Card>
-              <LabeledField label="" hint={experienceType === 'chat' ? t('대화에 반영되며 공개 소개에는 표시되지 않아요.') : t('캐릭터가 살아가는 시대, 장소, 배경을 적어 주세요.')}>
+              <LabeledField label="" hint={experienceType === 'chat' ? t('대화에 반영되며 공개 소개에는 표시되지 않아요.') : `${t('작품 페이지에 보여요.')} ${t('캐릭터가 살아가는 시대, 장소, 배경을 적어 주세요.')}`}>
                 <CountedTextArea name="worldSetting" ariaLabel={t('세계관 설명')} max={4000} rows={4} {...g('worldSetting')}
                   placeholder={t('예) 현대 서울. 도심의 경호업체를 중심으로 다양한 사건이 벌어진다.')} />
               </LabeledField>

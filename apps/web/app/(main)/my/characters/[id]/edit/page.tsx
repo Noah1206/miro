@@ -27,7 +27,8 @@ export default async function EditCharacter({ params }: { params: Promise<{ id: 
     experienceType: c.experienceType, audience: c.audience,
     name: c.name, title: c.tagline ?? '', worldSetting: world?.worldSetting ?? '', worldLocation: world?.location ?? '',
     age: c.age ?? '', mbti: c.mbti ?? '', nationality: c.nationality ?? '', occupation: c.occupation ?? '',
-    personality: c.personality, hobbies: c.hobbies, dislikes: c.dislikes,
+    // 12/26 공식 작품(slug 있음)의 비공개 설정은 시드가 넣은 긴 글이라 여기서 고치지 않는다 — undefined 면 칸이 없고 저장된 값이 남는다.
+    personality: c.personality, secret: c.slug ? undefined : c.secret ?? '', hobbies: c.hobbies, dislikes: c.dislikes,
     mood: genreValues(world?.genre ?? null),
     jealousy: c.jealousy, initiative: c.initiative, emotionalExpression: c.emotionalExpression,
     gender: visual?.bodyProfile?.gender ?? 'male', build: visual?.bodyProfile?.build ?? 'average', voiceId: c.voiceId ?? '', ensembleVoices: c.ensembleVoices ?? {}, ensemblePhotos: c.ensemblePhotos ?? {}, ensembleCast: c.ensembleCast ?? [],

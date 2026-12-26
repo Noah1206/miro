@@ -29,14 +29,14 @@ const SYSTEM = [
 
 /** reassignMale(11/10 백필용): 이미 공식 남자 목소리(m-…)로 정해 둔 칸도 역할 규칙으로 다시 고른다. 작성자가 고른 회원 목소리·여자 칸은 그대로. */
 export async function refreshVoiceCast(characterId: string, userId: string | null, opts: { reassignMale?: boolean } = {}): Promise<'updated' | 'unchanged' | 'skipped'> {
-  const [row] = await db.select({ name: characters.name, personality: characters.personality, secret: characters.secret, startingContext: characters.startingContext, audience: characters.audience })
+  const [row] = await db.select({ name: characters.name, personality: characters.personality, slug: characters.slug, secret: characters.secret, startingContext: characters.startingContext, audience: characters.audience })
     .from(characters).where(and(eq(characters.id, characterId), isNull(characters.deletedAt))).limit(1)
   if (!row) return 'skipped'
   installAIUsageSink()
   // 사용자 월 사용량은 차감하지 않는다 — 관계 성격표처럼 저장에 딸린 서비스 준비 비용.
   const llm = createAI({ mock: () => ({ people: [] }), context: { userId: userId ?? undefined, requestId: randomUUID(), workload: 'background', usageUnits: 0, origin: 'character:voice-cast', adult: await userAdult(userId) } })   // 11/24 언베일을 켠 계정은 OpenRouter 로
   const answer = await llm.generateStructured({ schema: Cast, task: 'dialogue', promptVersion: 'voice-cast:v1', system: SYSTEM, temperature: 0.2, maxTokens: 2048,
-    prompt: JSON.stringify({ cardName: row.name, settings: [row.personality, row.startingContext, row.secret].filter(Boolean).join('\n\n').slice(0, 14000) }) })
+    prompt: JSON.stringify({ cardName: row.name, settings: [row.personality, row.startingContext, row.slug ? row.secret : null /* 12/26 유저 작품의 비공개 설정 속 이름은 대화방 목소리 목록에 뜨지 않게 뺀다 */].filter(Boolean).join('\n\n').slice(0, 14000) }) })
   const pool = await db.select({ id: officialVoices.id, label: officialVoices.label }).from(officialVoices).where(and(eq(officialVoices.status, 'active'), isNull(officialVoices.ownerId)))
   const of = (g: 'male' | 'female') => pool.filter(v => voiceGender(v.label) === g).map(v => v.id).sort()
   // 11/10 사용자: 남자 목소리는 역할로 나눈다 — 악역 동원, 친구 준혁, 다정한 어른 진혁, 그 밖 주혁. 목소리가 내려가 있으면 이름으로 고른다.

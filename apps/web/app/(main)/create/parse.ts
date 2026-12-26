@@ -70,6 +70,12 @@ export const saveErrorOf = (e: unknown): SaveError | null => {
   return (SAVE_ERRORS as readonly string[]).includes(code) ? code as SaveError : null
 }
 
+/** 12/26 AI만 보는 설정(characters.secret) 한도. */
+export const SECRET_LIMIT = 3000
+/** 공식 작품이 쓰는 제목([여러 인물]·[히로인] 등)은 엔진이 인물 이름·진행 규칙으로 읽고, 그 이름이 말풍선·알림에 나간다. 유저가 같은 제목을 쓰면 괄호 모양만 바꿔 보통 글로 둔다(글자 수는 그대로). */
+const plainSecret = (v: string): string =>
+  v.replace(/\[((?:여러 인물|히로인|숨긴 사정|이야기 흐름|결말 갈래)[^\]\n]*)(\]?)/g, (_, title: string, close: string) => `【${title}${close && '】'}`)
+
 export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'reality') {
   // 12/19 브라우저는 폼을 보낼 때 줄바꿈을 \r\n 으로 바꾼다 — 화면 카운터(1자)와 달리 2자로 세어, 줄바꿈 많은 긴 글이 저장 실패하거나 끝이 잘렸다.
   const s = (k: string): string => String(form.get(k) ?? '').replace(/\r\n?/g, '\n').trim()
@@ -199,6 +205,8 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     occupation: orNull(s('occupation').slice(0, 60)),
     mbti: orNull(s('mbti').toUpperCase().slice(0, 4)),
     personality,
+    // 칸이 없는 폼(공식 작품, 배포 전에 열어 둔 화면)은 저장된 값을 건드리지 않는다.
+    ...(form.has('secret') ? { secret: orNull(plainSecret(s('secret').slice(0, SECRET_LIMIT))) } : {}),
     hobbies: tags('hobbies', 6, 30),
     dislikes: tags('dislikes', 6, 30),
     jealousy: clamp('jealousy', 50),

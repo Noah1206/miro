@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseCharacterForm } from '../parse'
 import { genreValues } from '@/lib/genres'
+import { heroineName } from '@miro/engine'
 
 function realityForm() {
   const form = new FormData()
@@ -29,6 +30,23 @@ describe('character form parser', () => {
     expect(parseCharacterForm(form).world.location).toBe('서울, 경호업체 사무실')
     form.set('worldLocation', '가'.repeat(80))
     expect(parseCharacterForm(form).world.location).toHaveLength(60)
+  })
+
+  // 12/26 AI만 보는 설정
+  it('keeps the stored secret when the form has no field, and stores typed text as plain notes', () => {
+    const form = realityForm()
+    form.set('name', '비밀'); form.set('personality', '조용하다.')
+    expect('secret' in parseCharacterForm(form).character).toBe(false)   // 공식 작품·예전 화면: 저장된 값 유지
+    form.set('secret', '  ')
+    expect(parseCharacterForm(form).character.secret).toBeNull()
+    form.set('secret', '[여러 인물]\n- 서연: 언니\n[히로인] 강세라(28)\n[속마음] 사실은 좋아한다')
+    const secret = parseCharacterForm(form).character.secret!
+    expect(secret).toBe('【여러 인물】\n- 서연: 언니\n【히로인】 강세라(28)\n[속마음] 사실은 좋아한다')
+    expect(heroineName(secret, null)).toBeNull()   // 이름이 말풍선·알림에 나가지 않는다
+    form.set('secret', secret)
+    expect(parseCharacterForm(form).character.secret).toBe(secret)   // 다시 저장해도 그대로
+    form.set('secret', '가'.repeat(3500))
+    expect(parseCharacterForm(form).character.secret).toHaveLength(3000)
   })
 
   it('requires an explicit type and rejects a change during edit', () => {

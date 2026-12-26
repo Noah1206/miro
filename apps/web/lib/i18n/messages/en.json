@@ -772,7 +772,6 @@
  "이 문서는 한국어 원문이 기준이에요.": "The Korean original of this document is the authoritative version.",
  "이 문서의 목차": "On this page",
  "이 방법으로는 거의 연락하지 않아요.": "Rarely reaches out this way.",
- "이 사람에 대해": "About this person",
  "이 인연을 찾을 수 없어요.": "We couldn't find this connection.",
  "이 캐릭터에 대해 남겨보세요": "Leave a comment about this character",
  "이 키워드가 나오면 캐릭터가 떠올릴 것 — 예) 민준은 세 살 위 사촌 형. 어릴 때 같이 살았고 지금은 연락이 뜸하다.": "What the character recalls when this keyword comes up — e.g. Minjun is a cousin three years older. They lived together as kids but rarely talk now.",
@@ -2074,7 +2073,7 @@
  "세계관이나 인물·장소 설정을 적어 두면, 대화에 그 키워드가 나온 턴에만 AI에게 전달돼요. 키워드를 비우면 항상 전달돼요.": "Write down world, character or place details here. They are sent to the AI only on turns where a keyword appears in the chat. Leave the keywords empty to always send an entry.",
  "엔딩 없음": "No endings",
  "엔딩 있음": "With endings",
- "첫 줄은 카드에 걸리는 한 줄 소개가 돼요(40자). 그 아래에 외모·성격·말투·가치관·비밀·배경 이야기를 자유롭게 적어 주세요. AI는 여기 적힌 대로 연기해요.": "The first line becomes the one-line intro on the card (40 characters). Below it, freely describe appearance, personality, speech style, values, secrets and backstory. The AI plays the character as written here.",
+ "첫 줄은 카드에 걸리는 한 줄 소개가 돼요(40자). 그 아래에 외모·성격·말투·가치관·배경 이야기를 자유롭게 적어 주세요. AI는 여기 적힌 대로 연기해요.": "The first line becomes the one-line intro on the card (40 characters). Below it, freely describe appearance, personality, speech style, values and backstory. The AI plays the character as written here.",
  "인트로 상태창 (선택) — 이 장면에 보일 상태창을 값까지 채워 적어 주세요": "Intro status window (optional) — write the status window for this scene with its values filled in",
  "인트로 상태창 — 첫 장면에 보일 상태창을 값까지 채워 적어 주세요. 비우면 인트로엔 상태창이 없어요.": "Intro status window — write the status window for the opening scene with its values filled in. Leave it empty to show none in the intro.",
  "스탯 빼기": "Remove stat",
@@ -2909,5 +2908,11 @@
  "아직 사용한 내역이 없어요.": "Nothing used yet.",
  "응원 보냄": "Cheer sent",
  "{days}일 남음": "{days}d left",
- "{days}일": "{days}d"
+ "{days}일": "{days}d",
+ "작품 페이지에 보여요.": "Shown on the work page.",
+ "AI만 보는 설정": "AI-only settings",
+ "작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.": "Not shown on the work page. Write secrets, inner feelings and hidden backstory here.",
+ "예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.": "e.g. They have actually known you for three years. If found out, they change the subject.",
+ "소개에 적은 글은 작품 페이지에 보여요. 숨기고 싶은 부분은 'AI만 보는 설정'으로 옮길 수 있어요.": "What you write in the intro is shown on the work page. You can move anything you want hidden to 'AI-only settings'.",
+ "저장된 제목·소개를 번역해요. 소개를 고쳐 저장하면 번역이 지워지니 다시 눌러 주세요.": "Translates the saved title and intro. Saving a changed intro clears the translation, so run it again."
 }

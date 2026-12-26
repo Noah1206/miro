@@ -70,6 +70,10 @@ export function DetailPreview({ d, can, experienceType }: { d: Snapshot | null; 
       d.mbti ? t('MBTI는 {mbti}.', { mbti: d.mbti }) : '',
     ].filter((x) => x && x !== '.').join(' '),
   ].filter((line) => line.trim())
+  // 실제 페이지와 같은 규칙: 소개 글 뒤의 '상세정보' 단락은 접힌 칸으로.
+  const cut = d.personality.indexOf('\n\n상세정보')
+  const lead = cut >= 0 ? d.personality.slice(0, cut) : d.personality
+  const details = cut >= 0 ? d.personality.slice(cut + 2) : ''
   const pill: React.CSSProperties = { position: 'absolute', top: 16, zIndex: 5, minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: 'var(--radius-sm)', background: 'rgba(var(--color-bg-rgb),0.6)', color: 'var(--color-text-primary)' }
 
   return (
@@ -99,12 +103,20 @@ export function DetailPreview({ d, can, experienceType }: { d: Snapshot | null; 
 
           </div>
 
-          {experienceType === 'reality' && d.worldSetting && (
-            <Rule label={t('세계관')}>
-              <RichText editorial text={d.worldSetting} names={names} />
-            </Rule>
-          )}
-          <CharacterSettingsView name={name} visual={d.settings.visual} contact={experienceType === 'reality' ? d.settings.contact : undefined} can={can} />
+          {/* 12/26 실제 페이지처럼 소개는 펼쳐 두고 세계관은 접는다 — 전에는 반대라 소개가 공개된다는 것을 알기 어려웠다. */}
+          {experienceType === 'reality' && <div className="detail-prose" style={{ marginBottom: 16 }}>
+            <RichText editorial text={lead || t('성격을 아직 적지 않았어요.')} names={names} />
+          </div>}
+          <Accordion title={t('상세 정보 더 보기')}>
+            {details && <p className="t-caption" style={{ whiteSpace: 'pre-line', color: 'var(--color-text-tertiary)' }}>{details}</p>}
+            {profile.map((line) => <p key={line} className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{line}</p>)}
+            {experienceType === 'reality' && d.worldSetting && (
+              <Rule label={t('세계관')}>
+                <div className="detail-prose"><RichText editorial text={d.worldSetting} names={names} /></div>
+              </Rule>
+            )}
+            <CharacterSettingsView name={name} visual={d.settings.visual} contact={experienceType === 'reality' ? d.settings.contact : undefined} can={can} />
+          </Accordion>
 
           <Rule label={t('첫 장면')}>
             <div className="detail-prose">
@@ -115,15 +127,6 @@ export function DetailPreview({ d, can, experienceType }: { d: Snapshot | null; 
               <div style={{ marginTop: 18 }}><SampleDialogue name={name} names={names} portrait={d.photo} turns={d.dialogue} /></div>
             )}
           </Rule>
-
-          {(experienceType === 'reality' || profile.length > 0) && <div style={{ marginTop: 'var(--space-7)' }}>
-            <Accordion title={t('이 사람에 대해')}>
-              <div className="detail-prose">
-                {experienceType === 'reality' && <RichText editorial text={d.personality || t('성격을 아직 적지 않았어요.')} names={names} />}
-                {profile.map((line) => <RichText editorial key={line} text={line} names={names} />)}
-              </div>
-            </Accordion>
-          </div>}
 
           <Rule label={t('댓글 {n}', { n: 0 })} action={<span className="t-caption" style={{ color: 'var(--color-accent-text)', fontWeight: 'var(--weight-semibold)' }}>{t('전체보기')}</span>}>
             <p className="t-caption" style={{ color: 'var(--color-text-tertiary)' }}>{t('아직 댓글이 없어요.')}</p>

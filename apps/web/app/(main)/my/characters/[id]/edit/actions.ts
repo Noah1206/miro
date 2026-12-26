@@ -61,7 +61,10 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
 
   const result = await db.transaction(async (tx) => {
     await tx.update(characters).set({
-      ...p.character, images, voiceId, ensembleVoices, archiveSite, ensemblePhotos: p.ensemblePhotos, ensembleCast: p.ensembleCast,
+      ...p.character, images, voiceId, ensembleVoices, archiveSite,
+      // 12/26 소개를 고치면 옛 번역을 지운다 — 소개에서 뺀 글이 번역 화면에 계속 보였다. 번역은 등록 탭에서 다시 만든다.
+      ...(p.character.personality !== owned.character.personality || p.character.tagline !== owned.character.tagline ? { translations: {} } : {}),
+      ensemblePhotos: p.ensemblePhotos, ensembleCast: p.ensembleCast,
       isDraft: stillDraft,
       // The saved type owns the execution policy; editing cannot convert it.
       experienceType: owned.character.experienceType,
