@@ -4,6 +4,8 @@ const config: NextConfig = {
   ...(process.env.MIRO_DIST_DIR ? { distDir: process.env.MIRO_DIST_DIR } : {}),
   transpilePackages: ['@miro/domain', '@miro/db', '@miro/config'],
   poweredByHeader: false,
+  // 타입 검사는 build 스크립트가 next build 바로 뒤에 TypeScript 7 로 한다(웹 14초 → 1~2초). next build 만 따로 부르면 타입을 보지 않는다.
+  typescript: { ignoreBuildErrors: true },
   async headers() {
     return [{ source: '/(.*)', headers: [
       { key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Content-Type-Options', value: 'nosniff' },
