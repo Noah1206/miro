@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeDraftKey, draftStorageKey, restoreDraft } from '../draft-storage'
+import { activeDraftKey, draftStorageKey, hadNewPhotos, restoreDraft, restoreEdit, savedMark } from '../draft-storage'
 
 describe('character creation drafts', () => {
   it('uses different keys per account, type and draft', () => {
@@ -31,5 +31,21 @@ describe('character creation drafts', () => {
 
   it.each(['chat', 'reality'] as const)('restores the selected official voice in a %s draft', (type) => {
     expect(restoreDraft([['name', '목소리 초안'], ['voiceId', 'official-warm']], type).voiceId).toBe('official-warm')
+  })
+
+  // 12/26 편집 화면의 보관본
+  it('lays kept writing over the saved work without losing saved photos or adding a secret field to official works', () => {
+    const entries: Array<[string, string]> = [['name', '서린'], ['personality', '고친 소개'], ['secret', '비밀'],
+      ['keptImages', 'https://x/2.jpg'], ['keptImages', 'https://x/1.jpg'], ['imageOrder', 'existing'], ['imageOrder', 'new'], ['imageOrder', 'existing']]
+    const saved = { name: '서린', personality: '저장된 소개', secret: '', images: ['https://x/1.jpg', 'https://x/2.jpg', 'https://x/3.jpg'], profileStatus: 'ready' as const }
+    expect(restoreEdit(entries, saved, 'reality')).toMatchObject({ personality: '고친 소개', secret: '비밀', images: ['https://x/2.jpg', 'https://x/1.jpg'], profileStatus: 'ready' })
+    expect(restoreEdit(entries, { ...saved, secret: undefined }, 'reality').secret).toBeUndefined()
+    expect(hadNewPhotos(entries)).toBe(true)
+  })
+
+  it('marks a work as changed only when its own text changed', () => {
+    const mark = (entries: Array<[string, string]>) => savedMark(JSON.stringify(entries))
+    expect(mark([['name', '가'], ['relationshipProfile', '{}']])).toBe(mark([['name', '가'], ['relationshipProfile', '{"a":1}']]))
+    expect(mark([['name', '가']])).not.toBe(mark([['name', '나']]))
   })
 })

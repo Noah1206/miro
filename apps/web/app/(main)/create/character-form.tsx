@@ -31,7 +31,8 @@ import { ExtraScenesEditor } from './extra-scenes-editor'
 import type { UserPersona } from '@miro/domain'
 import type { CustomPhotoScene } from '@/lib/photo-scenes'
 import { Segmented, SelectField, StepSlider } from './settings-controls'
-import { TransitionLink, useToast } from '@/components/ui'
+import { Button, TransitionLink, useToast } from '@/components/ui'
+import { Sheet } from '@/components/ui/sheet'
 import { useAccountProfile } from '@/components/account-profile-provider'
 import { carbonPassNotice } from './actions'
 import { type VoiceOption } from './voice-list'
@@ -41,11 +42,11 @@ import type { CharacterCommand } from '@miro/db'
 import type { CharacterMedia } from '@miro/config'
 // 11/12 해시태그 고르기 = 탐색 페이지 필터와 같은 목록(고른 태그가 탐색에서 그대로 걸린다).
 import { DISCOVERY_GROUPS } from '@/lib/discovery-filters'
-import { activeDraftKey, draftStorageKey, restoreDraft, serializableDraft } from './draft-storage'
+import { activeDraftKey, draftStorageKey, editStorageKey, hadNewPhotos, restoreDraft, restoreEdit, savedMark, serializableDraft, type KeptEdit } from './draft-storage'
 import { uploadsDone, uploadsPending } from './upload-tracker'
 import type { SaveError } from './parse'
 import { msg } from '@/lib/i18n'
-import { useT } from '@/lib/i18n/client'
+import { useLanguage, useT } from '@/lib/i18n/client'
 
 export type FormInitial = {
   name: string; title: string; worldSetting: string; age: string; mbti: string; nationality: string; occupation: string
@@ -169,6 +170,8 @@ export function CharacterForm(props: CharacterFormProps) {
   const key = mode === 'create' && userId && creationId ? draftStorageKey(userId, experienceType, creationId) : null
   const [restored, setRestored] = useState<Partial<FormInitial> | null>(mode === 'edit' ? {} : null)
   const [resume, setResume] = useState<Resume | null>(null)
+  // 12/26 편집 화면에서 '이어서 쓰기'를 고르면 보관한 글로 폼을 새로 그린다. baseline = 저장된 글 그대로의 폼(고친 것이 있는지 견줄 기준).
+  const [resumed, setResumed] = useState<{ initial: Partial<FormInitial>; baseline: string } | null>(null)
   useEffect(() => {
     if (!key || !userId || !creationId) return
     try {
@@ -193,7 +196,8 @@ export function CharacterForm(props: CharacterFormProps) {
   if (mode === 'create' && restored === null) return <main id="main" className="page" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
     <p role="status" style={{ margin: 0 }}><span className="sr-only">{t('작성 중인 내용을 불러오는 중...')}</span><span className="intro-typing" aria-hidden><span /><span /><span /></span></p>
   </main>
-  return <CharacterFormBody {...props} initial={mode === 'create' ? restored ?? {} : props.initial} storageKey={key} resume={resume} />
+  return <CharacterFormBody key={resumed ? 'resumed' : 'saved'} {...props} initial={mode === 'create' ? restored ?? {} : resumed?.initial ?? props.initial} storageKey={key} resume={resume}
+    savedBaseline={resumed?.baseline} onResumeEdit={(initial, baseline) => setResumed({ initial, baseline })} />
 }
 
 /** 저장 실패 코드 → 무엇을 고칠지(12/19). */
@@ -209,11 +213,12 @@ const SAVE_ERROR_COPY: Record<SaveError, string> = {
 }
 type Resume = { id: string; name: string; discard: () => void }
 
-function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, resume }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null }) {
+function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, resume, savedBaseline, onResumeEdit }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null; savedBaseline?: string | undefined; onResumeEdit: (initial: Partial<FormInitial>, baseline: string) => void }) {
   const [resumeHidden, setResumeHidden] = useState(false)
   const [secretNotice, setSecretNotice] = useState(false)
   const router = useRouter(), toast = useToast(), { refresh: refreshProfile } = useAccountProfile(null)
   const t = useT()
+  const language = useLanguage()
   const i: FormInitial = { ...EMPTY, ...initial }
   const [tab, setTab] = useState<CreateTab>('profile')
   // 12/8 사용자: 올린 사이트는 오른쪽에 바로 띄운다(기록관 탭에선 작품 카드 미리보기 대신).
@@ -248,7 +253,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const [voiceId, setVoiceId] = useState<string>(i.voiceId)
   // 작품 형식(11/10 사용자): 1:1 = 캐릭터 한 명, 다인 = 여러 인물이 나오고 인물마다 목소리를 고정한다.
   // 11/11 인물마다 사진·소개·성향·고급 설정까지(ensembleCast) — 예전 작품은 이름·목소리·사진만 있다.
-  const [cast, setCast] = useState<CastMember[]>(() => Object.entries(i.ensembleVoices ?? {}).map(([name, voice]) => ({ ...i.ensembleCast?.find(p => p.name === name), name, voice, ...(i.ensemblePhotos?.[name] ? { photo: i.ensemblePhotos[name] } : {}) })))
+  // 12/26 저장 뒤 AI 가 목소리용으로 넣은 이름(lib/voice-cast)은 추가한 캐릭터가 아니다 — 소개에 친구 이름이 있는 1:1 작품이 '다인'으로 열리고 빈 소개를 요구해 저장이 막혔다.
+  const [cast, setCast] = useState<CastMember[]>(() => Object.entries(i.ensembleVoices ?? {}).filter(([name]) => i.ensembleCast?.some(p => p.name === name) || i.ensemblePhotos?.[name]).map(([name, voice]) => ({ ...i.ensembleCast?.find(p => p.name === name), name, voice, ...(i.ensemblePhotos?.[name] ? { photo: i.ensemblePhotos[name] } : {}) })))
   // 12/8 인트로 '+ 추가' 버튼 — 적힌 값이 있는 칸은 처음부터 펼친다.
   const [adds, setAdds] = useState<Set<string>>(() => new Set([
     ...(introScenes(i.sampleDialogue).length > 1 ? ['scenes'] : []), ...(i.presetPersonas?.length ? ['persona'] : []), ...(i.playGuide?.trim() ? ['guide'] : []),
@@ -280,7 +286,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     const form = formRef.current
     if (!form) return
     const save = () => {
-      try { localStorage.setItem(storageKey, JSON.stringify(serializableDraft(form))) } catch { /* local storage may be unavailable */ }
+      try { localStorage.setItem(storageKey, JSON.stringify(serializableDraft(form))); setKeepFailed(false) } catch { setKeepFailed(true) }
     }
     const queueSave = () => requestAnimationFrame(save)
     form.addEventListener('input', queueSave)
@@ -294,6 +300,62 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       window.removeEventListener('pagehide', save)
     }
   }, [storageKey])
+  // 12/26 편집 화면의 원고 지키기 — 고친 글을 이 기기에 보관하고, 다시 열면 어느 쪽으로 열지 묻는다(전에는 새로고침 한 번에 사라졌다).
+  const editKey = mode === 'edit' && userId && creationId ? editStorageKey(userId, creationId) : null
+  const baseline = useRef('')
+  const savedRef = useRef(false)   // 저장·삭제가 끝난 뒤에는 다시 보관하지 않는다
+  const [kept, setKept] = useState<KeptEdit | null>(null)
+  const keptRef = useRef<KeptEdit | null>(null)   // 고르기 전에는 보관한 글을 덮거나 지우지 않는다
+  const askKept = (next: KeptEdit | null) => { keptRef.current = next; setKept(next) }
+  const [keepFailed, setKeepFailed] = useState(false)
+  const [leaving, setLeaving] = useState<{ photos: boolean } | null>(null)
+  const unsaved = (): Array<[string, string]> | null => {
+    if (!editKey || savedRef.current || keptRef.current || !formRef.current) return null
+    const entries = serializableDraft(formRef.current)
+    return JSON.stringify(entries) === baseline.current ? null : entries
+  }
+  useEffect(() => {
+    const form = formRef.current
+    if (!editKey || !form) return
+    baseline.current = savedBaseline ?? JSON.stringify(serializableDraft(form))
+    if (savedBaseline === undefined) try {
+      const stored = JSON.parse(localStorage.getItem(editKey) ?? 'null') as KeptEdit | null
+      if (stored && JSON.stringify(stored.entries) !== baseline.current) askKept(stored)
+    } catch { /* 읽지 못하면 저장된 글로 연다 */ }
+    const save = () => {
+      // 화면을 떠난 뒤 늦게 돌면 폼이 없다 — '바뀐 것 없음'으로 읽고 보관본을 지우지 않게 멈춘다.
+      if (savedRef.current || keptRef.current || !formRef.current) return
+      const entries = unsaved()
+      try {
+        if (entries) localStorage.setItem(editKey, JSON.stringify({ at: Date.now(), saved: savedMark(baseline.current), entries } satisfies KeptEdit))
+        else localStorage.removeItem(editKey)
+        setKeepFailed(false)
+      } catch { setKeepFailed(true) }
+    }
+    const queueSave = () => requestAnimationFrame(save)
+    // 창을 닫거나 새로고침할 때는 브라우저의 기본 확인만 쓴다.
+    const warn = (e: BeforeUnloadEvent) => { if (unsaved()) { e.preventDefault(); e.returnValue = true } }
+    for (const type of ['input', 'change', 'click']) form.addEventListener(type, queueSave)
+    window.addEventListener('pagehide', save)
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      for (const type of ['input', 'change', 'click']) form.removeEventListener(type, queueSave)
+      window.removeEventListener('pagehide', save)
+      window.removeEventListener('beforeunload', warn)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editKey])
+  const resumeKept = () => {
+    if (!kept) return
+    try { onResumeEdit(restoreEdit(kept.entries, initial ?? {}, experienceType), baseline.current) } catch { toast(msg('쓰던 글을 불러오지 못했어요.')) }
+  }
+  const dropKept = () => { try { if (editKey) localStorage.removeItem(editKey) } catch { /* 저장소를 못 쓰면 그대로 둔다 */ } askKept(null) }
+  const saveAndLeave = () => {
+    setLeaving(null)
+    const button = formRef.current?.querySelector<HTMLButtonElement>(`button[type="submit"][value="${draft ? 'draft' : 'publish'}"]`)
+    if (button) formRef.current!.requestSubmit(button)
+    else toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') }))
+  }
   const [snap, setSnap] = useState<Snapshot | null>(null)
   const refreshSnap = () => { if (formRef.current) setSnap((prev) => { if (prev) [prev.photo, ...prev.gallery].forEach(url => { if (url?.startsWith('blob:')) URL.revokeObjectURL(url) }); return snapshot(formRef.current!) }) }
   const openTab = (next: CreateTab) => {
@@ -357,10 +419,15 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       const form = new FormData(formEl)
       // 누른 버튼의 값(intent=draft)은 직접 싣는다 — 기다리는 동안 버튼이 잠겨(pending) FormData 가 그 값을 빼면 임시저장이 게시로 나간다.
       if (intent) form.set(intent[0], intent[1])
-      const submittedDraft = storageKey ? JSON.stringify(serializableDraft(formEl)) : null
+      const submittedDraft = storageKey || editKey ? JSON.stringify(serializableDraft(formEl)) : null
       const destination = await action(form)
       // 12/19 고칠 수 있는 실패는 무엇을 고칠지 말해 준다.
       if (typeof destination !== 'string') { if (mountedRef.current) setSaveError(SAVE_ERROR_COPY[destination.error]); return }
+      // 저장하는 사이에 더 쓴 글이 있으면 보관본을 남긴다 — 다시 열 때 묻는다.
+      if (editKey && JSON.stringify(serializableDraft(formEl)) === submittedDraft) {
+        savedRef.current = true
+        try { localStorage.removeItem(editKey) } catch { /* Storage may be unavailable. The saved record is authoritative. */ }
+      }
       if (storageKey) {
         try {
           const currentDraft = localStorage.getItem(storageKey)
@@ -403,7 +470,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <CreateHeader tab={tab} onTab={openTab} hidden={hiddenTabs} experienceType={experienceType} canSubmit={canSubmit}
           onBlocked={() => toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') }))} canDraft={!!name.trim()} pending={pending}
           missingHint={canSubmit ? (isPublic ? t('공개 게시') : linkShared ? t('링크로만 공유') : t('나만 보기')) : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
-          buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref} />
+          buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref}
+          onLeave={e => { const entries = unsaved(); if (entries) { e.preventDefault(); setLeaving({ photos: hadNewPhotos(entries) }) } }} />
         <CreateSidebar tab={tab} onTab={openTab} hidden={hiddenTabs} />
         {/* 12/19 만들기에 다시 들어오면 늘 빈 폼이라 저장 안 한 글에 닿을 길이 없었다 — 남아 있으면 물어본다(자동으로 덮지 않는다: 새로 쓰려는 사람도 있다). */}
         {resume && !resumeHidden && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px var(--gutter) 0', padding: '10px 12px', borderRadius: 10, background: 'var(--color-surface-2)', fontSize: 14 }}>
@@ -418,6 +486,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           <button type="button" className="hit" onClick={() => { setSecretNotice(false); try { localStorage.setItem(secretNoticeKey, '1') } catch { /* 저장소를 못 쓰면 이번만 닫는다 */ } }}
             style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', font: 'inherit' }}>{t('확인')}</button>
         </div>}
+        {keepFailed && <p role="status" className="t-caption" style={{ padding: '8px var(--gutter)', color: 'var(--color-danger)' }}>{t('쓰던 글을 이 기기에 보관하지 못했어요. 저장을 눌러 주세요.')}</p>}
         {saveError && <p role="alert" className="t-caption" style={{ padding: '8px var(--gutter)', color: 'var(--color-danger)' }}>{t(saveError)}</p>}
         {mode === 'create' && <CreatePolicySheet />}
 
@@ -790,11 +859,38 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <button type="button" disabled={deleteStep === 'busy'} onClick={async () => {
           if (deleteStep === 'idle') { setDeleteStep('confirm'); return }
           setDeleteStep('busy')
-          try { const to = await onDelete(); toast(msg('삭제했어요.')); router.push(to) } catch { setDeleteStep('idle'); setSaveError(msg('삭제하지 못했어요. 다시 시도해 주세요.')) }
+          try { const to = await onDelete(); savedRef.current = true; dropKept(); toast(msg('삭제했어요.')); router.push(to) } catch { setDeleteStep('idle'); setSaveError(msg('삭제하지 못했어요. 다시 시도해 주세요.')) }
         }} className="hit" style={{ minHeight: 44, padding: '8px 16px', border: 0, background: 'none', color: deleteStep === 'idle' ? 'var(--color-text-tertiary)' : 'var(--color-danger)', fontSize: 'var(--font-caption)', cursor: 'pointer' }}>
           {deleteStep === 'idle' ? t('작품 삭제') : deleteStep === 'confirm' ? t('한 번 더 누르면 삭제돼요. 되돌릴 수 없어요.') : t('삭제 중')}
         </button>
       </div>}
+      {/* 12/26 다시 열 때 — 닫기를 눌러도 쓰던 글이 사라지지 않게 '이어서 쓰기'로 본다(저장 전이라 원본은 그대로다). */}
+      <Sheet open={!!kept} onClose={resumeKept} title={t('쓰던 글이 남아 있어요')}>
+        {kept && (() => {
+          const changed = kept.saved !== savedMark(baseline.current)
+          const resumeButton = <Button key="resume" type="button" variant={changed ? 'secondary' : 'primary'} full onClick={resumeKept}>{t('이어서 쓰기')}</Button>
+          const savedButton = <Button key="saved" type="button" variant={changed ? 'primary' : 'secondary'} full onClick={dropKept}>{t('저장된 것으로 열기')}</Button>
+          return <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
+              {t('{when}에 이 기기에서 쓰고 저장하지 않은 글이에요.', { when: new Date(kept.at).toLocaleString(language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}
+              {changed && ` ${t('그 뒤에 따로 저장된 내용이 있어요. 이어서 쓰고 저장하면 그 내용을 덮어요.')}`}
+              {hadNewPhotos(kept.entries) && ` ${t('새로 고른 캐릭터 이미지는 남지 않아서 다시 골라야 해요.')}`}
+              {` ${t('저장된 것으로 열면 이 글은 지워져요.')}`}
+            </p>
+            {changed ? [savedButton, resumeButton] : [resumeButton, savedButton]}
+          </div>
+        })()}
+      </Sheet>
+      <Sheet open={!!leaving} onClose={() => setLeaving(null)} title={t('저장하지 않은 변경이 있어요')}>
+        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
+            {keepFailed ? t('이 기기에 보관하지 못해서, 그냥 나가면 사라져요.') : t('이 기기에는 남아 있어서, 다시 열면 이어서 쓸 수 있어요.')}
+            {!keepFailed && leaving?.photos && ` ${t('새로 고른 캐릭터 이미지는 남지 않아서 다시 골라야 해요.')}`}
+          </p>
+          <Button type="button" variant="primary" full onClick={saveAndLeave}>{t('저장하고 나가기')}</Button>
+          <Button type="button" variant="secondary" full onClick={() => { setLeaving(null); router.push(closeHref) }}>{t('그냥 나가기')}</Button>
+        </div>
+      </Sheet>
     </main>
   )
 }

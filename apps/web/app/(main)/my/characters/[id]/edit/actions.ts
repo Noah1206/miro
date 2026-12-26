@@ -53,7 +53,9 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   // 사진 — 만들기(actions.ts)와 같은 규칙.
   const images = await resolveCharacterImages(form, user.id)
   const voiceId = await selectableVoice(p.voiceId, user.id)
-  const ensembleVoices = await selectableEnsemble(p.ensembleVoices, user.id)
+  // 12/26 폼은 만든 사람이 추가한 인물만 보낸다. 공식 작품(slug)의 나머지 이름은 운영자가 목소리를 정해 둔 것이라 남기고,
+  // 유저 작품의 나머지는 저장 뒤 AI 가 지금 글에서 다시 뽑는다(지운 이름이 대화방 목록에 남지 않게).
+  const ensembleVoices = { ...(owned.character.slug ? owned.character.ensembleVoices : {}), ...await selectableEnsemble(p.ensembleVoices, user.id) }
   // 12/8 기록관 사이트 — 이 사람이 올린 zip 사이트만(남의 사이트 id 를 붙여 넣지 못하게).
   const archiveSite = await ownedSite(p.character.archiveSite, user.id)
   // 12/8 대화방 화면 중 zip 사이트는 내가 올린 것만.

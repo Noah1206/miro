@@ -149,7 +149,7 @@ export const TABS: Array<{ key: CreateTab; label: string }> = [
  * 만들기 머리 (레퍼런스 구조): 닫기 · 제목 · 등록, 그 아래 가로 스크롤 탭.
  * 탭에는 표시를 달지 않는다 — 필수는 칸의 별표가 말하고, 다 차기 전엔 등록이 잠겨 있다.
  */
-export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, pending, buttons, closeHref, missingHint, onBlocked, hidden = [] }: {
+export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, pending, buttons, closeHref, missingHint, onBlocked, onLeave, hidden = [] }: {
   tab: CreateTab
   /** 11/20 화면에서 뺀 탭(세계관)과 고급 설정을 켜야 보이는 탭(엔딩). 패널은 DOM 에 남아 값을 보낸다. */
   hidden?: CreateTab[]
@@ -164,6 +164,8 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
   closeHref: string
   /** 11/20 게시가 잠겼을 때 누르면 — 무엇이 빠졌는지 알린다(안내 글은 10/20 요청으로 화면에서 숨겨 둔 채). */
   onBlocked?: () => void
+  /** 12/26 뒤로 가기 — 저장하지 않은 글이 있으면 이동을 막고(preventDefault) 묻는다. */
+  onLeave?: (e: React.MouseEvent) => void
 }) {
   const t = useT()
   // 4개 넘게 있는 탭은 밀어서 본다 — '다음'으로 넘어간 탭이 화면 밖이면 보이는 자리로 끌어온다.
@@ -176,7 +178,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(0px, calc((100vw - 360px) / 10), 10px)', minHeight: 56, padding: '0 var(--gutter)' }}>
         {/* 12/8 사용자: 닫기(X) 대신 뒤로(<). */}
-        <TransitionLink href={closeHref} direction="back" aria-label={t('뒤로')} className="create-back"
+        <TransitionLink href={closeHref} direction="back" onClick={onLeave} aria-label={t('뒤로')} className="create-back"
           style={{ display: 'grid', placeItems: 'center', width: 44, height: 44, marginLeft: -10, color: 'var(--color-text-primary)' }}>
           <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </TransitionLink>

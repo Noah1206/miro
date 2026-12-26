@@ -2914,5 +2914,18 @@
  "작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.": "Not shown on the work page. Write secrets, inner feelings and hidden backstory here.",
  "예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.": "e.g. They have actually known you for three years. If found out, they change the subject.",
  "소개에 적은 글은 작품 페이지에 보여요. 숨기고 싶은 부분은 'AI만 보는 설정'으로 옮길 수 있어요.": "What you write in the intro is shown on the work page. You can move anything you want hidden to 'AI-only settings'.",
- "저장된 제목·소개를 번역해요. 소개를 고쳐 저장하면 번역이 지워지니 다시 눌러 주세요.": "Translates the saved title and intro. Saving a changed intro clears the translation, so run it again."
+ "저장된 제목·소개를 번역해요. 소개를 고쳐 저장하면 번역이 지워지니 다시 눌러 주세요.": "Translates the saved title and intro. Saving a changed intro clears the translation, so run it again.",
+ "쓰던 글을 불러오지 못했어요.": "Couldn't load your unsaved writing.",
+ "쓰던 글을 이 기기에 보관하지 못했어요. 저장을 눌러 주세요.": "Couldn't keep your writing on this device. Please press Save.",
+ "쓰던 글이 남아 있어요": "You have unsaved writing",
+ "저장된 것으로 열기": "Open the saved version",
+ "{when}에 이 기기에서 쓰고 저장하지 않은 글이에요.": "Written on this device on {when} and not saved.",
+ "그 뒤에 따로 저장된 내용이 있어요. 이어서 쓰고 저장하면 그 내용을 덮어요.": "Something else was saved after that. If you continue and save, it will be overwritten.",
+ "새로 고른 캐릭터 이미지는 남지 않아서 다시 골라야 해요.": "Newly picked character images aren't kept, so you'll need to choose them again.",
+ "저장하지 않은 변경이 있어요": "You have unsaved changes",
+ "이 기기에 보관하지 못해서, 그냥 나가면 사라져요.": "They couldn't be kept on this device, so leaving now will lose them.",
+ "이 기기에는 남아 있어서, 다시 열면 이어서 쓸 수 있어요.": "They're kept on this device, so you can continue when you reopen this.",
+ "저장하고 나가기": "Save and leave",
+ "그냥 나가기": "Leave without saving",
+ "저장된 것으로 열면 이 글은 지워져요.": "Opening the saved version deletes this writing."
 }

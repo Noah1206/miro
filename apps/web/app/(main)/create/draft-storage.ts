@@ -48,3 +48,24 @@ export function restoreDraft(entries: Array<[string, string]>, type: 'chat' | 'r
     isPublic: p.isPublicOn, images: [],
   }
 }
+
+/**
+ * 12/26 편집 화면에서 저장하지 않은 글 — 작품마다 하나. 만들기와 달리 저장된 원본이 따로 있어 자동으로 덮지 않고, 다시 열 때 어느 쪽으로 열지 고르게 한다.
+ * saved = 이 글을 쓰기 시작할 때의 저장본 표식(savedMark). 다르면 그 사이 다른 곳에서 저장된 것이다.
+ */
+export type KeptEdit = { at: number; saved: string; entries: Array<[string, string]> }
+export const editStorageKey = (userId: string, characterId: string) => `miro:edit:draft:${userId}:${characterId}`
+/** 저장본 폼(serializableDraft 의 JSON)의 짧은 표식. 저장 뒤 AI 가 채우는 관계 성격표는 뺀다. */
+export function savedMark(baseline: string): string {
+  const text = JSON.stringify((JSON.parse(baseline) as Array<[string, string]>).filter(([k]) => !k.startsWith('relationshipProfile')))
+  let h = 0
+  for (let n = 0; n < text.length; n++) h = (Math.imul(h, 31) + text.charCodeAt(n)) | 0
+  return `${text.length}:${h}`
+}
+/** 새로 고른 사진 파일은 보관되지 않는다 — 있었는지만 순서 칸(imageOrder)으로 안다. */
+export const hadNewPhotos = (entries: Array<[string, string]>): boolean => entries.some(([k, v]) => k === 'imageOrder' && v === 'new')
+/** 보관한 글을 저장된 작품 위에 얹는다. 이미 저장된 사진은 보관한 순서대로 살리고, 공식 작품의 비공개 설정 칸은 다시 만들지 않는다. */
+export function restoreEdit(entries: Array<[string, string]>, saved: Partial<FormInitial>, type: 'chat' | 'reality'): Partial<FormInitial> {
+  const kept = restoreDraft(entries, type)
+  return { ...saved, ...kept, images: entries.filter(([k]) => k === 'keptImages').map(([, url]) => url), secret: saved.secret === undefined ? undefined : kept.secret }
+}
