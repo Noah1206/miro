@@ -41,7 +41,7 @@ export function ChatModelProvider({ children, initialWallet, initialModel = 'mir
     const wanted = want && key(picked) !== key(model) && modelChoices?.includes(`model:${key(picked)}:${want}`) ? `model:${key(picked)}:${want}` : picked
     // 12/26 사용자: 카본 무료권은 '조금 길게'까지 — 더 긴 출력량을 고르면 거기까지만 고르고, 막힌 동작 토스트(빨간 아이콘, 11/18)로 알린다.
     const value = capTo?.[wanted] ?? wanted
-    if (value !== wanted) toast(t('Carbon 무료 이용권은 {length}까지 쓸 수 있어요', { length: ({ short: t('짧게'), scene: t('기본'), plus: t('조금 길게'), long: t('길게'), saga: t('아주 길게') } as Record<string, string>)[value.split(':').pop() ?? ''] ?? '' }), 'error')
+    if (value !== wanted) toast(t("무료 이용권은 답변 길이를 '{length}'까지만 고를 수 있어요", { length: ({ short: t('짧게'), scene: t('기본'), plus: t('조금 길게'), long: t('길게'), saga: t('아주 길게') } as Record<string, string>)[value.split(':').pop() ?? ''] ?? '' }), 'error')
     setModel(value)
     if (storageKey) try { localStorage.setItem(storageKey, value) } catch { /* Keep the in-memory choice. */ }
   }
