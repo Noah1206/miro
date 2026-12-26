@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter @miro/web dev",
     "build": "pnpm --filter @miro/web build && pnpm --filter @miro/admin build",
-    "test": "vitest run",
+    "test": "sh scripts/test.sh",
     "test:watch": "vitest",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tests.json --pretty false",
     "db:generate": "pnpm --filter @miro/db generate",
