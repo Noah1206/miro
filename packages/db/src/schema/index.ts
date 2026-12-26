@@ -12,6 +12,7 @@ export type UiTemplate = { type: 'choices' | 'card'; lines: string[] } | { type:
 /** tpl(12/8): 코드 없이 만든 화면의 원본(선택지·정보 카드·이미지) — 다시 고칠 때 쓴다. code 는 거기서 만든 HTML. */
 /** kind 'site'(12/8): zip 으로 올린 화면 사이트 — code = 사이트 id(w-<id>.miroapp.app). */
 export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site'; code: string; tpl?: UiTemplate }
+export type WorkNotice = { down?: { text: string; at: string }; change?: { text: string; at: string } }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
 
 export const users = pgTable('users', {
@@ -357,6 +358,10 @@ export const characters = pgTable('characters', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   /** 12/8 처음 공개한 시각 — 제작자 카본 무료(공개한 날부터 7일)가 센다. 비공개로 돌렸다 다시 공개해도 그대로(처음 한 번). */
   publishedAt: timestamp('published_at', { withTimezone: true }),
+  /** 12/26 하던 사람의 방에 보이는 한 줄 — 내린 이유(down)와 달라진 점(change). */
+  workNotice: jsonb('work_notice').$type<WorkNotice>(),
+  /** 12/26 만든 사람이 댓글을 마지막으로 본 시각('새 댓글 n개'). */
+  commentsSeenAt: timestamp('comments_seen_at', { withTimezone: true }).notNull().defaultNow(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 }, (t) => ({
   ownerIdx: index('characters_owner_idx').on(t.ownerId),
@@ -486,6 +491,8 @@ export const roleplaySessions = pgTable('roleplay_sessions', {
   adultMode: boolean('adult_mode').notNull().default(false),
   /** 처음 켠 시각. 한 번 켠 방은 꺼도 성인 전용 모델로만 간다 — 이전 대화가 미로 메인 키로 가지 않게. */
   adultSince: timestamp('adult_since', { withTimezone: true }),
+  /** 12/26 초안일 때 만든 사람이 연 방 — 대화 수·순위에서 뺀다. 게시한 뒤에도 그대로다. */
+  draft: boolean('draft').notNull().default(false),
   /** 고른 시작 상황(10/6, 인트로 줄의 scene). NULL = 기본 도입부. AI 의 첫 장면 설명을 그 장면 것으로 바꾼다. */
   openingScene: text('opening_scene'),
   /** 이 방에서 확인한 사용자 설정. NULL이면 입장 시 공용 페르소나를 기본값으로 제안한다. */
@@ -1341,6 +1348,14 @@ export const realityPushJobs = pgTable('reality_push_jobs', {
   due: index('reality_push_jobs_due_idx').on(t.nextAttemptAt).where(sql`${t.status} in ('pending', 'sending')`),
   subscription: index('reality_push_jobs_subscription_idx').on(t.subscriptionId),
 }))
+
+/** 12/26 저장할 때마다 남기는 이전 판(작품마다 최근 10개) — 만들기 폼의 글자 칸 목록. */
+export const characterVersions = pgTable('character_versions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  characterId: uuid('character_id').notNull().references(() => characters.id, { onDelete: 'cascade' }),
+  entries: jsonb('entries').$type<Array<[string, string]>>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => ({ characterIdx: index('character_versions_character_idx').on(t.characterId, t.createdAt.desc()) })).enableRLS()
 
 /** Private authored revisions: public characters never expose these via the Data API. */
 export const characterRevisions = pgTable('character_revisions', {

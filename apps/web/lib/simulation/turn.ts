@@ -1,7 +1,8 @@
 import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
 import { freeChatTurn, resolveChatModel } from '@/lib/ai/chat-models'
-import { argonPassTurn } from '@/lib/usage/creator-reward'
+import { argonPassTurn, CARBON_PASS_MODEL } from '@/lib/usage/creator-reward'
+import { draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { pullImageCodes } from '@/lib/image-codes'
 import { rankSituationImages } from '@/lib/situation-ranking'
 import { eq, and, desc, sql } from 'drizzle-orm'
@@ -14,7 +15,7 @@ import { characterAgencyMode, feature, tokensForCost, voicePaused, POLICY, MIN_T
 import { VOICE_TOKENS_MAX, voiceTokens } from '../voice-text'
 import { betaOn } from '../speech/beta'
 import { contactBoundaryActive, contactBoundaryDirective, firstMeetingDirective, firstPromiseAt, momentHint, PROMISE_REASON, promisedContact, type CharacterState, type ContactChannel, type RealityIntent } from '@miro/domain'
-import { IMAGE_LIST_MAX, asUserData, leaksHiddenSettings, looksLikeBackstageLeak, looksLikeRefusal, renderBlocks, resolveTurnPolicy, runTurn, UnsafeContentError, type TurnResult, type TurnStream } from '@miro/engine'
+import { IMAGE_LIST_MAX, asUserData, leaksHiddenSettings, looksLikeBackstageLeak, looksLikeRefusal, renderBlocks, resolveTurnPolicy, runTurn, turnLore, UnsafeContentError, type TurnResult, type TurnStream } from '@miro/engine'
 import { leadName } from '@/lib/editorial/heroine-name'
 import { loadSession } from './snapshot'
 import { noteTurnFailure } from '@/lib/ops/alerts'
@@ -39,6 +40,12 @@ import { endingReady, endingTitle } from '@/lib/novel-ending'
 import { recordEnding } from '@/lib/novel'
 import { maybeRewardReferrer } from '@/lib/referral'
 
+/** 쓰인 설정 한 줄: 이름과 걸린 말. words 가 비면 항상 실리는 항목, joined 면 다른 항목이 함께 부른 것. */
+export type LoreReport = { on: Array<{ name: string; words: string[]; joined?: true }>; cut: Array<{ name: string; words: string[] }> }
+const loreReport = (p: ReturnType<typeof turnLore>): LoreReport => {
+  const name = (e: { name?: string; content: string }) => e.name?.trim() || e.content.trim().slice(0, 20)
+  return { on: p.on.map(x => ({ name: name(x.entry), words: x.words, ...(x.joined ? { joined: true as const } : {}) })), cut: p.cut.slice(0, 20).map(x => ({ name: name(x.entry), words: x.words })) }
+}
 export type ConversationOutcome =
   | {
       ok: true
@@ -46,6 +53,7 @@ export type ConversationOutcome =
       traceId: string
       chatModel?: string
       tokensCharged?: number
+      lore?: LoreReport
       turnIndex: number
       blocks: TurnResult['transition']['blocks']
       responseText: string
@@ -141,7 +149,9 @@ async function executeTurn(opts: {
     const voiceCharged = voiceOn && !betaOn()
     // 11/26 사용자: 아르곤 무제한권으로 쓰는 턴은 출력량·생각을 3단계('조금 길게'·'보통')까지만 — 더 높게 골라도 3단계로 낮춰 무료로 돌린다. 다른 모델은 원래대로 차감.
     // 12/26 사용자: 무료권은 일반 방·언베일 방 똑같이 — 고른 모델(choiceKey)로 본다. 전엔 실제로 부르는 모델 id 로 봐서, 언베일 턴(짝 모델 shared-…)은 화면에 무료로 보이는데도 알파가 빠졌다.
-    const argonPass = !voiceCharged && await argonPassTurn(userId, model.choiceKey ?? model.modelId, now.getTime())
+    // 12/26 초안으로 대화해 보기 — 작품마다 처음 10턴은 카본으로 무료(무료권과 같은 규칙).
+    const draftPass = loaded.draft && (model.choiceKey ?? model.modelId) === CARBON_PASS_MODEL && await draftTurnsLeft(userId, loaded.characterId) > 0
+    const argonPass = !voiceCharged && (draftPass || await argonPassTurn(userId, model.choiceKey ?? model.modelId, now.getTime()))
     if (argonPass && /:(long|saga)$/.test(opts.chatModel ?? '')) model = await resolveChatModel(userId, opts.chatModel!.replace(/:(long|saga)$/, ':plus'), loaded.adult.turn).catch(() => model!)
     const dialogueModelId = model.modelId
     // 12/7 언베일 방 Claude 전용 지시(context CLAUDE_ADULT_RULE) — 고른 대사 모델 이름으로 판단한다.
@@ -368,7 +378,10 @@ async function executeTurn(opts: {
     const stage = background || effect ? [{ type: 'stage', ...(background ? { background } : {}), ...(effect ? { effect } : {}) }] : []
     // 11/20 저장 전 마지막으로 확정 자리를 한 번 더 — 스트리밍 중 못 정한 사진(답 끝 등)도 저장본과 같은 자리에 미리 뜬다.
     opts.stream?.onPhotos?.((transition.images ?? []).map((index, k) => ({ index, after: transition.imagesAfter?.[k] ?? null, url: sceneImages[index]?.image })).filter(p => p.url && !bgSet.has(p.url)))
+    // 12/26 만든 사람만 보는 '쓰인 설정' — 이번 답에 실린 설정집 항목과 걸린 말, 자리가 없어 빠진 항목.
+    const lore = loaded.ownWork && loaded.snapshot.character.worldRole.lore?.length ? loreReport(turnLore(loaded.snapshot, input)) : undefined
     const outcome: Extract<ConversationOutcome, { ok: true }> = {
+      ...(lore ? { lore } : {}),
       ok: true, requestId: opts.requestId, traceId: opts.traceId, tokensCharged: actualTokens, turnIndex, blocks: transition.blocks, responseText,
       providerMode: result.providerMode, characterState: result.characterState, firedRules: result.firedRules,
       realityIntent: transition.realityIntent, reality: null, newEventType: transition.newEvent?.candidate.type ?? null,

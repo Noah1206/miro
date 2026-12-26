@@ -40,7 +40,8 @@ export async function createRoleplaySession(
     .where(and(
       UUID.test(key) ? eq(characters.id, key) : eq(characters.slug, key),
       or(eq(characters.isOfficial, true), eq(characters.isPublic, true), eq(characters.linkShared, true), eq(characters.ownerId, userId)),
-      eq(characters.isDraft, false),
+      // 12/26 초안은 만든 사람만 연다(초안으로 대화해 보기).
+      or(eq(characters.isDraft, false), eq(characters.ownerId, userId)),
       isNull(characters.deletedAt),
     ))
     .limit(1)
@@ -87,11 +88,11 @@ export async function createRoleplaySession(
       id: characters.id, slug: characters.slug,
       worldId: worlds.id, worldLocation: worlds.location, startingTime: characters.startingTime,
       initialRelationship: characters.initialRelationship, dialogue: characters.sampleDialogue,
-      experienceType: characters.experienceType,
+      experienceType: characters.experienceType, isDraft: characters.isDraft,
     }).from(characters).innerJoin(worlds, eq(worlds.characterId, characters.id)).where(and(
       eq(characters.id, character.characterId),
       or(eq(characters.isOfficial, true), eq(characters.isPublic, true), eq(characters.linkShared, true), eq(characters.ownerId, userId)),
-      eq(characters.isDraft, false), isNull(characters.deletedAt),
+      or(eq(characters.isDraft, false), eq(characters.ownerId, userId)), isNull(characters.deletedAt),
     )).for('update', { of: characters }).limit(1)
     if (!starting) throw new Error('CHARACTER_NOT_FOUND')
     starting.dialogue = officialIntro(starting, starting.dialogue)
@@ -102,7 +103,7 @@ export async function createRoleplaySession(
     const scene = opts.opening ? null : sceneOpening(starting.dialogue, opts.scene)
     const [session] = await tx.insert(roleplaySessions).values({
       userId, characterId: character.characterId, worldId: starting.worldId, policyVersion,
-      openingScene: scene ? opts.scene : null,
+      openingScene: scene ? opts.scene : null, draft: starting.isDraft,
       ...(separate ? { adultMode: true, adultSince: new Date() } : {}),
     }).returning({ id: roleplaySessions.id })
     const id = session!.id

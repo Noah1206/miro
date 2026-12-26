@@ -15,8 +15,9 @@ import {
   moodGuide,
   personaLines,
   retrieveMemories,
-  selectLore,
+  explainLore,
   loreLimit,
+  type LorePick,
   storyCalendarDirective,
   currentStage,
   fillCharacterMacros,
@@ -1284,6 +1285,16 @@ function openingGuidance(s: SimulationSnapshot): string {
     : "작성된 상황과 이어진 대화를 따라 캐릭터 자신의 일을 한 걸음 진행합니다. 사용자의 선택이 결과를 바꾸게 하고, 목적 없는 질문으로 진행을 사용자에게 떠넘기지 않습니다. 장면의 진전은 제안·자기 행동까지이며 사용자의 반응이나 결과를 대신 확정하지 않습니다.";
 }
 
+/** 이번 턴에 실리는 설정집 항목과 그 까닭 — 지시문과 만든 사람용 '쓰인 설정'(12/26)이 같은 계산을 쓴다. */
+export function turnLore(s: SimulationSnapshot, input: string): LorePick {
+  return explainLore(
+    s.character.worldRole.lore ?? [],
+    [...s.recentMessages.slice(-6).map((m) => m.content), input].join("\n"),
+    loreLimit(s.character.worldRole.loreLimit),
+    { input, recent: s.recentMessages.map((m) => m.content) },
+  );
+}
+
 /** Dynamic State — 매 턴 달라지는 부분. */
 function buildPrompt(
   s: SimulationSnapshot,
@@ -1365,16 +1376,7 @@ function buildPrompt(
 
   // 설정집(로어북) — 키워드가 나온 항목만. 캐릭터가 원래 알던 것이므로 기억과 구분해서 싣는다.
   // 11/12 이번 입력뿐 아니라 최근 대화 6개(캐릭터 답 포함)에서도 찾는다 — 캐릭터가 꺼낸 이름에도 걸리고, 한 번 불린 항목이 몇 턴 이어진다.
-  const loreQuery = [
-    ...s.recentMessages.slice(-6).map((m) => m.content),
-    s.userInput ?? "",
-  ].join("\n");
-  const lore = selectLore(
-    s.character.worldRole.lore ?? [],
-    loreQuery,
-    loreLimit(s.character.worldRole.loreLimit),
-    { input: s.userInput ?? "", recent: s.recentMessages.map((m) => m.content) },
-  );
+  const lore = turnLore(s, s.userInput ?? "").picked;
   if (lore.length > 0) {
     parts.push(
       "",

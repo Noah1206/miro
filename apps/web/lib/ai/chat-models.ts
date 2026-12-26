@@ -212,12 +212,13 @@ function chatQuote(model: ModelDefinition, output: number, pricing: ReturnType<t
   const maximumUSD = quote.maximumUSD + Math.max(0, verification.maximumUSD - quote.maximumUSD / pricing.turnAllowance)
   return { ...quote, maximumUSD, maximumTokens: tokensForCost(maximumUSD, pricing) }
 }
-export async function chatModelOptions(userId: string, adult = false) {
+export async function chatModelOptions(userId: string, adult = false, draftFree = false) {
   try {
     const base = tokenPricing()
     const discounted = await welcomeDiscount(userId)
     // 12/25 카본 무료권 — 서버는 알파가 없어도 받는데 화면이 무료인 줄 몰라 보내기를 막았다. 방문자(빈 id)는 없음, 조회가 실패하면 평소대로 알파로.
-    const pass = !!userId && await carbonPassActive(userId).catch(() => false)
+    // 12/26 초안 방의 무료 턴도 같은 길 — 카본만, 출력량은 '조금 길게'까지.
+    const pass = draftFree || !!userId && await carbonPassActive(userId).catch(() => false)
     const choices: ChatModelChoice[] = choiceModels(adult).flatMap(({ key, model }) => LENGTHS.map(length => {
       const pricing = pricingFor(model, discounted, base)
       const tier = POLICY.chatTier[TIER_OF[length]]

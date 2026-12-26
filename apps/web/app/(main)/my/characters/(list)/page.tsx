@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { characters, db, worlds } from '@miro/db'
 import { currentUser } from '@/lib/auth'
 import { Page, TransitionLink } from '@/components/ui'
@@ -27,7 +27,8 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
     id: characters.id, slug: characters.slug, name: characters.name, tagline: characters.tagline,
     accentA: characters.accentA, genre: worlds.genre, relationshipKeywords: characters.relationshipKeywords,
     images: characters.images,
-    isPublic: characters.isPublic, linkShared: characters.linkShared, isDraft: characters.isDraft,
+    isPublic: characters.isPublic, linkShared: characters.linkShared, isDraft: characters.isDraft, workNotice: characters.workNotice,
+    newComments: sql<number>`(select count(*)::int from character_comments cc where cc.character_id = ${characters.id} and cc.created_at > ${characters.commentsSeenAt} and cc.user_id <> ${user.id} and cc.hidden_at is null)`,
   })
     .from(characters).leftJoin(worlds, eq(worlds.characterId, characters.id))
     .where(and(eq(characters.ownerId, user.id), isNull(characters.deletedAt)))
@@ -35,9 +36,9 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
 
   const shown = mine.filter((c) =>
     filter === 'all' ? true : filter === 'public' ? c.isPublic && !c.isDraft : filter === 'private' ? !c.isPublic && !c.isDraft : c.isDraft)
-  const cards: CardCharacter[] = shown.map((c) => ({
+  const cards: CardCharacter[] = shown.map(({ workNotice, newComments, ...c }) => ({
     ...c, slug: c.slug ?? c.id,
-    caption: c.isDraft ? t('임시저장') : c.isPublic ? t('공개') : c.linkShared ? t('링크 공개') : t('비공개'),
+    caption: [c.isDraft ? t('임시저장') : c.isPublic ? t('공개') : workNotice?.down ? t('내림') : c.linkShared ? t('링크 공개') : t('비공개'), newComments > 0 && t('새 댓글 {n}개', { n: newComments })].filter(Boolean).join(' · '),
     href: c.isDraft ? `/my/characters/${c.id}/edit` : undefined,
   }))
 

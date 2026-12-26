@@ -5,8 +5,8 @@ import { introMessages, introScenes } from '@/lib/intro-dialogue'
 
 import { notFound } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { eq, sql } from 'drizzle-orm'
-import { db, messages, characters, worlds, contactProfiles, roleplaySessions, worldStates, relationships, characterVisualIdentities } from '@miro/db'
+import { and, desc, eq, isNull, sql } from 'drizzle-orm'
+import { characterVersions, db, messages, characters, worlds, contactProfiles, roleplaySessions, worldStates, relationships, characterVisualIdentities } from '@miro/db'
 import { requireUser } from '@/lib/auth'
 import { isMinor } from '@/lib/payments/minor'
 import { getOwnedCharacter } from '@/lib/owned'
@@ -20,6 +20,9 @@ import { scheduleRelationshipProfile } from '@/lib/relationship-profile'
 import { scheduleVoiceCast } from '@/lib/voice-cast'
 import { noteCarbonPass } from '@/lib/ops/alerts'
 import { isForm } from '@/lib/form-input'
+import { keepVersion } from '@/lib/character-versions'
+import { isUuid } from '@/lib/uuid'
+import { msg } from '@/lib/i18n'
 
 /**
  * 편집 저장. 만들기와 같은 폼, 같은 읽는 법(parse.ts).
@@ -49,6 +52,7 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   const wasDraft = owned.character.isDraft
   const stillDraft = wasDraft && !p.publish
   const publishNow = wasDraft && p.publish
+  const changeNote = String(form.get('changeNote') ?? '').replace(/\s+/g, ' ').trim().slice(0, 100)
 
   // 사진 — 만들기(actions.ts)와 같은 규칙.
   const images = await resolveCharacterImages(form, user.id)
@@ -67,6 +71,8 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
       // 12/26 소개를 고치면 옛 번역을 지운다 — 소개에서 뺀 글이 번역 화면에 계속 보였다. 번역은 등록 탭에서 다시 만든다.
       ...(p.character.personality !== owned.character.personality || p.character.tagline !== owned.character.tagline ? { translations: {} } : {}),
       ensemblePhotos: p.ensemblePhotos, ensembleCast: p.ensembleCast,
+      // 12/26 달라진 점 한 줄 — 적었을 때만 바꾼다. 하던 사람이 방에 들어올 때 한 번 보인다.
+      ...(changeNote && !wasDraft ? { workNotice: { ...owned.character.workNotice, change: { text: changeNote, at: new Date().toISOString() } } } : {}),
       isDraft: stillDraft,
       // The saved type owns the execution policy; editing cannot convert it.
       experienceType: owned.character.experienceType,
@@ -95,6 +101,10 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
     const revision = owned.character.experienceType === 'reality'
       ? await captureAgencyRevision(tx, characterId, { explicitFields: p.agencyExplicitFields }) : null
     if (!publishNow) return { sessionId: null, revisionId: revision?.id }
+    // 12/26 초안으로 대화하던 방이 있으면 그 방을 이어 쓴다 — 같은 작품에 진행 중인 방이 둘 생기지 않게.
+    const [room] = await tx.select({ id: roleplaySessions.id }).from(roleplaySessions).where(and(eq(roleplaySessions.characterId, characterId), eq(roleplaySessions.userId, user.id),
+      eq(roleplaySessions.status, 'active'), isNull(roleplaySessions.deletedAt))).orderBy(desc(roleplaySessions.lastInteractionAt)).limit(1)
+    if (room) return { sessionId: room.id, revisionId: revision?.id }
     const [session] = await tx.insert(roleplaySessions).values({
       userId: user.id, characterId, worldId, policyVersion: defaultSessionPolicy(owned.character.experienceType),
     }).returning({ id: roleplaySessions.id })
@@ -105,6 +115,7 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
     if (revision) await pinAgencyRevision(tx, session!.id, revision)
     return { sessionId: session!.id, revisionId: revision?.id }
   })
+  await keepVersion(characterId, form, images)   // 12/26 이전 판
   if (result.revisionId) await scheduleAgencyCompilation(result.revisionId, user.id)
   if (owned.character.experienceType === 'reality') await scheduleRelationshipProfile(characterId, user.id)
   await scheduleVoiceCast(characterId, user.id)   // 11/10 등장인물 목소리 칸 — 설정이 바뀌면 새 인물만 더한다
@@ -126,6 +137,35 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
     return `/chat/${sessionId}`
   }
   return stillDraft ? '/my/characters?filter=draft' : `/character/${characterId}`
+}
+
+/**
+ * 12/26 작품 내리기·다시 올리기 — 내리면 홈·검색에서 빠지고 남이 새로 시작할 수 없지만 하던 방은 이어진다(삭제와 다르다). 적은 이유는 하던 방에 보인다. 주인만, 게시한 작품만.
+ */
+export async function setWorkDown(characterId: string, down: boolean, reason = ''): Promise<{ ok: true } | { error: string }> {
+  const user = await requireUser()
+  const owned = await getOwnedCharacter(characterId, user.id)
+  if (!owned || owned.character.isDraft) return { error: msg('작품을 찾을 수 없어요.') }
+  const { down: _before, ...rest } = owned.character.workNotice ?? {}
+  await db.update(characters).set(down
+    ? { isPublic: false, linkShared: false, workNotice: { ...rest, down: { text: String(reason).replace(/\s+/g, ' ').trim().slice(0, 100), at: new Date().toISOString() } } }
+    : { isPublic: true, publishedAt: sql`coalesce(${characters.publishedAt}, now())`, workNotice: rest }).where(eq(characters.id, characterId))
+  for (const path of [`/character/${owned.character.slug ?? characterId}`, '/my/characters', '/']) revalidatePath(path)
+  return { ok: true }
+}
+
+/** 12/26 이전 판 목록(새것부터) — 맨 앞이 지금 저장된 글이다. 주인만. */
+export async function listVersions(characterId: string): Promise<Array<{ id: string; at: string }>> {
+  const user = await requireUser()
+  if (!await getOwnedCharacter(characterId, user.id)) return []
+  const rows = await db.select({ id: characterVersions.id, at: characterVersions.createdAt }).from(characterVersions).where(eq(characterVersions.characterId, characterId)).orderBy(desc(characterVersions.createdAt)).limit(10)
+  return rows.map(v => ({ id: v.id, at: v.at.toISOString() }))
+}
+export async function readVersion(characterId: string, versionId: string): Promise<Array<[string, string]> | null> {
+  const user = await requireUser()
+  if (!isUuid(versionId) || !await getOwnedCharacter(characterId, user.id)) return null
+  const [v] = await db.select({ entries: characterVersions.entries }).from(characterVersions).where(and(eq(characterVersions.id, versionId), eq(characterVersions.characterId, characterId))).limit(1)
+  return v?.entries ?? null
 }
 
 /** 11/20 작품 삭제 — 지운 표시(deletedAt)만 남기고 공개를 끈다. 이미 열린 대화방과 기록은 지우지 않는다. 주인만. */

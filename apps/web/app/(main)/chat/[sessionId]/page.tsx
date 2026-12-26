@@ -45,6 +45,9 @@ import { isUnveilPhoto, veilSrc, VEILED_SRC } from '@/lib/unveil-photo'
 import { modalImageReady } from '@/lib/ai/modal-image'
 import { customSceneId } from '@/lib/photo-scenes'
 import { isMinor } from '@/lib/payments/minor'
+import { draftTurnsLeft } from '@/lib/usage/draft-turns'
+import type { LoreReport } from '@/lib/simulation/turn'
+import { DraftBar, WorkNote } from './room-note'
 
 /** 처음 들어온 대화 화면에서 짚어 주는 기능(10/19). 화면에 없는 버튼(테마에 따라 다름)은 건너뛴다. */
 const CHAT_COACH: CoachStep[] = [
@@ -73,13 +76,17 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   const extras = homeUnveilEnabled(user.id)
   voiceData?.catch(() => {}); extras.catch(() => {})
   // 12/4 사용자(커뮤니티 불만 1·2위 — 가격·운영 신뢰): 답마다 실제로 빠진 워든을 보여 준다. 턴 결과(conversation_requests.result)에 이미 적혀 있다 — 다시 받은 턴은 나중 것이 이긴다.
-  const charges = db.select({ turn: sql<string | null>`${conversationRequests.result}->>'turnIndex'`, charged: sql<string | null>`${conversationRequests.result}->>'tokensCharged'` }).from(conversationRequests)
+  const charges = db.select({ turn: sql<string | null>`${conversationRequests.result}->>'turnIndex'`, charged: sql<string | null>`${conversationRequests.result}->>'tokensCharged'`, lore: sql<LoreReport | null>`${conversationRequests.result}->'lore'` }).from(conversationRequests)
     .where(and(eq(conversationRequests.sessionId, sessionId), eq(conversationRequests.status, 'completed'))).orderBy(asc(conversationRequests.createdAt))
-    .then(rows => new Map(rows.flatMap(r => r.turn !== null && r.charged !== null ? [[Number(r.turn), Number(r.charged)] as const] : []))).catch(() => new Map<number, number>())
+    .then(rows => ({ paid: new Map(rows.flatMap(r => r.turn !== null && r.charged !== null ? [[Number(r.turn), Number(r.charged)] as const] : [])), lore: new Map(rows.flatMap(r => r.turn !== null && r.lore ? [[Number(r.turn), r.lore] as const] : [])) }))
+    .catch(() => ({ paid: new Map<number, number>(), lore: new Map<number, LoreReport>() }))
+  // 12/26 초안 방 — 남은 무료 턴. 모델 고르기 화면과 위쪽 안내가 같은 값을 쓴다.
+  const draftLeft = session.then(l => l?.draft ? draftTurnsLeft(user.id, l.characterId) : 0)
+  draftLeft.catch(() => {})
   const [loaded, all, modelOptions, mature, adult, media, profile, rec, myPersona] = await Promise.all([
     session,
     db.select().from(messages).where(eq(messages.sessionId, sessionId)).orderBy(asc(messages.turnIndex), asc(messages.createdAt)),
-    session.then(l => chatModelOptions(user.id, l?.adult.since !== null && !!l)),
+    Promise.all([session, draftLeft]).then(([l, left]) => chatModelOptions(user.id, l?.adult.since !== null && !!l, left > 0)),
     session.then((l) => l && matureGateFor(user.id, l.characterId)),
     session.then((l) => l && adultModeGateFor(user.id, l.characterId, sessionId)),
     // 유형(10/19) — 몰입 모드(음성/음성+영상)로 만든 캐릭터만 방 머리에 몰입 모드 단추가 있다.
@@ -92,7 +99,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   ])
   // 12/7 사용자: 15분 크론 대신 돌아온 사용자만 — 방에 들어오면 화면을 막지 않고 뒤에서 '그동안 뭐 했는지'를 한 번 만든다.
   // 마지막 대화·마지막 생활 뒤 stepHours(6시간)가 안 지났으면 DB 조회만 하고 AI 는 부르지 않는다. 첫 마디가 그 기록을 읽는다.
-  if (loaded?.experienceType === 'reality') after(() => advanceCharacterLife(sessionId).then(() => {}, () => {}))
+  if (loaded?.experienceType === 'reality' && !loaded.draft) after(() => advanceCharacterLife(sessionId).then(() => {}, () => {}))
   // 11/8 방의 화자별 목소리 — 12/22 사용자: 방에서 고르기는 뺐다(만들 때 고른다). 화자마다 지금 읽는 목소리(만든 사람이 정한 것 → 자동)를 보여 주기만 한다.
   // ponytail: 읽을 때의 사용 가능 여부(언베일 방의 언베일 허용 등, lib/speech/access segmentVoice)까지는 따지지 않는다 — 어긋나면 그 판정을 함수로 빼서 같이 쓴다.
   const roomVoice = voiceData && rec ? await (async () => {
@@ -138,11 +145,13 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   // 11/18 붙여 넣은 바베챗식 인트로·첫 대사의 {{char}}·{{user}} 를 이름으로(화면도 지시문과 같은 규칙).
   const fill = (text: string) => fillCharacterMacros(text, loaded.characterName, s.userPersona?.name)
   const fillBlocks = (blocks: Array<Record<string, unknown>>) => blocks.map(b => typeof b.text === 'string' ? { ...b, text: fill(b.text) } : b)
-  const charged = await charges
+  const { paid: charged, lore: loreByTurn } = await charges
+  const characterHref = loaded.draft ? `/my/characters/${loaded.characterId}/edit?room=${sessionId}` : `/character/${loaded.characterId}`
   const recentCharges = [...charged.values()].slice(-10)
   const avgCharge = recentCharges.length ? Math.round(recentCharges.reduce((a, b) => a + b, 0) / recentCharges.length) : undefined
   const items: Msg[] = history.map((m) => ({
     ...(m.role === 'character' && m.kind === 'text' && charged.has(m.turnIndex) ? { charged: charged.get(m.turnIndex)! } : {}),
+    ...(loaded.ownWork && m.role === 'character' && m.kind === 'text' && loreByTurn.has(m.turnIndex) ? { lore: loreByTurn.get(m.turnIndex)! } : {}),
     id: m.id, role: m.role, kind: m.hiddenAt ? 'hidden' : m.kind,
     content: m.hiddenAt ? t('운영 정책에 따라 숨김 처리된 메시지입니다.') : !unveilOn && m.turnIndex <= 0 && m.kind === 'text' && explicitText(m.content) ? t(VEILED_LINE) : m.kind === 'text' ? fill(m.content)
       // 12/4 보안: 언베일을 안 켠 사람에겐 언베일 사진 주소를 아예 보내지 않는다(상세·게스트 화면과 같은 규칙) — 전엔 주소는 그대로 가고 화면에서 가림막만 덮었다.
@@ -159,7 +168,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
       <section className={`chat-main ${styles.main}`}>
         <ChatSiteHeader unveil={unveilOn} profile={profile} />
         {/* 12/8 사용자(에덴처럼): PC 왼쪽에 방 메뉴 + 채팅 목록. */}
-        <ChatSide userId={user.id} current={sessionId} list={false}><RoomSide sessionId={sessionId} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} characterHref={`/character/${loaded.characterId}`} hasModels={modelOptions.choices.length > 0} /></ChatSide>
+        <ChatSide userId={user.id} current={sessionId} list={false}><RoomSide sessionId={sessionId} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} characterHref={characterHref} hasModels={modelOptions.choices.length > 0} /></ChatSide>
         <header className={styles.header}>
           <Back href="/archive" />
           <div className={styles.headerIdentity}><div className={styles.headerTitleRow}>{/* 11/12 사용자: 헤더에 작품·캐릭터 사진 없이 이름만 */}<h1 className={styles.title}>{coverTitle({ slug: loaded.characterSlug, name: loaded.characterName })}</h1></div></div>
@@ -167,8 +176,10 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
           {(rec?.bgm?.length ?? 0) > 0 && <ChatBgm sessionId={sessionId} />}
           {/* 11/22 사용자: 휴대폰 채팅방 머리에도 19 토글(컴퓨터는 위 사이트 머리에 이미 있다). */}
           <span className={styles.headerUnveil}><HomeUnveilToggle key={String(unveilOn)} enabled={unveilOn} signedIn /></span>
-          <RoomMenu sessionId={sessionId} initialPersona={s.userPersona ?? null} characterName={loaded.characterName} profile={profile} entry={loaded.entry} portrait={loaded.characterPhoto} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} characterHref={`/character/${loaded.characterId}`} choices={modelOptions.choices} turnCount={s.turnCount} roomVoice={roomVoice} avgCharge={avgCharge} avgTurns={recentCharges.length} />
+          <RoomMenu sessionId={sessionId} initialPersona={s.userPersona ?? null} characterName={loaded.characterName} profile={profile} entry={loaded.entry} portrait={loaded.characterPhoto} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} characterHref={characterHref} choices={modelOptions.choices} turnCount={s.turnCount} roomVoice={roomVoice} avgCharge={avgCharge} avgTurns={recentCharges.length} />
         </header>
+        {loaded.draft && <DraftBar characterId={loaded.characterId} sessionId={sessionId} left={await draftLeft} />}
+        <WorkNote sessionId={sessionId} down={loaded.down && !unveilOn && explicitText(loaded.down) ? '' : loaded.down} change={loaded.change && !unveilOn && explicitText(loaded.change.text) ? null : loaded.change} />
         <VoiceStatus />
 
         <div className={styles.transcript}>

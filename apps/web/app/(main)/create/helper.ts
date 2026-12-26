@@ -24,7 +24,7 @@ const ai = async (userId: string, origin: string) => {
 const LABEL: Record<string, string> = { name: '이름', title: '한 줄 소개', personality: '캐릭터 상세 설정', worldSetting: '세계관', rules: 'AI 진행 규칙', startingContext: '첫 상황', introDialogue: '인트로', playGuide: '플레이 가이드', statusFormat: '상태창', lore: '설정집', hashtags: '해시태그', creatorComment: '크리에이터 코멘트' }
 const ASK: Record<string, string> = {
   guide: '이 작품을 완성하려면 다음에 무엇을 하면 되는지 탭 순서(프로필→시작→설정→사진·음악→등록→고급)대로 3~6단계로 짧게 알려 줘.',
-  review: '빠졌거나 약한 칸을 탭 순서대로 짚어 줘. 각 항목은 "칸 이름 — 무엇이 부족한지 — 한 줄 제안" 형식.',
+  review: '먼저 첫 상황에 유저가 누구인지 · 지금 무슨 일인지 · 유저가 바로 할 수 있는 것이 보이는지 말해 줘. 그다음 빠졌거나 약한 칸을 탭 순서대로 짚어 줘. 각 항목은 "칸 이름 — 무엇이 부족한지 — 한 줄 제안" 형식.',
   compress: '캐릭터 상세 설정을 의미는 그대로 두고 더 짧고 선명하게 다시 써 줘(원문의 사실·이름·관계는 빼지 말 것). 다시 쓴 본문만.',
   improve: '설정을 읽고 더 살릴 매력·갈등·디테일을 5개 이내로 구체적으로 제안해 줘.',
 }

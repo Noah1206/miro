@@ -39,6 +39,12 @@ export const loreLimit = (n: unknown) => Math.max(1, Math.min(LORE_LIMITS.select
  * 같은 수면 먼저 적은 항목이 앞선다 — 만든 사람의 순서가 중요도다.
  */
 export function selectLore(entries: LoreEntry[], query: string, limit: number = LORE_LIMITS.selected, scope?: { input: string; recent: string[] }): LoreEntry[] {
+  return explainLore(entries, query, limit, scope).picked
+}
+
+/** 12/26 고른 까닭까지 — on: 실린 항목과 걸린 키워드(빈 배열 = 항상 실림·함께 부른 항목), cut: 걸렸지만 한 턴 개수에 밀린 항목. */
+export type LorePick = { picked: LoreEntry[]; on: Array<{ entry: LoreEntry; words: string[]; joined?: true }>; cut: Array<{ entry: LoreEntry; words: string[] }> }
+export function explainLore(entries: LoreEntry[], query: string, limit: number = LORE_LIMITS.selected, scope?: { input: string; recent: string[] }): LorePick {
   // 12/8 항목마다 검색 범위가 다를 수 있다 — scope 가 있으면 '이번 입력 + 최근 depth 턴(메시지 2개씩)', 없으면 넘겨받은 query 그대로.
   const base = normalizeQuery(query)
   const haystackOf = (e: LoreEntry) => scope && e.depth !== undefined
@@ -47,14 +53,16 @@ export function selectLore(entries: LoreEntry[], query: string, limit: number = 
   const blocked = (e: LoreEntry) => !!e.exclude?.some((k) => hits(k, haystackOf(e)))
   const always = entries.filter((e) => e.keywords.length === 0 && !blocked(e))
   const scored = entries
-    .map((e, order) => ({ e, order, hits: e.keywords.filter((k) => hits(k, haystackOf(e))).length }))
-    .filter((x) => x.e.keywords.length > 0 && x.hits > 0 && !blocked(x.e))
-    .sort((a, b) => b.hits - a.hits || a.order - b.order)
-    .map((x) => x.e)
-  const picked = [...always, ...scored].slice(0, limit)
+    .map((e, order) => ({ e, order, words: e.keywords.filter((k) => hits(k, haystackOf(e))) }))
+    .filter((x) => x.e.keywords.length > 0 && x.words.length > 0 && !blocked(x.e))
+    .sort((a, b) => b.words.length - a.words.length || a.order - b.order)
+    .map((x) => ({ entry: x.e, words: x.words }))
+  const wanted = [...always.map((entry) => ({ entry, words: [] as string[] })), ...scored]
+  const on = wanted.slice(0, limit), picked = on.map((x) => x.entry)
   // 함께 부를 항목 — 고른 항목이 가리키는 이름을 한 단계만 덧붙인다(끄는 키워드에 걸린 건 빼고, 최대 3개 더).
   const extra = picked.flatMap((e) => (e.parent ? entries.filter((x) => x.name === e.parent && !picked.includes(x) && !blocked(x)) : []))
-  return [...picked, ...[...new Set(extra)].slice(0, 3)]
+  const joined = [...new Set(extra)].slice(0, 3)
+  return { picked: [...picked, ...joined], on: [...on, ...joined.map((entry) => ({ entry, words: [] as string[], joined: true as const }))], cut: wanted.slice(limit).filter((x) => !joined.includes(x.entry)) }
 }
 
 /**

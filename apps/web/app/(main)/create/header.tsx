@@ -260,7 +260,11 @@ function chip(primary: boolean, on: boolean): React.CSSProperties {
  * 11/10 단계 이동(크랙 만들기식) — 폼 맨 아래에 붙는 이전/다음. 다음 버튼엔 다음 탭 이름을 써서 어디로 가는지 보이게.
  * 마지막 입력 탭에선 다음이 없다(게시는 머리의 버튼). 탭을 바꾸면 폼 맨 위로 올린다.
  */
-export function StepNav({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[] }) {
+export function StepNav({ tab, onTab, hidden = [], tryChat, onMore }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[]
+  /** 12/26 초안으로 대화해 보기 — 임시저장하고 나만의 방을 연다. 게시한 작품에는 없다. */
+  tryChat?: { ready: boolean; pending: boolean; onBlocked: () => void } | undefined
+  /** 가볍게 시작하는 첫 화면에서 '다음' 대신 — 나머지 칸을 모두 편다. */
+  onMore?: (() => void) | undefined }) {
   const t = useT()
   const keys = TABS.filter(x => x.key !== 'preview' && !hidden.includes(x.key))
   const at = keys.findIndex(x => x.key === tab)
@@ -270,10 +274,10 @@ export function StepNav({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t
   return (
     <nav aria-label={t('단계 이동')} className="create-stepnav">
       {/* 12/8 사용자: 아래 ← (이전) 버튼은 지웠다 — 사이드바로 옮겨 다닌다. */}
-      <span />
+      {tryChat ? <button type={tryChat.ready ? 'submit' : 'button'} name="intent" value="try" className="create-step-try" disabled={tryChat.pending} aria-disabled={!tryChat.ready} onClick={tryChat.ready ? undefined : tryChat.onBlocked}>{tryChat.pending ? t('여는 중') : t('대화해 보기')}</button> : <span />}
       {/* 12/8 사용자: '5 / 8' 같은 단계 숫자는 지웠다. */}
       <span />
-      {next ? <button type="button" className="create-step-next" onClick={() => go(next.key)} aria-label={`${t('다음')} · ${t(next.label)}`}>{t('다음')}</button> : <span />}
+      {onMore ? <button type="button" className="create-step-try" onClick={onMore}>{t('더 꾸미기')}</button> : next ? <button type="button" className="create-step-next" onClick={() => go(next.key)} aria-label={`${t('다음')} · ${t(next.label)}`}>{t('다음')}</button> : <span />}
     </nav>
   )
 }

@@ -26,6 +26,11 @@ import type { SimulationSnapshot } from '@miro/engine'
 import { isUuid } from '@/lib/uuid'
 
 export type LoadedSession = {
+  /** 12/26 내가 만든 작품인가 · 초안인 채로 연 방인가 · 내린 작품이면 적은 이유('' = 안 적음, null = 안 내림) · 달라진 점. */
+  ownWork: boolean
+  draft: boolean
+  down: string | null
+  change: { text: string; at: string } | null
   entry?: CharacterEntry | null
   /** 12/8 시작 설정 이름('' = 기본). */
   openingScene?: string
@@ -233,6 +238,11 @@ export async function loadSession(
     lastInteractionAt: row.session.lastInteractionAt,
     adult: { on: row.session.adultMode, since: row.session.adultSince, turn: adultTurn },
     commands: c.commands,
+    ownWork: c.ownerId === userId,
+    draft: row.session.draft && c.isDraft,
+    down: !c.isDraft && !c.isPublic && !c.linkShared && !c.isOfficial ? c.workNotice?.down?.text ?? null : null,
+    // 방을 연 뒤에 적힌 '달라진 점'만 — 처음 온 사람에겐 뜻이 없다.
+    change: c.workNotice?.change && c.ownerId !== userId && row.session.turnCount > 0 && new Date(c.workNotice.change.at) > row.session.createdAt ? c.workNotice.change : null,
   }
 }
 

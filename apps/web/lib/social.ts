@@ -1,9 +1,11 @@
 import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm'
-import { characterLikes, characterBookmarks, characterCommentLikes, characterComments, characters, db, rechargeGrants, roleplaySessions, users, worlds } from '@miro/db'
+import { characterLikes, characterBookmarks, characterCommentLikes, characterComments, characters, db, opsAlerts, rechargeGrants, roleplaySessions, users, worlds } from '@miro/db'
 import { genreKeywords } from './genres'
 import { msg } from '@/lib/i18n'
 import { isUuid } from '@/lib/uuid'
 import { takeUserQuota } from '@/lib/usage/user-quota'
+import { afterResponse } from '@/lib/defer'
+import { observe } from '@/lib/observe'
 
 export type CommentItem = {
   id: string
@@ -97,7 +99,7 @@ export async function countComments(characterId: string): Promise<number> {
 /** 12/4 상세 페이지 통계. 12/18 사용자: 대화방을 연 사람 수 → 이 작품에서 오간 누적 대화 수(카드와 같은 turnCount 합). */
 export async function countChats(characterId: string): Promise<number> {
   const [r] = await db.select({ n: sql<number>`coalesce(sum(${roleplaySessions.turnCount}), 0)::int` })
-    .from(roleplaySessions).where(eq(roleplaySessions.characterId, characterId))
+    .from(roleplaySessions).where(and(eq(roleplaySessions.characterId, characterId), eq(roleplaySessions.draft, false)))
   return r?.n ?? 0
 }
 
@@ -105,7 +107,7 @@ export async function addComment(characterId: string, userId: string, body: stri
   const trimmed = body.trim()
   if (!trimmed) return
   // 12/8 제작자가 댓글을 닫은 작품은 쓰지 않는다.
-  const [c] = await db.select({ on: characters.commentsEnabled }).from(characters).where(eq(characters.id, characterId)).limit(1)
+  const [c] = await db.select({ on: characters.commentsEnabled, ownerId: characters.ownerId, name: characters.name, slug: characters.slug }).from(characters).where(eq(characters.id, characterId)).limit(1)
   if (!c?.on) return
   // 12/25 답글 대상은 서버가 확인한다 — 브라우저가 보낸 id 를 그대로 넣어, 다른 작품의 댓글·숨긴 댓글·답글에 붙인 답글이 화면 어디에도 안 보인 채
   // 댓글 수에만 잡혔고, 없는 id 는 서버 오류였다. 답글에 단 답글은 맨 위 댓글에 묶는다(답글은 1단계만 — 화면이 그렇게 그린다).
@@ -120,6 +122,22 @@ export async function addComment(characterId: string, userId: string, body: stri
   if (!(await takeUserQuota(userId, 'comment', [{ ms: 60_000, max: 10 }, { ms: 86_400_000, max: 300 }]))) return
   await db.insert(characterComments).values({ characterId, userId, parentId: parent, body: trimmed.slice(0, 500) })
   await grantCommentReward(userId)
+  const ownerId = c.ownerId
+  if (ownerId && ownerId !== userId) void afterResponse(() => notifyComment(ownerId, c.name, c.slug ?? characterId))
+}
+
+/** 12/26 댓글 알림 — 만든 사람에게 하루(한국 시간) 한 번, 그날 첫 댓글에만. 본문은 싣지 않는다. 나머지는 내 캐릭터 목록의 '새 댓글 n개'로 본다. */
+async function notifyComment(ownerId: string, name: string, key: string): Promise<void> {
+  try {
+    const day = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+    const [first] = await db.insert(opsAlerts).values({ key: `comment_push:${day}:${ownerId}`, lastSentAt: new Date(), detail: '' }).onConflictDoNothing().returning({ key: opsAlerts.key })
+    if (first) await (await import('@/lib/push/to-user')).pushToUser(ownerId, { title: '새 댓글이 달렸어요', body: `'${name}'에 댓글이 달렸어요`, url: `/character/${key}/comments`, tag: `comment:${day}` })
+  } catch (e) { observe('comment.push_failed', { error: (e as Error).message }) }
+}
+
+/** 만든 사람이 작품·댓글 화면을 봤다 — '새 댓글' 수를 비운다. */
+export async function markCommentsSeen(characterId: string): Promise<void> {
+  await db.update(characters).set({ commentsSeenAt: new Date() }).where(eq(characters.id, characterId))
 }
 
 /**

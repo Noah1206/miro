@@ -1,4 +1,6 @@
 'use client'
+import { LoreUsed } from './room-note'
+import type { LoreReport } from '@/lib/simulation/turn'
 import { useChatTheme, DefaultChatAvatar } from '@/components/chat-theme'
 import { bindChatComposerFollow } from '@/components/chat-viewport'
 import { AnimatePresence } from 'motion/react'
@@ -26,7 +28,7 @@ import { endingReady, endingTitle } from '@/lib/novel-ending'
 
 type PhotoProps = { unveil: boolean; bundle: boolean; audience?: 'male' | 'female'; scenes: Array<{ id: string; label: string; unveil: boolean }> }
 
-export type Msg = { /** 12/4 이 답에 실제로 빠진 알파(0 = 차감 없음). 길게 누른 메뉴에 보인다. */ charged?: number; at?: string; hideTime?: boolean; opening?: boolean; id: string; role: string; kind: string; content: string; blocks: Array<Record<string, unknown>> }
+export type Msg = { /** 12/26 만든 사람만 — 이 답에 쓰인 설정집 항목. */ lore?: LoreReport; /** 12/4 이 답에 실제로 빠진 알파(0 = 차감 없음). 길게 누른 메뉴에 보인다. */ charged?: number; at?: string; hideTime?: boolean; opening?: boolean; id: string; role: string; kind: string; content: string; blocks: Array<Record<string, unknown>> }
 
 export function MessageList({ items: server, characterName, portrait, mood = 'neutral', sessionId, hasStarted = false, veilPhotos = false, cast = [], photo, castPhotos = {}, endings = [], afterIntro }: {
   /** 11/20 사용자: 작품의 플레이 가이드 — 인트로(첫 장면) 바로 밑에 붙는다. 인트로가 없으면 맨 위. */
@@ -223,13 +225,15 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
               // 11/19 사용자: 카드 맨 아래 줄 — 사진 아이콘 옆에 '되돌리기'(마지막 답에만, 그 턴을 지우고 보낸 말을 입력칸으로).
               const canUndo = theme === 'miro' && settledReply && rerollInput !== undefined && m.id === lastSettled?.id
               const canPhoto = settledReply && !!photo && !!sessionId
-              return (canPhoto || canUndo) && <div className={styles.turnPhotoRow}>
+              const lore = settledReply ? m.lore : undefined
+              return (canPhoto || canUndo || lore) && <div className={styles.turnPhotoRow}>
                 {canPhoto && <PhotoButton variant="turn" sessionId={sessionId!} unveil={photo!.unveil} bundle={photo!.bundle} audience={photo!.audience} custom={photo!.scenes} />}
                 {canUndo && <button type="button" className={styles.turnPhoto} aria-label={t('되돌리기')} title={t('되돌리기')}
                   onClick={() => window.dispatchEvent(new CustomEvent(UNDO, { detail: { replyId: m.id } }))}>
                   <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
                   <span>{t('되돌리기')}</span>
                 </button>}
+                {lore && <LoreUsed report={lore} />}
               </div>
             })()}
             </div>

@@ -9,10 +9,11 @@ import { characterEditorial } from '@/components/scene/character-editorial'
 import { sampleWithAtmosphere } from '@/lib/sample-atmosphere'
 import { IntroPreview, type IntroScene } from './intro-preview'
 import { CharacterSettings } from './settings'
+import { after } from 'next/server'
 import { notFound } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
 import { getCharacterByKey } from '@/lib/characters'
-import { characterLikeState, countChats, countComments, listComments, similarCharacters } from '@/lib/social'
+import { characterLikeState, countChats, countComments, listComments, similarCharacters, markCommentsSeen } from '@/lib/social'
 import { Back, LogoMark, Page, TransitionLink } from '@/components/ui'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { COPY } from '@/lib/copy'
@@ -48,6 +49,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   const tr = stored && lang !== 'ko' ? stored.translations?.[lang as 'en' | 'ja' | 'zh'] : undefined
   const c = stored ? { ...stored, ...(tr ? { name: tr.title || stored.name, tagline: tr.tagline || stored.tagline, personality: tr.description || stored.personality } : {}), sampleDialogue: [...officialIntro(stored, stored.sampleDialogue).filter(d => d.purpose === 'intro'), ...officialSamples(stored, stored.sampleDialogue)] } : null
   if (!c) notFound()
+  if (user && c.ownerId === user.id) after(() => markCommentsSeen(c.id))   // 12/26 내 캐릭터 목록의 '새 댓글' 수
   const unveil = await homeUnveilEnabled(user?.id ?? null)
   // 11/25: 언베일을 안 켠 사람에겐 표지·인트로의 언베일 사진 주소를 자리표시로 바꿔 보낸다(전엔 주소를 보내고 화면에서만 흐렸다).
   if (!unveil) {

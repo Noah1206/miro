@@ -6,16 +6,19 @@ import { getOwnedCharacter } from '@/lib/owned'
 import { genreValues } from '@/lib/genres'
 import { voiceOptions } from '@/lib/voice'
 import { CharacterForm, type FormInitial } from '@/app/(main)/create/character-form'
-import { deleteCharacter, updateCharacterForm } from './actions'
+import { deleteCharacter, listVersions, readVersion, setWorkDown, updateCharacterForm } from './actions'
 import { isMinor } from '@/lib/payments/minor'
 import { profileStatus } from '@/lib/relationship-profile'
 import { siteUrl } from '@/lib/work-site'
+import { isUuid } from '@/lib/uuid'
 
 /** 편집 = 만들기와 같은 폼에 저장된 값을 채운 것. 항목·모양이 다르면 두 화면이 서로 거짓말을 한다. */
-export default async function EditCharacter({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditCharacter({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ room?: string }> }) {
   const user = await currentUser()
   if (!user) redirect('/login')
   const { id } = await params
+  // 12/26 초안 방의 '설정 고치기'로 왔으면 저장한 뒤 그 방으로 돌아간다.
+  const { room } = await searchParams, back = isUuid(room ?? '') ? `/chat/${room}` : undefined
   const owned = await getOwnedCharacter(id, user.id)
   if (!owned) notFound()
   const { character: c, world, contact, visual } = owned
@@ -60,6 +63,8 @@ export default async function EditCharacter({ params }: { params: Promise<{ id: 
 
   return (
     <CharacterForm mode="edit" experienceType={c.experienceType} creationId={id} userId={user.id} capabilities={features()} voices={voicePickEnabled()?await voiceOptions(user.id):[]} models={await recommendableModels(user.id)} adultAllowed={!(await isMinor(user.id))} onDelete={deleteCharacter.bind(null, id)} draft={c.isDraft} initial={initial} action={updateCharacterForm.bind(null, id)}
-      closeHref={c.isDraft ? '/my/characters?filter=draft' : `/character/${id}`} />
+      returnTo={back} closeHref={back ?? (c.isDraft ? '/my/characters?filter=draft' : `/character/${id}`)}
+      versions={{ list: listVersions.bind(null, id), read: readVersion.bind(null, id) }}
+      {...(!c.isDraft && (c.isPublic || c.workNotice?.down) ? { down: { now: !c.isPublic, reason: c.workNotice?.down?.text ?? '', set: setWorkDown.bind(null, id) } } : {})} />
   )
 }

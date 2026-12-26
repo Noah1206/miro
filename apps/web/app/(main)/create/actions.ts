@@ -25,6 +25,9 @@ import { inWrittenOrder } from '@/lib/simulation/commit'
 import { selectableEnsemble, selectableVoice } from '@/lib/voice'
 import { scheduleRelationshipProfile } from '@/lib/relationship-profile'
 import { scheduleVoiceCast } from '@/lib/voice-cast'
+import { keepVersion } from '@/lib/character-versions'
+import { createRoleplaySession } from '@/lib/simulation/start'
+import { isUuid } from '@/lib/uuid'
 import { asForm, isForm } from '@/lib/form-input'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -111,6 +114,7 @@ export async function saveCharacter(form: FormData): Promise<string> {
     if (revision) await pinAgencyRevision(tx, session!.id, revision)
     return { characterId, sessionId: session!.id, revisionId: revision?.id ?? null, duplicate: false }
   })
+  if (!result.duplicate) await keepVersion(result.characterId, form, images)   // 12/26 이전 판
   if (!result.duplicate && result.revisionId) await scheduleAgencyCompilation(result.revisionId, user.id)
   // 관계 성격표는 저장 뒤에 성격 설명에서 만든다 — 편집기에서 확인하고 고친다(설정이 그대로면 모델을 부르지 않는다).
   if (!result.duplicate) await scheduleRelationshipProfile(result.characterId, user.id)
@@ -130,6 +134,15 @@ export async function saveCharacter(form: FormData): Promise<string> {
     void track(user.id, 'rp_started', { sessionId: result.sessionId, official: false })
   }
   return `/chat/${result.sessionId}`
+}
+
+/** 12/26 초안으로 대화해 보기 — 임시저장한 내 작품으로 나만의 방을 연다(이미 있으면 그 방). 규칙·상태창·설정집·인물이 모두 실제 대화와 같은 길로 들어간다. */
+export async function openDraftRoom(characterId: string): Promise<{ href: string } | { error: string }> {
+  const user = await requireUser()
+  if (!isUuid(characterId)) return { error: msg('작품을 찾을 수 없어요.') }
+  if (await (await import('@/lib/consent-gate')).consentRedirect(user.id)) return { error: msg('지금은 새 대화방을 열 수 없어요. 잠시 뒤 다시 시도해 주세요.') }
+  try { return { href: `/chat/${(await createRoleplaySession(user.id, characterId, { unveil: false })).sessionId}` } }
+  catch { return { error: msg('임시저장은 됐는데 대화방을 열지 못했어요. 다시 눌러 주세요.') } }
 }
 
 /** 상황별 사진 한 장(10/28) — 고르자마자 올리고 URL 만 폼에 남긴다. 저장 한 번에 실으면 서버 액션 본문 한도(4MB)를 넘는다. */

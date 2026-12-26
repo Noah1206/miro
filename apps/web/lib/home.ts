@@ -145,7 +145,7 @@ async function cardPage(type: ExperienceType | null, userId: string | null, curs
   // 11/23 사용자: 채팅순 맨 위에 고정할 작품(순서대로) — 점수에 큰 수를 더해 커서 넘김도 같은 기준으로 맞춘다.
   const rankBoost = sql.join(RANK_PINNED.map((slug, i) => sql`when ${slug} then ${(RANK_PINNED.length - i) * 1_000_000}`), sql` `)
   const score = sort === 'ranking'
-    ? sql<number>`((select count(distinct s.user_id)::int from roleplay_sessions s where s.character_id = ${characters.id} and s.deleted_at is null) + (case ${characters.slug} ${rankBoost} else 0 end))::int`
+    ? sql<number>`((select count(distinct s.user_id)::int from roleplay_sessions s where s.character_id = ${characters.id} and s.deleted_at is null and not s.draft) + (case ${characters.slug} ${rankBoost} else 0 end))::int`
     : sort === 'reviews'
       ? sql<number>`(select count(*)::int from character_comments cc where cc.character_id = ${characters.id} and cc.parent_id is null and cc.hidden_at is null)`
       : sql<number>`0`
@@ -324,7 +324,7 @@ export async function popularHomeCards(genres: string[] = [], veiled = true): Pr
     }))
   }
   const counts = db.select({ characterId: roleplaySessions.characterId, plays: sql<number>`count(distinct ${roleplaySessions.userId})::int`.as('plays') })
-    .from(roleplaySessions).where(isNull(roleplaySessions.deletedAt)).groupBy(roleplaySessions.characterId).as('play_counts')
+    .from(roleplaySessions).where(and(isNull(roleplaySessions.deletedAt), eq(roleplaySessions.draft, false))).groupBy(roleplaySessions.characterId).as('play_counts')
   const rows = await db.select({ ...pageColumns, plays: counts.plays })
     .from(characters)
     .innerJoin(counts, eq(counts.characterId, characters.id))
@@ -364,7 +364,7 @@ async function withChats(cards: HomeCard[]): Promise<HomeCard[]> {
   if (cards.length === 0) return cards
   const rows = await db.select({ id: roleplaySessions.characterId, n: sql<number>`coalesce(sum(${roleplaySessions.turnCount}), 0)::int` })
     .from(roleplaySessions)
-    .where(and(inArray(roleplaySessions.characterId, cards.map(c => c.id)), isNull(roleplaySessions.deletedAt)))
+    .where(and(inArray(roleplaySessions.characterId, cards.map(c => c.id)), isNull(roleplaySessions.deletedAt), eq(roleplaySessions.draft, false)))
     .groupBy(roleplaySessions.characterId)
   const chats = new Map(rows.map(r => [r.id, r.n]))
   return cards.map(c => ({ ...c, chats: chats.get(c.id) ?? 0 }))
@@ -376,7 +376,7 @@ export async function hotCounts(ids: string[]): Promise<Map<string, { live: numb
   if (ids.length === 0) return new Map()
   const n = (w: string) => sql<number>`(count(distinct ${roleplaySessions.userId}) filter (where ${roleplaySessions.lastInteractionAt} > now() - ${w}::interval))::int`
   const rows = await db.select({ id: roleplaySessions.characterId, live: n('6 hours'), day: n('1 day'), week: n('7 days'), month: n('30 days'), all: sql<number>`count(distinct ${roleplaySessions.userId})::int` })
-    .from(roleplaySessions).where(and(inArray(roleplaySessions.characterId, ids), isNull(roleplaySessions.deletedAt))).groupBy(roleplaySessions.characterId)
+    .from(roleplaySessions).where(and(inArray(roleplaySessions.characterId, ids), isNull(roleplaySessions.deletedAt), eq(roleplaySessions.draft, false))).groupBy(roleplaySessions.characterId)
   return new Map(rows.map(({ id, ...r }) => [id, r]))
 }
 
@@ -384,7 +384,7 @@ export async function playCounts(ids: string[], days?: number): Promise<Map<stri
   if (ids.length === 0) return new Map()
   const rows = await db.select({ id: roleplaySessions.characterId, n: sql<number>`count(distinct ${roleplaySessions.userId})::int` })
     .from(roleplaySessions)
-    .where(and(inArray(roleplaySessions.characterId, ids), isNull(roleplaySessions.deletedAt),
+    .where(and(inArray(roleplaySessions.characterId, ids), isNull(roleplaySessions.deletedAt), eq(roleplaySessions.draft, false),
       ...(days ? [gt(roleplaySessions.lastInteractionAt, sql`now() - make_interval(days => ${days})`)] : [])))
     .groupBy(roleplaySessions.characterId)
   return new Map(rows.map((r) => [r.id, r.n]))

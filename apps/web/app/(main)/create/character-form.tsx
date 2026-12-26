@@ -34,7 +34,7 @@ import { Segmented, SelectField, StepSlider } from './settings-controls'
 import { Button, TransitionLink, useToast } from '@/components/ui'
 import { Sheet } from '@/components/ui/sheet'
 import { useAccountProfile } from '@/components/account-profile-provider'
-import { carbonPassNotice } from './actions'
+import { carbonPassNotice, openDraftRoom } from './actions'
 import { type VoiceOption } from './voice-list'
 import { CastProfiles, CastVoices, MBTI_TYPES, castJson, castPhotosJson, castProfilesJson, type CastMember } from './cast-editor'
 import { CommandEditor } from './command-editor'
@@ -162,6 +162,12 @@ type CharacterFormProps = {
   adultAllowed?: boolean
   /** 11/20 편집 화면의 작품 삭제 — 지운 뒤 갈 곳을 돌려준다. */
   onDelete?: () => Promise<string>
+  /** 12/26 초안 방에서 고치러 왔으면 임시저장 뒤 그 방으로 돌아간다. */
+  returnTo?: string | undefined
+  /** 12/26 이전 판(편집 화면). */
+  versions?: { list: () => Promise<Array<{ id: string; at: string }>>; read: (id: string) => Promise<Array<[string, string]> | null> }
+  /** 12/26 작품 내리기·다시 올리기(게시한 작품만). */
+  down?: { now: boolean; reason: string; set: (down: boolean, reason?: string) => Promise<{ ok: true } | { error: string }> }
 }
 
 export function CharacterForm(props: CharacterFormProps) {
@@ -171,7 +177,7 @@ export function CharacterForm(props: CharacterFormProps) {
   const [restored, setRestored] = useState<Partial<FormInitial> | null>(mode === 'edit' ? {} : null)
   const [resume, setResume] = useState<Resume | null>(null)
   // 12/26 편집 화면에서 '이어서 쓰기'를 고르면 보관한 글로 폼을 새로 그린다. baseline = 저장된 글 그대로의 폼(고친 것이 있는지 견줄 기준).
-  const [resumed, setResumed] = useState<{ initial: Partial<FormInitial>; baseline: string } | null>(null)
+  const [resumed, setResumed] = useState<{ n: number; initial: Partial<FormInitial>; baseline: string } | null>(null)
   useEffect(() => {
     if (!key || !userId || !creationId) return
     try {
@@ -196,9 +202,11 @@ export function CharacterForm(props: CharacterFormProps) {
   if (mode === 'create' && restored === null) return <main id="main" className="page" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
     <p role="status" style={{ margin: 0 }}><span className="sr-only">{t('작성 중인 내용을 불러오는 중...')}</span><span className="intro-typing" aria-hidden><span /><span /><span /></span></p>
   </main>
-  return <CharacterFormBody key={resumed ? 'resumed' : 'saved'} {...props} initial={mode === 'create' ? restored ?? {} : resumed?.initial ?? props.initial} storageKey={key} resume={resume}
-    savedBaseline={resumed?.baseline} onResumeEdit={(initial, baseline) => setResumed({ initial, baseline })} />
+  return <CharacterFormBody key={resumed?.n ?? 0} {...props} initial={mode === 'create' ? restored ?? {} : resumed?.initial ?? props.initial} storageKey={key} resume={resume}
+    savedBaseline={resumed?.baseline} onResumeEdit={(initial, baseline) => setResumed(prev => ({ n: (prev?.n ?? 0) + 1, initial, baseline }))} />
 }
+
+const footButton = { minHeight: 44, padding: '8px 16px', border: 0, background: 'none', color: 'var(--color-text-secondary)', fontSize: 'var(--font-caption)', cursor: 'pointer' } as const
 
 /** 저장 실패 코드 → 무엇을 고칠지(12/19). */
 const SAVE_ERROR_COPY: Record<SaveError, string> = {
@@ -213,7 +221,7 @@ const SAVE_ERROR_COPY: Record<SaveError, string> = {
 }
 type Resume = { id: string; name: string; discard: () => void }
 
-function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, resume, savedBaseline, onResumeEdit }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null; savedBaseline?: string | undefined; onResumeEdit: (initial: Partial<FormInitial>, baseline: string) => void }) {
+function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, returnTo, versions, down, resume, savedBaseline, onResumeEdit }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null; savedBaseline?: string | undefined; onResumeEdit: (initial: Partial<FormInitial>, baseline: string) => void }) {
   const [resumeHidden, setResumeHidden] = useState(false)
   const [secretNotice, setSecretNotice] = useState(false)
   const router = useRouter(), toast = useToast(), { refresh: refreshProfile } = useAccountProfile(null)
@@ -356,6 +364,28 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     if (button) formRef.current!.requestSubmit(button)
     else toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') }))
   }
+  // 12/26 가볍게 시작하는 첫 화면 — 새 작품은 이름·소개·첫 장면만 먼저. '더 꾸미기'를 한 번 누르면 다음 작품부터는 처음부터 전체 칸으로 연다.
+  const [basic, setBasic] = useState(() => {
+    if (mode !== 'create' || i.worldSetting || i.secret || i.lore.length || i.mood.length || i.ensembleCast?.length) return false
+    try { return localStorage.getItem('miro:create:full') !== '1' } catch { return true }
+  })
+  const showAll = () => { setBasic(false); try { localStorage.setItem('miro:create:full', '1') } catch { /* 저장소를 못 쓰면 이번만 편다 */ } }
+  const [versionList, setVersionList] = useState<Array<{ id: string; at: string }> | null>(null)
+  const [downOpen, setDownOpen] = useState(false)
+  const [downReason, setDownReason] = useState('')
+  const useVersion = async (id: string) => {
+    const entries = await versions?.read(id).catch(() => null)
+    if (!entries) { toast(msg('이전 글을 불러오지 못했어요.')); return }
+    setVersionList(null); toast(msg('그때 글로 채웠어요. 저장해야 바뀌어요.'))
+    onResumeEdit(restoreEdit(entries, initial ?? {}, experienceType), baseline.current)
+  }
+  // 올리고 내리면 폼이 들고 있는 공개 값도 달라진다 — 그대로 저장해 되돌아가지 않게 화면을 새로 연다.
+  const applyDown = async (next: boolean) => {
+    if (unsaved()) { setDownOpen(false); toast(msg('저장하지 않은 변경이 있어요. 먼저 저장해 주세요.')); return }
+    const r = await down?.set(next, downReason).catch(() => ({ error: msg('바꾸지 못했어요. 다시 시도해 주세요.') }))
+    if (r && 'error' in r) { toast(r.error); return }
+    savedRef.current = true; window.location.reload()
+  }
   const [snap, setSnap] = useState<Snapshot | null>(null)
   const refreshSnap = () => { if (formRef.current) setSnap((prev) => { if (prev) [prev.photo, ...prev.gallery].forEach(url => { if (url?.startsWith('blob:')) URL.revokeObjectURL(url) }); return snapshot(formRef.current!) }) }
   const openTab = (next: CreateTab) => {
@@ -400,13 +430,16 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     [!name.trim(), msg('이름')], [!personality.trim(), msg('캐릭터 소개')], [castMode === 'multi' && cast.some(c => !c.name.trim() || !c.intro?.trim()), msg('추가한 캐릭터의 이름·소개')], [!startingContext.trim(), msg('첫 장면')], [hashtagCount === 0, msg('해시태그')],
   ].filter(([empty]) => empty).map(([, label]) => label as string), [name, personality, startingContext, hashtagCount, castMode, cast])
   const canSubmit = missing.length === 0
+  const missingToTry = missing.filter(label => label !== '해시태그')   // 대화해 보기에는 태그가 필요 없다
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (pendingRef.current) return
     pendingRef.current = true
     const submitter = (event.nativeEvent as SubmitEvent).submitter
     const formEl = event.currentTarget
-    const intent = submitter instanceof HTMLButtonElement && submitter.name ? [submitter.name, submitter.value] as const : null
+    const pressed = submitter instanceof HTMLButtonElement && submitter.name ? submitter.value : null
+    const trying = pressed === 'try'   // 12/26 대화해 보기 = 임시저장 + 나만의 방
+    const intent = pressed ? ['intent', trying ? 'draft' : pressed] as const : null
     setPending(true)
     setSaveError('')
     try {
@@ -419,6 +452,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       const form = new FormData(formEl)
       // 누른 버튼의 값(intent=draft)은 직접 싣는다 — 기다리는 동안 버튼이 잠겨(pending) FormData 가 그 값을 빼면 임시저장이 게시로 나간다.
       if (intent) form.set(intent[0], intent[1])
+      // 첫 이전 판에는 바꾸기 전 글도 남긴다(서버는 판이 하나도 없을 때만 쓴다). 아주 긴 작품은 요청 한도 때문에 뺀다.
+      if (editKey && baseline.current.length < 1_000_000) form.set('previousVersion', baseline.current)
       const submittedDraft = storageKey || editKey ? JSON.stringify(serializableDraft(formEl)) : null
       const destination = await action(form)
       // 12/19 고칠 수 있는 실패는 무엇을 고칠지 말해 준다.
@@ -450,7 +485,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         void refreshProfile()   // 12/23 헤더의 무료권 티켓을 바로 띄운다
         if (mode === 'create' || draft) toast(msg('카본 무료! 오늘부터 7일간 무제한'), 'relationship')
       }).catch(() => {})
-      if (mountedRef.current) router.push(destination)
+      let to = returnTo && form.get('intent') === 'draft' ? returnTo : destination
+      if (trying && creationId) {
+        const room = await openDraftRoom(creationId).catch(() => null)
+        if (room && 'href' in room) to = room.href
+        else toast(room?.error ?? msg('임시저장은 됐는데 대화방을 열지 못했어요. 다시 눌러 주세요.'))
+      }
+      if (mountedRef.current) router.push(to)
     } catch {
       if (mountedRef.current) setSaveError(msg('저장하지 못했어요. 작성한 내용은 이 화면에 남아 있습니다. 다시 시도해 주세요.'))
     } finally {
@@ -465,10 +506,10 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     <main id="main" tabIndex={-1} className="page create-page" style={{ paddingTop: 0, ...(mode === 'create' ? { paddingBottom: 0 } : {}) /* 11/21 사용자: 이전·다음 줄 밑 빈칸이 커서 뺐다 — 아래 여백·안전 영역은 그 줄(create-stepnav)이 갖는다. */, outline: 'none' }}>
       {/* 12/19 한 줄 칸에서 Enter 를 치면 임시저장이 눌려 화면이 넘어갔다 — 막는다(태그·키워드 칸의 Enter 는 그 칸이 먼저 처리한다).
           noValidate: 안 보이는 탭의 칸(사이트 주소 등)이 브라우저 검증에 걸리면 버튼이 무반응이었다 — 값은 서버가 다듬는다. */}
-      <form ref={formRef} onSubmit={submit} noValidate onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) e.preventDefault() }} className="stack" style={{ gap: 0 }}>
+      <form ref={formRef} data-basic={basic || undefined} onSubmit={submit} noValidate onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) e.preventDefault() }} className="stack" style={{ gap: 0 }}>
 
         <CreateHeader tab={tab} onTab={openTab} hidden={hiddenTabs} experienceType={experienceType} canSubmit={canSubmit}
-          onBlocked={() => toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') }))} canDraft={!!name.trim()} pending={pending}
+          onBlocked={() => { if (basic) showAll(); toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })) }} canDraft={!!name.trim()} pending={pending}
           missingHint={canSubmit ? (isPublic ? t('공개 게시') : linkShared ? t('링크로만 공유') : t('나만 보기')) : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
           buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref}
           onLeave={e => { const entries = unsaved(); if (entries) { e.preventDefault(); setLeaving({ photos: hadNewPhotos(entries) }) } }} />
@@ -496,7 +537,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <input type="hidden" name="hobbies" value={hobbies.join(',')} />
         <input type="hidden" name="dislikes" value={dislikes.join(',')} />
         {/* ── 프로필 ── */}
-        <Panel id="profile" show={tab === 'profile'}>
+        <Panel id="profile" show={basic || tab === 'profile'}>
+          {basic && <p style={{ margin: 'var(--space-5) 0 0', fontSize: 15, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>{t('세 칸만 적으면 바로 대화해 볼 수 있어요. 사진이나 태그는 나중에 꾸며도 돼요.')}</p>}
           {/* 유형(10/19): 몰입 모드 = 채팅을 목소리로 듣고 말로 이어 가는 모드(통화 아님). 재생은 chat/[sessionId]/immersive.tsx.
               10/31 사용자: 음성 / 음성+영상 두 갈래를 '몰입 모드' 하나로 — 고르면 'video'(사진이 화면 전체). 예전에 'voice'로 저장된 캐릭터도 몰입 모드로 보이고, 고쳐 저장할 때까지 값은 그대로. */}
           {/* 11/12 사용자: 음성 관련 칸은 숨긴다 — 저장값(media)은 그대로 제출된다. */}
@@ -510,7 +552,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           {/* 대상(10/28): 고르는 칸은 지웠다(사용자 요청). 저장된 값은 그대로 보낸다. */}
           <input type="hidden" name="audience" value={audience} />
           {/* 11/21 사용자: 아래 설명 글은 지웠다. */}
-          <Section title={t('작품 형식')}>
+          <div data-more><Section title={t('작품 형식')}>
             <Card>
               <input type="hidden" name="ensembleVoices" value={castMode === 'multi' ? castJson(cast) : '{}'} />
               <input type="hidden" name="ensemblePhotos" value={castMode === 'multi' ? castPhotosJson(cast) : '{}'} />
@@ -518,7 +560,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               <Segmented value={castMode} onChange={setCastMode}
                 options={[{ value: 'single', label: t('1:1'), hint: t('캐릭터 한 명') }, { value: 'multi', label: t('다인'), hint: t('여러 인물') }]} />
             </Card>
-          </Section>
+          </Section></div>
           {/* 11/20 사용자: 공개·링크 공유 스위치는 화면에서 뺐다 — 새 작품은 공개, 기존 작품은 저장된 값 그대로 보낸다. */}
           <div hidden><Section title={t('공개')}>
             <Card>
@@ -532,7 +574,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section></div>
           <Section title={t('캐릭터')}>
             <Card>
-              <ImagePicker label={t('캐릭터 이미지')} maxCount={5} existing={i.images} />
+              <div data-more><ImagePicker label={t('캐릭터 이미지')} maxCount={5} existing={i.images} /></div>
               <div style={{ marginTop: 'var(--space-5)' }}>
                 <IdentityCard>
                   <div className="stack" style={{ gap: 18 }}>
@@ -543,12 +585,12 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
                     <input type="hidden" name="title" value={title} />
                     <input type="hidden" name="personality" value={personality} />
                     <LabeledField label={t('캐릭터 소개')} required hint={`${experienceType === 'reality' ? `${t('작품 페이지에 보여요.')} ` : ''}${t('첫 줄은 카드에 걸리는 한 줄 소개가 돼요(40자). 그 아래에 외모·성격·말투·가치관·배경 이야기를 자유롭게 적어 주세요. AI는 여기 적힌 대로 연기해요.')}`}>
-                      <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={10} />
+                      <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={basic ? 5 : 10} />
                     </LabeledField>
                     {/* 12/26 사용자 승인: 소개는 작품 페이지에 공개되므로 숨길 글은 여기에. AI 에는 '유저는 모른다'는 지시와 함께 실린다(engine context.ts). */}
-                    {i.secret !== undefined && <LabeledField label={t('AI만 보는 설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.')}>
+                    {i.secret !== undefined && <div data-more><LabeledField label={t('AI만 보는 설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.')}>
                       <CountedTextArea name="secret" ariaLabel={t('AI만 보는 설정')} max={SECRET_LIMIT} rows={4} defaultValue={i.secret} placeholder={t('예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.')} />
-                    </LabeledField>}
+                    </LabeledField></div>}
                     {/* 11/20 사용자: 반응 성향은 화면에서 뺐다 — 저장된 값은 숨은 칸으로 그대로 보낸다. */}
                     {experienceType === 'reality' && <div hidden><ReactionTraits initial={i} /></div>}
                   </div>
@@ -655,14 +697,14 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         </Panel>
 
         {/* ── 인트로 — 다른 탭과 같은 자리에 펼친다(10/19, 전에는 전체 화면이라 필수인 첫 장면과 게시 버튼이 서로 가려졌다). 칸은 닫혀도 DOM 에 남는다. ── */}
-        <Panel id="intro" show={tab === 'intro'}>
+        <Panel id="intro" show={basic || tab === 'intro'}>
           {/* 11/21 사용자: 섹션 제목 '첫 장면'이 바로 아래 칸 이름과 겹쳐 지웠다. */}
           <Section title="">
             <Card>
               <div className="stack" style={{ gap: 18 }}>
-                <LabeledField label={t('첫 장면')} required hint={t('대화가 시작되는 배경이에요. 아래 인트로는 새 채팅에 실제 메시지로 표시됩니다.')}>
+                <LabeledField label={t('첫 장면')} required hint={`${t('유저가 누구인지, 지금 무슨 일인지, 먼저 무엇을 할 수 있는지 보이면 좋아요.')}${basic ? '' : ` ${t('아래 인트로는 새 채팅에 실제 메시지로 표시됩니다.')}`}`}>
                   <ControlledArea name="startingContext" label={t('첫 장면')} value={startingContext} onChange={setStartingContext} max={1000} rows={4}
-                    placeholder={t('비 내리는 저녁, 당신은 의뢰 때문에 그의 공방을 처음 찾았다.')} />
+                    placeholder={t('예) 비 내리는 저녁. 의뢰를 받은 당신은 그의 공방을 처음 찾았다. 문은 열려 있고, 작업대 위에 당신 이름이 적힌 봉투가 있다.')} />
                 </LabeledField>
                 {/* 첫 장면의 장소 — 비우면 세계는 '어딘가' 에서 시작한다(9/27 운영 실측에서 장면 표시가 "어딘가 · 저녁" 이었다). */}
                 {/* 11/21 사용자: 장소 칸은 화면에서 지웠다 — 이미 적힌 값은 숨은 칸으로 그대로 보낸다. */}
@@ -674,7 +716,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section>
           <input type="hidden" name="startingTime" value={gen.startingTime ?? i.startingTime} />
           {/* 12/8 사용자: 인트로에 더할 것은 버튼 한 번으로 — 누른 칸만 펼친다(적힌 값이 있으면 처음부터 펼침). */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 8px' }}>
+          <div data-more style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 8px' }}>
             {INTRO_ADDS.map(([k, label]) => <button key={k} type="button" aria-pressed={adds.has(k)} onClick={() => k === 'site' ? openTab('archive') : setAdds(a => { const n = new Set(a); if (n.has(k)) n.delete(k); else n.add(k); return n })}
               style={{ minHeight: 36, padding: '0 14px', borderRadius: 999, border: `1px solid ${adds.has(k) ? 'var(--color-accent)' : 'var(--color-border-strong)'}`, background: adds.has(k) ? 'color-mix(in srgb, var(--color-accent) 16%, transparent)' : 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', fontSize: 14 }}>
               {k === 'site' ? '→ ' : adds.has(k) ? '✓ ' : '+ '}{t(label)}</button>)}
@@ -740,7 +782,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
         {/* ── 커스텀 화면(12/8) — JSX·HTML 상태창·메뉴(다른 플랫폼 JSX 이식). 대화방 '화면' 버튼에서 열린다. ── */}
         <Panel id="ui-components" show={tab === 'screens'}>
-          <Section title={t('대화방 화면')} subtitle={t('대화방에서 버튼을 누르면 열려요. 화면 안의 sendMessage("글")은 채팅으로 보내져요.')}>
+          <Section title={t('대화방 화면')} subtitle={t('대화방에서 버튼을 누르면 열려요. 화면 안의 sendMessage("글")은 입력창에 채워지고, 유저가 보고 보내요.')}>
             <UiComponentsEditor defaultValue={i.uiComponents ?? []} />
           </Section>
         </Panel>
@@ -790,6 +832,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             <PresetTags name="hashtags" label={msg('해시태그')} max={10} defaultValue={initialHashtags} onChange={setHashtags}
               groups={DISCOVERY_GROUPS.map(g => ({ label: g.title, options: g.tags }))} />
           </Section>
+          {mode === 'edit' && !draft && <Section title={t('달라진 점 · 선택')} subtitle={t('적으면 하던 사람이 방에 들어올 때 한 번 보여요.')}>
+            <CountedInput name="changeNote" ariaLabel={t('달라진 점')} max={100} placeholder={t('예) 2장 이야기를 더했어요.')} />
+          </Section>}
           {/* 12/8 다른 플랫폼 이식: 크리에이터 코멘트(작품 페이지에 공개)·댓글 받기. */}
           <More label={t('세부 설정 (성향·코멘트·댓글·번역)')}>
           {/* 12/8 상세 정보(베이비챗) — 작품 페이지에 보이는 공개 프로필. AI 에는 안 쓰인다. */}
@@ -843,7 +888,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         </Panel>
 
         {/* ── 소개 페이지 ── */}
-        {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} hidden={hiddenTabs} />}
+        {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} hidden={hiddenTabs} onMore={basic ? showAll : undefined}
+          tryChat={mode === 'create' || draft ? { ready: missingToTry.length === 0, pending, onBlocked: () => toast(t('아직 필요: {items}', { items: missingToTry.map(label => t(label)).join(' · ') })) } : undefined} />}
         <Panel id="site-preview" show={desktop && tab === 'archive' && !!sitePreview}>
           {sitePreview && <iframe key={sitePreview.id} src={sitePreview.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups"
             style={{ display: 'block', width: '100%', height: 'calc(100dvh - 96px)', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-1)' }} />}
@@ -856,6 +902,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       </form>
       {/* 11/20 사용자: 만든 작품을 지울 수 있게 — 두 번 눌러야 지운다(한 번 누르면 확인 문구로 바뀐다). 기존 대화방은 남는다. */}
       {mode === 'edit' && onDelete && <div style={{ padding: 'var(--space-6) 0 var(--space-4)', textAlign: 'center' }}>
+        {/* 12/26 이전 판·내리기 — 삭제와 같은 자리, 삭제보다 앞에. 내리기는 되돌릴 수 있고 하던 방이 이어진다. */}
+        {versions && <button type="button" onClick={() => { setVersionList([]); versions.list().then(setVersionList, () => { setVersionList(null); toast(msg('이전 글을 불러오지 못했어요.')) }) }} className="hit" style={footButton}>{t('이전 글')}</button>}
+        {down && <button type="button" onClick={() => { setDownReason(''); if (down.now) void applyDown(false); else setDownOpen(true) }} className="hit" style={footButton}>{down.now ? t('작품 다시 올리기') : t('작품 내리기')}</button>}
         <button type="button" disabled={deleteStep === 'busy'} onClick={async () => {
           if (deleteStep === 'idle') { setDeleteStep('confirm'); return }
           setDeleteStep('busy')
@@ -864,6 +913,24 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           {deleteStep === 'idle' ? t('작품 삭제') : deleteStep === 'confirm' ? t('한 번 더 누르면 삭제돼요. 되돌릴 수 없어요.') : t('삭제 중')}
         </button>
       </div>}
+      <Sheet open={versionList !== null} onClose={() => setVersionList(null)} title={t('이전 글')}>
+        <div style={{ display: 'grid', gap: 'var(--space-3)', paddingBottom: 'var(--space-3)' }}>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>{t('저장할 때마다 최근 10개를 남겨요. 고르면 화면만 그때 글로 채워지고, 저장해야 바뀌어요.')}</p>
+          {(versionList?.length ?? 0) < 2 ? <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-tertiary)' }}>{t('아직 이전 글이 없어요.')}</p>
+            : <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{versionList!.map((v, n) => <li key={v.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, borderBottom: '1px solid var(--color-border)', fontSize: 14 }}>
+              <span>{new Date(v.at).toLocaleString(language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+              {n === 0 ? <span style={{ color: 'var(--color-text-tertiary)' }}>{t('지금 저장된 글')}</span> : <button type="button" className="hit" onClick={() => void useVersion(v.id)} style={{ minHeight: 44, padding: '0 4px', border: 0, background: 'none', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>{t('이 글로 채우기')}</button>}
+            </li>)}</ul>}
+        </div>
+      </Sheet>
+      <Sheet open={downOpen} onClose={() => setDownOpen(false)} title={t('작품 내리기')}>
+        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>{t('홈과 검색에서 빠지고 새로 시작할 수 없어요. 하던 사람의 대화는 이어지고, 언제든 다시 올릴 수 있어요.')}</p>
+          <input value={downReason} maxLength={100} onChange={e => setDownReason(e.target.value)} aria-label={t('내리는 이유 · 선택')} placeholder={t('내리는 이유 · 선택 (하던 사람에게 보여요)')}
+            style={{ ...box(false), width: '100%', minHeight: 48, padding: '0 12px', borderRadius: 10, fontSize: fieldFont, outline: 'none', color: 'var(--color-text-primary)' }} />
+          <Button type="button" variant="primary" full onClick={() => void applyDown(true)}>{t('내리기')}</Button>
+        </div>
+      </Sheet>
       {/* 12/26 다시 열 때 — 닫기를 눌러도 쓰던 글이 사라지지 않게 '이어서 쓰기'로 본다(저장 전이라 원본은 그대로다). */}
       <Sheet open={!!kept} onClose={resumeKept} title={t('쓰던 글이 남아 있어요')}>
         {kept && (() => {
