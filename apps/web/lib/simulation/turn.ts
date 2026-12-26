@@ -140,7 +140,8 @@ async function executeTurn(opts: {
     // 12/22 음성은 베타(음성 전용 재화)로 따로 받는다 — 베타를 파는 동안에는 턴에 음성 몫(대사 100자마다)을 얹지 않고, 무료 대화도 그대로 무료다.
     const voiceCharged = voiceOn && !betaOn()
     // 11/26 사용자: 아르곤 무제한권으로 쓰는 턴은 출력량·생각을 3단계('조금 길게'·'보통')까지만 — 더 높게 골라도 3단계로 낮춰 무료로 돌린다. 다른 모델은 원래대로 차감.
-    const argonPass = !voiceCharged && await argonPassTurn(userId, model.modelId, now.getTime())
+    // 12/26 사용자: 무료권은 일반 방·언베일 방 똑같이 — 고른 모델(choiceKey)로 본다. 전엔 실제로 부르는 모델 id 로 봐서, 언베일 턴(짝 모델 shared-…)은 화면에 무료로 보이는데도 알파가 빠졌다.
+    const argonPass = !voiceCharged && await argonPassTurn(userId, model.choiceKey ?? model.modelId, now.getTime())
     if (argonPass && /:(long|saga)$/.test(opts.chatModel ?? '')) model = await resolveChatModel(userId, opts.chatModel!.replace(/:(long|saga)$/, ':plus'), loaded.adult.turn).catch(() => model!)
     const dialogueModelId = model.modelId
     // 12/7 언베일 방 Claude 전용 지시(context CLAUDE_ADULT_RULE) — 고른 대사 모델 이름으로 판단한다.

@@ -225,7 +225,7 @@ export async function chatModelOptions(userId: string, adult = false) {
       const cap = turnCap(model, floor)
       const typical = Math.min(quote.maximumTokens, cap, Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
       return { id: choiceId(key, length), name: displayName(model.providerModelId) + (freeChatTurn(model.id) ? ' · 무료' : ''), provider: model.provider, length: tier.replyLength,
-        maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && model.id === CARBON_PASS_MODEL,
+        maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && key === CARBON_PASS_MODEL,
         ...(discounted ? { listTokens: Math.round(typical / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}) }
     }))
     return { freeReady: choices.length > 0, proReady: choices.length > 0, choices }
@@ -255,7 +255,7 @@ export async function resolveChatModel(userId: string, choice: string, adult = f
   const main = adult ? availableModels(false).find(m => m.id === key) : model
   const floorTokens = Math.round((liftTurnTokens(tokenQuote(main ?? model, tier.maxOutputTokens, pricing).maximumTokens * MIN_TURN_SHARE) + nudge(model.providerModelId)) * turnScale(main ?? model, pricing) * promoScale(discounted))
   // thinking 은 선택 칸으로 — 이 반환형을 흉내 내는 시험 자료를 깨지 않는다.
-  return Object.assign({ modelId: model.id, metered: true, tier, tierName, pricing, quote, floorTokens }, { thinking: modelThinks(model.providerModelId), capTokens: turnCap(main ?? model, floorTokens) } as { thinking?: boolean; capTokens?: number })
+  return Object.assign({ modelId: model.id, metered: true, tier, tierName, pricing, quote, floorTokens }, { thinking: modelThinks(model.providerModelId), capTokens: turnCap(main ?? model, floorTokens), choiceKey: key } as { thinking?: boolean; capTokens?: number; /** 고른 모델(일반 목록의 id) — 언베일 턴에서도 같다. modelId 는 실제로 부르는 쪽(언베일 턴이면 짝 모델). */ choiceKey?: string })
 }
 
 /** 만들기의 권장 모델 후보(10/28) — 채팅에서 고를 수 있는 모델 하나씩. */
