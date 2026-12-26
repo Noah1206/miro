@@ -23,7 +23,7 @@ import { ChatComposer } from './composer'
 import { getPersona } from '@/lib/persona'
 import { MessageList, type Msg } from './messages'
 import { ChatModelProvider } from './model-picker'
-import { chatModelOptions, middleLength, recommendedChoice } from '@/lib/ai/chat-models'
+import { chatModelOptions, firstChoice, middleLength, recommendedChoice } from '@/lib/ai/chat-models'
 import { TurnsProvider } from './turns'
 import { sceneMessages } from '@/lib/messenger'
 import { getT } from '@/lib/i18n/server'
@@ -155,7 +155,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   })
 
   return (
-    <ChatModelProvider key={`${sessionId}:${loaded.adult.since !== null}`} initialModel={middleLength(modelOptions.choices, recommendedChoice(modelOptions.choices, rec?.rec) ?? modelOptions.choices[0]?.id)} storageKey={`miro:chat-model:character:${loaded.characterId}`} modelChoices={modelOptions.choices.map(choice => choice.id)} capTo={Object.fromEntries(modelOptions.choices.flatMap(choice => choice.capTo ? [[choice.id, choice.capTo]] : []))} lengthFor={rec?.rec?.perModel}><TurnsProvider><ImmersiveProvider freeModels={modelOptions.choices.filter(c => c.free).map(c => c.id)} sessionId={sessionId} media={media} enabled={feature('characterVoice')} soon={voicePaused()} portrait={loaded.characterPhoto} initialMessages={items} characterName={loaded.characterName} voiceSpeakers={Object.keys(rec?.ensembleVoices ?? {})} adult={loaded.adult.since !== null}><ChatTheme key={sessionId} sessionId={sessionId}><main id="main" tabIndex={-1} className={`chat-layout ${styles.page}`} style={{ outline: 'none' }}>
+    <ChatModelProvider key={`${sessionId}:${loaded.adult.since !== null}`} initialModel={middleLength(modelOptions.choices, recommendedChoice(modelOptions.choices, rec?.rec) ?? firstChoice(modelOptions.choices, loaded.adult.turn))} storageKey={`miro:chat-model:character:${loaded.characterId}`} modelChoices={modelOptions.choices.map(choice => choice.id)} capTo={Object.fromEntries(modelOptions.choices.flatMap(choice => choice.capTo ? [[choice.id, choice.capTo]] : []))} lengthFor={rec?.rec?.perModel}><TurnsProvider><ImmersiveProvider freeModels={modelOptions.choices.filter(c => c.free).map(c => c.id)} sessionId={sessionId} media={media} enabled={feature('characterVoice')} soon={voicePaused()} portrait={loaded.characterPhoto} initialMessages={items} characterName={loaded.characterName} voiceSpeakers={Object.keys(rec?.ensembleVoices ?? {})} adult={loaded.adult.since !== null}><ChatTheme key={sessionId} sessionId={sessionId}><main id="main" tabIndex={-1} className={`chat-layout ${styles.page}`} style={{ outline: 'none' }}>
       <section className={`chat-main ${styles.main}`}>
         <ChatSiteHeader unveil={unveilOn} profile={profile} />
         {/* 12/8 사용자(에덴처럼): PC 왼쪽에 방 메뉴 + 채팅 목록. */}

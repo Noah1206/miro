@@ -237,8 +237,8 @@ export async function chatModelOptions(userId: string, adult = false) {
 /** Legacy product ids still resolve, but all dialogue now draws from the token wallet. */
 export async function resolveChatModel(userId: string, choice: string, adult = false) {
   const models = choiceModels(adult)
-  // 기본 모델은 두 방이 같다(11/3) — 일반 방의 지정 모델(MIRO_CHAT_MODEL_ID)이 언베일 방에서도 첫 값.
-  const pinned = process.env.MIRO_CHAT_MODEL_ID
+  // 기본 모델: 일반 턴은 MIRO_CHAT_MODEL_ID. 언베일로 가는 턴은 MIRO_ADULT_CHAT_MODEL_ID 가 있으면 그 모델(12/26, 아래 firstChoice) — 없으면 11/3 처럼 일반과 같다.
+  const pinned = (adult && process.env.MIRO_ADULT_CHAT_MODEL_ID) || process.env.MIRO_CHAT_MODEL_ID
   const firstEntry = (pinned ? models.find(m => m.key === pinned) : undefined) ?? models[0]
   let model = firstEntry?.model, key = firstEntry?.key, length: ChatLength = choice === 'pro' ? 'long' : 'scene'
   if (choice !== 'miro' && choice !== 'pro') {
@@ -277,4 +277,13 @@ export function recommendedChoice(choices: ChatModelChoice[], rec: { model: stri
   if (!rec) return null
   const id = choiceId(rec.model, rec.length)
   return choices.some(c => c.id === id) ? id : null
+}
+/**
+ * 12/26 사용자: 언베일로 가는 방의 처음 모델은 따로 둔다 — MIRO_ADULT_CHAT_MODEL_ID(일반 목록의 모델 id). 일반 기본(Carbon)은 언베일 경로에서 답을 내지 못했다
+ * (12/7~12/25 운영: 요청 3번 모두 실패 — 출력 한도에 잘림 2 · 거절 1, 같은 기간 3.8 Flash 는 76번 중 71번 답함).
+ * 아무것도 고르지 않은 방의 첫 값만 바꾼다: 사용자가 고른 모델(기기 저장)·제작자 권장 모델이 있으면 그쪽이 이긴다. 비우거나 목록에 없는 id 면 예전처럼 목록의 첫 모델.
+ */
+export function firstChoice(choices: ChatModelChoice[], adult: boolean): string | undefined {
+  const key = adult ? process.env.MIRO_ADULT_CHAT_MODEL_ID : undefined
+  return (key ? choices.find(c => c.id === choiceId(key, LENGTHS[0])) : undefined)?.id ?? choices[0]?.id
 }

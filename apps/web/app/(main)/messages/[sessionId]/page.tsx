@@ -8,7 +8,7 @@ import { currentUser } from '@/lib/auth'
 import { accountProfile } from '@/lib/account-profile'
 import { loadSession } from '@/lib/simulation/snapshot'
 import { Back, Notice } from '@/components/ui'
-import { chatModelOptions } from '@/lib/ai/chat-models'
+import { chatModelOptions, firstChoice } from '@/lib/ai/chat-models'
 import { ChatModelProvider, CurrentChatModel } from '@/app/(main)/chat/[sessionId]/model-picker'
 import { MessengerDelivery } from './delivery'
 import { messengerItems } from '@/lib/messenger/inbox'
@@ -53,7 +53,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
   const castPhotos = { ...Object.fromEntries(cast.flatMap((name, i) => castImages[i] ? [[name, castImages[i]!]] : [])), ...(rec?.photos ?? {}) }
   const items = (rows ?? []).filter(m => m.kind !== 'call_record' || feature('voiceCall') || feature('videoCall'))
   const lastChoice = [...items].reverse().find(item => item.role === 'user' && item.kind === 'messenger')?.chatModel
-  const initialModel = modelOptions.choices.find(choice => choice.id === lastChoice)?.id ?? modelOptions.choices[0]?.id
+  const initialModel = modelOptions.choices.find(choice => choice.id === lastChoice)?.id ?? firstChoice(modelOptions.choices, loaded.adult.turn)
 
   return (
     <ChatModelProvider key={`${sessionId}:${loaded.adult.since !== null}`} initialModel={initialModel} storageKey={`miro:dm-model:character:${loaded.characterId}`} modelChoices={modelOptions.choices.map(choice => choice.id)} capTo={Object.fromEntries(modelOptions.choices.flatMap(choice => choice.capTo ? [[choice.id, choice.capTo]] : []))}><MessengerDelivery key={sessionId} sessionId={sessionId} initial={items}><ChatTheme key={sessionId} sessionId={sessionId}><main id="main" tabIndex={-1} className={`chat-layout`} style={{ outline: 'none', background: 'var(--color-bg)' }}>
