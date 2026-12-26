@@ -120,7 +120,7 @@ describeDb('Reality agency — shared decision and atomic delivery', () => {
       .where(eq(contactProfiles.characterId, character.id))
     await db.insert(userSettings).values({ userId: owner!.id, timeZone: 'Asia/Seoul' })
     const [session] = await db.insert(roleplaySessions).values({ userId: owner!.id, characterId: character.id, worldId: character.worldId,
-      lastInteractionAt: BEFORE, pendingRealityIntent: { channel: 'video_call', reason: 'legacy should not choose this action', urgency: 1 },
+      lastInteractionAt: BEFORE, turnCount: 1, pendingRealityIntent: { channel: 'video_call', reason: 'legacy should not choose this action', urgency: 1 },
     }).returning()
     await db.insert(worldStates).values({ sessionId: session!.id, currentLocation: '공방', currentTime: '오후' })
     await db.insert(relationships).values({ sessionId: session!.id, ...character.initial })
@@ -157,7 +157,7 @@ describeDb('Reality agency — shared decision and atomic delivery', () => {
     await db.update(contactProfiles).set({ routine: { version: 1, source: 'authored', note: null, generatedAt: NOW.toISOString(), blocks: [
       { days: [], start: '00:00', end: '07:00', label: '수면', availability: 'unreachable' },
       { days: [], start: '09:00', end: '18:00', label: '근무', availability: 'busy' }] } }).where(eq(contactProfiles.characterId, characterId))
-    const later = new Date(NOW.getTime() + 5 * 3_600_000) // 19:00 KST
+    const later = new Date(NOW.getTime() + 7 * 3_600_000) // 21:00 KST
     const { calls } = provider({ action: 'wait', life: [
       { at: '2026-09-24T16:30:00+09:00', kind: 'work', summary: '오후 작업 중 손님이 두고 간 우산을 찾아 돌려줬다.', valence: 0.3, intensity: 0.4, shareable: true },
       { at: '2026-09-24T03:00:00+09:00', kind: 'rest', summary: '창밖 소리에 잠이 깼다.', valence: 0, intensity: 0.2, shareable: false },
@@ -321,7 +321,7 @@ describeDb('Reality agency — shared decision and atomic delivery', () => {
     const { id } = await fixture()
     let renders = 0
     provider({ rejectFirst: true, duringRender: async () => {
-      if (++renders === 2) await db.update(roleplaySessions).set({ turnCount: 1 }).where(eq(roleplaySessions.id, id))
+      if (++renders === 2) await db.update(roleplaySessions).set({ turnCount: 2 }).where(eq(roleplaySessions.id, id))
     } })
     expect(await evaluateSession(id, NOW)).toEqual({ outcome: 'skipped', reason: 'state_changed' })
     expect((await stored(id)).contacts).toHaveLength(0)
@@ -369,7 +369,7 @@ describeDb('Reality agency — shared decision and atomic delivery', () => {
     const { id, characterId } = await fixture()
     provider({ duringRender: async () => {
       if (kind === 'contact_disabled') await db.update(contactProfiles).set({ enabled: false }).where(eq(contactProfiles.characterId, characterId))
-      else await db.update(roleplaySessions).set({ turnCount: 1 }).where(eq(roleplaySessions.id, id))
+      else await db.update(roleplaySessions).set({ turnCount: 2 }).where(eq(roleplaySessions.id, id))
     } })
     expect(await evaluateSession(id, NOW)).toEqual({ outcome: 'skipped', reason: 'state_changed' })
     const state = await stored(id)

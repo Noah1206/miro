@@ -73,7 +73,7 @@ describe('chat visible viewport binding', () => {
   afterEach(() => vi.unstubAllGlobals())
   it('tracks keyboard animation and Safari viewport panning, then restores the full room', () => {
     const viewport = Object.assign(new EventTarget(), { height: 800, width: 390, scale: 1, offsetTop: 0, offsetLeft: 0 })
-    const win = Object.assign(new EventTarget(), { visualViewport: viewport, innerHeight: 800, innerWidth: 390, scrollY: 0, scrollTo: vi.fn() })
+    const win = Object.assign(new EventTarget(), { visualViewport: viewport, innerHeight: 800, innerWidth: 390, scrollY: 0, scrollTo: vi.fn(), setTimeout: vi.fn(() => 0) })
     class Textarea { closest() { return {} } }
     const doc = Object.assign(new EventTarget(), { activeElement: new Textarea() as Textarea | null })
     const styles = new Map<string, string>()

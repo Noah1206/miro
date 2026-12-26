@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { db, bankTransferOrders, callSessions, contactProfiles, rechargeGrants, users } from '../packages/db/src'
 import { testDatabaseUrl } from '../tooling/test-database'
-import { confirmConversationPersona, realityCharacter, signUp } from './helpers'
+import { confirmConversationPersona, openRecharge, openViolations, realityCharacter, signUp } from './helpers'
 
 if (!testDatabaseUrl(process.env.DATABASE_URL)) throw new Error('Wallet E2E needs an explicit local test DATABASE_URL')
 // The db workspace owns the existing Drizzle dependency.
@@ -56,10 +56,11 @@ test.beforeEach(async ({ page }) => { await page.addInitScript(() => { Reflect.d
 test('recharge → admin approval → settlement credits once without starting a retired call', async ({ page, browser, request }) => {
   const { userId, sessionId } = await enter(page)
   await page.goto(`${WEB}/my`)
-  await page.getByRole('button', { name: '충전하기', exact: true }).click()
+  await page.getByRole('button', { name: /^알파 충전/ }).click()
   await expect(page.getByRole('dialog', { name: '충전', exact: true })).toBeVisible()
   const a11y = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
-  expect(a11y.violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([])
+  expect(openViolations(a11y.violations).filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([])
+  await openRecharge(page)
   await page.locator('button[value="recharge:e2e_small"]').click()
   await expect(page.locator('[data-bank-order="awaiting"]')).toBeVisible()
   const [placed] = await db.select().from(bankTransferOrders).where(eq(bankTransferOrders.userId, userId))
@@ -69,7 +70,7 @@ test('recharge → admin approval → settlement credits once without starting a
   expect((await request.get(`${WEB}/api/cron/reality`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET ?? 'e2e-cron-secret'}` } })).ok()).toBe(true)
   await page.goto(`${WEB}/recharge`)
   await expect(page.locator('[data-recharge-balance="300"]')).toBeVisible()
-  await expect(page.locator('[data-wallet-history]')).toContainText('토큰 충전')
+  await expect(page.locator('[data-wallet-history]')).toContainText('알파 충전')
   await page.getByRole('button', { name: '전체 내역' }).click()
   await expect(page.getByRole('dialog', { name: 'Miro Pay 전체 내역' })).toContainText('지급 완료')
   expect(await db.select().from(bankTransferOrders).where(eq(bankTransferOrders.userId, userId))).toHaveLength(1)
@@ -80,7 +81,7 @@ test('closing recharge never starts a call when credit arrives later', async ({ 
   const { userId, sessionId } = await enter(page)
   await expect(page.getByRole('button', { name: '통화', exact: true })).toHaveCount(0)
   await page.goto(`${WEB}/my`)
-  await page.getByRole('button', { name: '충전하기', exact: true }).click()
+  await page.getByRole('button', { name: /^알파 충전/ }).click()
   await expect(page.getByRole('dialog', { name: '충전', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '닫기', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -96,15 +97,16 @@ test('a failed recharge balance read can be retried by reopening, without starti
   await page.goto(`${WEB}/my`)
   let fail = true
   await page.route('**/my', route => {
-    if (fail && route.request().method() === 'POST') { fail = false; return route.abort('failed') }
+    if (fail && route.request().method() === 'POST') return route.abort('failed')
     return route.continue()
   })
-  await page.getByRole('button', { name: '충전하기', exact: true }).click()
+  await page.getByRole('button', { name: /^알파 충전/ }).click()
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('잔액을 불러오지 못했어요')
+  fail = false
   await page.getByRole('button', { name: '닫기', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: '충전하기', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: '충전', exact: true })).toContainText('충전할 금액')
+  await page.getByRole('button', { name: /^알파 충전/ }).click()
+  await expect(page.getByRole('dialog', { name: '충전', exact: true })).toContainText('300알파')
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0)
   expect(await db.select().from(callSessions).where(eq(callSessions.sessionId, sessionId))).toHaveLength(0)
 })

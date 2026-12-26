@@ -1,7 +1,7 @@
 import { productionRuntime } from '@miro/config'
 import { and, desc, eq } from 'drizzle-orm'
 import { db, characters, characterVisualIdentities, users } from '@miro/db'
-import { adultCharacter, gateMature, mentionsMinor, type MatureGate } from '@miro/domain'
+import { adultCharacter, gateMature, personaMinor, type MatureGate } from '@miro/domain'
 import { adultModelReady, resolveAdultVerification } from '@miro/providers'
 import { msg } from '@/lib/i18n'
 import { getPersona, getConversationPersona } from '@/lib/persona'
@@ -36,6 +36,6 @@ export async function adultModeGateFor(userId: string, characterId: string, sess
   if (!c || !adultCharacter(c)) return { allowed: false, reason: 'character_not_adult', next: msg('만 19세 이상으로 설정된 캐릭터만 언베일을 켤 수 있어요.') }
   // 내 페르소나가 학생·미성년이면 켜지 않는다(10/3 — 언베일에서 미성년자는 아예 나오지 않게). 매 턴 재판정이라 켠 뒤에 바꿔도 일반 기준으로 돌아간다.
   const persona = sessionId ? await getConversationPersona(userId, sessionId) : await getPersona(userId)
-  if (mentionsMinor(persona?.name) || mentionsMinor(persona?.description)) return { allowed: false, reason: 'persona_minor', next: msg('페르소나가 학생·미성년자로 되어 있으면 언베일을 켤 수 없어요.') }
+  if (personaMinor(persona)) return { allowed: false, reason: 'persona_minor', next: msg('페르소나가 학생·미성년자로 되어 있으면 언베일을 켤 수 없어요.') }
   return gate
 }

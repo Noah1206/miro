@@ -51,15 +51,29 @@ describeDb('archive / reports / account', () => {
     expect(dmPhoto.lastInteractionAt.toISOString()).toBe('2026-01-04T00:00:00.000Z')
   })
 
-  it('filters DM-capable rooms before pagination even when newer chat-only rooms fill a page',async()=>{
+  async function rooms(owner:string,count:number,character:Partial<typeof characters.$inferInsert>,room:(index:number)=>Partial<typeof roleplaySessions.$inferInsert>){
+    const made=await db.insert(characters).values(Array.from({length:count},()=>({ownerId:owner,name:'목록 확인',personality:'test',...character}))).returning({id:characters.id})
+    madeCharacters.push(...made.map(c=>c.id))
+    const madeWorlds=await db.insert(worlds).values(made.map(c=>({characterId:c.id}))).returning({id:worlds.id,characterId:worlds.characterId})
+    const rows=await db.insert(roleplaySessions).values(madeWorlds.map((w,index)=>({userId:owner,characterId:w.characterId,worldId:w.id,...room(index)}))).returning({id:roleplaySessions.id,status:roleplaySessions.status})
+    await db.insert(worldStates).values(rows.map(s=>({sessionId:s.id,currentLocation:'서울',currentTime:'저녁'})))
+    return rows
+  }
+
+  it('lists only the latest room of each character',async()=>{
     const owner=await user(),first=await session(owner)
     const [source]=await db.select().from(roleplaySessions).where(eq(roleplaySessions.id,first.sessionId))
-    const extra=await db.insert(roleplaySessions).values(Array.from({length:25},()=>({userId:owner,characterId:source!.characterId,worldId:source!.worldId,lastInteractionAt:new Date('2026-01-01T00:00:00Z')}))).returning({id:roleplaySessions.id})
-    const [chatCharacter]=await db.insert(characters).values({ownerId:owner,name:'캐릭터챗 전용',personality:'test',experienceType:'chat'}).returning({id:characters.id})
-    madeCharacters.push(chatCharacter!.id)
-    const [chatWorld]=await db.insert(worlds).values({characterId:chatCharacter!.id}).returning({id:worlds.id})
-    const newer=await db.insert(roleplaySessions).values(Array.from({length:27},()=>({userId:owner,characterId:chatCharacter!.id,worldId:chatWorld!.id,lastInteractionAt:new Date('2026-02-01T00:00:00Z')}))).returning({id:roleplaySessions.id})
-    await db.insert(worldStates).values([...extra,...newer].map(s=>({sessionId:s.id,currentLocation:'서울',currentTime:'저녁'})))
+    const [latest]=await db.insert(roleplaySessions).values({userId:owner,characterId:source!.characterId,worldId:source!.worldId,lastInteractionAt:new Date(source!.lastInteractionAt.getTime()+60_000)}).returning({id:roleplaySessions.id})
+    await db.insert(worldStates).values({sessionId:latest!.id,currentLocation:'서울',currentTime:'저녁'})
+    expect((await listSessions(owner)).items.map(s=>s.id)).toEqual([latest!.id])
+    await softDelete(owner,latest!.id)
+    expect((await listSessions(owner)).items.map(s=>s.id)).toEqual([first.sessionId])
+  })
+
+  it('filters DM-capable rooms before pagination even when newer chat-only rooms fill a page',async()=>{
+    const owner=await user(),first=await session(owner)
+    const extra=await rooms(owner,25,{experienceType:'reality'},()=>({lastInteractionAt:new Date('2026-01-01T00:00:00Z')}))
+    await rooms(owner,27,{experienceType:'chat'},()=>({lastInteractionAt:new Date('2026-02-01T00:00:00Z')}))
     const page=await listSessions(owner,{channel:'dm'})
     expect(page.items).toHaveLength(25);expect(page.nextCursor).not.toBeNull()
     const last=await listSessions(owner,{channel:'dm',cursor:page.nextCursor})
@@ -126,14 +140,9 @@ describeDb('archive / reports / account', () => {
   it('pages active and archived sessions in timestamp-and-id order without duplicates', async () => {
     const owner = await user()
     const outsider = await user()
-    const [character] = await db.select({ id: characters.id, worldId: worlds.id }).from(characters)
-      .innerJoin(worlds, eq(worlds.characterId, characters.id)).where(eq(characters.slug, 'thomas')).limit(1)
-    const created = await db.insert(roleplaySessions).values(Array.from({ length: 56 }, (_, index) => ({
-      userId: owner, characterId: character!.id, worldId: character!.worldId,
-      status: index < 28 ? 'active' as const : 'archived' as const,
-      lastInteractionAt: new Date('2026-01-01T00:00:00.000Z'),
-    }))).returning({ id: roleplaySessions.id, status: roleplaySessions.status })
-    await db.insert(worldStates).values(created.map((row) => ({ sessionId: row.id, currentLocation: '런던', currentTime: '저녁' })))
+    const created = await rooms(owner, 56, {}, index => ({
+      status: index < 28 ? 'active' : 'archived', lastInteractionAt: new Date('2026-01-01T00:00:00.000Z'),
+    }))
     await db.update(roleplaySessions).set({ lastInteractionAt: sql`'2026-01-01T00:00:00.000500Z'::timestamptz` })
       .where(eq(roleplaySessions.userId, owner))
     const { sessionId: outsiderSession } = await session(outsider)
@@ -165,13 +174,7 @@ describeDb('archive / reports / account', () => {
 
   it('searches character names across unloaded sessions using literal substrings', async () => {
     const owner = await user()
-    const [character] = await db.select({ id: characters.id, worldId: worlds.id }).from(characters)
-      .innerJoin(worlds, eq(worlds.characterId, characters.id)).where(eq(characters.slug, 'thomas')).limit(1)
-    const recent = await db.insert(roleplaySessions).values(Array.from({ length: 26 }, () => ({
-      userId: owner, characterId: character!.id, worldId: character!.worldId,
-      lastInteractionAt: new Date('2026-02-01T00:00:00.000Z'),
-    }))).returning({ id: roleplaySessions.id })
-    await db.insert(worldStates).values(recent.map((row) => ({ sessionId: row.id, currentLocation: '런던', currentTime: '저녁' })))
+    await rooms(owner, 26, { name: '토마스' }, () => ({ lastInteractionAt: new Date('2026-02-01T00:00:00.000Z') }))
     const [rare] = await db.insert(characters).values({ ownerId: owner, name: 'Hidden%_Name', personality: 'p' }).returning({ id: characters.id })
     const [world] = await db.insert(worlds).values({ characterId: rare!.id }).returning({ id: worlds.id })
     const [older] = await db.insert(roleplaySessions).values({

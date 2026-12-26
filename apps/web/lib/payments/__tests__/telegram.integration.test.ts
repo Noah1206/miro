@@ -24,6 +24,9 @@ describeDb('Telegram deposit request and atomic settlement',()=>{
     const [u]=await db.insert(users).values({email:`tg-${randomUUID()}@miro.dev`}).returning();userIds.push(u!.id)
     const [a]=await db.insert(adminUsers).values({email:`tg-admin-${randomUUID()}@miro.dev`,passwordHash:'test',role}).returning();adminIds.push(a!.id)
     const order=await createBankOrder({userId:u!.id,kind:'recharge',productId:'telegram-test',requestId:randomUUID()})
+    await vi.waitFor(()=>expect(send).toHaveBeenCalledTimes(1))
+    expect(send.mock.calls[0]![1].text).toContain('계좌이체 신청');expect(send.mock.calls[0]![1].reply_markup).toBeUndefined()
+    send.mockClear()
     return{userId:u!.id,adminId:a!.id,order}
   }
   it('sends every intentional request and deduplicates retries of the same request',async()=>{

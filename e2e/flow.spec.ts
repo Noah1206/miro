@@ -21,12 +21,12 @@ test('onboarding cannot finish without the required terms, and ends with the wel
 
   const submit = page.getByRole('button', { name: '시작하기', exact: true })
   await expect(submit).toBeDisabled()
-  // 나이는 앞 단계 생년월일로 확인한다. 언베일 인증과 별개인 일반 가입 약관 5개를 검증한다.
-  const required = ['서비스 이용약관', '개인정보 처리방침', '개인정보 국외 이전 동의', 'AI 생성 콘텐츠 안내', '캐릭터 알림 받기'].map((t) => page.getByRole('checkbox', { name: new RegExp(t) }))
+  // 나이 확인 한 줄과 가입 약관 4개가 필수다. 알림은 선택이다(11/13).
+  const required = ['만 14세 이상', '서비스 이용약관', '개인정보 처리방침', '개인정보 국외 이전 동의', 'AI 생성 콘텐츠 안내'].map((t) => page.getByRole('checkbox', { name: new RegExp(t) }))
   await required[0]!.click()
   await expect(submit).toBeDisabled()            // 하나만으로는 열리지 않는다
   for (const box of required.slice(1, 4)) await box.click()
-  await expect(submit).toBeDisabled()            // 캐릭터 알림도 필수다(2026-10-01) — 테스트 환경은 알림 키가 없어 권한은 묻지 않는다
+  await expect(submit).toBeDisabled()
   await required[4]!.click()
   await expect(submit).toBeEnabled()             // 필수를 모두 체크해야 열린다 (선택 항목은 없어도 된다)
   await required[3]!.click()
@@ -66,41 +66,38 @@ test('the consent sheet opens at sign-up, and agreeing there leaves only the age
   await closeWelcome(page)
 })
 
-test('a visitor can browse before signing in, and lands back where they were', async ({ page }) => {
+test('a visitor reads the opening before signing in, and the first line is sent after sign-up', async ({ page }) => {
   await page.goto(`${BASE}/`)
-  // 로그인 전 헤더에는 로그인 버튼 대신 알림 종(가입 선물 안내)이 있다 — 헤더 로그인 버튼은 뺐다(ff0009a).
-  await expect(page.getByRole('button', { name: '알림, 가입 선물이 기다리고 있어요' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'MIRO 로그인' })).toBeVisible()
 
-  // 상세까지는 로그인 없이 볼 수 있고, 입장할 때 묻는다.
-  await page.locator('a[href="/character/thomas"]').first().click()
-  await expect(page).toHaveURL(/\/character\/thomas/)
-  // 로그인은 화면을 떠나지 않고 시트로 묻는다 — 보던 캐릭터가 뒤에 그대로 남는다.
-  await page.getByRole('button', { name: '로그인하고 시작하기' }).click()
+  // 상세와 대화방의 도입부까지는 로그인 없이 볼 수 있고, 보낼 때 묻는다(11/27).
+  await expect(page.locator('main a[href^="/character/"]').first()).toBeVisible()
+  await page.goto(`${BASE}/character/thomas`)
+  await page.getByRole('button', { name: '대화 시작하기' }).click()
+  await expect(page).toHaveURL(`${BASE}/chat/guest/thomas`)
+  await expect(page.getByText(/비 내리는 저녁/)).toBeVisible()
+  await page.getByRole('textbox', { name: '역할극 입력' }).fill('처음 뵙겠습니다.')
+  await page.getByRole('button', { name: '전송' }).click()
   await expect(page.locator('[data-login-sheet]:visible')).toBeVisible()
-  await expect(page).toHaveURL(/\/character\/thomas/)
-  // 시트의 제공자 버튼이 보던 곳으로 돌아올 next 를 들고 있다.
   await expect(page.locator('[data-login-sheet]:visible [data-login-provider="google"]'))
-    .toHaveAttribute('href', /next=%2Fcharacter%2Fthomas/)
+    .toHaveAttribute('href', /next=%2Fchat%2Fguest%2Fthomas/)
 
-  // signUp 이 로그인 화면부터 진행하므로 시트를 닫고 평소 경로로 들어간다.
-  await page.keyboard.press('Escape')
-  await page.goto(`${BASE}/login?next=${encodeURIComponent('/character/thomas')}`)
+  // 가입을 마치면 진짜 대화방이 열리고, 적어 둔 말이 바로 전송된다.
   await signUp(page, BASE)
-  // 로그인·동의를 마치면 보던 캐릭터로 돌아온다.
-  await expect(page).toHaveURL(/\/character\/thomas/)
-  await expect(page.getByRole('button', { name: '대화 시작하기' })).toBeVisible()
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}/)
+  await expect(page.getByLabel('토마스 대화').getByText('처음 뵙겠습니다.', { exact: true })).toBeVisible()
 })
 
 test('signup through entering a roleplay', async ({ page }) => {
   // 로그인 전에도 홈이 먼저다 — 무엇이 있는지 보여주고 나서 묻는다.
   await page.goto(`${BASE}/`)
-  await expect(page).toHaveURL(/\/home/)
-  await expect(page.getByText('토마스').first()).toBeVisible()
-  // 헤더의 알림 종도 화면을 떠나지 않고 로그인 시트로 묻는다 — 홈이 뒤에 그대로 남고, 돌아올 곳은 홈이다.
-  await page.getByRole('button', { name: '알림, 가입 선물이 기다리고 있어요' }).click()
+  await expect(page).toHaveURL(`${BASE}/`)
+  await expect(page.getByRole('region', { name: '지금 뜨는 이야기' })).toBeVisible()
+  // 헤더의 로그인 버튼도 화면을 떠나지 않고 로그인 시트로 묻는다 — 홈이 뒤에 그대로 남고, 로그인하면 프로필로 간다.
+  await page.getByRole('button', { name: 'MIRO 로그인' }).click()
   await expect(page.locator('[data-login-sheet]:visible')).toBeVisible()
-  await expect(page).toHaveURL(/\/home/)
-  await expect(page.locator('[data-login-sheet]:visible [data-login-provider="google"]')).toHaveAttribute('href', /next=%2Fhome/)
+  await expect(page).toHaveURL(`${BASE}/`)
+  await expect(page.locator('[data-login-sheet]:visible [data-login-provider="google"]')).toHaveAttribute('href', /next=%2Fmy/)
 
   // signUp 이 로그인 화면부터 진행하므로 시트를 닫고 평소 경로로 들어간다. 로그인 화면은 직접 열면 그대로 있다.
   await page.keyboard.press('Escape')
@@ -109,15 +106,11 @@ test('signup through entering a roleplay', async ({ page }) => {
   await signUp(page, BASE)
 
   // 온보딩을 마치면 곧장 홈이다.
-  await expect(page).toHaveURL(/\/home/)
-  // 같은 캐릭터가 여러 행에 등장하므로 첫 번째만 본다.
-  await expect(page.getByText('토마스').first()).toBeVisible()
-  await expect(page.getByText('강태윤').first()).toBeVisible()
-  await expect(page.getByText('히사시').first()).toBeVisible()
-
-  await page.getByText('토마스').first().click()
+  await expect(page).toHaveURL(`${BASE}/`)
+  await page.goto(`${BASE}/search/results?q=${encodeURIComponent('토마스')}`)
+  await page.getByRole('link', { name: /토마스/ }).first().click()
   await expect(page).toHaveURL(/\/character\/thomas/)
-  await expect(page.getByText('고서 복원가')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '토마스', exact: true })).toBeVisible()
   await expect(page.getByText(/비 내리는 저녁/)).toBeVisible()
 
   await page.getByRole('button', { name: '대화 시작하기' }).click()
@@ -141,6 +134,7 @@ test('re-entering the same character continues the existing session', async ({ p
 
   // 다시 들어가도 새 세션을 만들지 않는다
   await page.goto(`${BASE}/character/hisashi`)
-  await page.getByRole('button', { name: '대화 시작하기' }).click()
+  await expect(page.getByRole('button', { name: '새로 대화' })).toBeVisible()
+  await page.getByRole('button', { name: '이어서 대화' }).click()
   await expect(page).toHaveURL(first)
 })

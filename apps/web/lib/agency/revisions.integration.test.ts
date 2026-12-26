@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error
 vi.mock('@/lib/defer', () => ({ afterResponse: async (task: () => Promise<unknown>) => { effects.tasks.push(task) } }))
 // 관계 성격표도 저장 뒤 작업이지만 이 파일은 자율성 컴파일 예약만 센다.
 vi.mock('@/lib/relationship-profile', () => ({ scheduleRelationshipProfile: async () => {} }))
+vi.mock('@/lib/voice-cast', () => ({ scheduleVoiceCast: async () => {} }))
 // Synthetic recorded extraction exercises the actual compiler, lease worker and database; never a paid provider.
 vi.mock('@/lib/simulation/mock-llm', () => ({ resolveRpLLM: (_name: string, context: Record<string, unknown>) => {
   effects.contexts.push(context)
@@ -50,7 +51,7 @@ function form(personality = '약속을 지키고 감정을 절제한다.') {
   const value = new FormData()
   value.set('experienceType', 'reality')
   value.set('creationId', randomUUID())
-  for (const [key, text] of Object.entries({ name: '리비전', title: '소개', personality, mood: '드라마',
+  for (const [key, text] of Object.entries({ name: '리비전', title: '소개', personality, category: '드라마',
     startingContext: '서울의 서점에서 만난다.', worldSetting: '현대 서울의 서점.', jealousy: '50', initiative: '50', emotionalExpression: '50', isPublic: 'on' })) value.set(key, text)
   return value
 }
@@ -153,7 +154,7 @@ describeDb('authored revision save/edit/start lifecycle', () => {
     // Editing before the original compilation finishes must not change the session's source.
     const changed = form('잘못을 인정하고 사과한다.')
     changed.set('jealousy', '80'); changed.set('initiative', '20')
-    changed.set('mood', '미스터리'); changed.append('agencyExplicitField', 'personality.initiative')
+    changed.set('category', '미스터리'); changed.append('agencyExplicitField', 'personality.initiative')
     expect(await updateCharacter(saved.character.id, changed)).toMatch(/^\/character\//)
     const [original, second] = await revisions(saved.character.id)
     expect(original).toEqual(first)

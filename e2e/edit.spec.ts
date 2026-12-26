@@ -47,7 +47,7 @@ test('another user cannot open someone else\'s editor', async ({ page, browser }
 
   const res = await otherPage.goto(`${BASE}/my/characters/${characterId}/edit`)
   // Next streams the not-found boundary with 200 after headers have been sent.
-  await expect(otherPage.getByRole('heading', { name: '404', exact: true })).toBeVisible()
+  await expect(otherPage.getByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeVisible()
   await expect(otherPage.locator('input[name="name"]')).toHaveCount(0)
   await other.close()
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adultCharacter, mentionsMinor, canRetryVerification, gateMature, purgeBefore, verifyRetryAt } from '../safety/mature'
+import { adultCharacter, mentionsMinor, personaMinor, canRetryVerification, gateMature, purgeBefore, verifyRetryAt } from '../safety/mature'
 import { POLICY } from '@miro/config'
 
 describe('mature gate', () => {
@@ -42,6 +42,14 @@ describe('adult character', () => {
     expect(adultCharacter({ age: '30', occupation: '경호원', tagline: '고등학교 동창을 지키는 남자' })).toBe(true)
     expect(mentionsMinor('서울의 고등학생')).toBe(true)
     expect(mentionsMinor('20대 후반 회사원')).toBe(false)
+  })
+  it('reads a persona as a minor from its age field as well as its name and description', () => {
+    const persona = { name: '서연', description: '편집자', age: null as string | null }
+    expect(personaMinor(null)).toBe(false)
+    expect(personaMinor(persona)).toBe(false)
+    for (const age of ['25', '만 19세', '20대 후반', '추정불가', '1000살']) expect(personaMinor({ ...persona, age })).toBe(false)
+    for (const age of ['16', '18살', '만 17세', '고등학생']) expect(personaMinor({ ...persona, age })).toBe(true)
+    expect(personaMinor({ ...persona, description: '열여섯 살 고등학생' })).toBe(true)
   })
 })
 

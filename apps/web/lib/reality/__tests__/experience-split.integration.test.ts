@@ -61,13 +61,13 @@ describeDb('experience split: chat characters never reach Reality paths', () => 
   const pendingOf = async (id: string) =>
     (await db.select({ p: roleplaySessions.pendingRealityIntent }).from(roleplaySessions).where(eq(roleplaySessions.id, id)))[0]!.p
 
-  it('the scheduler claims reality sessions and leaves chat sessions untouched', async () => {
+  it('the scheduler no longer evaluates quiet rooms of either type', async () => {
     const u = await user()
     const chat = await session(u, await character('chat', u))
     const reality = await session(u, await character('reality', u))
     await runRealityScheduler(DAY, DAY)
     expect(await checkedAt(chat)).toBeNull()
-    expect(await checkedAt(reality)).not.toBeNull()
+    expect(await checkedAt(reality)).toBeNull()
   })
 
   it('evaluateSession refuses a chat session and clears any intent left on it', async () => {
@@ -136,7 +136,8 @@ describeDb('experience split: chat characters never reach Reality paths', () => 
     const deleted = await character('reality', owner)
     await db.update(characters).set({ isOfficial: true, isPublic: false }).where(eq(characters.id, official.id))
     await db.update(characters).set({ isOfficial: true, isDraft: true }).where(eq(characters.id, draft.id))
-    await db.update(characters).set({ images: ['https://img.test/1.png', 'https://img.test/2.png'] }).where(eq(characters.id, publicReality.id))
+    const images = Array.from({ length: 9 }, (_, index) => `https://img.test/${index + 1}.png`)
+    await db.update(characters).set({ images }).where(eq(characters.id, publicReality.id))
     await db.update(characters).set({ deletedAt: new Date() }).where(eq(characters.id, deleted.id))
 
     const home = (await homeRows()).flatMap(row => row.items)
@@ -144,7 +145,7 @@ describeDb('experience split: chat characters never reach Reality paths', () => 
       expect(home.filter(item => item.id === included.id)).toHaveLength(1)
       expect(home.find(item => item.id === included.id)?.plays).toBe(0)
     }
-    expect(home.find(item => item.id === publicReality.id)?.images).toEqual(['https://img.test/1.png'])
+    expect(home.find(item => item.id === publicReality.id)?.images).toEqual(images.slice(0, 8))
     for (const excluded of [publicChat, privateReality, draft, deleted]) {
       expect(home.some(item => item.id === excluded.id)).toBe(false)
     }

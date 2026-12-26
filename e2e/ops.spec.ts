@@ -36,7 +36,7 @@ test('chat list: delete with confirmation and empty state', async ({ page }) => 
   await expect(page.locator('[data-session-row]')).toHaveCount(0)
   // 삭제된 대화는 열 수 없다
   await page.goto(`${BASE}/chat/${id}`)
-  await expect(page.getByRole('heading', { name: '404', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: '역할극 입력' })).toHaveCount(0)
 })
 
@@ -89,9 +89,14 @@ test('adult verification: failure locks for 24h; success marks the account verif
   // 9/26 '성인' 토글은 채팅의 사진 요청 버튼과 함께 없어졌다 — 사진 요청 진입점이 새로 정해지면 토글 검증을 되살린다.
 })
 
-test('unverified users never see the mature toggle', async ({ page }) => {
+test('unverified users cannot switch unveil on', async ({ page }) => {
   await signup(page); await roleplay(page)
-  await expect(page.getByLabel('성인')).toHaveCount(0)
+  const unveil = page.getByRole('switch', { name: '언베일 (성인 모드)' })
+  await expect(unveil).not.toBeChecked()
+  await unveil.click({ force: true })
+  await expect(page.getByRole('dialog', { name: '성인 인증' })).toBeVisible()
+  await page.reload()
+  await expect(unveil).not.toBeChecked()
 })
 
 test('account delete: impact shown, then login is refused', async ({ page }) => {

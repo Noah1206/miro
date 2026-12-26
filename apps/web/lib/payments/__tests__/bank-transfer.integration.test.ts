@@ -116,7 +116,7 @@ describeDb('bank transfer orders', () => {
   it('the amount comes from the server catalogue, not the caller', async () => {
     const u = await user()
     const order = await createBankOrder({ userId: u, kind: 'recharge', productId: 'pack_m', depositorName: '홍길동' })
-    expect(order.amountMinor).toBe(7000)
+    expect(order.amountMinor).toBe(6000)
     const [row] = await db.select().from(bankTransferOrders).where(eq(bankTransferOrders.id, order.id))
     expect(row!.units).toBe(800)
     // 주문 접수 뒤 카탈로그가 바뀌어도 접수 당시 조건으로 지급한다.
@@ -124,6 +124,8 @@ describeDb('bank transfer orders', () => {
     await markApproved(order.id)
     await settleApprovedOrders()
     expect(await rechargeBalance(u)).toBe(800)
+    vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify([{ id: 'pack_m', name: 'x', units: 800, priceMinor: 7000, currency: 'KRW' }]))
+    expect((await createBankOrder({ userId: u, kind: 'recharge', productId: 'pack_m', depositorName: '홍길동' })).amountMinor).toBe(7000)
   })
 
   it('refuses an unknown product and an overlong depositor name', async () => {

@@ -92,8 +92,8 @@ describeDb('loadSession event history', () => {
     expect(loaded.snapshot.recentlyResolvedEvents.slice(0, 24).map((event) => event.resolvedAtTurn))
       .toEqual(Array.from({ length: 24 }, (_, index) => 1000 - index))
     expect(loaded.snapshot.recentlyResolvedEvents.at(-1)!.id).toBe(oldCooldownId)
-    expect(loaded.snapshot.recentMessages).toHaveLength(24)
-    expect(loaded.snapshot.recentMessages[0]!.content).toContain('message-576')
+    expect(loaded.snapshot.recentMessages).toHaveLength(60)
+    expect(loaded.snapshot.recentMessages[0]!.content).toContain('message-540')
     expect(loaded.snapshot.recentMessages.at(-1)!.content).toContain('message-599')
     expect(evaluateEligibility({
       candidate: { type: 'jealousy', context: {}, participantNpcIds: [], relevance: 0.9, salience: 0.9 },

@@ -42,7 +42,7 @@ describeDb('creator money flow', () => {
     creator = await user(); payer = await user()
     const [c] = await db.insert(characters).values({ name: '테스트', personality: '테스트', ownerId: creator, isPublic: true, isOfficial: false }).returning()
     character = c!.id
-    await grant(payer, 20_000, 'purchase', 'test')
+    await grant(payer, 40_000, 'purchase', 'test')
   })
   afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs() })
   afterAll(async () => {
@@ -52,26 +52,26 @@ describeDb('creator money flow', () => {
     for (const id of admins) { await db.delete(adminActions).where(eq(adminActions.adminId, id)); await db.delete(adminUsers).where(eq(adminUsers.id, id)) }
   })
 
-  it('splits rewards into earnings (paid part) and wallet (free part), caps a payer per day, skips new accounts', async () => {
-    await turn(payer, character, 1000, true)                       // 전부 유료 → 수익 100
-    expect(await earningsBalance(creator)).toBe(100)
+  it('rewards only the paid part of a turn, caps a payer per day, skips new accounts', async () => {
+    await turn(payer, character, 1000, true)                       // 전부 유료 → 수익 300
+    expect(await earningsBalance(creator)).toBe(300)
     expect(await rechargeBalance(creator)).toBe(0)                 // 수익은 일반 지갑 잔액이 아니다
 
     const free = await user()
     await grant(free, 2000, 'grant', 'welcome', new Date(Date.now() + 86_400_000))
-    await turn(free, character, 500)                                 // 월간 제공·가입 선물만 → 보상 50 은 일반 지갑
-    expect(await earningsBalance(creator)).toBe(100)
-    expect(await rechargeBalance(creator)).toBe(50)
+    await turn(free, character, 500)                                 // 월간 제공·가입 선물만 → 보상 없음
+    expect(await earningsBalance(creator)).toBe(300)
+    expect(await rechargeBalance(creator)).toBe(0)
 
-    await turn(payer, character, 5000, true)                        // 500 이어야 하지만 이 사람 하루 상한 300 - 100 = 200
-    expect(await earningsBalance(creator)).toBe(300)
+    await turn(payer, character, 28_000, true)                      // 8,400 이어야 하지만 이 사람 하루 상한 8,400 - 300 = 8,100
+    expect(await earningsBalance(creator)).toBe(8400)
     await turn(payer, character, 1000, true)                        // 상한 다 참 → 없음
-    expect(await earningsBalance(creator)).toBe(300)
+    expect(await earningsBalance(creator)).toBe(8400)
 
     const fresh = await user(new Date())
     await grant(fresh, 1000, 'purchase', 'test')
     await turn(fresh, character, 1000, true)                        // 가입 3일 미만 → 없음
-    expect(await earningsBalance(creator)).toBe(300)
+    expect(await earningsBalance(creator)).toBe(8400)
   })
 
   it('takes back the reward when the turn charge is cancelled', async () => {
@@ -79,7 +79,7 @@ describeDb('creator money flow', () => {
     await grant(other, 1000, 'purchase', 'test')
     const before = await earningsBalance(creator)
     const id = await turn(other, character, 1000, true)
-    expect(await earningsBalance(creator)).toBe(before + 100)
+    expect(await earningsBalance(creator)).toBe(before + 300)
     await db.transaction(tx => rollbackInTransaction(tx, id, { committed: true }))
     expect(await earningsBalance(creator)).toBe(before)
     expect((await rewardRows(creator)).filter(r => r.externalRef?.startsWith(id))[0]?.status).toBe('revoked')
@@ -116,20 +116,21 @@ describeDb('creator money flow', () => {
     expect((await earningsHistory(creator)).some(e => e.label === '지갑으로 옮김' && e.amount === -200)).toBe(true)
   })
 
-  it('opens payouts on 12/11, rejects overdrafts, and the admin can reject (refund) or mark paid', async () => {
+  it('opens payouts on 12/22, rejects overdrafts, and the admin can reject (refund) or mark paid', async () => {
     vi.stubEnv('MIRO_PII_KEY', Buffer.alloc(32, 7).toString('base64'))
-    await grant(creator, 7000, 'grant', 'creator_cheer')            // 출금 최소(6,000)를 넘기도록 수익을 채운다
-    const form = { userId: creator, tokens: 6000, realName: '홍길동', rrn: '900101-1234567', bank: '카카오뱅크', accountNumber: '3333-01-2345678' }
+    await grant(creator, 70_000, 'grant', 'creator_cheer')          // 출금 최소(60,000)를 넘기도록 수익을 채운다
+    const form = { userId: creator, tokens: 60_000, realName: '홍길동', rrn: '900101-1234567', bank: '카카오뱅크', accountNumber: '3333-01-2345678' }
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-21T03:00:00Z'))
     await expect(requestPayout({ ...form, requestId: randomUUID() })).rejects.toThrow('not_open')
 
-    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-12T03:00:00Z'))
+    vi.setSystemTime(new Date('2026-12-23T03:00:00Z'))
     const earned = await earningsBalance(creator)
     await expect(requestPayout({ ...form, tokens: earned + 1, requestId: randomUUID() })).rejects.toThrow('over_withdrawable')
-    await expect(requestPayout({ ...form, tokens: 5999, requestId: randomUUID() })).rejects.toThrow('below_minimum')
+    await expect(requestPayout({ ...form, tokens: 59_999, requestId: randomUUID() })).rejects.toThrow('below_minimum')
     await expect(requestPayout({ ...form, rrn: '9013011234567', requestId: randomUUID() })).rejects.toThrow('invalid_rrn')
 
     await requestPayout({ ...form, requestId: randomUUID() })
-    expect(await earningsBalance(creator)).toBe(earned - 6000)
+    expect(await earningsBalance(creator)).toBe(earned - 60_000)
     const [first] = await db.select().from(creatorPayouts).where(eq(creatorPayouts.userId, creator))
     expect(first).toMatchObject({ grossKRW: 30_000, incomeTaxKRW: 0, localTaxKRW: 0, netKRW: 30_000, accountNumber: '3333012345678', status: 'requested' })
     expect(first!.rrnSealed).not.toContain('900101')
@@ -141,7 +142,7 @@ describeDb('creator money flow', () => {
     expect(await earningsBalance(creator)).toBe(earned)               // 반려하면 수익으로 돌아온다
     expect(await rejectPayout(admin!.id, first!.id, '두 번')).toBe('stale')
 
-    await requestPayout({ ...form, tokens: earned >= 10_000 ? 10_000 : 6000, requestId: randomUUID() })
+    await requestPayout({ ...form, tokens: 60_000, requestId: randomUUID() })
     const [second] = await db.select().from(creatorPayouts).where(eq(creatorPayouts.status, 'requested'))
     expect(await markPayoutPaid(admin!.id, second!.id, '송금함')).toBe('paid')
     const month = await monthlyWithholding('2026-12')
