@@ -25,7 +25,7 @@ export function CarbonPassTicket({ profile: initial = null }: { profile?: Accoun
         <b className={styles.long}>{left}</b>
         <b className={styles.short}>{t('{days}일', { days })}</b>
       </span>
-      {/* 모자는 이벤트가 끝나는 12/31 까지만 — 마지막 날 받은 무료권은 1/7 까지 이어진다. */}
+      {/* 모자는 12/31 까지만(이벤트는 1/28 까지) — 마지막 날 받은 무료권은 2/4 까지 이어진다. */}
       {Date.now() < XMAS_UNTIL && (
         <svg aria-hidden className={styles.hat} viewBox="0 0 28 23">
           <path d="M4 15.5C4.5 7.5 9.5 1.8 15.5 2.2c4.8.3 8.2 3.6 9 8.3-1.9-1.5-3.9-2-5.5-1.5l1.8 6.5z" fill="#f0344b" />
