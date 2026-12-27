@@ -8,7 +8,7 @@ import { submitSpeech, speechFailure, quoteSpeech } from '@/lib/speech/http'
 import { speechAmount, speechCreditsEnabled } from '@/lib/speech/credits-policy'
 import { betaOn, spendBetaMinute } from '@/lib/speech/beta'
 import { spokenSegments, type SpokenSegment } from '@/lib/voice-text'
-import { feature, MIN_TURN_BALANCE, voicePaused } from '@miro/config'
+import { feature, MIN_TURN_BALANCE, voiceFreeNow, voicePaused } from '@miro/config'
 import { voiceColumns } from '@/lib/voice'
 import { segmentVoice, speechSource } from '@/lib/speech/access'
 import { takeUserQuota, takeVoiceWake } from '@/lib/usage/user-quota'
@@ -82,7 +82,7 @@ async function chargeVoiceMinute(userId: string, used: boolean): Promise<boolean
   const now = Date.now()
   if (used) voiceUserUse.set(userId, now)
   else if (now - (voiceUserUse.get(userId) ?? 0) > 10 * MIN) return true   // 서버를 이 회원 때문에 켜 두는 중이 아니다
-  if (!betaOn()) return true
+  if (!betaOn() || voiceFreeNow()) return true   // 12/27 음성 무료 시간(MIRO_VOICE_FREE)에는 베타를 빼지 않는다
   return spendBetaMinute(userId, Math.floor(now / MIN))
 }
 /**

@@ -225,7 +225,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
             </g>
           </svg>
           <h2 className="t-title-2" tabIndex={-1} data-initial-focus>{t('음성 모드가 켜졌어요')}</h2>
-          <p>{wallet?.beta ? t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 음성을 켜 둔 1분마다 베타 1분이 줄고, 헤더의 스위치로 언제든 끌 수 있어요.') : t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 읽는 대사 100자마다 10알파가 더 들고, 헤더의 스위치로 언제든 끌 수 있어요.')}</p>
+          <p>{wallet?.beta?.free ? t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 지금은 무료 시간이라 베타가 줄지 않고, 헤더의 스위치로 언제든 끌 수 있어요.') : wallet?.beta ? t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 음성을 켜 둔 1분마다 베타 1분이 줄고, 헤더의 스위치로 언제든 끌 수 있어요.') : t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 읽는 대사 100자마다 10알파가 더 들고, 헤더의 스위치로 언제든 끌 수 있어요.')}</p>
         </div>
         <div className={sheetStyles.actions}>
           <Button variant="primary" full pressScale={0.94} onClick={() => setVoiceIntro(false)}

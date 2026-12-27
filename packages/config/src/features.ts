@@ -51,6 +51,17 @@ const PRESET: Record<Mode, Record<FeatureName, boolean>> = {
 /** 음성 서버가 멈춰 있어 음성을 '곧 열림' 으로 보여 주는 동안(운영 env MIRO_VOICE_PAUSED=1). 다시 열 때는 이 값을 지우고 재배포. */
 export const voicePaused = (): boolean => process.env.MIRO_VOICE_PAUSED === '1'
 
+/**
+ * 12/27 사용자: 음성 무료 시간 — 운영 env MIRO_VOICE_FREE="시작,끝"(ISO 시각, 예 2026-12-27T23:00:00+09:00,2026-12-28T01:00:00+09:00).
+ * 끝나기 전이면 그 시간대를 돌려준다(open = 지금 무료). 시작 전에는 홈 공지만 뜨고, 끝나면 저절로 평소대로(베타 차감) — 값은 지우지 않아도 된다.
+ * 값이 없거나 틀리면 null(무료 없음).
+ */
+export const voiceFreeWindow = (now = Date.now()): { from: number; until: number; open: boolean } | null => {
+  const [from = NaN, until = NaN] = (process.env.MIRO_VOICE_FREE ?? '').split(',').map(s => Date.parse(s.trim()))
+  return from < until && now < until ? { from, until, open: now >= from } : null
+}
+export const voiceFreeNow = (now = Date.now()): boolean => !!voiceFreeWindow(now)?.open
+
 export function currentMode(): Mode {
   return process.env.MIRO_MODE === 'alpha' ? 'alpha' : 'production'
 }

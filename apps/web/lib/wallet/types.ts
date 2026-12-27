@@ -22,7 +22,7 @@ export type WalletSnapshot = {
   /** 11/13 카드 결제(포트원 상점 id·결제 채널 키) — 설정이 없으면 null(계좌이체만). */
   card?: { storeId: string; channelKey: string; name: string; email: string } | null
   /** 12/22 베타(음성 전용 재화, 1 베타 = 1분) — 베타 상품을 팔 때만 있다. paused = 음성 서버가 멈춘 동안(충전 시트가 미리 알린다). */
-  beta?: { minutes: number; products: RechargeProduct[]; paused?: boolean } | null
+  beta?: { minutes: number; products: RechargeProduct[]; paused?: boolean; /** 12/27 음성 무료 시간 — 지금은 베타가 줄지 않는다. */ free?: boolean } | null
   order: WalletOrder | null; history: WalletHistory
 }
 export type BalanceActionResult =
