@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
-import { freeChatTurn, resolveChatModel } from '@/lib/ai/chat-models'
+import { freeChatTurn, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
 import { argonPassTurn, CARBON_PASS_MODEL } from '@/lib/usage/creator-reward'
 import { draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { pullImageCodes } from '@/lib/image-codes'
@@ -189,7 +189,7 @@ async function executeTurn(opts: {
     // 12/4 보안: 브라우저가 보낸 상한(tokenCeiling)은 이 모델의 서버 견적 아래로 내릴 수 없다 — 숨은 폼 값을 낮게 고쳐 보내면 최소 차감 대신 그 값만 냈다. 잔액이 견적보다 적으면 잔액이 상한(바로 옆 availableTokens).
     const clientCeiling = opts.tokenCeiling === undefined ? Infinity : Math.max(opts.tokenCeiling, model.quote.maximumTokens)
     const maximumTokens = Math.min(Math.max(model.quote.maximumTokens * thinkScale, model.floorTokens), free ? Infinity : availableTokens, clientCeiling)
-    const maximumUSD = Math.min(model.quote.maximumUSD * thinkScale, maximumTokens * model.pricing.revenueKRWPerToken * model.pricing.costShare / model.pricing.fxKRWPerUSD)
+    const maximumUSD = turnBudgetUSD(model, maximumTokens, thinkScale)
     if (!free && resolveTurnPolicy({ ...policyInput, agencyReady: false }).metered) {
       try { reservation = await measured('chat.usage_reserve', () => reserve({ userId, kind, tokenAmount: Math.min(maximumTokens + (voiceCharged ? VOICE_TOKENS_MAX : 0), availableTokens), idempotencyKey: `turn:${opts.requestId}` })) }
       catch (e) { if (e instanceof UsageExceededError) return { ok: false, reason: 'usage', error: e }; throw e }

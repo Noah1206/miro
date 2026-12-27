@@ -8,7 +8,7 @@ export function chatModelFamily(choice: ChatModelChoice) { return choice.id.repl
 
 /** 11/21 사용자: 모델마다 고르는 이유가 보이게 한 줄 소개 — 이름이 표에 없으면 아래 계열 문구. */
 const MODEL_NOTES: Record<string, string> = {
-  'Claude Sonnet 5.5': msg('속도와 서사력이 고르게 좋은 미로의 기본 모델'),
+  'Claude Sonnet 5.5': msg('속도와 서사력을 균형 있게 갖춘 모델'),
   'Claude Haiku 5.5': msg('가볍고 빠르게 주고받는 대화에 맞는 모델'),
   'Claude Opus 5.5': msg('묘사와 감정선이 가장 깊은 플래그십 모델'),
   'Claude Fable 5.2': msg('캐릭터가 끝까지 흔들리지 않는 롤플레잉 특화 모델'),

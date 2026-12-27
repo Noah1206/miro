@@ -16,6 +16,8 @@ import { HomeViewBeacon, HomeVoiceWake } from './home/view-beacon'
 import { VoiceSoonSheet } from './home/voice-soon-sheet'
 import { ChatSide } from '@/components/chat-side'
 import { feature, voicePaused } from '@miro/config'
+import { JANUARY_PRICE_UP } from '@/lib/ai/chat-models'
+import { CARBON_EVENT_UNTIL } from '@/lib/usage/creator-reward'
 import { knownMinor } from '@/lib/payments/minor'
 
 const SITE = 'https://miroapp.app'
@@ -27,7 +29,7 @@ const homeJsonLd = {
     {
       '@type': 'WebApplication', name: '미로 AI 캐릭터챗', alternateName: 'MIRO', url: SITE, applicationCategory: 'EntertainmentApplication', operatingSystem: 'Web, iOS, Android',
       inLanguage: ['ko', 'en', 'ja', 'zh'], image: `${SITE}/miro-share-v3.png`,
-      description: '성격과 세계관을 가진 AI 캐릭터와 1:1로 대화하고 문자를 주고받는 AI 캐릭터챗. 나만의 캐릭터도 직접 만들 수 있다.',
+      description: '성격과 세계관을 가진 AI 캐릭터와 1:1로 대화하는 AI 캐릭터챗. 나만의 캐릭터도 직접 만들 수 있다.',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
     },
   ],
@@ -96,12 +98,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/12 음성 서버가 멈춘 동안: 음성 모드 예고 시트(이 기기에 한 번, 로그인한 사람만). */}
       {settled && voicePaused() && <VoiceSoonSheet />}
       {/* 12/22 사용자: 공지 한 줄은 배너 위(PC·휴대폰 모두), 내용은 음성 모델 출시. 음성이 멈춘 동안은 '곧 출시', 열면(MIRO_VOICE_PAUSED 삭제) 저절로 '출시'로 바뀐다. */}
-      <TransitionLink href="/create" className={styles.notice}>
+      {/* 12/27 1월 1일 알파 인상(3.8 Flash·Carbon)을 미리 알린다 — 오르는 날까지만, 그 뒤에는 저절로 음성 공지로 돌아간다. */}
+      {Date.now() < JANUARY_PRICE_UP ? <p className={styles.notice}>
+        {/* 12/22 사용자: '공지' 글자 대신 확성기 그림(화면 읽기에는 '공지'로 읽힌다). */}
+        <span className={styles.noticeTag} role="img" aria-label={t('공지')}><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.6 8.8h3.1L16 4.5v13.6l-8.3-4.3H4.6A1.6 1.6 0 0 1 3 12.2v-1.8a1.6 1.6 0 0 1 1.6-1.6Z" /><path d="m7.6 14.2 1.1 4.9h2.7l-.9-3.5M19.4 9.1a4.2 4.2 0 0 1 0 4.4" /></svg></span>
+        {/* 값이 잘리면 공지가 아니다 — 좁은 화면에서는 두 줄로, 숫자 묶음은 한 줄에. */}
+        <span className={styles.noticeText} style={{ whiteSpace: 'normal' }}>{t('1월 1일부터 한 턴: 3.8 Flash 64 → 91, 카본 114 → 233알파').replace(/ → /g, '\u00a0→\u00a0')}</span>
+      </p> : <TransitionLink href="/create" className={styles.notice}>
         {/* 12/22 사용자: '공지' 글자 대신 확성기 그림(화면 읽기에는 '공지'로 읽힌다). */}
         <span className={styles.noticeTag} role="img" aria-label={t('공지')}><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.6 8.8h3.1L16 4.5v13.6l-8.3-4.3H4.6A1.6 1.6 0 0 1 3 12.2v-1.8a1.6 1.6 0 0 1 1.6-1.6Z" /><path d="m7.6 14.2 1.1 4.9h2.7l-.9-3.5M19.4 9.1a4.2 4.2 0 0 1 0 4.4" /></svg></span>
         <span className={styles.noticeText}>{voicePaused() ? t('새 음성 모델이 곧 출시돼요. 만들기에서 캐릭터 목소리를 미리 골라 보세요.') : t('음성 모드가 출시됐어요! 이제 캐릭터가 목소리로 답해요.')}</span>
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
-      </TransitionLink>
+      </TransitionLink>}
       {/* 컴퓨터에서만 보이는 배너 — 헤더 - 배너 - 캐릭터(2026-09-30 요청). */}
       {/* 11/10 사용자: 로그인한 사람에겐 배너 대신 크랙식 추천(들어올 때마다 랜덤 6작품, 표지가 언베일인 작품은 뺀다). 로그인 전엔 가입 선물 배너 그대로. */}
       {/* 11/12 사용자: 로그인 전에도 크랙식 추천(데스크톱 소개 카드의 흐린 배경 포함) — 가입 선물 안내는 로그인 팝업의 선물 카드가 맡는다. */}
@@ -110,7 +118,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
       {/* 12/23 사용자: 작품 배너도 제목까지 넣은 그림 한 장(레퍼런스) — 크리스마스 이벤트 + 일반 작품 4 + 19 작품 4. 19 작품 그림은 노출 없이 잘라 19 토글과 상관없이 넣되, 미성년으로 확인된 회원에게는 뺀다(12/19). */}
       <BannerSlider events={[
-        { href: '/create', src: '/events/creator-carbon-xmas.webp', mobileSrc: '/events/creator-carbon-xmas-mobile-4.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') },
+        ...(Date.now() < CARBON_EVENT_UNTIL ? [{ href: '/create', src: '/events/creator-carbon-xmas.webp', mobileSrc: '/events/creator-carbon-xmas-mobile-4.webp', label: t('제작자 이벤트: 12월 31일까지 작품을 공개하면 카본 7일 무제한 무료') }] : []),
         ...WORK_BANNERS.filter(w => !(minor && w.adult)).map(w => ({ href: `/character/${w.slug}`, src: `/events/work-${w.slug}.webp`, mobileSrc: `/events/work-${w.slug}-mobile.webp`, label: w.title })),
       ]} />
       <HotRanking lists={hotLists} />

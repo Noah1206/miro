@@ -25,8 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   // '음성 캐릭터챗'은 음성 서버가 멈춘 동안 '곧 열려요'로(되는 것처럼 쓰지 않는다).
   // 12/24 사용자: 설명도 탭 제목('미로(MIRO) - 다양한 목소리로 듣는 AI 채팅')과 비슷하게.
   const description = voicePaused()
-    ? '미로(MIRO)에서 성격과 세계관을 가진 AI 캐릭터와 1:1로 대화하고, 문자를 주고받고, 나만의 캐릭터를 직접 만들어 보세요. 다양한 목소리로 듣는 음성 채팅도 곧 열려요.'
-    : '미로(MIRO)에서 다양한 목소리로 듣는 AI 채팅을 즐겨 보세요. 성격과 세계관을 가진 캐릭터와 1:1로 대화하고, 문자를 주고받고, 나만의 캐릭터를 직접 만들 수 있어요.'
+    ? '미로(MIRO)에서 성격과 세계관을 가진 AI 캐릭터와 1:1로 대화하고, 나만의 캐릭터를 직접 만들어 보세요. 다양한 목소리로 듣는 음성 채팅도 곧 열려요.'
+    : '미로(MIRO)에서 다양한 목소리로 듣는 AI 채팅을 즐겨 보세요. 성격과 세계관을 가진 캐릭터와 1:1로 대화하고, 나만의 캐릭터를 직접 만들 수 있어요.'
   return {
     metadataBase: new URL('https://miroapp.app'),
     title: { default: title, template: title }, manifest: '/manifest.json',

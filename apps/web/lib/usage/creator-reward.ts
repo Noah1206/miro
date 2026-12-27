@@ -219,6 +219,8 @@ export async function carbonPassUntil(userId: string, now = Date.now()): Promise
   const [row] = await db.select({ at: characters.publishedAt }).from(characters).where(passWhere(userId)).orderBy(desc(characters.publishedAt)).limit(1)
   return row?.at ? new Date(row.at.getTime() + ARGON_PASS.days * 86_400_000) : null
 }
+/** 이 시각 뒤에 공개하면 무료권이 없다 — 홈 이벤트 배너도 같은 시각에 내려간다(12/27). */
+export const CARBON_EVENT_UNTIL = ARGON_PASS.until
 /** 무료권이 통하는 모델 — 채팅 화면이 이 모델에만 '알파 없이 보내기'를 연다(서버 argonPassTurn 과 같은 기준). */
 export const CARBON_PASS_MODEL = ARGON_PASS.modelId
 /** 공개 완료 안내용 — 지금 카본 무료를 받는 중인지. */

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ModelRegistry, AIOrchestrator } from '@miro/providers'
+import { ModelRegistry, AIOrchestrator, TurnMeter } from '@miro/providers'
 import { POLICY } from '@miro/config'
-import { chatModelOptions, resolveChatModel } from '../chat-models'
+import { JANUARY_PRICE_UP, chatModelOptions, resolveChatModel, turnBudgetUSD } from '../chat-models'
 const plan = vi.hoisted(() => vi.fn(async () => 'free'))
 const pass = vi.hoisted(() => vi.fn(async () => false))
 vi.mock('@/lib/usage/creator-reward', () => ({ CARBON_PASS_MODEL: 'basic', carbonPassActive: pass }))
@@ -18,6 +18,27 @@ const models = [
 beforeEach(() => { plan.mockResolvedValue('free'); vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify(models)); vi.stubEnv('MIRO_CHAT_MODEL_ID', ''); vi.stubEnv('MIRO_AGENCY_VERIFY_MODEL_ID', '') })
 afterEach(() => vi.unstubAllEnvs())
 describe('chat model choice', () => {
+  it('raises 3.8 Flash and Carbon only from the announced day (the home notice says 64 → 91, 114 → 233), and 500 Alpha still starts a turn', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'k')
+    const big = { maxContextTokens: 1048576, maxOutputTokens: 8192, provider: 'gemini' as const }
+    vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify([
+      { ...models[0], ...big, id: 'gemini-flash', providerModelId: 'gemini-3.8-flash', inputCost: 0.75, outputCost: 3.75, cachedInputCost: 0.075, priceChanges: [{ effectiveAt: '2027-01-01T00:00:00Z', inputCost: 1.5, outputCost: 7.5, cachedInputCost: 0.15 }] },
+      { ...models[0], ...big, id: 'gemini-carbon', providerModelId: 'gemini-4-carbon', inputCost: 4, outputCost: 20, cachedInputCost: 0.2 }]))
+    const at = async <T>(now: number, run: () => Promise<T>) => { vi.useFakeTimers({ now, toFake: ['Date'] }); try { return await run() } finally { vi.useRealTimers() } }
+    const typical = async () => { const { choices } = await chatModelOptions(''); return ['scene', 'plus'].flatMap(l => ['gemini-flash', 'gemini-carbon'].map(k => choices.find(c => c.id === `model:${k}:${l}`)?.typicalTokens)) }
+    expect(await at(JANUARY_PRICE_UP - 1, typical)).toEqual([62, 108, 64, 114])
+    expect(await at(JANUARY_PRICE_UP + 10 * 3_600_000, typical)).toEqual([86, 221, 91, 233])
+    // 긴 방(지시문·대화 4만 7천 자)도 잔액 500 이면 시작한다. 잔액이 한 턴 상한보다 적으면 예전처럼 잔액만큼만.
+    await at(JANUARY_PRICE_UP + 10 * 3_600_000, async () => {
+      for (const key of ['gemini-flash', 'gemini-carbon']) {
+        const m = await resolveChatModel('', `model:${key}:plus`)
+        const definition = new ModelRegistry(JSON.parse(process.env.MIRO_MODEL_REGISTRY!)).get(key)
+        const starts = (balance: number) => new TurnMeter(turnBudgetUSD(m, balance), m.quote.maxInputTokens, m.quote.maxOutputTokens).reserve({ system: '가'.repeat(47_000), prompt: '', maxTokens: m.tier.maxOutputTokens } as never, definition) !== null
+        expect(starts(500)).toBe(true)
+        expect(starts(50)).toBe(false)
+      }
+    })
+  })
   it('serves MIRO and ECHO from the same model', async () => {
     plan.mockResolvedValue('pro')
     const miro = await resolveChatModel('u', 'miro')
