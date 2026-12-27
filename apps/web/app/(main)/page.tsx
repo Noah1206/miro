@@ -107,7 +107,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         {/* 12/22 사용자: '공지' 글자 대신 확성기 그림(화면 읽기에는 '공지'로 읽힌다). */}
         <span className={styles.noticeTag} role="img" aria-label={t('공지')}><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.6 8.8h3.1L16 4.5v13.6l-8.3-4.3H4.6A1.6 1.6 0 0 1 3 12.2v-1.8a1.6 1.6 0 0 1 1.6-1.6Z" /><path d="m7.6 14.2 1.1 4.9h2.7l-.9-3.5M19.4 9.1a4.2 4.2 0 0 1 0 4.4" /></svg></span>
         {/* 값이 잘리면 공지가 아니다 — 좁은 화면에서는 두 줄로, 숫자 묶음은 한 줄에. */}
-        <span className={styles.noticeText} style={{ whiteSpace: 'normal' }}>{t('1월 1일부터 한 턴: 3.8 Flash 64 → 91, 카본 114 → 233알파').replace(/ → /g, '\u00a0→\u00a0')}</span>
+        <span className={styles.noticeText} style={{ whiteSpace: 'normal' }}>{t('1월 1일부터 한 턴: 3.8 Flash 66 → 91, 카본 114 → 233알파').replace(/ → /g, '\u00a0→\u00a0')}</span>
       </p> : termsChange ? <TransitionLink href="/terms/revisions" className={styles.notice}>
         <span className={styles.noticeTag} role="img" aria-label={t('공지')}><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.6 8.8h3.1L16 4.5v13.6l-8.3-4.3H4.6A1.6 1.6 0 0 1 3 12.2v-1.8a1.6 1.6 0 0 1 1.6-1.6Z" /><path d="m7.6 14.2 1.1 4.9h2.7l-.9-3.5M19.4 9.1a4.2 4.2 0 0 1 0 4.4" /></svg></span>
         <span className={styles.noticeText} style={{ whiteSpace: 'normal' }}>{t('{date}부터 이용약관이 바뀌어요.', { date: new Date(`${termsChange.to}T00:00:00+09:00`).toLocaleDateString(INTL_LOCALE[language], { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }) })}</span>
