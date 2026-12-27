@@ -122,11 +122,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/10 사용자: 로그인한 사람에겐 배너 대신 크랙식 추천(들어올 때마다 랜덤 6작품, 표지가 언베일인 작품은 뺀다). 로그인 전엔 가입 선물 배너 그대로. */}
       {/* 11/12 사용자: 로그인 전에도 크랙식 추천(데스크톱 소개 카드의 흐린 배경 포함) — 가입 선물 안내는 로그인 팝업의 선물 카드가 맡는다. */}
       {/* 11/23 뺐다가 11/24 사용자 "배너 있어야 해" 로 되살림 — 좌우로 넘기는 작품 카드(휴대폰은 가운데 카드만). */}
-      {/* 11/25 사용자: 배너는 한 장 — 창작자 카본 무료 이벤트(12/1~12/7, 12/8 사용자: 2차 12/14 까지·무제한 — 배너 날짜 12.8~12.14, 12/11 사용자: 12/31 까지 연장 → wide-5, 12/22 사용자: 크리스마스 배너 가로형 1800×643 → creator-carbon-xmas, 12/27 사용자: 날짜만 12.28~1.28 로 → -2·-mobile-5, 같은 날 밤 사용자: 크리스마스가 지나 옷은 흰 니트·글자는 '제작·이식 이벤트'로 → creator-carbon-knit). 누르면 만들기. 예전 작품 카드 배너(HomeHero)는 hero.tsx 에 그대로 있다. */}
+      {/* 11/25 사용자: 배너는 한 장 — 창작자 카본 무료 이벤트(12/1~12/7, 12/8 사용자: 2차 12/14 까지·무제한 — 배너 날짜 12.8~12.14, 12/11 사용자: 12/31 까지 연장 → wide-5, 12/22 사용자: 크리스마스 배너 가로형 1800×643 → creator-carbon-xmas, 12/27 사용자: 날짜만 12.28~1.28 로 → -2·-mobile-5, 같은 날 밤 사용자: 크리스마스가 지나 옷은 흰 니트·글자는 '제작·이식 이벤트'로, 캐릭터가 Carbon 7일 무료권을 손에 쥔 그림으로 → creator-carbon-ticket). 누르면 만들기. 예전 작품 카드 배너(HomeHero)는 hero.tsx 에 그대로 있다. */}
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
       {/* 12/23 사용자: 작품 배너도 제목까지 넣은 그림 한 장(레퍼런스) — 크리스마스 이벤트 + 일반 작품 4 + 19 작품 4. 19 작품 그림은 노출 없이 잘라 19 토글과 상관없이 넣되, 미성년으로 확인된 회원에게는 뺀다(12/19). */}
       <BannerSlider events={[
-        ...(Date.now() < CARBON_EVENT_UNTIL ? [{ href: '/create', src: '/events/creator-carbon-knit.webp', mobileSrc: '/events/creator-carbon-knit-mobile.webp', label: t('제작자 이벤트: 1월 28일까지 작품을 공개하면 카본 7일 무제한 무료') }] : []),
+        ...(Date.now() < CARBON_EVENT_UNTIL ? [{ href: '/create', src: '/events/creator-carbon-ticket.webp', mobileSrc: '/events/creator-carbon-ticket-mobile.webp', label: t('제작자 이벤트: 1월 28일까지 작품을 공개하면 카본 7일 무제한 무료') }] : []),
         ...WORK_BANNERS.filter(w => !(minor && w.adult)).map(w => ({ href: `/character/${w.slug}`, src: `/events/work-${w.slug}.webp`, mobileSrc: `/events/work-${w.slug}-mobile.webp`, label: w.title })),
       ]} />
       <HotRanking lists={hotLists} />
