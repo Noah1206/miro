@@ -40,7 +40,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         {/* 온보딩을 마치고 가입 보상을 받은 직후 한 번 — 알림 시트가 먼저 끝난 뒤에 가운데 팝업으로 뜬다. */}
         {user && <WelcomePopup units={WELCOME_GRANT.units} validDays={WELCOME_GRANT.validDays} />}
         {/* 로그인에 성공한 직후 한 번 알림을 켜자고 묻는다 — 그냥 들어왔을 때는 띄우지 않는다(11/13). */}
-        {user && <PushSubscribe autoPrompt vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} name={t('캐릭터')} />}
+        {user && <PushSubscribe autoPrompt vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />}
         {/* 11/21 사용자: 첫 접속에 반쯤 그려진 화면 대신 점만 — 화면이 살아나면 걷힌다. */}
         <HydrationCover />
         <FeedbackButton signedIn={!!user} unread={supportUnread} open={supportOpen()} hours={t('평일 {from}~{to}시', { from: SUPPORT_HOURS.from, to: SUPPORT_HOURS.to })} />

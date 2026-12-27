@@ -14,8 +14,7 @@ import { useT } from '@/lib/i18n/client'
 type Status = 'checking' | 'unsupported' | 'ios_install' | 'unconfigured' | 'prompt' | 'subscribed' | 'denied' | 'working'
 
 /**
- * 캐릭터가 앱 밖에서 먼저 연락할 수 있게. 미로 캐릭터 대화방에 붙는다.
- * 앱 밖 연락을 끄는 설정은 없다 (2026-09-24 결정) — 남은 건 브라우저 권한뿐이라, 구독될 때까지 여기서 묻는다.
+ * 댓글·응원·보상·문의 답장 소식을 기기 알림으로. 캐릭터가 먼저 보내던 연락은 12/7 에 없앴다(12/27 문구도 맞춤).
  * 이미 허용된 기기는 묻지 않고 구독을 서버와 다시 맞춘다(다른 계정으로 바뀌었거나 서버가 실패로 표시한 경우).
  * iOS Safari 는 홈 화면에 추가된 PWA 에서만 Push 를 허용한다.
  */
@@ -44,7 +43,7 @@ export async function subscribeToPush(vapidPublicKey: string): Promise<boolean> 
  * autoPrompt: 로그인에 성공한 직후 한 번 팝업으로 묻는다(2026-09-29 결정, 11/13 '들어오자마자'에서 '로그인 성공 직후'로). 이때는 줄을 그리지 않고
  * 팝업만 띄우며, iPhone 미설치·차단 상태도 한 번은 알려 준다.
  */
-export function PushSubscribe({ vapidPublicKey, name, autoPrompt = false }: { vapidPublicKey: string | null; name: string; autoPrompt?: boolean }) {
+export function PushSubscribe({ vapidPublicKey, autoPrompt = false }: { vapidPublicKey: string | null; autoPrompt?: boolean }) {
   const [status, setStatus] = useState<Status>('checking')
   const [ask, setAsk] = useState(false)
   const deniedToast = useRef(false)
@@ -134,22 +133,22 @@ export function PushSubscribe({ vapidPublicKey, name, autoPrompt = false }: { va
     setAsk(false); if (!quiet) setStatus('working')
     try {
       const ok = await subscribeToPush(vapidPublicKey)
-      setStatus(ok ? 'subscribed' : 'prompt'); if (ok && !quiet) toast(t('이제 먼저 연락이 올 수 있어요.'), 'relationship')
+      setStatus(ok ? 'subscribed' : 'prompt'); if (ok && !quiet) toast(t('이제 알림을 받을 수 있어요.'), 'relationship')
     } catch { setStatus(Notification.permission === 'denied' ? 'denied' : 'prompt') }
   }
 
   // 확인 중이거나, 미구성(개발·E2E)·미지원 브라우저라 사용자가 할 일이 없으면 대화 화면에 그리지 않는다.
   if (autoPrompt) return (
     <>
-      <PushSheet kind="ask" open={ask} onClose={() => { setAsk(false); markPushPromptDone() }} name={name} working={status === 'working'} onAllow={() => subscribe()} />
-      <PushSheet kind={status === 'ios_install' ? 'ios_install' : status === 'subscribed' ? 'on' : 'denied'} open={guide} onClose={() => { setGuide(false); markPushPromptDone() }} name={name} />
+      <PushSheet kind="ask" open={ask} onClose={() => { setAsk(false); markPushPromptDone() }} working={status === 'working'} onAllow={() => subscribe()} />
+      <PushSheet kind={status === 'ios_install' ? 'ios_install' : status === 'subscribed' ? 'on' : 'denied'} open={guide} onClose={() => { setGuide(false); markPushPromptDone() }} />
     </>
   )
   // 11/4 사용자: iPhone '홈 화면에 추가' 안내 줄은 채팅방에 띄우지 않는다.
   if (status === 'checking' || status === 'unsupported' || status === 'unconfigured' || status === 'subscribed' || status === 'ios_install') return null
   const text: Record<Exclude<Status, 'checking' | 'unsupported' | 'unconfigured' | 'subscribed'>, string> = {
-    ios_install: t('iPhone에서는 공유 → 홈 화면에 추가한 뒤 알림을 켜야 {name}의 연락을 받을 수 있어요.', { name }),
-    prompt: t('앱을 닫아도 {name}의 연락을 받으려면', { name }),
+    ios_install: t('iPhone에서는 공유 → 홈 화면에 추가한 뒤 알림을 켜야 소식을 받을 수 있어요.'),
+    prompt: t('앱을 닫아도 댓글·응원·보상 소식을 받으려면'),
     denied: t('알림이 차단되어 있습니다. 브라우저 설정에서 허용해 주세요.'),
     working: t('확인 중…'),
   }
@@ -161,16 +160,16 @@ export function PushSubscribe({ vapidPublicKey, name, autoPrompt = false }: { va
         <span className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{text[status]}</span>
         {status === 'prompt' && <Button size="sm" variant="secondary" type="button" onClick={() => setAsk(true)}>{t('알림 켜기')}</Button>}
       </div>
-      <PushSheet kind="ask" open={ask} onClose={() => setAsk(false)} name={name} working={status === 'working'} onAllow={() => subscribe()} />
+      <PushSheet kind="ask" open={ask} onClose={() => setAsk(false)} working={status === 'working'} onAllow={() => subscribe()} />
     </>
   )
 }
 
 const COPY = {
-  ask: { title: msg('먼저 연락이 올 수 있게'), line: msg('앱을 닫아 두어도 {name}의 연락을 알림으로 받아요.') },
+  ask: { title: msg('새 소식을 알림으로 받아보세요'), line: msg('앱을 닫아 두어도 댓글·응원·보상 소식을 알려 드려요.') },
   denied: { title: msg('알림이 꺼져 있어요'), line: msg('브라우저 설정에서 이 사이트의 알림을 허용해 주세요.') },
   ios_install: { title: msg('홈 화면에 추가해 주세요'), line: msg('iPhone은 공유 → 홈 화면에 추가 → 홈 화면의 MIRO로 열어야 알림을 받을 수 있어요.') },
-  on: { title: msg('알림이 켜져 있어요'), line: msg('캐릭터가 먼저 연락하면 알림으로 알려 드려요.') },
+  on: { title: msg('알림이 켜져 있어요'), line: msg('앱을 닫아 두어도 댓글·응원·보상 소식을 알려 드려요.') },
 } as const
 
 /**
@@ -191,8 +190,8 @@ export function settingsPath(): string {
 }
 
 /** 지갑 시트와 같은 모양: 가운데 아이콘·제목·한 줄, 아래 버튼. 묻는 시트는 '알림 받기' 와 작은 '나중에', 안내 시트는 주황 '확인'(9/30 요청). */
-function PushSheet({ kind, open, onClose, name, working = false, onAllow }: {
-  kind: keyof typeof COPY; open: boolean; onClose: () => void; name: string; working?: boolean; onAllow?: () => void
+function PushSheet({ kind, open, onClose, working = false, onAllow }: {
+  kind: keyof typeof COPY; open: boolean; onClose: () => void; working?: boolean; onAllow?: () => void
 }) {
   const copy = COPY[kind]
   const t = useT()
@@ -206,7 +205,7 @@ function PushSheet({ kind, open, onClose, name, working = false, onAllow }: {
           {/* 첫 초점은 제목에 — 닫기 버튼에 주면 열리자마자 초점 테두리가 그려진다. 스크린 리더는 제목부터 읽는다. */}
           <h2 className="t-title-2" tabIndex={-1} data-initial-focus style={kind === 'denied' ? { fontSize: 18, fontWeight: 600 } : undefined}>{t(copy.title)}</h2>
           {/* 설명은 한 줄만(9/30 요청) — '설정 방법 보기' 를 누르면 그 줄이 이 브라우저의 켜는 길로 바뀐다. */}
-          <p className={how ? styles.path : undefined} role={how ? 'status' : undefined} style={kind === 'denied' ? { fontSize: 13 } : undefined}>{how ? t(how) : t(copy.line, { name })}</p>
+          <p className={how ? styles.path : undefined} role={how ? 'status' : undefined} style={kind === 'denied' ? { fontSize: 13 } : undefined}>{how ? t(how) : t(copy.line)}</p>
         </div>
         <div className={styles.actions}>
           {onAllow ? <>

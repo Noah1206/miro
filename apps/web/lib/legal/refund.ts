@@ -1,12 +1,15 @@
 import type { LegalDoc } from './index'
 import { operatorEmail } from './operator'
+import { revisionEffective } from './revisions'
 
 /**
  * 취소·환불 규정(2026-10-05) — 약관 제10조 ③(주문·입금)과 제11조(청약철회·환불)를 결제 전에 보기 쉽게 모은 문서.
  * 전자상거래법 제13조 ②(계약 전 청약철회 조건·방법 표시)와 제17조를 따른다. 약관과 다른 기준을 두지 않는다 — 기준을 바꾸려면 약관(service.ts)부터 개정한다.
  * 충전 시트(components/wallet/provider.tsx)와 바닥글(SiteFooter)이 이 문서로 연결한다.
  */
-export const REFUND_POLICY: Pick<LegalDoc, 'intro' | 'sections'> = {
+export const refundPolicy = (now = new Date()): Pick<LegalDoc, 'intro' | 'sections'> => {
+  const alphaChat = revisionEffective('service', '2027-01-31', now)   // 약관 제8·10조 개정과 함께
+  return {
   intro: '알파·베타 충전의 주문 취소·청약철회·환불 기준입니다. 「서비스 이용약관」 제10조·제11조의 내용을 보기 쉽게 모은 것으로, 약관과 다르게 적용되지 않습니다.',
   sections: [
     {
@@ -24,7 +27,7 @@ export const REFUND_POLICY: Pick<LegalDoc, 'intro' | 'sections'> = {
         { important: '② 이미 사용한 알파는 디지털콘텐츠 제공이 시작된 것이므로 청약철회를 할 수 없습니다(「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항 제5호). 운영자는 이 사실을 충전 화면과 이 규정으로 미리 알립니다.' },
         '③ 서비스 장애나 운영자의 실수로 알파를 쓰지 못했거나 잘못 지급·차감된 경우에는 기간과 관계없이 그만큼 환불하거나 다시 지급합니다.',
         '④ 서비스 내용이 표시·광고와 다르거나 계약 내용과 다르게 제공된 경우에는 제공받은 날부터 3개월 안에, 그 사실을 안 날 또는 알 수 있었던 날부터 30일 안에 청약을 철회할 수 있습니다.',
-        { important: '⑤ 월간 제공량과 가입 선물 등 무료로 받은 알파는 환불 대상이 아닙니다.' },
+        { important: `⑤ ${alphaChat ? '가입 선물과 출석 보상' : '월간 제공량과 가입 선물'} 등 무료로 받은 알파는 환불 대상이 아닙니다.` },
         '⑥ 민법상 미성년자가 법정대리인의 동의 없이 결제한 경우, 본인이나 법정대리인은 그 계약을 취소할 수 있습니다.',
         { important: '⑦ 음성 모드 전용 이용 단위인 베타(1베타 = 음성 모드 1분)도 같은 기준을 따릅니다. 충전한 날부터 7일 안에는 쓰지 않고 남은 베타를 환불받을 수 있고, 이미 쓴 베타는 환불 대상이 아닙니다.' },
       ],
@@ -45,4 +48,5 @@ export const REFUND_POLICY: Pick<LegalDoc, 'intro' | 'sections'> = {
       ],
     },
   ],
+  }
 }

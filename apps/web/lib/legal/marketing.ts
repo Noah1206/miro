@@ -1,12 +1,15 @@
 import type { LegalDoc } from './index'
 import { operatorEmail, operatorName } from './operator'
+import { revisionEffective } from './revisions'
 
 /**
  * 광고성 정보 수신 동의·야간 수신 동의 — 정보통신망법 제50조(사전 동의, 야간 별도 동의, 표시 의무, 14일 결과 통지,
  * 2년 재확인)와 시행령 제61~62조의3, 개인정보 보호법 제22조(홍보 목적 이용은 구분해 동의, 거부해도 서비스 제한 없음).
  * 지금 광고를 보내는 기능은 없다(2026-09-30) — 보내게 되면 이 문서대로 보내야 한다.
  */
-export const MARKETING_CONSENT: Pick<LegalDoc, 'intro' | 'sections'> = {
+export const marketingConsent = (now = new Date()): Pick<LegalDoc, 'intro' | 'sections'> => {
+  const alphaChat = revisionEffective('service', '2027-01-31', now)   // 약관 제8·10조 개정과 함께
+  return {
   intro: '선택 항목입니다. 동의하지 않아도 MIRO의 모든 기능을 똑같이 이용할 수 있습니다.',
   sections: [
     {
@@ -25,7 +28,7 @@ export const MARKETING_CONSENT: Pick<LegalDoc, 'intro' | 'sections'> = {
           '앱 알림(푸시)으로 보냅니다. 기기의 알림 허용은 광고 수신 동의와 다르며, 알림을 허용했더라도 이 동의가 없으면 광고를 보내지 않습니다.',
           '광고에는 맨 앞에 "(광고)"를, 보내는 사람(MIRO)의 이름과 연락처, 무료로 수신을 거부하는 방법을 함께 적습니다.',
           '오후 9시부터 다음 날 오전 8시 사이에는 「야간 광고성 정보 수신 동의」를 따로 한 경우에만 보냅니다.',
-          '캐릭터가 대화 중에 먼저 보내는 문자는 광고가 아니며, 이 동의와 관계없습니다.',
+          ...(alphaChat ? [] : ['캐릭터가 대화 중에 먼저 보내는 문자는 광고가 아니며, 이 동의와 관계없습니다.']),
         ] },
       ],
     },
@@ -41,6 +44,7 @@ export const MARKETING_CONSENT: Pick<LegalDoc, 'intro' | 'sections'> = {
       blocks: ['운영자는 동의한 날부터 2년마다 보내는 사람의 이름, 동의한 사실과 날짜, 동의를 유지하거나 철회하는 방법을 알려 동의를 유지할지 확인합니다.'],
     },
   ],
+  }
 }
 
 export const NIGHT_MARKETING_CONSENT: Pick<LegalDoc, 'intro' | 'sections'> = {

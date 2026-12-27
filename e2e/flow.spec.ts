@@ -56,7 +56,7 @@ test('the consent sheet opens at sign-up, and agreeing there leaves only the age
   await page.getByRole('button', { name: '다음' }).click()
   await page.getByRole('radio', { name: '밝히지 않음' }).click()
   await page.getByRole('button', { name: '다음' }).click()
-  await expect(page.getByRole('heading', { name: '캐릭터의 연락을 받아보세요' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '새 소식을 알림으로 받아보세요' })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: /서비스 이용약관/ })).toHaveCount(0)
   const submit = page.getByRole('button', { name: '시작하기', exact: true })
   await expect(submit).toBeDisabled()

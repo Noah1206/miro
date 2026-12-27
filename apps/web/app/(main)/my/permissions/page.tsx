@@ -33,12 +33,12 @@ export default async function PermissionsPage() {
   return (
     <SettingsPage title={t('권한')} back="/my/settings">
       <Stagger className="stack pc-cols" style={{ gap: 10 }}>
-        {/* 알림: 캐릭터가 앱 밖에서 먼저 연락하는 길. 이 기기에서 켜고, 켠 기기 전부에 확인용 알림을 보내 볼 수 있다 (2026-09-29). */}
+        {/* 알림: 댓글·응원·보상·문의 답장 소식. 이 기기에서 켜고, 켠 기기 전부에 확인용 알림을 보내 볼 수 있다 (2026-09-29). */}
         <StaggerItem>
           <section data-push-section style={{ padding: 18, background: 'var(--color-surface-1)', borderRadius: 'var(--radius-lg)' }}>
             <h2 style={{ fontSize: 16, fontWeight: 450 }}>{t('알림')}</h2>
             <p data-push-devices={devices?.n ?? 0} className="t-caption" style={{ margin: '8px 0 12px', color: 'var(--color-text-secondary)' }}>{t('알림을 켠 기기 · {n}대', { n: devices?.n ?? 0 })}</p>
-            <PushSubscribe vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} name={t('캐릭터')} />
+            <PushSubscribe vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />
             <TestPushButton />
           </section>
         </StaggerItem>

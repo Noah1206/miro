@@ -1,12 +1,12 @@
 import { msg } from '@/lib/i18n'
 import { ADULT_POLICY } from './adult'
-import { AI_NOTICE } from './ai'
-import { MARKETING_CONSENT, NIGHT_MARKETING_CONSENT } from './marketing'
+import { aiNotice } from './ai'
+import { marketingConsent, NIGHT_MARKETING_CONSENT } from './marketing'
 import { privacyPolicy } from './privacy'
-import { REFUND_POLICY } from './refund'
+import { refundPolicy } from './refund'
 import { effectiveVersion } from './revisions'
 import { serviceTerms } from './service'
-import { TRANSFER_CONSENT } from './transfer'
+import { transferConsent } from './transfer'
 
 /**
  * 약관/개인정보 기준 버전(= 시행일). 개정은 revisions.ts 에 적고, 시행일이 지나면 termsVersion()/privacyVersion() 이 그 날짜를 돌려준다.
@@ -44,11 +44,11 @@ export function legalDocs(now = new Date()): Record<LegalKey, LegalDoc> {
   return {
     service: { title: LEGAL_TITLES.service, version: terms, ...serviceTerms(now) },
     privacy: { title: LEGAL_TITLES.privacy, version: privacy, ...privacyPolicy(now) },
-    refund: { title: LEGAL_TITLES.refund, version: terms, ...REFUND_POLICY },
-    transfer: { title: LEGAL_TITLES.transfer, version: privacy, ...TRANSFER_CONSENT },
-    ai: { title: LEGAL_TITLES.ai, version: terms, ...AI_NOTICE },
+    refund: { title: LEGAL_TITLES.refund, version: terms, ...refundPolicy(now) },
+    transfer: { title: LEGAL_TITLES.transfer, version: privacy, ...transferConsent(now) },
+    ai: { title: LEGAL_TITLES.ai, version: terms, ...aiNotice(now) },
     adult: { title: LEGAL_TITLES.adult, version: terms, ...ADULT_POLICY },
-    marketing: { title: LEGAL_TITLES.marketing, version: privacy, ...MARKETING_CONSENT },
+    marketing: { title: LEGAL_TITLES.marketing, version: privacy, ...marketingConsent(now) },
     'night-marketing': { title: LEGAL_TITLES['night-marketing'], version: privacy, ...NIGHT_MARKETING_CONSENT },
   }
 }

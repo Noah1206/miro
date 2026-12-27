@@ -31,7 +31,7 @@ const TERMS = [
   { key: 'transfer', title: msg('[필수] 개인정보 국외 이전 동의'), sub: msg('AI 응답 생성 등을 위해 개인정보가 국외 업체에서 처리돼요'), href: '/terms/transfer' },
   { key: 'ai', title: msg('[필수] AI 생성 콘텐츠 안내'), href: '/terms/ai' },
   // 브라우저 알림 권한 — 선택(11/13 사용자: 필수였을 때 가입 중 이탈이 컸다). 켜면 그 자리에서 권한을 묻고, 안 켜도 가입은 끝난다.
-  { key: 'push', title: msg('[선택] 캐릭터 알림 받기'), sub: msg('캐릭터가 먼저 보내는 문자를 알림으로 받아요') },
+  { key: 'push', title: msg('[선택] 새 소식 알림 받기'), sub: msg('댓글·응원·보상 소식을 알림으로 받아요') },
   { key: 'marketing', title: msg('[선택] 이벤트·혜택 알림 받기'), sub: msg('광고성 정보 수신 동의'), href: '/terms/marketing' },
   { key: 'nightMarketing', title: msg('[선택] 야간 혜택 알림 받기'), sub: msg('오후 9시 ~ 다음날 오전 8시에도 받아요'), href: '/terms/night-marketing' },
 ] as const
@@ -94,7 +94,7 @@ export function OnboardingForm({ minAge, allowChild = false }: { minAge: 14 | 19
   const requiredOk = REQUIRED_TERMS.every((k) => checked[k] || (k === 'age' && under14))
   const allOn = TERMS.every((t) => checked[t.key])
   const agreeAll = (on: boolean) => setChecked(Object.fromEntries(TERMS.map((t) => [t.key, on])))
-  const copy = agreed && step === 3 ? { title: msg('캐릭터의 연락을 받아보세요'), lead: msg('약관 동의는 완료됐어요. 이 기기에서 알림을 받을지만 설정해 주세요.') } : COPY[step - 1]!
+  const copy = agreed && step === 3 ? { title: msg('새 소식을 알림으로 받아보세요'), lead: msg('약관 동의는 완료됐어요. 이 기기에서 알림을 받을지만 설정해 주세요.') } : COPY[step - 1]!
   const fail = (why: string, path: string | null = null) => { focusHeading.current = true; setError(why); setPushPath(path) }
   /**
    * 브라우저 알림 권한을 묻는다. 허용이면 true. 웹 알림이 없는 브라우저(홈 화면에 추가하지 않은 iPhone, 카톡·인스타 안 브라우저 등)는
