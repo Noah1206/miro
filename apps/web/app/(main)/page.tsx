@@ -20,7 +20,7 @@ import { VoiceSoonSheet } from './home/voice-soon-sheet'
 import { EventPopup } from './home/event-popup'
 import { ChatSide } from '@/components/chat-side'
 import { feature, voicePaused } from '@miro/config'
-import { CARBON_EVENT_UNTIL } from '@/lib/usage/creator-reward'
+import { carbonEventOn } from '@/lib/usage/creator-reward'
 import { knownMinor } from '@/lib/payments/minor'
 import { pendingRevisions } from '@/lib/legal/revisions'
 import { INTL_LOCALE } from '@/lib/i18n'
@@ -109,8 +109,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
       {/* 11/12 음성 서버가 멈춘 동안: 음성 모드 예고 시트(이 기기에 한 번, 로그인한 사람만). */}
       {settled && voicePaused() && <VoiceSoonSheet />}
-      {/* 12/28 사용자: 제작·이식 이벤트 팝업 — 이벤트가 끝나면(배너와 같은 시각) 저절로 안 뜬다. */}
-      {Date.now() < CARBON_EVENT_UNTIL && <EventPopup />}
+      {/* 12/28 사용자: 제작·이식 이벤트 팝업 — 이벤트가 시작하면(12/29 낮 12시) 뜨고 끝나면(배너와 같은 시각) 저절로 안 뜬다. */}
+      {carbonEventOn() && <EventPopup />}
       {/* 12/22 사용자: 공지 한 줄은 배너 위(PC·휴대폰 모두), 내용은 음성 모델 출시. 음성이 멈춘 동안은 '곧 출시', 열면(MIRO_VOICE_PAUSED 삭제) 저절로 '출시'로 바뀐다. */}
       {/* 12/28 사용자: 공지 줄에는 제목만 — 누르면 그 공지 화면(/notice/…)으로. 걸린 공지가 여럿이면 번갈아 넘긴다(lib/notices 의 pinUntil). 약관 개정 예고는 시행일까지 함께 건다(약관 제3조 ③). */}
       <NoticeRoll className={styles.noticeRoll}>
@@ -129,11 +129,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/10 사용자: 로그인한 사람에겐 배너 대신 크랙식 추천(들어올 때마다 랜덤 6작품, 표지가 언베일인 작품은 뺀다). 로그인 전엔 가입 선물 배너 그대로. */}
       {/* 11/12 사용자: 로그인 전에도 크랙식 추천(데스크톱 소개 카드의 흐린 배경 포함) — 가입 선물 안내는 로그인 팝업의 선물 카드가 맡는다. */}
       {/* 11/23 뺐다가 11/24 사용자 "배너 있어야 해" 로 되살림 — 좌우로 넘기는 작품 카드(휴대폰은 가운데 카드만). */}
-      {/* 11/25 사용자: 배너는 한 장 — 창작자 카본 무료 이벤트(12/1~12/7, 12/8 사용자: 2차 12/14 까지·무제한 — 배너 날짜 12.8~12.14, 12/11 사용자: 12/31 까지 연장 → wide-5, 12/22 사용자: 크리스마스 배너 가로형 1800×643 → creator-carbon-xmas, 12/27 사용자: 날짜만 12.28~1.28 로 → -2·-mobile-5, 같은 날 밤 사용자: 크리스마스가 지나 옷은 흰 니트·글자는 '제작·이식 이벤트'로, 캐릭터가 Carbon 7일 무료권을 손에 쥔 그림으로 → creator-carbon-ticket, 12/28 사용자: 보라 단색 배경에 서서 두 손으로 무료권을 건네는 그림으로 → creator-carbon-bow, 같은 날: 머리 꼭대기가 잘리지 않는 그림으로 다시 → -2). 누르면 만들기. 예전 작품 카드 배너(HomeHero)는 hero.tsx 에 그대로 있다. */}
+      {/* 11/25 사용자: 배너는 한 장 — 창작자 카본 무료 이벤트(12/1~12/7, 12/8 사용자: 2차 12/14 까지·무제한 — 배너 날짜 12.8~12.14, 12/11 사용자: 12/31 까지 연장 → wide-5, 12/22 사용자: 크리스마스 배너 가로형 1800×643 → creator-carbon-xmas, 12/27 사용자: 날짜만 12.28~1.28 로 → -2·-mobile-5, 같은 날 밤 사용자: 크리스마스가 지나 옷은 흰 니트·글자는 '제작·이식 이벤트'로, 캐릭터가 Carbon 7일 무료권을 손에 쥔 그림으로 → creator-carbon-ticket, 12/28 사용자: 보라 단색 배경에 서서 두 손으로 무료권을 건네는 그림으로 → creator-carbon-bow, 같은 날: 머리 꼭대기가 잘리지 않는 그림으로 다시 → -2, 같은 날 밤: 시작을 12/29 낮 12시로 — 날짜 12.29~1.28 → -3, 시작 전에는 배너를 걸지 않는다). 누르면 만들기. 예전 작품 카드 배너(HomeHero)는 hero.tsx 에 그대로 있다. */}
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
       {/* 12/23 사용자: 작품 배너도 제목까지 넣은 그림 한 장(레퍼런스) — 크리스마스 이벤트 + 일반 작품 4 + 19 작품 4. 19 작품 그림은 노출 없이 잘라 19 토글과 상관없이 넣되, 미성년으로 확인된 회원에게는 뺀다(12/19). */}
       <BannerSlider events={[
-        ...(Date.now() < CARBON_EVENT_UNTIL ? [{ href: '/create', src: '/events/creator-carbon-bow-2.webp', mobileSrc: '/events/creator-carbon-bow-mobile-2.webp', label: t('제작자 이벤트: 1월 28일까지 작품을 공개하면 카본 7일 무제한 무료') }] : []),
+        ...(carbonEventOn() ? [{ href: '/create', src: '/events/creator-carbon-bow-3.webp', mobileSrc: '/events/creator-carbon-bow-mobile-3.webp', label: t('제작자 이벤트: 1월 28일까지 작품을 공개하면 카본 7일 무제한 무료') }] : []),
         ...WORK_BANNERS.filter(w => !(minor && w.adult)).map(w => ({ href: `/character/${w.slug}`, src: `/events/work-${w.slug}.webp`, mobileSrc: `/events/work-${w.slug}-mobile.webp`, label: w.title })),
       ]} />
       <HotRanking lists={hotLists} />

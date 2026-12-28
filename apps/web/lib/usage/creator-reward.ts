@@ -208,7 +208,7 @@ export async function creatorRewardByCharacter(userId: string): Promise<Map<stri
  */
 // 12/4 사용자: 무료는 공개한 날부터 7일(사람마다) — 공개 마감은 12/7 끝 그대로, 무료는 늦으면 12/14 까지.
 // 12/8 사용자: 2차 — 공개 마감 12/14 끝까지 연장, 하루 상한 없앰(무제한). 12/1~ 공개한 사람도 남은 날은 무제한으로 이어진다.
-const ARGON_PASS = { modelId: 'gemini-carbon',   /* 11/27 사용자: 아르곤 대신 카본 */ dailyTurns: Number.MAX_SAFE_INTEGER, from: Date.parse('2026-12-01T00:00:00+09:00'), until: Date.parse('2027-01-29T00:00:00+09:00'), days: 7 }   // 공개 12/1 00:00 ~ 1/28 끝(12/27 사용자: 배너 기간 12.28~1.28 로 연장. 12/11 사용자: 12/14 → 12/31 연장)
+const ARGON_PASS = { modelId: 'gemini-carbon',   /* 11/27 사용자: 아르곤 대신 카본 */ dailyTurns: Number.MAX_SAFE_INTEGER, from: Date.parse('2026-12-29T12:00:00+09:00'), until: Date.parse('2027-01-29T00:00:00+09:00'), days: 7 }   // 12/28 사용자: 시작을 12/29 낮 12시로(그 전 12/1 00:00 — 그 사이 유저가 공개한 작품은 없었다). 공개 ~ 1/28 끝(12/27 사용자: 배너 기간 12.28~1.28 로 연장. 12/11 사용자: 12/14 → 12/31 연장)
 // 12/8 사용자: 만든 날이 아니라 '공개한 날'부터 7일 — published_at(처음 공개한 시각). 예전에 만든 작품을 기간 안에 공개해도 받는다.
 const passWhere = (userId: string) => sql`owner_id = ${userId} and is_public and not is_draft and deleted_at is null
   and published_at >= ${new Date(ARGON_PASS.from).toISOString()}::timestamptz and published_at < ${new Date(ARGON_PASS.until).toISOString()}::timestamptz and published_at > now() - make_interval(days => ${ARGON_PASS.days})`
@@ -220,7 +220,8 @@ export async function carbonPassUntil(userId: string, now = Date.now()): Promise
   return row?.at ? new Date(row.at.getTime() + ARGON_PASS.days * 86_400_000) : null
 }
 /** 이 시각 뒤에 공개하면 무료권이 없다 — 홈 이벤트 배너도 같은 시각에 내려간다(12/27). */
-export const CARBON_EVENT_UNTIL = ARGON_PASS.until
+/** 12/28 사용자: 이벤트는 12/29 낮 12시에 시작 — 홈 배너·팝업은 시작부터 끝까지만 보인다(시작 전에 공개하면 무료권이 안 나오므로 미리 띄우지 않는다). */
+export const carbonEventOn = (now = Date.now()) => now >= ARGON_PASS.from && now < ARGON_PASS.until
 /** 무료권이 통하는 모델 — 채팅 화면이 이 모델에만 '알파 없이 보내기'를 연다(서버 argonPassTurn 과 같은 기준). */
 export const CARBON_PASS_MODEL = ARGON_PASS.modelId
 /** 공개 완료 안내용 — 지금 카본 무료를 받는 중인지. */
