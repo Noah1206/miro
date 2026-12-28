@@ -167,7 +167,7 @@ class Mikyung:
                 part["share"] = (.8 * np.exp(-((x - 575) / 190) ** 2) * smooth(960, 720, y) + .2 * smooth(740, 680, y))[:, None]
                 part["chest"] = smooth(1500, 800, y)[:, None]
             lit = smooth(-.6, .1, part["n"][:, 2])            # 원본에 이미 칠해진 빛은 빼고, 뒤쪽은 고르게
-            part["base"] = part["n"] @ LIGHT * lit + .12 * (1 - lit)
+            part["base"] = part["n"] @ LIGHT * lit + .5 * (1 - lit)
         self.out = np.zeros(model["count"], PLACE)
         self.camera.place(1.0)
         self.deform()

@@ -40,7 +40,7 @@ class Server:
             flat = isinstance(part["paint"], tuple)
             draws.append(dict(art="face" if flat else part["paint"], first=at, count=int(part["faces"].size), kind=4 if flat else 1 if name == "face" else 0,
                               color=[c / 255 for c in (part["paint"] if flat else (0, 0, 0))], ink=[c / 255 for c in part["ink"]], width=part["width"],
-                              rim=1 if part["paint"] in ("hair", "back", "tail") else 0, inside=int(name == "back"), over=part["over"], line=0 if name.startswith(("hand", "ear", "face", "collar", "lock", "tail")) else 1))
+                              rim=1 if part["paint"] in ("hair", "back", "tail", "plait") else 0, inside=int(name == "back"), edge=1 if name.startswith(("hand", "ear")) else 2 if name.startswith(("tail", "lock")) else 0, away="plait" if name == "tail" else None, over=part["over"], line=0 if name.startswith(("hand", "ear", "face", "collar", "lock", "tail")) else 1))
             at += part["faces"].size
         left, right = layers["eyeL"], layers["eyeR"]
         balls = np.zeros((280, max(left[0].shape[1], right[0].shape[1]), 4), np.uint8)
@@ -50,7 +50,7 @@ class Server:
         w, h = art.CELL
         fixed = dict(uFace=[fx, fy, fw, fh], uMouthAt=[int(art.MOUTH[0] - w / 2), int(art.MOUTH[1] - h / 2), w, h],
                      uBallAt=[v for image, corner in (left, right) for v in (*corner, image.shape[1] / 2, 140)])
-        images = {name: layers[name][0] for name in ("room", "body", "face", "hair", "tail", "ear", "hand", "back", "rear", "knit", "strand", "palm", "lobe", "cheek")}
+        images = {name: layers[name][0] for name in ("room", "body", "face", "hair", "tail", "ear", "hand", "back", "rear", "knit", "strand", "palm", "lobe", "cheek", "shade", "plait")}
         images.update(bare=layers["bare"][0], mouths=layers["mouths"][0], balls=balls)
         spec = dict(points=len(uv), uvBytes=uv.nbytes, draws=draws, images=list(images), fixed=fixed, uniforms=UNIFORMS, stride=PLACE.itemsize, sharp=sharp, moods=list(MOODS),
                     knobs=[dict(name=n, items=[dict(zip(("key", "label", "min", "max", "value"), k)) for k in items]) for n, items in KNOBS])

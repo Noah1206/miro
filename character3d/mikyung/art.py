@@ -293,6 +293,22 @@ def inner(image, depth=13):
     return heal(image[..., :3], 1 - core.astype(np.float32)) if core.any() else image[..., :3]
 
 
+def tidy(layer):
+    """가는 가닥과 떨어진 조각을 지우고 윤곽이 매끄러운 한 덩어리만 남긴다."""
+    image, corner = layer
+    round_ = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    pad = cv2.copyMakeBorder(image[..., 3], 60, 60, 60, 60, cv2.BORDER_REPLICATE)
+    solid = cv2.morphologyEx(cv2.morphologyEx(pad, cv2.MORPH_OPEN, round_(7)), cv2.MORPH_CLOSE, round_(16))
+    solid = (cv2.morphologyEx(solid, cv2.MORPH_OPEN, round_(22)) > 127).astype(np.uint8)
+    _, parts, stats, _ = cv2.connectedComponentsWithStats(solid)
+    main = (parts == 1 + stats[1:, cv2.CC_STAT_AREA].argmax()).astype(np.float32)
+    smooth = np.clip((cv2.GaussianBlur(main, (0, 0), 9) - .5) * 12 + .5, 0, 1)[60:-60, 60:-60]
+    # 묶은 자리는 가늘어서 다듬지 않는다
+    top = step(230, 150, np.arange(len(smooth), dtype=np.float32))[:, None]
+    alpha = np.maximum(smooth, image[..., 3] / 255 * top)
+    return np.dstack([spread(image[..., :3], image[..., 3] / 255 * (alpha > 0)), (alpha * 255).astype(np.uint8)]), corner
+
+
 def strokes(size, lines, base, seed=5):
     """머리카락 결. lines 는 (점들, 색, 굵기)."""
     image = np.zeros((*size, 3), np.uint8) + np.array(base, np.uint8)

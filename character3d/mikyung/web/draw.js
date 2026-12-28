@@ -50,7 +50,7 @@ gl.activeTexture(gl.TEXTURE0);
 for (const [name, v] of Object.entries(spec.fixed)) gl.uniform4fv(at(name), v);
 gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 gl.depthFunc(gl.LEQUAL);
-const u = Object.fromEntries(["uKind", "uSwell", "uNearer", "uSize", "uWhole", "uColor", "uInk", "uRim", "uInside"].map((n) => [n, at(n)]));
+const u = Object.fromEntries(["uKind", "uSwell", "uNearer", "uSize", "uWhole", "uColor", "uInk", "uRim", "uInside", "uEdge"].map((n) => [n, at(n)]));
 const slots = spec.uniforms.map(([name, size, count]) => [at(name), size, count]);
 
 function draw(data) {
@@ -64,8 +64,8 @@ function draw(data) {
   gl.clear(gl.DEPTH_BUFFER_BIT);
   const show = (d, kind) => {
     if (d.over) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, textures[d.over]); gl.activeTexture(gl.TEXTURE0); }
-    gl.bindTexture(gl.TEXTURE_2D, textures[d.art]); gl.uniform1i(u.uKind, kind);
-    gl.uniform3fv(u.uColor, d.color); gl.uniform3fv(u.uInk, d.ink); gl.uniform1f(u.uRim, d.rim); gl.uniform1i(u.uInside, d.inside);
+    gl.bindTexture(gl.TEXTURE_2D, textures[d.away && turned > 0.35 ? d.away : d.art]); gl.uniform1i(u.uKind, kind);
+    gl.uniform3fv(u.uColor, d.color); gl.uniform3fv(u.uInk, d.ink); gl.uniform1f(u.uRim, d.rim); gl.uniform1i(u.uInside, d.inside); gl.uniform1i(u.uEdge, d.edge);
     gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_INT, d.first * 4);
   };
   gl.uniform1f(u.uSwell, 0); gl.uniform1f(u.uNearer, 0);

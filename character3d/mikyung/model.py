@@ -214,6 +214,8 @@ def strand(points, ys, depth, thick):
     x, w = ends.mean(1), np.maximum((ends[:, 1] - ends[:, 0]) / 2, 2)
     d = np.minimum(w * thick, 95)
     z = np.interp(ys, *depth)
+    for _ in range(12):                       # 깊이를 바꾸는 곳에서 꺾이지 않게
+        z[1:-1] = (z[:-2] + 2 * z[1:-1] + z[2:]) / 4
     return loft([(y, 0, 0, a, b, c, e, e) for y, a, b, c, e in zip(ys, x, w, z, d)], 32)
 
 
@@ -232,10 +234,10 @@ def puffed(image, corner, cell, depth, fat):
     keep_far = look(far)
     for _ in range(4):                       # 가장자리 근처의 점은 윤곽선 위로 옮긴다
         d = look(far)
-        move = np.where(keep_far < cell * .35, d - 2.0, 0)
+        move = np.where(keep_far < cell * .35, d - .6, 0)
         size = np.maximum(np.hypot(look(gx), look(gy)), .3)
         x, y = x - look(gx) / size * move, y - look(gy) / size * move
-    d = np.maximum(look(far) - 2.6, 0)
+    d = np.maximum(look(far) - 1.2, 0)
     px, py = x + corner[0], y + corner[1]
     puff = np.minimum(np.sqrt(d * fat), fat * 1.25)
     inside = keep_far >= cell * .35
@@ -243,7 +245,12 @@ def puffed(image, corner, cell, depth, fat):
     for side in (1, -1):
         p, f, g = sheet(place(px, py, depth(px, py) + side * puff))
         q = np.stack([x.ravel(), y.ravel()], 1)[f].mean(1) + 40
-        f = f[inside.ravel()[f].any(1) | (cv2.remap(far.astype(np.float32), *q.astype(np.float32).T[:, :, None], cv2.INTER_LINEAR)[:, 0] > 1)]
+        deep = cv2.remap(far.astype(np.float32), *q.astype(np.float32).T[:, :, None], cv2.INTER_LINEAR)[:, 0]
+        # 손가락 사이를 막는 면과, 윤곽으로 옮기다 뒤집히거나 납작해진 면은 버린다
+        t = np.stack([x.ravel(), y.ravel()], 1)[f]
+        turn = (t[:, 1, 0] - t[:, 0, 0]) * (t[:, 2, 1] - t[:, 0, 1]) - (t[:, 1, 1] - t[:, 0, 1]) * (t[:, 2, 0] - t[:, 0, 0])
+        long = np.linalg.norm(t - np.roll(t, 1, 1), axis=2).max(1)
+        f = f[(long < cell * 2.6) & (turn * np.sign(np.median(turn)) > 1) & (deep > np.where(inside.ravel()[f].any(1), 0, 2.2))]
         used, f = np.unique(f, return_inverse=True)
         out.append((p[used], f.reshape(-1, 3) if side > 0 else f.reshape(-1, 3)[:, ::-1], g[used]))
     return out
@@ -314,7 +321,7 @@ def build(layers: dict) -> dict:
     image, corner = layers["hair"]
     y, x = np.mgrid[0:image.shape[0], 0:image.shape[1]] + 0.0
     x, y = x + corner[0] - HAIR_AT[0], y + corner[1] - HAIR_AT[1]
-    rim = (np.hypot(x, y) / np.interp(np.arctan2(y, x), phi, radius) > .88) & (y < 280)
+    rim = (np.hypot(x, y) / np.interp(np.arctan2(y, x), phi, radius) > .88) & (y < np.where(x < -215, 325, 280))
     image = image.copy()                      # 앞머리의 테두리에는 틈이 없어야 뒷머리와 이어진다
     image[..., 3] = np.where(rim, 255, image[..., 3])
     layers["hair"] = (image, corner)
@@ -323,7 +330,9 @@ def build(layers: dict) -> dict:
     ear_side, corner_ear = layers["ear"]
     layers["lobe"] = (np.dstack([art.inner(ear_side), ear_side[..., 3]]), corner_ear)
     cheek, corner = layers["face"]
-    layers["cheek"] = (np.dstack([art.inner(cheek, 9), cheek[..., 3]]), corner)
+    layers["cheek"] = (np.dstack([art.inner(cheek, 22), cheek[..., 3]]), corner)
+    layers["shade"] = (opaque(np.full((4, 4, 3), SHADE, np.uint8)), (0, 0))
+    layers["plait"] = art.tidy(layers["tail"])                                     # 뒷면에는 흩어진 가닥을 두지 않는다
     layers["strand"] = (opaque(art.strand_page()), (0, 0))
     left = [(356, 480), (418, 480), (424, 640), (420, 652), (402, 660), (400, 700), (404, 745), (420, 800), (450, 838), (484, 882), (440, 915), (400, 890), (380, 920), (350, 925), (358, 850), (356, 780), (350, 700)]
     right = [(856, 480), (900, 480), (905, 560), (902, 745), (897, 850), (886, 920), (862, 990), (832, 990), (822, 976), (840, 930), (806, 905), (806, 880), (838, 850), (845, 800), (846, 700), (848, 640)]
@@ -342,7 +351,7 @@ def build(layers: dict) -> dict:
         "collar": ("body", ring[0], "body", KNIT_INK, 3), "collarback": ("body", ring[1], "knit", KNIT_INK, 3),
         "face": ("head", face_front, "face", SKIN_INK, 2), "under": ("head", face_under, SHADE, SKIN_INK, 0),
         "back": ("head", cap[1], "back", HAIR_INK, 4), "hair": ("head", cap[0], "hair", HAIR_INK, 4),
-        "tail": ("tail", tail[0], "tail", HAIR_INK, 4), "tailback": ("tail", tail[1], "tail", HAIR_INK, 4),
+        "tail": ("tail", tail[0], "tail", HAIR_INK, 4), "tailback": ("tail", tail[1], "plait", HAIR_INK, 4),
         "lockl": ("head", lockl[0], "hair", HAIR_INK, 2), "locklback": ("head", lockl[1], "hair", HAIR_INK, 2),
         "lockr": ("head", lockr[0], "hair", HAIR_INK, 2), "lockrback": ("head", lockr[1], "hair", HAIR_INK, 2),
         "ear": ("head", ear[0], "ear", SKIN_INK, 2), "earback": ("head", ear[1], "ear", SKIN_INK, 2),
@@ -363,7 +372,7 @@ def build(layers: dict) -> dict:
         n = normals(np.concatenate([pa, pb]), np.concatenate([fa, fb + len(pa)]))
         shared[a], shared[b] = (fa, n[:len(pa)]), (fb, n[len(pa):])
     wraps = dict(hair="rear", back="rear", body="knit", bodyback="knit", collar="knit", collarback="knit",
-                 tail="strand", tailback="strand", lockl="strand", locklback="strand", lockr="strand", lockrback="strand", hand="palm", handback="palm", ear="lobe", earback="lobe", face="cheek")
+                 tail="strand", tailback="strand", lockl="strand", locklback="strand", lockr="strand", lockrback="strand", hand="palm", handback="palm", ear="lobe", earback="lobe", face="cheek", neck="shade")
     for name, (group, (p, _, g), paint, ink, width) in surfaces.items():
         f, n = shared[name]
         px = np.stack(pixel(p), 1)
@@ -371,12 +380,12 @@ def build(layers: dict) -> dict:
         wrap = np.zeros((len(p), 3))
         if name in wraps:
             wrap[:, :2] = g
-            if wraps[name] in ("palm", "lobe", "cheek"):
+            if wraps[name] in ("palm", "lobe", "cheek", "shade"):
                 image, corner = layers[wraps[name]]
                 wrap[:, :2] = (px - corner) / [image.shape[1], image.shape[0]]
             elif wraps[name] != "rear":
                 wrap[:, 1] = (px[:, 1] - 740) / 640 if wraps[name] == "knit" else px[:, 1] / 700
-            wrap[:, 2] = 2 if name.endswith("back") else step(.55, .3, n[:, 2]) * (px[:, 1] > 600) if name == "face" else step(.8, .3, n[:, 2])
+            wrap[:, 2] = 2 if name.endswith("back") else step(.8, .5, n[:, 2]) * (px[:, 1] > 600) if name == "face" else 1 if name == "neck" else step(.8, .3, n[:, 2])
         image, corner = layers[paint] if isinstance(paint, str) else (np.zeros((1, 1)), 0)
         uv = (px - corner) / [image.shape[1], image.shape[0]]
         if paint in ("rear", "knit"):

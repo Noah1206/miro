@@ -9,6 +9,7 @@ out vec4 color;
 uniform sampler2D uArt, uBare, uMouths, uBalls;
 uniform int uKind;                 // 0 그림, 1 얼굴, 2 머리카락 위로 비치는 눈썹과 속눈썹, 3 방, 4 단색, 5 외곽선
 uniform vec3 uColor, uInk;
+uniform int uEdge;                 // 1 면이 윤곽을 따라 잘려 있어 오려 낼 것이 없음, 2 끝이 성긴 머리 묶음
 uniform bool uInside;              // 뒷머리의 안쪽
 uniform float uRim;                // 머리카락 가장자리의 역광
 uniform vec4 uRoom;                // 방 그림에서 보이는 곳
@@ -34,6 +35,9 @@ void main() {
   if (uKind == 3) { color = vec4(texture(uArt, uRoom.xy + vUv * uRoom.zw).rgb * uTone.y, 1.0); return; }
   vec4 plain = uKind == 4 ? vec4(uColor, 1.0) : texture(uArt, vUv);
   plain.a = clamp((plain.a - 0.5) / max(fwidth(plain.a), 0.004) + 0.5, 0.0, 1.0);          // 오려 낸 가장자리를 또렷하게
+  if (uEdge == 1) plain.a = 1.0;
+  // 성긴 머리끝의 틈으로는 묶음의 속이나 먼 쪽 외곽선이 아니라 그 뒤의 옷이 보여야 한다
+  if (uEdge == 2 && ((uKind == 5 && normalize(vNormal).z < -0.25) || (uKind != 5 && !gl_FrontFacing))) discard;
   if (uInside && uKind == 5) { if (uSeen.x > 0.9 && normalize(vNormal).z < -0.3) discard; color = vec4(uInk, 1.0); return; }
   if (uInside && plain.a < 0.5) { if (uSeen.x > 0.9 && !gl_FrontFacing) discard; plain = vec4(uInk * 1.25, 1.0); }      // 정면에서 목 옆으로 벽이 보이던 틈
   if (uKind == 5) { if (plain.a < 0.5) discard; color = vec4(uInk, 1.0); return; }
