@@ -48,6 +48,7 @@ export function EventPopup() {
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
           transition={{ duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
           <img className={styles.art} src={ART} alt="" width={720} height={912} decoding="async" />
+          <div className={styles.side}>
           <div className={styles.copy}>
             <p className={styles.eyebrow}>{t('제작·이식 이벤트 · 1월 28일까지')}</p>
             <h2 id={titleId} className={styles.title} tabIndex={-1} data-initial-focus>{t('작품을 공개하면 Carbon 7일 무료')}</h2>
@@ -56,6 +57,7 @@ export function EventPopup() {
           <div className={styles.actions}>
             <Button onClick={close}>{t('닫기')}</Button>
             <ButtonLink href="/create" variant="primary" onClick={close}>{t('작품 만들기')}</ButtonLink>
+          </div>
           </div>
         </motion.div>
       </motion.div>}

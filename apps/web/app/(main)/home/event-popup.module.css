@@ -8,3 +8,15 @@
 .line { margin: 8px 0 0; color: var(--color-text-secondary); font-size: 15px; line-height: 1.6; }
 .actions { display: flex; justify-content: center; gap: 8px; padding: 20px; }
 .actions > * { min-width: 124px; }
+/* 12/28 사용자: PC 에서는 가로로 넓게 — 왼쪽 그림, 오른쪽에 글과 버튼(가운데 정렬 그대로). */
+@media (min-width: 768px) {
+  .dialog { display: grid; grid-template-columns: 380px 1fr; max-width: 880px; overflow: hidden; }
+  .art { height: 100%; max-height: none; border-radius: 15px 0 0 15px; }
+  .side { display: flex; flex-direction: column; justify-content: center; padding: 0 28px; }
+  .copy { padding: 0; }
+  .eyebrow { margin-bottom: 10px; font-size: 15px; }
+  .title { font-size: 30px; line-height: 1.35; }
+  .line { margin-top: 14px; font-size: 17px; }
+  .actions { gap: 10px; padding: 32px 0 0; }
+  .actions > * { min-width: 150px; min-height: 52px !important; font-size: 16px !important; }
+}
