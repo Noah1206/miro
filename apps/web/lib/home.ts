@@ -204,10 +204,15 @@ export const homePage = (userId: string | null, cursor: string | null = null, fi
  */
 export async function adultListed(userId: string | null): Promise<(c: { adultOnly?: boolean; audience?: Audience | null; slug?: string }) => boolean> {
   if (await homeUnveilEnabled(userId)) return () => true
-  const [minor, [u]] = userId ? await Promise.all([knownMinor(userId), db.select({ at: users.adultVerifiedAt }).from(users).where(eq(users.id, userId)).limit(1)]) : [false, []]
-  // 12/28 사용자: 19 인증을 하지 않은 사람(로그인 전 포함)에게는 고정 작품(PINNED_TOP)을 목록 어디에도 보이지 않는다 — 홈·탐색·검색·팔로우. 주소로 직접 여는 작품 화면은 그대로.
-  const verified = adultVerified(u?.at)
+  // 12/28 사용자: 19 인증을 하지 않은 사람(로그인 전 포함)에게는 고정 작품(PINNED_TOP)을 목록 어디에도 보이지 않는다 — 홈·탐색·검색·팔로우·제작자 화면(creatorCards). 주소로 직접 여는 작품 화면은 그대로.
+  const [minor, verified] = userId ? await Promise.all([knownMinor(userId), viewerVerified(userId)]) : [false, false]
   return c => (verified || !PINNED_TOP.includes(c.slug ?? '')) && (!c.adultOnly || (!minor && c.audience === 'male'))
+}
+/** 보는 사람이 19 인증을 했는지(1년 유효) — 로그인 전이면 false. */
+async function viewerVerified(userId: string | null): Promise<boolean> {
+  if (!userId) return false
+  const [u] = await db.select({ at: users.adultVerifiedAt }).from(users).where(eq(users.id, userId)).limit(1)
+  return adultVerified(u?.at)
 }
 /** 홈·검색은 더 보기 없이, 접근 가능한 캐릭터 전체를 현재 정렬 기준으로 보여준다. */
 export const homeCatalog = async (userId: string | null, filter: CardFilter = {}) => {
@@ -439,7 +444,9 @@ export async function creatorCards(key: string, viewerId: string | null): Promis
       .orderBy(desc(characters.createdAt)).limit(200),
     homeUnveilEnabled(viewerId),
   ])
-  const mine = pen ? rows.filter(r => creatorName({ slug: r.slug, audience: r.audience }) === pen) : rows
+  // 12/28 사용자: 제작자 화면에서도 19 인증 전에는 고정 작품을 뺀다(adultListed 와 같은 기준).
+  const verified = unveil || await viewerVerified(viewerId)
+  const mine = (pen ? rows.filter(r => creatorName({ slug: r.slug, audience: r.audience }) === pen) : rows).filter(r => verified || !PINNED_TOP.includes(r.slug ?? ''))
   const plays = await playCounts(mine.map(r => r.id))
   return withChats(mine.map(({ createdAtKey, ...row }) => card({ ...row, slug: row.slug ?? row.id }, { plays: plays.get(row.id) ?? 0, veiled: !unveil, createdAt: createdAtKey })))
 }
