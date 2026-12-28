@@ -20,7 +20,7 @@ import { VoiceSoonSheet } from './home/voice-soon-sheet'
 import { EventPopup } from './home/event-popup'
 import { ChatSide } from '@/components/chat-side'
 import { feature, voicePaused } from '@miro/config'
-import { carbonEventOn } from '@/lib/usage/creator-reward'
+import { carbonEventOn, carbonPassEver } from '@/lib/usage/creator-reward'
 import { knownMinor } from '@/lib/payments/minor'
 import { pendingRevisions } from '@/lib/legal/revisions'
 import { INTL_LOCALE } from '@/lib/i18n'
@@ -89,6 +89,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
     month: ranked(rank('month', () => true)), week: ranked(rank('week', () => true)) }
   // 11/13 사용자: 인증 직후(하루)와 로그인 전에는 안내 시트(음성 예고·제작자 모집)를 띄우지 않는다 — 인증한 10명 중 9명이 홈에서 대화를 시작하지 않았다.
   const settled = !!user && (!user.adultVerifiedAt || Date.now() - new Date(user.adultVerifiedAt).getTime() > 86_400_000)
+  // 이벤트 팝업 — 이벤트 기간에, 이번 이벤트로 무료권을 받은 적이 없는 사람에게만(조회가 실패하면 띄우지 않는다).
+  const eventPopup = carbonEventOn() && !(user && await carbonPassEver(user.id).catch(() => true))
 
   return (
     <Page immersive wide light style={{ paddingBottom: 'calc(var(--nav-h) + var(--space-3))', '--font-title-3': '16px' } as React.CSSProperties}>
@@ -110,8 +112,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/12 음성 서버가 멈춘 동안: 음성 모드 예고 시트(이 기기에 한 번, 로그인한 사람만). */}
       {settled && voicePaused() && <VoiceSoonSheet />}
       {/* 12/28 사용자: 제작·이식 이벤트 팝업 — 이벤트가 시작하면(12/29 낮 12시) 뜨고 끝나면(배너와 같은 시각) 저절로 안 뜬다. */}
-      {/* 12/29 사용자: 이미 작품을 공개해 무료권을 쓰는 중인 사람에게는 띄우지 않는다 — 만들러 가라고 다시 권할 이유가 없다(무료권 지급 팝업 뒤에 홈으로 오면 겹쳤다). */}
-      {carbonEventOn() && !profile?.passUntil && <EventPopup />}
+      {/* 12/29 사용자: 무료권을 한 번이라도 받은 사람에게는 아예 띄우지 않는다 — 만들러 가라고 다시 권할 이유가 없다(무료권 지급 팝업 뒤에 홈으로 오면 겹쳤다). 무료 7일이 끝난 뒤에도 안 뜬다. */}
+      {eventPopup && <EventPopup />}
       {/* 12/22 사용자: 공지 한 줄은 배너 위(PC·휴대폰 모두), 내용은 음성 모델 출시. 음성이 멈춘 동안은 '곧 출시', 열면(MIRO_VOICE_PAUSED 삭제) 저절로 '출시'로 바뀐다. */}
       {/* 12/28 사용자: 공지 줄에는 제목만 — 누르면 그 공지 화면(/notice/…)으로. 걸린 공지가 여럿이면 번갈아 넘긴다(lib/notices 의 pinUntil). 약관 개정 예고는 시행일까지 함께 건다(약관 제3조 ③). */}
       <NoticeRoll className={styles.noticeRoll}>
