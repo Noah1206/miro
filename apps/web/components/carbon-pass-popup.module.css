@@ -1,0 +1,12 @@
+/* 12/28 사용자: 무료권 지급 팝업 — 그림 위에서 무료권이 절취선을 따라 찢어지며 그림이 드러난다. 색은 헤더 티켓·배너와 같은 보라(라이트·다크 같은 색). */
+.tear { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: rgb(46 16 101 / .66); pointer-events: none; }
+.ticket { position: relative; width: min(74%, 460px); aspect-ratio: 2.2 / 1; container-type: inline-size; filter: drop-shadow(0 14px 28px rgb(0 0 0 / .45)); }
+/* 두 조각은 같은 티켓을 그려 놓고 톱니 선(clip-path, carbon-pass-popup.tsx)으로 한쪽씩만 보인다. */
+.half { position: absolute; inset: 0; transform-origin: 31% 50%; }
+.face { display: grid; grid-template-columns: 31% 1fr; align-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 6cqw; background: linear-gradient(#9264fa, #6a35dc); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), inset 0 1px 0 rgb(255 255 255 / .7); color: #fff; }
+.stub { display: grid; place-items: center; height: 100%; }
+.stub svg { width: 12cqw; height: 12cqw; }
+.body { display: grid; gap: 1.6cqw; height: 100%; align-content: center; padding-left: 7cqw; border-left: .6cqw dashed rgb(255 255 255 / .55); text-align: left; line-height: 1; white-space: nowrap; }
+.body small { font-size: 3.6cqw; font-weight: 700; letter-spacing: .28em; opacity: .85; }
+.body span { font-size: 5.4cqw; font-weight: 700; letter-spacing: -.01em; }
+.body b { font-size: 10.5cqw; font-weight: 800; letter-spacing: -.02em; color: #ffe566; }
