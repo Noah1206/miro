@@ -3,8 +3,6 @@
 .dialog { width: 100%; max-width: 360px; max-height: calc(100dvh - 32px); overflow: auto; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); box-shadow: var(--shadow-soft); outline: none; }
 /* 머리·제목은 자르지 않는다 — 화면이 낮으면 아래쪽만 줄인다(버튼 두 줄 자리는 남긴다). */
 .art { display: block; width: 100%; aspect-ratio: 800 / 961; max-height: calc(100dvh - 32px - 146px); object-fit: cover; object-position: center top; }
-/* 그림 위에 얹는 연출(무료권 찢김)이 팝업 밖으로 삐져나가지 않게 그림 칸에서 자른다. */
-.artWrap { position: relative; overflow: hidden; }
 .actions { display: grid; gap: 8px; padding: 20px; }
 /* 12/28 사용자: 위 버튼은 라벤더 대신 검은 바탕(다크 모드에서는 뒤집혀 흰 바탕·검은 글자), 아래 버튼은 올리면 짙은 회색으로 살짝 눌린다. 버튼 컴포넌트의 색은 인라인이라 !important. */
 /* 12/28 사용자: 새까만 색은 너무 진해 한 단계 옅은 숯색으로(글자색 82% + 바탕색 18%, 라이트에서 #424245 쯤). */

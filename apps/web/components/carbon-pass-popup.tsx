@@ -1,8 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { motion, useReducedMotion, type Transition } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, type Transition } from 'motion/react'
 import { Button, ButtonLink } from '@/components/ui'
 import { useT } from '@/lib/i18n/client'
+import { duration } from '@/lib/motion/tokens'
+import { lockScroll } from '@/lib/scroll-lock'
 import { PopupFrame, POPUP_ARROW, WIDE } from '@/app/(main)/home/event-popup'
 import styles from './carbon-pass-popup.module.css'
 
@@ -30,17 +32,18 @@ type Phase = 'in' | 'rip' | 'drop'
 /**
  * 12/28 사용자: 게시하는 순간, 팝업 안에서 무료권이 찢어지는 연출 — 그림 위에 무료권 한 장이 떴다가 절취선을 따라 두 조각으로 찢어져 떨어지고 그림(제목·캐릭터)이 드러난다.
  * 12/29 사용자: 3D 로, 깔끔하되 효과는 확실하게(빛줄기·번쩍임·종이 조각은 뺐다) — 두께가 있는 무료권이 뒷면에서 뒤집히며 스프링으로 내려앉아 기울어진 채 멈추고, 광택이 한 번 스친 뒤,
- * 절취선을 축으로 탁 꺾여 찢어지며 고리 하나가 퍼진다. 조각은 떨어지며 사라진다. 보는 사람이 누를 것은 없다(pointer-events 없음). 동작 줄이기에서는 그리지 않는다.
+ * 절취선을 축으로 탁 꺾여 찢어지며 고리 하나가 퍼진다. 조각은 떨어지며 사라진다.
+ * 같은 날: 팝업 위가 아니라 팝업보다 먼저 — 어두워진 화면 가운데에서 다 끝난 뒤(onDone) 팝업이 뜬다. 누르면 건너뛴다. 동작 줄이기에서는 부르지 않는다(CarbonPassPopup).
  */
-function TicketTear() {
+function TicketTear({ onDone }: { onDone: () => void }) {
   const t = useT()
-  const reduce = useReducedMotion()
-  const [phase, setPhase] = useState<Phase | 'done'>('in')
+  const [phase, setPhase] = useState<Phase>('in')
   useEffect(() => {
-    const timers = [setTimeout(() => setPhase('rip'), RIP_AT), setTimeout(() => setPhase('drop'), DROP_AT), setTimeout(() => setPhase('done'), END_AT)]
-    return () => timers.forEach(clearTimeout)
+    const timers = [setTimeout(() => setPhase('rip'), RIP_AT), setTimeout(() => setPhase('drop'), DROP_AT), setTimeout(onDone, END_AT)]
+    const unlock = lockScroll()
+    return () => { timers.forEach(clearTimeout); unlock() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 한 번만 건다(끝 신호 함수는 그릴 때마다 새로 만들어진다).
   }, [])
-  if (reduce || phase === 'done') return null
   const star = <svg aria-hidden viewBox="0 0 24 24"><path fill="#fff" d={STAR} /></svg>
   const face = (
     <div className={styles.face}>
@@ -50,7 +53,7 @@ function TicketTear() {
   )
   const torn = phase !== 'in', gone = phase === 'drop'
   return (
-    <motion.div aria-hidden className={styles.tear} initial={{ opacity: 0 }} animate={{ opacity: gone ? 0 : 1 }} transition={{ duration: gone ? 0.55 : 0.2, delay: gone ? 0.12 : 0 }}>
+    <motion.div aria-hidden className={styles.tear} onClick={onDone} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: duration.fast }}>
       <motion.div className={styles.shadow} initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: torn ? 0 : 1, scale: torn ? 1.2 : 1 }} transition={torn ? { duration: 0.2 } : BOUNCY} />
       {/* 뒷면에서 반 바퀴 뒤집히며 내려앉아 살짝 기운 채 멈춘다 → 찢어질 때 정면으로 */}
       <motion.div className={styles.ticket} initial={{ scale: 0.55, rotateY: -180, rotateX: 24, y: '34%', opacity: 0 }}
@@ -77,21 +80,25 @@ function TicketTear() {
  */
 export function CarbonPassPopup() {
   const t = useT()
-  const [open, setOpen] = useState(false)
+  const reduce = useReducedMotion()
+  /** tear = 무료권이 찢어지는 중(팝업은 아직), open = 팝업 */
+  const [stage, setStage] = useState<'idle' | 'tear' | 'open'>('idle')
   useEffect(() => {
     const show = () => {
       const art = new Image()
-      art.onload = art.onerror = () => setOpen(true)
+      art.onload = art.onerror = () => setStage(reduce ? 'open' : 'tear')
       art.src = matchMedia(WIDE).matches ? ART_WIDE : ART
     }
     window.addEventListener(CARBON_PASS_EVENT, show)
     return () => window.removeEventListener(CARBON_PASS_EVENT, show)
-  }, [])
-  const close = () => setOpen(false)
-  return (
-    <PopupFrame open={open} onClose={close} label={t('작품 공개 완료! Carbon 7일 무료')} art={ART} artWide={ART_WIDE} overlay={<TicketTear />}>
+  }, [reduce])
+  const close = () => setStage('idle')
+  return (<>
+    {/* 12/29 사용자: 먼저 찢어지고 사라진 다음에 팝업 — 연출의 어두운 배경이 걷히는 동안 팝업 배경이 같은 빠르기로 어두워져 이어진다. */}
+    <AnimatePresence>{stage === 'tear' && <TicketTear key="tear" onDone={() => setStage('open')} />}</AnimatePresence>
+    <PopupFrame open={stage === 'open'} onClose={close} label={t('작품 공개 완료! Carbon 7일 무료')} art={ART} artWide={ART_WIDE}>
       <ButtonLink href="/" variant="primary" full onClick={close}>{t('대화하러 가기')}{POPUP_ARROW}</ButtonLink>
       <Button full onClick={close}>{t('닫기')}</Button>
     </PopupFrame>
-  )
+  </>)
 }
