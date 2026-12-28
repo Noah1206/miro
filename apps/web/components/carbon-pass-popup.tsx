@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion, type Transition } from 'motion/react'
 import { Button, ButtonLink } from '@/components/ui'
 import { useT } from '@/lib/i18n/client'
 import { PopupFrame, POPUP_ARROW, WIDE } from '@/app/(main)/home/event-popup'
@@ -37,7 +37,7 @@ function TicketTear() {
     </div>
   )
   // 멈춤 → 확 벌어짐(빠르게 튀어나와 멈칫) → 떨어짐(점점 빨라짐)
-  const fall = { duration: TOTAL, times: TIMES, ease: ['linear', [0.2, 0.9, 0.3, 1], [0.55, 0, 0.9, 0.45]] as const }
+  const fall: Transition = { duration: TOTAL, times: TIMES, ease: ['linear', [0.2, 0.9, 0.3, 1], [0.55, 0, 0.9, 0.45]] }
   return (
     <motion.div aria-hidden className={styles.tear} initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: TOTAL, times: [0, 0.8, 1] }} onAnimationComplete={() => setDone(true)}>
       <motion.div className={styles.ticket} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1, rotate: [0, 0, -3, 3, -2, 0] }}
