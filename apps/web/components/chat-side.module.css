@@ -83,6 +83,9 @@
    아이콘 가운데·글자 시작 위치는 아래 메뉴 줄과 같다. 올리면 바탕이 한 단계 진해지고 네 잎이 90° 돈다. */
 .makeButton { display: flex; align-items: center; gap: 9px; min-height: 56px; margin-bottom: 8px; padding: 0 14px 0 10px; box-sizing: border-box; border-radius: 14px;
   background: var(--color-lavender-600); color: var(--color-accent-on); font-size: 17px; font-weight: 700; letter-spacing: -.02em; text-decoration: none; transition: background .15s; }
+/* 12/28 로그인 전에는 로그인이 필요한 칸이 버튼(로그인 시트)이다 — 링크와 같은 모양으로. */
+button:is(.navRow, .makeButton) { width: 100%; border: 0; text-align: left; }
+button.navRow { background: none; }
 .makeButton > svg { flex: none; transition: rotate var(--motion-normal) var(--ease-standard); }
 .makeButton:hover, .makeButton[aria-current='page'] { background: var(--color-lavender-700); }
 .makeButton:hover > svg { rotate: 90deg; }
