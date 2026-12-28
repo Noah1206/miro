@@ -11,9 +11,12 @@ import styles from './event-popup.module.css'
 /** 이벤트가 바뀌면 이름을 바꾼다 — 본 사람에게도 새 이벤트는 다시 한 번 뜬다. */
 const SEEN = 'miro:event-popup:creator-carbon:v1'
 const ART = '/events/creator-carbon-popup.webp'
+/** PC 는 가로로 넓은 팝업이라 그림도 가로로 넓은 것(같은 그림, 양옆을 배경색으로 넓힘). */
+const ART_WIDE = '/events/creator-carbon-popup-wide.webp'
+const WIDE = '(min-width: 768px)'
 
 /**
- * 12/28 사용자: 이벤트 팝업 — 홈에서 이 기기에 한 번, 화면 가운데에 뜬다(사용자가 고른 모양: 그림 · 글 · 가운데 정렬 버튼 두 개).
+ * 12/28 사용자: 이벤트 팝업 — 홈에서 이 기기에 한 번, 화면 가운데에 뜬다(사용자가 고른 모양: 위에 그림 · 왼쪽 정렬 글 · 폭을 꽉 채운 버튼 두 줄, PC 는 가로로 넓게).
  * '닫기'는 닫기만, '작품 만들기'는 만들기 화면으로 바로 간다. 바깥·Esc 로도 닫힌다. 다른 팝업(가입 선물·알림 등)이 떠 있으면 이번엔 건너뛰고 다음 방문 때 뜬다.
  */
 export function EventPopup() {
@@ -27,7 +30,7 @@ export function EventPopup() {
     try { if (localStorage.getItem(SEEN)) return } catch { return }
     // 그림을 먼저 받아 둔다 — 팝업이 뜬 뒤에 그림이 내려오면 2초쯤 윗부분이 비어 보였다(12/28 운영 확인).
     const art = new Image()
-    art.src = ART
+    art.src = matchMedia(WIDE).matches ? ART_WIDE : ART
     const show = () => { if (!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]')) setOpen(true) }
     const timer = setTimeout(() => { if (art.complete) show(); else art.onload = show }, 1200)
     return () => { clearTimeout(timer); art.onload = null }
@@ -47,17 +50,15 @@ export function EventPopup() {
         <motion.div ref={ref} role="dialog" aria-modal aria-labelledby={titleId} tabIndex={-1} className={styles.dialog} onClick={e => e.stopPropagation()}
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
           transition={{ duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
-          <img className={styles.art} src={ART} alt="" width={720} height={912} decoding="async" />
-          <div className={styles.side}>
+          <picture><source media={WIDE} srcSet={ART_WIDE} /><img className={styles.art} src={ART} alt="" decoding="async" /></picture>
           <div className={styles.copy}>
             <p className={styles.eyebrow}>{t('제작·이식 이벤트 · 1월 28일까지')}</p>
             <h2 id={titleId} className={styles.title} tabIndex={-1} data-initial-focus>{t('작품을 공개하면 Carbon 7일 무료')}</h2>
             <p className={styles.line}>{t('새로 만든 작품도, 옮겨 온 작품도 공개한 날부터 7일 동안 Gemini 4 Carbon 을 무료로 쓸 수 있어요.')}</p>
           </div>
           <div className={styles.actions}>
-            <Button onClick={close}>{t('닫기')}</Button>
-            <ButtonLink href="/create" variant="primary" onClick={close}>{t('작품 만들기')}</ButtonLink>
-          </div>
+            <ButtonLink href="/create" variant="primary" full onClick={close}>{t('작품 만들기')}</ButtonLink>
+            <Button full onClick={close}>{t('닫기')}</Button>
           </div>
         </motion.div>
       </motion.div>}
