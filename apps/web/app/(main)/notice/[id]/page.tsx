@@ -26,7 +26,7 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
           : 'h' in b ? <h2 key={i}>{b.h}</h2>
           : 'ul' in b ? <ul key={i}>{b.ul.map(x => <li key={x}>{x}</li>)}</ul>
           : 'table' in b ? <div key={i} className={styles.tableWrap}><table><thead><tr>{b.table[0]!.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{b.table.slice(1).map(r => <tr key={r[0]}>{r.map(c => <td key={c}>{c}</td>)}</tr>)}</tbody></table></div>
-          : <TransitionLink key={i} href={b.link[1]} className={styles.go}>{b.link[0]}<svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg></TransitionLink>)}
+          : <TransitionLink key={i} href={b.link[1]} className={styles.go}>{b.link[0]}<svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></TransitionLink>)}
       </article>
       <TransitionLink href="/notice" className={styles.more}>{t('공지사항 전체 보기')}</TransitionLink>
     </div></Page>

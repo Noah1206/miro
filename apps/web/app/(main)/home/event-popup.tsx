@@ -53,7 +53,7 @@ export function EventPopup() {
           {/* 12/28 사용자: 글자는 그림 안에 딱 한 줄(캐릭터 위쪽, 제목 글씨까지 그림으로) — 화면에는 그림과 버튼만 둔다. 제목은 화면 읽기용 이름으로 남긴다. */}
           <picture><source media={WIDE} srcSet={ART_WIDE} /><img className={styles.art} src={ART} alt="" decoding="async" /></picture>
           <div className={styles.actions}>
-            <ButtonLink href="/create" variant="primary" full onClick={close}>{t('작품 만들기')}</ButtonLink>
+            <ButtonLink href="/create" variant="primary" full onClick={close}>{t('작품 만들러 가기')}<svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></ButtonLink>{/* 12/28 사용자: 글자 옆에 → */}
             <Button full onClick={close}>{t('닫기')}</Button>
           </div>
         </motion.div>
