@@ -42,6 +42,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
     const week = ATTENDANCE_GRANT.streakDays
     return (
       <Page wide className={styles.page}>
+        {/* 12/28 사용자: 로그인 전 프로필에도 사이드바. */}
+        <SiteChrome active="/my" />
         <div className={styles.content}>
           <header className={styles.header}>
             <h1>{t('프로필')}</h1>
