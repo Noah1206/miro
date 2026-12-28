@@ -2654,7 +2654,7 @@
  "새 음성 모델이 곧 출시돼요. 만들기에서 캐릭터 목소리를 미리 골라 보세요.": "Our new voice model is coming soon. Pick your character's voice in Create now.",
  "1월 1일부터 한 턴: 3.8 Flash 66 → 91, 카본 114 → 233알파": "From Jan 1, per turn: 3.8 Flash 66 → 91, Carbon 114 → 233 Alpha",
  "보통 길이 답 기준으로 1월 1일부터 3.8 Flash는 62 → 86알파, 카본은 108 → 221알파로 올라요. 채팅방 기본 길이('조금 길게')로는 66 → 91알파, 114 → 233알파예요.": "From January 1, a Normal-length reply goes from 62 → 86 Alpha on 3.8 Flash and from 108 → 221 Alpha on Carbon. At the default chat length (\"A bit longer\"), that is 66 → 91 and 114 → 233 Alpha.",
- "{date} {from}~{until} 음성 모드가 무료예요! 베타 없이 캐릭터 목소리를 들어 보세요.": "Voice mode is free on {date}, {from}–{until}! Hear your character's voice without Beta.",
+ "음성 모드 출시 기념 무제한 피버타임! {from} ~ {until} 음성 모드가 무료예요. 베타 없이 캐릭터 목소리를 마음껏 들어 보세요.": "Voice mode launch Fever Time! Voice mode is free and unlimited from {from} to {until}. Hear your character's voice as much as you like, no Beta needed.",
  "이제 캐릭터가 대사를 목소리로 읽어 줘요. 지금은 무료 시간이라 베타가 줄지 않고, 헤더의 스위치로 언제든 끌 수 있어요.": "Characters now read their lines aloud. It's free time right now, so Beta doesn't go down, and you can turn it off anytime with the switch in the header.",
  "음성 모드가 출시됐어요! 이제 캐릭터가 목소리로 답해요.": "Voice mode is here! Characters now answer out loud.",
  "{count}명": "{count} people",

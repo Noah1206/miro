@@ -69,7 +69,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   const [t, language] = await Promise.all([getT(), getLanguage()])
   // 12/27 음성 무료 시간 공지 — 음성이 열려 있을 때만. 사용자가 날짜를 정해 미리 알리므로 날짜도 적는다(한국 시간).
   const voiceFree = feature('characterVoice') ? voiceFreeWindow() : null
-  const clock = (at: number) => new Date(at).toLocaleTimeString(INTL_LOCALE[language], { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' })
+  const clock = (at: number) => new Date(at).toLocaleString(INTL_LOCALE[language], { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) // 12/28 날을 넘기는 피버타임(12/31~1/1)이라 끝에도 날짜를 적는다
   const termsChange = pendingRevisions(new Date(), 'service').find(r => r.kind === 'major')
   // 11/25 사용자: 배너 아래 '지금 가장 핫한' — 기간별 대화한 사람 수 순, 탭마다 10개(11/27 사용자: 1~10위까지만).
   const pool = sections.all.filter(c => c.isPublic || c.isOfficial)
@@ -106,16 +106,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 12/22 사용자: 공지 한 줄은 배너 위(PC·휴대폰 모두), 내용은 음성 모델 출시. 음성이 멈춘 동안은 '곧 출시', 열면(MIRO_VOICE_PAUSED 삭제) 저절로 '출시'로 바뀐다. */}
       {/* 12/27 1월 1일 알파 인상(3.8 Flash·Carbon)을 미리 알린다 — 오르는 날까지만, 그 뒤에는 저절로 약관 공지 → 음성 공지로. */}
       {/* 약관 제3조 ③: 불리한 변경은 30일 전부터 따로 알린다 — 시행일이 지나면 저절로 사라진다. */}
-      {/* 12/27 사용자: 음성 무료 시간(MIRO_VOICE_FREE) — 끝나기 전까지 공지 줄 맨 앞, 끝나면 저절로 아래 공지로. */}
+      {/* 12/27 사용자: 음성 무료 시간(MIRO_VOICE_FREE) — 끝나기 전까지 공지 줄 맨 앞, 끝나면 저절로 아래 공지로. 12/28 사용자: 이름은 '음성 모드 출시 기념 무제한 피버타임'. */}
       {voiceFree ? <p className={styles.notice}>
         <span className={styles.noticeTag} role="img" aria-label={t('공지')}><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.6 8.8h3.1L16 4.5v13.6l-8.3-4.3H4.6A1.6 1.6 0 0 1 3 12.2v-1.8a1.6 1.6 0 0 1 1.6-1.6Z" /><path d="m7.6 14.2 1.1 4.9h2.7l-.9-3.5M19.4 9.1a4.2 4.2 0 0 1 0 4.4" /></svg></span>
-        <span className={styles.noticeText} style={{ whiteSpace: 'normal' }}>{t('{date} {from}~{until} 음성 모드가 무료예요! 베타 없이 캐릭터 목소리를 들어 보세요.', { date: new Date(voiceFree.from).toLocaleDateString(INTL_LOCALE[language], { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }), from: clock(voiceFree.from), until: clock(voiceFree.until) })}</span>
-      </p> : Date.now() < JANUARY_PRICE_UP ? <p className={styles.notice}>
+        <span className={styles.noticeText} style={{ whiteSpace: 'normal' }}>{t('음성 모드 출시 기념 무제한 피버타임! {from} ~ {until} 음성 모드가 무료예요. 베타 없이 캐릭터 목소리를 마음껏 들어 보세요.', { from: clock(voiceFree.from), until: clock(voiceFree.until) })}</span>
+      </p> : null}
+      {/* 12/28 가격 인상 예고는 피버타임 공지 밑에 그대로 둔다(오르는 날까지) — 그 밖의 공지는 피버타임이 끝날 때까지 쉰다. */}
+      {Date.now() < JANUARY_PRICE_UP ? <p className={styles.notice}>
         {/* 12/22 사용자: '공지' 글자 대신 확성기 그림(화면 읽기에는 '공지'로 읽힌다). */}
         <span className={styles.noticeTag} role="img" aria-label={t('공지')}><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.6 8.8h3.1L16 4.5v13.6l-8.3-4.3H4.6A1.6 1.6 0 0 1 3 12.2v-1.8a1.6 1.6 0 0 1 1.6-1.6Z" /><path d="m7.6 14.2 1.1 4.9h2.7l-.9-3.5M19.4 9.1a4.2 4.2 0 0 1 0 4.4" /></svg></span>
         {/* 값이 잘리면 공지가 아니다 — 좁은 화면에서는 두 줄로, 숫자 묶음은 한 줄에. */}
         <span className={styles.noticeText} style={{ whiteSpace: 'normal' }}>{t('1월 1일부터 한 턴: 3.8 Flash 66 → 91, 카본 114 → 233알파').replace(/ → /g, '\u00a0→\u00a0')}</span>
-      </p> : termsChange ? <TransitionLink href="/terms/revisions" className={styles.notice}>
+      </p> : voiceFree ? null : termsChange ? <TransitionLink href="/terms/revisions" className={styles.notice}>
         <span className={styles.noticeTag} role="img" aria-label={t('공지')}><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.6 8.8h3.1L16 4.5v13.6l-8.3-4.3H4.6A1.6 1.6 0 0 1 3 12.2v-1.8a1.6 1.6 0 0 1 1.6-1.6Z" /><path d="m7.6 14.2 1.1 4.9h2.7l-.9-3.5M19.4 9.1a4.2 4.2 0 0 1 0 4.4" /></svg></span>
         <span className={styles.noticeText} style={{ whiteSpace: 'normal' }}>{t('{date}부터 이용약관이 바뀌어요.', { date: new Date(`${termsChange.to}T00:00:00+09:00`).toLocaleDateString(INTL_LOCALE[language], { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }) })}</span>
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
