@@ -227,7 +227,7 @@
   .page .chargeCopy small { font-size: 14px; }
   .page .dots { gap: 10px; }
   .page .dot { width: 36px; height: 36px; font-size: 14px; }
-  .page .credit .attendButton { height: 64px; font-size: 17px !important; }
+  .page .credit .attendButton { height: 76px; font-size: 17px !important; }
   .page .creditNote { font-size: 14px; }
   /* '사용 내역'은 카드 오른쪽 위로 — 두 칸으로 나뉘면 왼쪽 칸 끝(카드 가운데)에 떠 보였다. */
   .page .credit { position: relative; }
