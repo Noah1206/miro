@@ -8,7 +8,7 @@
 .actions > :first-child { border-color: var(--color-text-primary) !important; background: var(--color-text-primary) !important; color: var(--color-bg) !important; }
 .actions > :last-child { transition: background-color .15s, scale .15s; }
 /* 12/28 사용자: 두 버튼 높이를 줄이고(휴대폰 48 → 44, PC 58 → 48), 닫기는 눌릴 때 더 작아지게(올리면 .97, 누르는 동안 .94). */
-.actions > * { min-height: 44px !important; padding-block: 8px !important; }
+.actions > * { min-height: 44px !important; padding-block: 8px !important; border-radius: 12px !important; /* 12/28 사용자: 두 버튼 모서리를 더 둥글게(6 → 12) */ }
 @media (hover: hover) { .actions > :last-child:hover { background: color-mix(in srgb, var(--color-text-primary) 28%, var(--color-surface-2)) !important; scale: .97; } }
 .actions > :last-child:active { background: color-mix(in srgb, var(--color-text-primary) 28%, var(--color-surface-2)) !important; scale: .94; }
 @media (min-width: 768px) {
