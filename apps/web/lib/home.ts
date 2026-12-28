@@ -5,7 +5,8 @@ import { OFFICIAL_OWNER_ID } from './creators'
 import { safePhotos, VEILED_SRC } from './unveil-photo'
 import { adultCharacter } from '@miro/domain'
 import { and, desc, eq, gt, inArray, isNull, lt, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
-import { db, characters, roleplaySessions, contactProfiles } from '@miro/db'
+import { db, characters, roleplaySessions, contactProfiles, users } from '@miro/db'
+import { adultVerified } from './adult-valid'
 import { listOfficials, type ExperienceType, type OfficialCard } from './characters'
 import { indexedDiscoveryEnabled, rankedPopularIds } from './search-index'
 import { searchGenres, searchNeedle } from './search-params'
@@ -201,10 +202,12 @@ export const homePage = (userId: string | null, cursor: string | null = null, fi
  * 성인 전용 작품을 목록에 보일지. 12/23 사용자: 19 토글을 꺼도(로그인 전 포함) 남성향은 전부 보인다 — 12/10~11 의 '켠 사람에게만'을 뒤집음.
  * 대화·언베일 사진은 그대로 성인 인증 + 토글 뒤에만. 미성년으로 확인된 회원에게는 계속 숨긴다(12/19 배너와 같은 기준).
  */
-export async function adultListed(userId: string | null): Promise<(c: { adultOnly?: boolean; audience?: Audience | null }) => boolean> {
+export async function adultListed(userId: string | null): Promise<(c: { adultOnly?: boolean; audience?: Audience | null; slug?: string }) => boolean> {
   if (await homeUnveilEnabled(userId)) return () => true
-  const minor = userId ? await knownMinor(userId) : false
-  return c => !c.adultOnly || (!minor && c.audience === 'male')
+  const [minor, [u]] = userId ? await Promise.all([knownMinor(userId), db.select({ at: users.adultVerifiedAt }).from(users).where(eq(users.id, userId)).limit(1)]) : [false, []]
+  // 12/28 사용자: 19 인증을 하지 않은 사람(로그인 전 포함)에게는 고정 작품(PINNED_TOP)을 목록 어디에도 보이지 않는다 — 홈·탐색·검색·팔로우. 주소로 직접 여는 작품 화면은 그대로.
+  const verified = adultVerified(u?.at)
+  return c => (verified || !PINNED_TOP.includes(c.slug ?? '')) && (!c.adultOnly || (!minor && c.audience === 'male'))
 }
 /** 홈·검색은 더 보기 없이, 접근 가능한 캐릭터 전체를 현재 정렬 기준으로 보여준다. */
 export const homeCatalog = async (userId: string | null, filter: CardFilter = {}) => {
