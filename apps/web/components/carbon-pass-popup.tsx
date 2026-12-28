@@ -17,9 +17,9 @@ const TEETH = 14
 const edge = Array.from({ length: TEETH + 1 }, (_, i) => `${i % 2 ? 32.3 : 29.7}% ${(i / TEETH) * 100}%`).join(', ')
 const STUB = `polygon(0 0, ${edge}, 0 100%)`
 const BODY = `polygon(100% 0, ${edge}, 100% 100%)`
-/** 연출 전체 길이(초)와 그 안의 때: 나타남 → 잠깐 멈춤 → 파르르 → 찢어져 떨어짐. */
-const TOTAL = 2
-const TIMES = [0, 0.46, 1]
+/** 연출 전체 길이(초)와 그 안의 때: 나타남 → 잠깐 멈춤 → 파르르 → 확 찢어져 벌어짐 → 떨어지며 사라짐. 벌어진 모습이 또렷이 보인 뒤에 흐려진다. */
+const TOTAL = 2.2
+const TIMES = [0, 0.4, 0.5, 1]
 
 /**
  * 12/28 사용자: 게시하는 순간, 팝업 안에서 무료권이 찢어지는 연출 — 그림 위에 무료권 한 장이 떴다가 절취선을 따라 두 조각으로 찢어져 떨어지고 그림(제목·캐릭터)이 드러난다.
@@ -36,13 +36,14 @@ function TicketTear() {
       <div className={styles.body}><small>FREE PASS</small><span>Gemini 4 Carbon</span><b>{t('7일 무료권')}</b></div>
     </div>
   )
-  const fall = { duration: TOTAL, times: TIMES, ease: [0.5, 0, 0.75, 0.4] as const }
+  // 멈춤 → 확 벌어짐(빠르게 튀어나와 멈칫) → 떨어짐(점점 빨라짐)
+  const fall = { duration: TOTAL, times: TIMES, ease: ['linear', [0.2, 0.9, 0.3, 1], [0.55, 0, 0.9, 0.45]] as const }
   return (
-    <motion.div aria-hidden className={styles.tear} initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: TOTAL, times: [0, 0.72, 1] }} onAnimationComplete={() => setDone(true)}>
+    <motion.div aria-hidden className={styles.tear} initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: TOTAL, times: [0, 0.8, 1] }} onAnimationComplete={() => setDone(true)}>
       <motion.div className={styles.ticket} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1, rotate: [0, 0, -3, 3, -2, 0] }}
-        transition={{ scale: { duration: 0.32, ease: [0.22, 0.86, 0.24, 1] }, opacity: { duration: 0.2 }, rotate: { duration: TOTAL, times: [0, 0.3, 0.35, 0.4, 0.44, 0.46] } }}>
-        <motion.div className={styles.half} style={{ clipPath: STUB }} animate={{ x: ['0%', '0%', '-46%'], y: ['0%', '0%', '130%'], rotate: [0, 0, -34] }} transition={fall}>{face}</motion.div>
-        <motion.div className={styles.half} style={{ clipPath: BODY }} animate={{ x: ['0%', '0%', '22%'], y: ['0%', '0%', '120%'], rotate: [0, 0, 16] }} transition={fall}>{face}</motion.div>
+        transition={{ scale: { duration: 0.32, ease: [0.22, 0.86, 0.24, 1] }, opacity: { duration: 0.2 }, rotate: { duration: TOTAL, times: [0, 0.26, 0.3, 0.34, 0.38, 0.4] } }}>
+        <motion.div className={styles.half} style={{ clipPath: STUB }} animate={{ x: ['0%', '0%', '-9%', '-40%'], y: ['0%', '0%', '4%', '125%'], rotate: [0, 0, -9, -32] }} transition={fall}>{face}</motion.div>
+        <motion.div className={styles.half} style={{ clipPath: BODY }} animate={{ x: ['0%', '0%', '5%', '20%'], y: ['0%', '0%', '-2%', '115%'], rotate: [0, 0, 4, 15] }} transition={fall}>{face}</motion.div>
       </motion.div>
     </motion.div>
   )
