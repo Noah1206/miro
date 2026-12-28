@@ -1,6 +1,6 @@
-import { Back, Page } from '@/components/ui'
+import { Back, LoginButton, Page } from '@/components/ui'
 import { getT } from '@/lib/i18n/server'
-import { StartWithLogin, StartWithUnveil } from './start-button'
+import { StartWithUnveil } from './start-button'
 
 /**
  * 12/28 사용자: 19 인증을 하지 않은 사람에게는 작품 화면도 막는다(lib/home 의 pinnedBlocked) — 제목·소개·사진 없이 안내와 인증 버튼만.
@@ -20,7 +20,9 @@ export async function AdultGate({ slug, signedIn }: { slug: string; signedIn: bo
         <h1 style={{ margin: 0, fontSize: 'var(--font-title-2)', color: 'var(--color-text-primary)' }}>{t('성인 인증 후 볼 수 있는 작품이에요')}</h1>
         <p style={{ margin: 0, color: 'var(--color-text-secondary)' }}>{t('만 19세 이상 본인인증을 마치면 열려요.')}</p>
         <div style={{ width: '100%', maxWidth: 320, marginTop: 'var(--space-3)' }}>
-          {signedIn ? <StartWithUnveil returnTo={`/character/${slug}`} label={t('성인 인증하기')} /> : <StartWithLogin slug={slug} label={t('로그인하고 인증하기')} />}
+          {/* 12/28 사용자: 로그인 전 버튼도 라벤더로 채운다(로그인 후 버튼과 같은 모양) — 라이트 모드에서 흰 버튼이 바탕에 묻혔다. */}
+          {signedIn ? <StartWithUnveil returnTo={`/character/${slug}`} label={t('성인 인증하기')} />
+            : <LoginButton next={`/character/${slug}`} variant="primary" full style={{ background: 'var(--color-lavender-600)', border: '1px solid var(--color-lavender-600)', color: 'var(--color-white)', borderRadius: 'var(--radius-lg)' }}>{t('로그인하고 인증하기')}</LoginButton>}
         </div>
       </div>
     </Page>
