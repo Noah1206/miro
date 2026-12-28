@@ -44,10 +44,11 @@ export function EventPopup() {
   }, [open])
   return (
     <AnimatePresence>
-      {open && <motion.div key="event" className={styles.backdrop} onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      {/* 12/28 사용자: 열릴 때 팝업이 비쳐 보이면 안 된다 — 뒤 배경만 어두워지고, 팝업은 처음부터 불투명하게 살짝 커지며 나온다(닫힐 때만 흐려진다). */}
+      {open && <motion.div key="event" className={styles.backdrop} onClick={close} initial={{ backgroundColor: 'rgba(0,0,0,0)' }} animate={{ backgroundColor: 'rgba(0,0,0,0.6)' }} exit={{ backgroundColor: 'rgba(0,0,0,0)' }}
         transition={{ duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
         <motion.div ref={ref} role="dialog" aria-modal aria-label={t('작품을 공개하면 Carbon 7일 무료')} tabIndex={-1} className={styles.dialog} onClick={e => e.stopPropagation()}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+          initial={reduce ? false : { scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
           {/* 12/28 사용자: 글자는 그림 안에 딱 한 줄(캐릭터 위쪽, 제목 글씨까지 그림으로) — 화면에는 그림과 버튼만 둔다. 제목은 화면 읽기용 이름으로 남긴다. */}
           <picture><source media={WIDE} srcSet={ART_WIDE} /><img className={styles.art} src={ART} alt="" decoding="async" /></picture>
