@@ -35,6 +35,7 @@ import { Button, TransitionLink, useToast } from '@/components/ui'
 import { Sheet } from '@/components/ui/sheet'
 import { useAccountProfile } from '@/components/account-profile-provider'
 import { carbonPassNotice, openDraftRoom } from './actions'
+import { CARBON_PASS_EVENT } from '@/components/carbon-pass-popup'
 import { type VoiceOption } from './voice-list'
 import { CastProfiles, CastVoices, MBTI_TYPES, castJson, castPhotosJson, castProfilesJson, type CastMember } from './cast-editor'
 import { CommandEditor } from './command-editor'
@@ -483,7 +484,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       if (form.get('intent') !== 'draft') void carbonPassNotice().then(on => {
         if (!on) return
         void refreshProfile()   // 12/23 헤더의 무료권 티켓을 바로 띄운다
-        if (mode === 'create' || draft) toast(msg('카본 무료! 오늘부터 7일간 무제한'), 'relationship')
+        // 12/28 사용자: 토스트 대신 팝업으로 — 이 화면은 곧 넘어가므로 화면 묶음 틀의 팝업(components/carbon-pass-popup)에 신호만 보낸다.
+        if (mode === 'create' || draft) window.dispatchEvent(new CustomEvent(CARBON_PASS_EVENT))
       }).catch(() => {})
       let to = returnTo && form.get('intent') === 'draft' ? returnTo : destination
       if (trying && creationId) {

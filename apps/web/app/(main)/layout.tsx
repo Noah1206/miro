@@ -12,6 +12,7 @@ import { PushSubscribe } from '@/components/push-subscribe'
 import { measured } from '@/lib/observe'
 import { WalletProvider } from '@/components/wallet/provider'
 import { WelcomePopup } from '@/components/welcome-popup'
+import { CarbonPassPopup } from '@/components/carbon-pass-popup'
 import { WELCOME_GRANT } from '@miro/config'
 import { getT } from '@/lib/i18n/server'
 import { AccountProfileProvider } from '@/components/account-profile-provider'
@@ -39,6 +40,8 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         {user && <IncomingCall userId={user.id} />}
         {/* 온보딩을 마치고 가입 보상을 받은 직후 한 번 — 알림 시트가 먼저 끝난 뒤에 가운데 팝업으로 뜬다. */}
         {user && <WelcomePopup units={WELCOME_GRANT.units} validDays={WELCOME_GRANT.validDays} />}
+        {/* 12/28 사용자: 작품을 공개해 Carbon 7일 무료권을 받으면 토스트 대신 팝업 — 공개 직후 화면이 넘어가도 남도록 여기에 건다. */}
+        {user && <CarbonPassPopup />}
         {/* 로그인에 성공한 직후 한 번 알림을 켜자고 묻는다 — 그냥 들어왔을 때는 띄우지 않는다(11/13). */}
         {user && <PushSubscribe autoPrompt vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />}
         {/* 11/21 사용자: 첫 접속에 반쯤 그려진 화면 대신 점만 — 화면이 살아나면 걷힌다. */}
