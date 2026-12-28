@@ -1,20 +1,22 @@
-/* 12/28 사용자: 이벤트 팝업 — 화면 가운데. 위에 그림, 글은 왼쪽 정렬, 버튼은 폭을 꽉 채워 두 줄(글자는 가운데). PC 는 가로로 넓게(880) — 글은 한 줄로 크게. */
+/* 12/28 사용자: 이벤트 팝업 — 화면 가운데. 글자는 그림 안 위쪽(캐릭터 위)에 왼쪽 정렬, 버튼은 폭을 꽉 채워 두 줄(글자는 가운데). PC 는 가로로 넓게(880) — 글은 한 줄로 크게. */
 .backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .6); }
 .dialog { width: 100%; max-width: 360px; max-height: calc(100dvh - 32px); overflow: auto; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); box-shadow: var(--shadow-soft); outline: none; text-align: left; }
-.art { display: block; width: 100%; aspect-ratio: 720 / 912; max-height: 56dvh; border-radius: 15px 15px 0 0; object-fit: cover; object-position: center 20%; }
-.copy { padding: 20px 20px 0; }
-.eyebrow { margin: 0 0 6px; color: var(--color-accent-text); font-size: 13px; line-height: 1.5; font-weight: 600; }
-.title { margin: 0; color: var(--color-text-primary); font-size: 20px; line-height: 1.4; font-weight: 700; letter-spacing: -.02em; outline: none; }
-.line { margin: 8px 0 0; color: var(--color-text-secondary); font-size: 15px; line-height: 1.6; }
+/* 그림(creator-carbon-popup*.webp)의 바탕색 — 글자 자리와 그림이 한 장처럼 이어진다. 그림을 바꾸면 이 색도 그 그림의 바탕색으로. */
+.hero { background: #7b44d2; color: var(--color-white); }
+.art { display: block; width: 100%; aspect-ratio: 720 / 912; max-height: 52dvh; object-fit: cover; object-position: center 20%; -webkit-mask-image: linear-gradient(#0000, #000 5%); mask-image: linear-gradient(#0000, #000 5%); /* 글자 자리와 만나는 윗선을 살짝 녹인다 */ }
+.copy { padding: 22px 20px 6px; }
+.eyebrow { margin: 0 0 6px; font-size: 13px; line-height: 1.5; font-weight: 600; opacity: .85; }
+.title { margin: 0; font-size: 22px; line-height: 1.4; font-weight: 700; letter-spacing: -.02em; outline: none; }
+.line { margin: 8px 0 0; font-size: 15px; line-height: 1.6; opacity: .9; }
 .actions { display: grid; gap: 8px; padding: 20px; }
 @media (min-width: 768px) {
   .dialog { max-width: 880px; }
-  .art { aspect-ratio: 1760 / 600; max-height: 40dvh; object-position: center; }
-  .copy { padding: 28px 32px 0; }
+  .art { aspect-ratio: 1760 / 600; max-height: 38dvh; object-position: center; }
+  .copy { padding: 30px 32px 4px; }
   .eyebrow { margin-bottom: 8px; font-size: 15px; }
-  .title { font-size: 32px; line-height: 1.3; }
+  .title { font-size: 34px; line-height: 1.3; }
   .line { margin-top: 10px; font-size: 17px; }
-  .actions { gap: 10px; padding: 28px 32px 32px; }
+  .actions { gap: 10px; padding: 24px 32px 28px; }
   .actions > * { min-height: 58px !important; font-size: 17px !important; }
 }
 /* 글을 한 줄로 — 팝업이 다 펴지는 폭에서만(좁은 창에서는 줄을 바꾼다) */

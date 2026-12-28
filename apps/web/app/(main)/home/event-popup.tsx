@@ -16,7 +16,7 @@ const ART_WIDE = '/events/creator-carbon-popup-wide.webp'
 const WIDE = '(min-width: 768px)'
 
 /**
- * 12/28 사용자: 이벤트 팝업 — 홈에서 이 기기에 한 번, 화면 가운데에 뜬다(사용자가 고른 모양: 위에 그림 · 왼쪽 정렬 글 · 폭을 꽉 채운 버튼 두 줄, PC 는 가로로 넓게).
+ * 12/28 사용자: 이벤트 팝업 — 홈에서 이 기기에 한 번, 화면 가운데에 뜬다(사용자가 고른 모양: 보라 그림 안 위쪽에 왼쪽 정렬 글 · 그 아래 캐릭터 · 폭을 꽉 채운 버튼 두 줄, PC 는 가로로 넓게).
  * '닫기'는 닫기만, '작품 만들기'는 만들기 화면으로 바로 간다. 바깥·Esc 로도 닫힌다. 다른 팝업(가입 선물·알림 등)이 떠 있으면 이번엔 건너뛰고 다음 방문 때 뜬다.
  */
 export function EventPopup() {
@@ -50,11 +50,14 @@ export function EventPopup() {
         <motion.div ref={ref} role="dialog" aria-modal aria-labelledby={titleId} tabIndex={-1} className={styles.dialog} onClick={e => e.stopPropagation()}
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
           transition={{ duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
-          <picture><source media={WIDE} srcSet={ART_WIDE} /><img className={styles.art} src={ART} alt="" decoding="async" /></picture>
-          <div className={styles.copy}>
-            <p className={styles.eyebrow}>{t('제작·이식 이벤트 · 1월 28일까지')}</p>
-            <h2 id={titleId} className={styles.title} tabIndex={-1} data-initial-focus>{t('작품을 공개하면 Carbon 7일 무료')}</h2>
-            <p className={styles.line}>{t('새로 만든 작품도, 옮겨 온 작품도 공개한 날부터 7일 동안 Gemini 4 Carbon 을 무료로 쓸 수 있어요.')}</p>
+          {/* 12/28 사용자: 글자는 그림 안, 캐릭터 위쪽에 — 그림 바탕과 같은 보라 위에 흰 글자로 얹고 그 아래로 그림이 이어진다. */}
+          <div className={styles.hero}>
+            <div className={styles.copy}>
+              <p className={styles.eyebrow}>{t('제작·이식 이벤트 · 1월 28일까지')}</p>
+              <h2 id={titleId} className={styles.title} tabIndex={-1} data-initial-focus>{t('작품을 공개하면 Carbon 7일 무료')}</h2>
+              <p className={styles.line}>{t('새로 만든 작품도, 옮겨 온 작품도 공개한 날부터 7일 동안 Gemini 4 Carbon 을 무료로 쓸 수 있어요.')}</p>
+            </div>
+            <picture><source media={WIDE} srcSet={ART_WIDE} /><img className={styles.art} src={ART} alt="" decoding="async" /></picture>
           </div>
           <div className={styles.actions}>
             <ButtonLink href="/create" variant="primary" full onClick={close}>{t('작품 만들기')}</ButtonLink>
