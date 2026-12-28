@@ -1,0 +1,28 @@
+/* 12/28 사용자: 공지사항 — 가운데 좁은 기둥(680), 위에는 < 와 제목만, 목록은 선 없이 줄 높이 56. PC 는 홈과 같은 머리 아래(넓은 화면 틀) 가운데에 둔다. */
+.col { max-width: 680px; margin: 0 auto; }
+.page { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+.header { display: flex; align-items: flex-start; gap: 4px; min-height: 48px; margin-bottom: 8px; background: var(--color-bg); }
+.header > :first-child { display: grid; place-items: center; flex: none; width: 28px; min-height: 48px; margin-left: -8px; color: var(--color-text-primary) !important; }
+.header h1 { flex: 1; min-width: 0; margin: 0; padding: 11px 0; color: var(--color-text-primary); font-size: 18px; line-height: 1.45; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+@media (min-width: 768px) { .page { padding-top: 24px; } .header { margin-bottom: 16px; } }
+
+.list { margin: 0; padding: 0; list-style: none; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; color: var(--color-text-primary); }
+.rowCopy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.rowTitle { overflow: hidden; font-size: 16px; line-height: 1.5; font-weight: 450; text-overflow: ellipsis; white-space: nowrap; }
+.rowDate, .date { color: var(--color-text-tertiary); font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.chevron { display: flex; flex: none; color: var(--color-text-tertiary); }
+@media (hover: hover) { .row { transition: color .15s; } .row:hover .rowTitle { color: var(--color-accent-text); } }
+
+.date { margin: -4px 0 20px; }
+.body { color: var(--color-text-primary); font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.body p { margin: 0 0 12px; }
+.body h2 { margin: 28px 0 10px; font-size: 18px; line-height: 1.4; font-weight: 600; letter-spacing: -.02em; }
+.body ul { margin: 0 0 12px; padding-left: 22px; }
+.body li { margin: 6px 0; }
+.tableWrap { margin: 0 0 12px; overflow-x: auto; }
+.body table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.body th, .body td { padding: 10px 12px; border-bottom: 1px solid var(--color-border); text-align: left; }
+.body th { background: var(--color-surface-2); color: var(--color-text-secondary); font-weight: 500; }
+.go { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 8px; color: var(--color-accent-text); font-weight: 500; }
+.more { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 32px; border-top: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: 14px; }

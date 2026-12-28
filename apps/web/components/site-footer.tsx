@@ -31,6 +31,8 @@ export async function SiteFooter({ style }: { style?: React.CSSProperties } = {}
             {t(LEGAL_TITLES[key])}
           </TransitionLink>
         ))}
+        {/* 12/28 사용자: 공지사항 목록으로 가는 길 */}
+        <TransitionLink href="/notice" className="hit">{t('공지사항')}</TransitionLink>
         <TransitionLink href="/terms/revisions" className="hit" style={revising ? { color: 'var(--color-accent-text)' } : undefined}>{t('약관 개정 안내')}</TransitionLink>
         <TransitionLink href="/terms/numbers#recharge" className="hit">{t('충전 상품·가격')}</TransitionLink>
         <TransitionLink href="/terms/numbers" className="hit">{t('운영 숫자')}</TransitionLink>
