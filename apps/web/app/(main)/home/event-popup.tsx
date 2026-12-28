@@ -10,9 +10,9 @@ import styles from './event-popup.module.css'
 
 /** 이벤트가 바뀌면 이름을 바꾼다 — 본 사람에게도 새 이벤트는 다시 한 번 뜬다. */
 const SEEN = 'miro:event-popup:creator-carbon:v1'
-const ART = '/events/creator-carbon-popup.webp'
+const ART = '/events/creator-carbon-popup-2.webp'
 /** PC 는 가로로 넓은 팝업이라 그림도 가로로 넓은 것(같은 그림, 양옆을 배경색으로 넓힘). */
-const ART_WIDE = '/events/creator-carbon-popup-wide.webp'
+const ART_WIDE = '/events/creator-carbon-popup-wide-2.webp'
 const WIDE = '(min-width: 768px)'
 
 /**
