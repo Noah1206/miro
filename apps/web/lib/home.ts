@@ -252,9 +252,14 @@ const MIRO_OFFICIAL = ['official-m-miro', 'official-m-veil', 'official-m-fairies
 const PINNED_TOP = ['official-m-boarding-wife']
 const pinRank = (c: { slug: string }) => { const i = PINNED_TOP.indexOf(c.slug); return i < 0 ? PINNED_TOP.length : i }
 /** 12/26 사용자: '지금 뜨는 이야기' 1위도 고정 작품(PINNED_TOP)으로 — 목록에 있을 때만 맨 앞으로 옮기고 나머지 순서는 그대로. 언베일 전용 작품이라 그 작품이 보이는 사람에게만 해당한다. */
-/** 12/28 사용자: 19 인증을 하지 않은 사람(로그인 전 포함)의 순위에는 고정 작품을 아예 넣지 않는다 — verified=false 면 뺀다. */
-export const pinnedFirst = <T extends { slug: string }>(items: T[], verified = true): T[] =>
-  verified ? [...items].sort((a, b) => pinRank(a) - pinRank(b)) : items.filter(c => !PINNED_TOP.includes(c.slug))
+/** 12/28 사용자: 19 인증을 하지 않은 사람(로그인 전 포함)의 순위에는 고정 작품을 아예 넣지 않는다 — verified=false 면 뺀다.
+ *  같은 날: 그 사람들의 1위는 '신탁이 잘못 배달됐습니다'로 고정(1위에 있던 남자 캐릭터 작품과 3위를 맞바꿈). */
+const PINNED_TOP_UNVERIFIED = ['official-m-oracle-mail']
+export const pinnedFirst = <T extends { slug: string }>(items: T[], verified = true): T[] => {
+  const pins = verified ? PINNED_TOP : PINNED_TOP_UNVERIFIED
+  const rank = (c: T) => { const i = pins.indexOf(c.slug); return i < 0 ? pins.length : i }
+  return items.filter(c => verified || !PINNED_TOP.includes(c.slug)).sort((a, b) => rank(a) - rank(b))
+}
 export type HomeSections = { rising: HomeCard[]; popularMale: HomeCard[]; popularFemale: HomeCard[]; originals: HomeCard[]; forYou: HomeCard[]; fresh: HomeCard[]; safety: HomeCard[]; tags: string[]; others: HomeCard[]; /** 11/20 사용자: 홈 '전체 캐릭터'는 위 줄에 나온 것까지 전부(탐색과 같은 수) — others 는 줄에 안 뽑힌 나머지라 수가 달랐다. */ all: HomeCard[]; filters: DiscoveryGroup[]; /** 12/17 19 토글이 꺼져 목록에서 뺀 성인 작품(홈 배너용). */ hiddenAdult: HomeCard[] }
 export async function homeSections(userId: string | null, audience?: Audience): Promise<HomeSections> {
   const [{ items: raw, hiddenAdult }, chattedRows, unveil] = await Promise.all([

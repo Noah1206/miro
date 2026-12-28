@@ -81,10 +81,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
     pool.filter(pick).sort((a, b) => (hot.get(b.id)?.[key] ?? 0) - (hot.get(a.id)?.[key] ?? 0) || (hot.get(b.id)?.all ?? 0) - (hot.get(a.id)?.all ?? 0) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
   // 11/26 사용자: 탭은 신작·전체 두 개만. 신작 = 올리면 바로 1위(최근 3주 작품을 최신순, 11/27 사용자: 공식 작품은 넣지 않는다 — 제작자가 올린 작품만), 전체 = 누적 인원 순.
   const verified = adultVerified(user?.adultVerifiedAt)
+  // 인증한 사람: 1위 고정 작품 → 2위 남자 캐릭터(여성향) → 세 칸에 하나씩. 12/28 사용자: 인증 전에는 1위 '신탁이 잘못 배달됐습니다' → 2위 남성향 → 3위에 남자 캐릭터(1위와 3위를 맞바꿈).
+  const ranked = (list: HomeCard[]) => (verified ? pinnedFirst(interleaveAudience(list, true)) : interleaveAudience(pinnedFirst(list, false))).slice(0, 10)
   const hotLists: Record<HotTab, HomeCard[]> = { new: interleaveAudience(pool.filter(c => !c.isOfficial && !c.slug?.startsWith('official-') && (c.createdAt ?? '') >= cutoff).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))).slice(0, 10),
     // 12/11 사용자: '전체' 탭 대신 월간(30일)·주간(7일) — 그 기간에 대화한 사람 수 순, 같으면 누적 순(기간 안 기록이 없는 작품도 뒤에 채운다).
     // 12/28 사용자: 19 인증을 하지 않은 사람(로그인 전 포함)의 순위에는 고정 작품(니 엄마 잘먹겠습니다)을 넣지 않는다.
-    month: pinnedFirst(interleaveAudience(rank('month', () => true), true), verified).slice(0, 10), week: pinnedFirst(interleaveAudience(rank('week', () => true), true), verified).slice(0, 10) }
+    month: ranked(rank('month', () => true)), week: ranked(rank('week', () => true)) }
   // 11/13 사용자: 인증 직후(하루)와 로그인 전에는 안내 시트(음성 예고·제작자 모집)를 띄우지 않는다 — 인증한 10명 중 9명이 홈에서 대화를 시작하지 않았다.
   const settled = !!user && (!user.adultVerifiedAt || Date.now() - new Date(user.adultVerifiedAt).getTime() > 86_400_000)
 
