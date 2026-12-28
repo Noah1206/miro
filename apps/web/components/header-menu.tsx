@@ -78,6 +78,8 @@ export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: bo
           </div>}
           <section className={styles.section}>
             <h3>{t('서비스')}</h3>
+            {/* 12/28 사용자: 공지사항 목록으로 — 홈이 아닌 화면에서도 바로 갈 수 있게 */}
+            {link('/notice', 'megaphone', t('공지사항'))}
             <a href={`mailto:${OPERATOR.email}`} className={styles.row}>{inner('help', t('문의하기'))}</a>
             <InstallAppButton className={styles.row} onOpen={close}>{inner('download', t('앱 설치'))}</InstallAppButton>
             {signedIn && link('/my/settings', 'settings', t('설정'))}
