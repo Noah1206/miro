@@ -9,14 +9,17 @@ import math
 import numpy as np
 
 from . import art
-from .model import C, CX, CY, FAR, S, TAIL_FROM
+from .cloth import Cloth
+from .groom import Groom
+from .model import C, CX, CY, FAR, S
 
 # ───────────── 조정판에 나오는 값: 이름, 표시, 최소, 최대, 처음 값 ─────────────
 KNOBS = [
     ("자세", [("tilt", "고개 기울기", -16, 16, 0), ("yaw", "고개 좌우", -28, 28, 0), ("pitch", "고개 상하", -14, 14, 0), ("follow", "시선 따라오기", 0, 1, .7), ("hand", "손 내리기", 0, 1, 0)]),
     ("얼굴", [("open", "눈 뜨기", 0, 1.8, 1), ("blink", "깜빡임 간격(초)", 1, 10, 3.6), ("brow", "눈썹", -1, 1, 0), ("blush", "홍조", 0, 1.5, 1)]),
     ("숨", [("breath", "깊이", 0, 2, 1), ("pace", "빠르기(회/분)", 6, 30, 13)]),
-    ("머리카락", [("stiff", "뻣뻣함", .3, 2, 1), ("damp", "잦아듦", .05, 1, .3), ("weight", "무게", 0, 2, 1), ("wind", "바람", 0, 2, .3)]),
+    ("머리카락", [("stiff", "뻣뻣함", .3, 2, 1), ("damp", "잦아듦", .05, 1, .3), ("weight", "무게", 0, 2, 1), ("wind", "바람", 0, 2, .3), ("cling", "엉김", 0, 2, 1), ("style", "손질이 남는 정도", 0, 1, .35)]),
+    ("니트", [("crease", "구김이 남는 정도", 0, 1, .35), ("fold", "주름의 깊이", 0, 2, 1)]),
     ("만지기", [("soft", "살의 탄력", .3, 2, 1), ("feel", "반응 크기", 0, 2, 1)]),
     ("그림", [("tone", "입체 그늘", 0, 2, 1), ("room", "방의 밝기", .3, 1.3, 1)]),
 ]
@@ -148,28 +151,23 @@ class Mikyung:
         self.mouth = [0.0, 0.0, 1.0]                          # 앞 모양, 뒤 모양, 섞는 정도
         self.lips = None                                      # 반응이 잠깐 정하는 입 모양
         # 머리카락
-        self.rest = model["chains"]
-        self.stiff = model["stiff"][:, None, None]
-        self.hair, self.hairv = self.rest.copy(), np.zeros_like(self.rest)
-        self.offset = np.zeros_like(self.rest)
-        self.sway = self.rng.uniform(0, 6.28, len(self.rest))
-        self.pulls, self.brush = [], None
+        self.groom = Groom(model["groom"], self.parts)
+        self.cloth = Cloth(self.parts["body"], self.parts["bodyback"])
         # 살
         self.poke, self.pull, self.pullv, self.pulled = np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3)
         self.head = self.body = self.arm = np.eye(4)
-        self.headwas = np.eye(4)
+        self.bodywas = np.eye(4)
         self.lidmap = self.eyelines()
         for part in self.parts.values():
             x, y = part["px"].T
-            if part["group"] == "tail":                       # 묶은 머리는 아래로 갈수록 몸에 얹힌다
-                part["share"] = smooth(1000, 690, y)[:, None]
-            elif part["group"] == "body":                     # 목 둘레는 고개를 따라가고, 어깨는 숨과 함께 오르내린다
+            if part["group"] == "body":                     # 목 둘레는 고개를 따라가고, 어깨는 숨과 함께 오르내린다
                 part["share"] = (.8 * np.exp(-((x - 575) / 190) ** 2) * smooth(960, 720, y) + .2 * smooth(740, 680, y))[:, None]
                 part["chest"] = smooth(1500, 800, y)[:, None]
             lit = smooth(-.6, .1, part["n"][:, 2])            # 원본에 이미 칠해진 빛은 빼고, 뒤쪽은 고르게
             part["base"] = part["n"] @ LIGHT * lit + .5 * (1 - lit)
         self.out = np.zeros(model["count"], PLACE)
         self.camera.place(1.0)
+        self.groom.step(1 / 60, self.head, self.body, self.knob, 0.0)
         self.deform()
 
     # ───── 얼굴과 자세 ─────
@@ -244,46 +242,6 @@ class Mikyung:
         self.arm = about(swing, ELBOW, (with_head * (1 - h) + rest * h) + np.array([70, -265, -40]) * h + np.array([0, -30, 60]) * math.sin(math.pi * min(1.0, max(0.0, h))))
 
     # ───── 물리 ─────
-    def anchor(self, q):
-        """마디의 제자리. 묶은 머리는 위는 머리에, 아래는 몸에 붙는다."""
-        up = put(self.head, q)
-        t = np.array([0, .35, .8, 1.0])[None, :, None]
-        down = put(self.body, q[TAIL_FROM:])
-        up[TAIL_FROM:] = up[TAIL_FROM:] * (1 - t) + down * t
-        return up
-
-    def swing_hair(self, dt):
-        k, t = self.knob, self.clock
-        r = self.head[:3, :3]
-        goal = self.anchor(self.rest)
-        step = self.head @ np.linalg.inv(self.headwas)
-        self.hair += (put(step, self.hair) - self.hair) * .5       # 머리와 함께 도는 몫
-        self.headwas = self.head.copy()
-        weights = np.array([0, .4, .8, 1.2])[None, :, None]
-        down = np.array([0, -1.0, 0])
-        lean = (down - r @ down) * 2600 * k["weight"]
-        gust = .6 + .4 * math.sin(t * .7) + .35 * math.sin(t * 1.9 + 1)
-        wind = np.stack([np.sin(t * 2.1 + self.sway) * .7 + .8, np.sin(t * 2.9 + self.sway * 2) * .2, np.sin(t * 1.7 + self.sway) * .4], 1)[:, None] * 1500 * k["wind"] * gust
-        w = 13.0 * k["stiff"] * self.stiff * np.array([1.4, 1.15, .95, .8])[None, :, None]
-        for share, move in self.pulls:
-            goal = goal + share[..., None] * move
-        n = max(1, min(6, math.ceil(dt / .008)))
-        h = dt / n
-        for _ in range(n):
-            self.hairv += h * (-w * w * (self.hair - goal) - 2 * k["damp"] * w * self.hairv + (lean + wind) * weights)
-            self.hair += h * self.hairv
-        if self.brush is not None:
-            at, speed = self.brush
-            near = np.exp(-(np.linalg.norm(self.hair - at, axis=-1) / 130) ** 2)[..., None]
-            self.hairv += near * speed * min(1.0, dt * 26) * .8
-        off = self.hair - self.anchor(self.rest)
-        size = np.linalg.norm(off, axis=-1, keepdims=True)
-        most = np.array([1.0, 45, 80, 125])[None, :, None] * (1.5 if self.pulls else 1.0)
-        off = off * np.where(size > 1e-6, most * np.tanh(size / most) / np.maximum(size, 1e-6), 1.0)
-        off[..., 2] = np.maximum(off[..., 2], -18)               # 얼굴 뒤로는 들어가지 않는다
-        self.offset = off
-        self.hair = self.anchor(self.rest) + off
-
     def swing_flesh(self, dt):
         w = 30 / math.sqrt(self.knob["soft"])
         for _ in range(3):
@@ -300,18 +258,30 @@ class Mikyung:
         self.p.step(goal, dt)
         self.camera.place(dt)
         self.pose()
-        self.swing_hair(dt)
+        self.groom.step(dt, self.head, self.body, self.knob, self.clock)
+        chest = np.array([[0.0, -1000.0, 0.0]])
+        self.cloth.step(dt, self.knob, (put(self.body, chest) - put(self.bodywas, chest))[0] / dt)
+        self.bodywas = self.body
         self.swing_flesh(dt)
         self.deform()
 
     def deform(self):
         """모든 점의 지금 자리와 화면 자리."""
-        off = self.offset.reshape(-1, 3)
+        knit = dict(zip(("body", "bodyback"), self.cloth.halves()))
+        locks, faces = self.groom.shape(self.head, self.body)
         pulled = np.abs(self.pull).max() > .01
         light = turn("y", self.camera.yaw - .5 * math.sin(self.camera.yaw)) @ LIGHT          # 빛은 보는 사람을 반쯤 따라온다
-        bases = dict(head=self.head, tail=self.body, body=self.body, arm=self.arm)
+        bases = dict(head=self.head, body=self.body, arm=self.arm)
         for name, part in self.parts.items():
+            if part["group"] == "groom":
+                self.write(part, locks[part["locks"]].reshape(-1, 3), faces[part["locks"]].reshape(-1, 3), light)
+                continue
             p, m = part["p"], bases[part["group"]]
+            fold = 0.0
+            if name in knit:
+                off, bend, dent = knit[name]
+                p = p + off
+                fold = self.knob["fold"] * (.62 * np.clip(bend @ (m[:3, :3].T @ light), -.8, .8) - .035 * np.maximum(dent, 0))
             if name == "face" and pulled:
                 p = p + np.exp(-(((p[:, :2] - self.poke[:2]) / 92) ** 2).sum(1))[:, None] * self.pull
             if name.startswith("ear"):
@@ -319,15 +289,15 @@ class Mikyung:
             q = put(m, p)
             if "share" in part:
                 q = q * (1 - part["share"]) + put(self.head, p) * part["share"]
-            if "weights" in part:
-                q = q + part["weights"] @ off
             if "chest" in part:
                 q[:, 1:2] += self.breath * 6 * part["chest"]
-            n = part["n"] @ m[:3, :3].T
-            some = self.out[part["start"]:part["stop"]]
-            some["at"][:, :3] = self.camera.show(q)
-            some["at"][:, 3] = 1 + .34 * (n @ light - part["base"])
-            some["n"][:, :3] = np.clip(n @ self.camera.r.T * 127, -127, 127)
+            self.write(part, q, part["n"] @ m[:3, :3].T, light, fold)
+
+    def write(self, part, q, n, light, fold=0.0):
+        some = self.out[part["start"]:part["stop"]]
+        some["at"][:, :3] = self.camera.show(q)
+        some["at"][:, 3] = 1 + .34 * (n @ light - part["base"]) + fold
+        some["n"][:, :3] = np.clip(n @ self.camera.r.T * 127, -127, 127)
 
     # ───── 눈 ─────
     @staticmethod

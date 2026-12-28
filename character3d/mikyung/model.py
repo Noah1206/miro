@@ -23,13 +23,6 @@ FACE_AT = (640.0, 478.0)            # 두 눈 사이. 얼굴 좌표 (a: 오른�
 EDGE = -120.0                       # 머리카락의 앞뒤가 만나는 깊이
 HAIR_AT = (598.0, 400.0)
 
-# 머리카락의 뼈대: 뿌리에서 끝까지 네 마디(원본 픽셀)와 뻣뻣함
-CHAINS = [
-    ([(372, 420), (378, 600), (385, 760), (382, 900)], 1.0), ([(404, 540), (408, 700), (425, 800), (470, 880)], .85),
-    ([(560, 250), (520, 330), (470, 380), (425, 402)], 1.9), ([(612, 220), (588, 290), (552, 360), (500, 402)], 1.8),
-    ([(822, 280), (820, 400), (836, 480), (850, 520)], 1.8), ([(870, 400), (870, 600), (865, 780), (845, 960)], .95), ([(886, 500), (884, 700), (880, 860), (865, 985)], .9),
-    ([(330, 700), (210, 900), (130, 1150), (60, 1400)], .62), ([(340, 740), (270, 950), (210, 1150), (110, 1380)], .6), ([(350, 760), (335, 920), (325, 1050), (250, 1180)], .72)]
-TAIL_FROM = 7                       # 여기부터가 묶은 머리
 ADDRESS = "https://miroapp.app/media/character-images/f5a0dfcb-0e4c-443e-be17-c982234926c1/official/official-m-boarding-wife/01.jpg"
 KNOWN = "1020914fa4fdc43550ebaf7012c61f78b4c943c39aac04eb9591678f33a8fe9c"
 
@@ -206,19 +199,6 @@ def outline_rows(points, ys, raw=False):
     return np.array(rows)
 
 
-def strand(points, ys, depth, thick):
-    """늘어진 머리 한 묶음: 원본의 실루엣을 옆으로도 도톰하게."""
-    ends = outline_rows(points, ys)
-    for _ in range(2):
-        ends[1:-1] = (ends[:-2] + 2 * ends[1:-1] + ends[2:]) / 4
-    x, w = ends.mean(1), np.maximum((ends[:, 1] - ends[:, 0]) / 2, 2)
-    d = np.minimum(w * thick, 95)
-    z = np.interp(ys, *depth)
-    for _ in range(12):                       # 깊이를 바꾸는 곳에서 꺾이지 않게
-        z[1:-1] = (z[:-2] + 2 * z[1:-1] + z[2:]) / 4
-    return loft([(y, 0, 0, a, b, c, e, e) for y, a, b, c, e in zip(ys, x, w, z, d)], 32)
-
-
 def puffed(image, corner, cell, depth, fat):
     """손처럼 윤곽이 복잡한 것: 가장자리에서 멀수록 도톰하게 부풀린 앞면과 뒷면."""
     import cv2
@@ -258,7 +238,7 @@ def puffed(image, corner, cell, depth, fat):
 
 # ───────── 몸 ─────────
 def torso():
-    ys = np.concatenate([[748, 762, 776], np.arange(790, 1010, 17), np.arange(1010, 1410, 40)]).astype(float)
+    ys = np.concatenate([[748, 762, 776], np.arange(790, 1401, 13), [1400]]).astype(float)
     left = np.interp(ys, [748, 762, 780, 806, 832, 868, 918, 985, 1080, 1300, 1400], [420, 370, 300, 180, 108, 46, 16, 0, -14, -24, -22])
     right = np.interp(ys, [748, 762, 776, 787, 801, 822, 850, 900, 980, 1030, 1090, 1150, 1280, 1400], [745, 800, 896, 1000, 1062, 1102, 1124, 1153, 1188, 1206, 1230, 1252, 1300, 1344])
     front = np.interp(ys, [748, 800, 870, 1000, 1150, 1250, 1400], [60, 88, 126, 160, 222, 240, 215])
@@ -266,7 +246,7 @@ def torso():
     rows = np.stack([ys, 0 * ys, 0 * ys, (left + right) / 2, (right - left) / 2, 0 * ys - 95, front, rear], 1)
     lid = rows[:1].copy(); lid[:, 4] = 2; lid[:, 6:] = 2
     base = rows[-1:].copy(); base[:, 4] = 2; base[:, 6:] = 2
-    return loft(np.concatenate([lid, rows, base]), 72)
+    return loft(np.concatenate([lid, rows, base]), 128)
 
 
 def collar():
@@ -283,7 +263,7 @@ def ear_plate(phi, radius):
     def at(px, py):
         d = np.stack([px, py], -1) - HAIR_AT
         rho = np.hypot(d[..., 0], d[..., 1]) / np.interp(np.arctan2(d[..., 1], d[..., 0]), phi, radius)
-        return cap_depth(np.minimum(rho, .97)) + 12
+        return cap_depth(np.minimum(rho, .97)) + 24
     return at
 
 
@@ -312,6 +292,7 @@ SKIN, SHADE = (232, 214, 203), (172, 128, 118)
 
 
 def build(layers: dict) -> dict:
+    from . import groom
     cap, phi, radius = hair_cap()
     tie = np.array([(332 - HAIR_AT[0]), (690 - HAIR_AT[1])]) / np.interp(math.atan2(690 - HAIR_AT[1], 332 - HAIR_AT[0]), phi, radius)
     layers = dict(layers)
@@ -321,7 +302,8 @@ def build(layers: dict) -> dict:
     image, corner = layers["hair"]
     y, x = np.mgrid[0:image.shape[0], 0:image.shape[1]] + 0.0
     x, y = x + corner[0] - HAIR_AT[0], y + corner[1] - HAIR_AT[1]
-    rim = (np.hypot(x, y) / np.interp(np.arctan2(y, x), phi, radius) > .88) & (y < np.where(x < -215, 325, 280))
+    far = np.hypot(x, y) / np.interp(np.arctan2(y, x), phi, radius, period=2 * math.pi)
+    rim = (far > .88) & (far < 1.0) & (y < np.where(x < -215, 325, 280))
     image = image.copy()                      # 앞머리의 테두리에는 틈이 없어야 뒷머리와 이어진다
     image[..., 3] = np.where(rim, 255, image[..., 3])
     layers["hair"] = (image, corner)
@@ -332,17 +314,19 @@ def build(layers: dict) -> dict:
     cheek, corner = layers["face"]
     layers["cheek"] = (np.dstack([art.inner(cheek, 22), cheek[..., 3]]), corner)
     layers["shade"] = (opaque(np.full((4, 4, 3), SHADE, np.uint8)), (0, 0))
-    layers["plait"] = art.tidy(layers["tail"])                                     # 뒷면에는 흩어진 가닥을 두지 않는다
+    # 가닥 밑에 깔리는 두피 쪽 머리: 이마로 내려온 앞머리와 옆머리는 가닥에만 있다
+    roots = art.Sheet.poly([(300, 712), (190, 560), (170, 430), (300, 130), (460, -10), (640, -70), (830, -40), (960, 120), (1000, 360), (960, 620), (880, 700), (884, 420), (872, 240), (800, 150), (742, 120), (640, 80), (520, 200), (420, 300), (352, 400), (350, 700)], 3)
+    h, w = image.shape[:2]
+    roots = roots[corner[1] + art.TOP:corner[1] + art.TOP + h, corner[0] + art.SIDE:corner[0] + art.SIDE + w]
+    layers["scalp"] = (np.dstack([image[..., :3], (image[..., 3] * roots).astype(np.uint8)]), corner)
     layers["strand"] = (opaque(art.strand_page()), (0, 0))
-    left = [(356, 480), (418, 480), (424, 640), (420, 652), (402, 660), (400, 700), (404, 745), (420, 800), (450, 838), (484, 882), (440, 915), (400, 890), (380, 920), (350, 925), (358, 850), (356, 780), (350, 700)]
-    right = [(856, 480), (900, 480), (905, 560), (902, 745), (897, 850), (886, 920), (862, 990), (832, 990), (822, 976), (840, 930), (806, 905), (806, 880), (838, 850), (845, 800), (846, 700), (848, 640)]
     face_front, face_under = face()
     body, ring, throat = torso(), collar(), neck()
-    tail = strand(art.TAIL, np.concatenate([[682, 690], np.arange(702, 1500, 22), [1512]]).astype(float), ([680, 730, 800, 900, 1050, 1500], [-150, -120, -10, 95, 135, 150]), .72)
-    lockl = strand(left, np.arange(490, 920, 15).astype(float), ([480, 640, 760, 920], [-50, -10, 45, 118]), .55)
-    lockr = strand(right, np.arange(490, 988, 17).astype(float), ([480, 600, 760, 990], [-75, -28, 40, 128]), .8)
     hand = puffed(*layers["hand"], 10, hand_depth, 46)
     ear = puffed(*layers["ear"], 7, ear_plate(phi, radius), 9)
+    for k in (0, 1):                               # 가닥보다 조금 안쪽
+        p, f, g = cap[k]
+        cap[k] = (p + (np.array([0.0, 160.0, EDGE]) - p) * .012, f, g)
     # 이름: (표면, 그림, 종류, 외곽선 굵기, 외곽선 색). 종류 0 그림, 1 얼굴, 2 비치는 눈썹, 3 방, 4 단색
     HAIR_INK, KNIT_INK, SKIN_INK = (38, 28, 28), (98, 68, 54), (52, 22, 20)
     surfaces = {
@@ -350,14 +334,11 @@ def build(layers: dict) -> dict:
         "body": ("body", body[0], "body", KNIT_INK, 5), "bodyback": ("body", body[1], "knit", KNIT_INK, 5),
         "collar": ("body", ring[0], "body", KNIT_INK, 3), "collarback": ("body", ring[1], "knit", KNIT_INK, 3),
         "face": ("head", face_front, "face", SKIN_INK, 2), "under": ("head", face_under, SHADE, SKIN_INK, 0),
-        "back": ("head", cap[1], "back", HAIR_INK, 4), "hair": ("head", cap[0], "hair", HAIR_INK, 4),
-        "tail": ("tail", tail[0], "tail", HAIR_INK, 4), "tailback": ("tail", tail[1], "plait", HAIR_INK, 4),
-        "lockl": ("head", lockl[0], "hair", HAIR_INK, 2), "locklback": ("head", lockl[1], "hair", HAIR_INK, 2),
-        "lockr": ("head", lockr[0], "hair", HAIR_INK, 2), "lockrback": ("head", lockr[1], "hair", HAIR_INK, 2),
+        "back": ("head", cap[1], "back", HAIR_INK, 0), "hair": ("head", cap[0], "scalp", HAIR_INK, 0),
         "ear": ("head", ear[0], "ear", SKIN_INK, 2), "earback": ("head", ear[1], "ear", SKIN_INK, 2),
         "hand": ("arm", hand[0], "hand", SKIN_INK, 3), "handback": ("arm", hand[1], "hand", SKIN_INK, 3),
     }
-    pairs = [("neck", "nape"), ("body", "bodyback"), ("collar", "collarback"), ("face", "under"), ("hair", "back"), ("tail", "tailback"), ("lockl", "locklback"), ("lockr", "lockrback"), ("ear", "earback"), ("hand", "handback")]
+    pairs = [("neck", "nape"), ("body", "bodyback"), ("collar", "collarback"), ("face", "under"), ("hair", "back"), ("ear", "earback"), ("hand", "handback")]
     parts, start = {}, 0
     shared = {}
     for a, b in pairs:
@@ -372,7 +353,7 @@ def build(layers: dict) -> dict:
         n = normals(np.concatenate([pa, pb]), np.concatenate([fa, fb + len(pa)]))
         shared[a], shared[b] = (fa, n[:len(pa)]), (fb, n[len(pa):])
     wraps = dict(hair="rear", back="rear", body="knit", bodyback="knit", collar="knit", collarback="knit",
-                 tail="strand", tailback="strand", lockl="strand", locklback="strand", lockr="strand", lockrback="strand", hand="palm", handback="palm", ear="lobe", earback="lobe", face="cheek", neck="shade")
+                 hand="palm", handback="palm", ear="lobe", earback="lobe", face="cheek", neck="shade")
     for name, (group, (p, _, g), paint, ink, width) in surfaces.items():
         f, n = shared[name]
         px = np.stack(pixel(p), 1)
@@ -392,34 +373,13 @@ def build(layers: dict) -> dict:
             uv = wrap[:, :2].copy()
         parts[name] = dict(group=group, p=p, n=n, faces=f, px=px, uv=uv, wrap=wrap, over=wraps.get(name), paint=paint, ink=ink, width=width, start=start, stop=start + len(p))
         start += len(p)
-    chain = np.array([c for c, _ in CHAINS], float)
-    for name, part in parts.items():
-        if part["group"] == "tail":
-            some, reach, base = slice(TAIL_FROM, None), 95, .02
-        elif name in ("hair", "back") or name.startswith("lock"):
-            some, reach, base = slice(0, TAIL_FROM), 60, .14
-        else:
-            continue
-        q = chain[some]
-        t = np.linspace(0, 3, 25)                 # 마디 사이를 잘게 나눠 가장 가까운 자리를 찾는다
-        k = np.minimum(t.astype(int), 2)
-        f = t - k
-        fine = q[:, k] * (1 - f)[None, :, None] + q[:, k + 1] * f[None, :, None]
-        d2 = ((part["px"][:, None, None] - fine[None]) ** 2).sum(-1)
-        near = d2.argmin(-1)
-        w = np.exp(-d2.min(-1) / reach ** 2)
-        w = w / (w.sum(1, keepdims=True) + base)
-        table = np.zeros((len(w), len(CHAINS), 4))
-        rows, cols = np.arange(len(w))[:, None], np.arange(len(q))[None] + (some.start or 0)
-        table[rows, cols, k[near]] += w * (1 - f[near])
-        table[rows, cols, k[near] + 1] += w * f[near]
-        table[:, :, 0] = 0
-        if name in ("hair", "back"):              # 뒤통수는 움직이지 않는다
-            table *= step(EDGE - 5, EDGE + 60, part["p"][:, 2])[:, None, None]
-        part["weights"] = table.reshape(len(w), -1)
-    z = np.zeros(chain.shape[:2]) + [90, 110, 90, 140]
-    z[TAIL_FROM:] = [-130, 90, 135, 150]
-    return dict(parts=parts, chains=place(chain[..., 0], chain[..., 1], z), stiff=np.array([s for _, s in CHAINS]), layers=layers, count=start)
+    made = groom.build(layers, phi, radius, tie)
+    for name, part in made["surfaces"].items():
+        parts[name] = dict(part, ink=HAIR_INK, width=2, start=start, stop=start + len(part["p"]))
+        start += len(part["p"])
+    for name in ("body", "bodyback"):
+        parts[name]["rows"] = len(body[0][0]) // 65                     # 둘레 128 칸의 반쪽은 65 점
+    return dict(parts=parts, groom=made, layers=layers, count=start)
 
 
 def source(given: str | None, cache: Path) -> np.ndarray:

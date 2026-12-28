@@ -24,9 +24,10 @@ LINES = {
     "머리카락": ["당기면 아파~", "머리 묶은 거 풀리겠다."],
     "손": ["손이 차네. 밥은 먹었니?", "비밀이야, 알았지?", "아줌마 손 거칠지?"],
     "반지": ["…이건 그냥, 습관이야.", "반지는 왜 봐."],
+    "옷": ["옷 늘어나, 살살 당겨.", "이거 손뜨개야.", "주름지잖니~"],
     "어깨": ["어깨 주물러 주게? 고마워라.", "시원하다~", "밥 더 먹고 가."],
 }
-GRAB = ("머리카락", "볼", "손")
+GRAB = ("머리카락", "볼", "손", "옷", "어깨")
 
 
 class Touch:
@@ -68,15 +69,15 @@ class Touch:
                     if image[min(h - 1, max(0, int(t * h))), min(wide - 1, max(0, int(s * wide))), 3] < 110:
                         continue
                 px = w @ part["px"][f]
-                best = (self.zone(name, *px), name, px, w @ part["p"][f], far)
+                best = (self.zone(name, *px), name, px, w @ part["p"][f], far, int(f[0]))
         return best if best and best[0] else None
 
     @staticmethod
     def zone(layer: str, px: float, py: float) -> str:
         if layer.startswith("ear"):
             return "귀"
-        if layer.startswith(("tail", "lock")):
-            return "머리카락"
+        if layer.startswith("lock"):                   # 정수리는 쓰다듬고, 그 아래는 잡는다
+            return "머리" if py < (150 if layer == "lockfront" else 260) else "머리카락"
         if layer == "back":
             return "머리"
         if layer in ("neck", "nape", "collar", "collarback", "under"):
@@ -84,9 +85,9 @@ class Touch:
         if layer.startswith("hand"):
             return "반지" if math.hypot(px - 696, py - 930) < 34 else "손"
         if layer == "bodyback":
-            return "어깨" if py < 1060 else ""
-        if layer == "body":
-            return "어깨" if py < 1010 and (px > 900 or px < 260) else ""
+            return "어깨" if py < 960 else "옷"
+        if layer == "body":                            # 앞쪽은 어깨와 소매만
+            return "" if 120 < px < 1080 and py >= 1010 or 260 < px < 900 else "어깨" if py < 960 else "옷"
         a, b = in_face(px, py)
         if layer == "hair":
             return "머리" if py < 330 else "머리카락"
@@ -114,6 +115,8 @@ class Touch:
             elif x in her.knob:
                 her.knob[x] = float(y)
         elif kind == "home":
+            her.groom.memory[:] = 0
+            her.cloth.set[:] = 0
             cam.goal = [0.0, 0.0, 1.0]
             cam.yaw = math.remainder(cam.yaw, 2 * math.pi)
         elif kind == "zoom":
@@ -159,7 +162,7 @@ class Touch:
         cam.goal[2] = float(min(1.0, max(.34, cam.goal[2] * k)))
 
     def press(self, hand: dict) -> None:
-        her, (zone, layer, px, p, _) = self.her, hand["hit"]
+        her, (zone, layer, px, p, _, corner) = self.her, hand["hit"]
         feel = her.knob["feel"]
         self.warm[zone] = max(self.warm[zone], .5)
         self.side = "L" if in_face(*px)[0] < 0 else "R"
@@ -178,16 +181,18 @@ class Touch:
         if zone == "반지":
             self.surprise = 1.0
         if zone == "머리카락":
-            d = np.linalg.norm(her.rest - p, axis=-1)
-            near = np.exp(-(d / 95) ** 2)
-            chain = near.max(1, keepdims=True)
-            hand["share"] = chain * np.array([0, .4, .8, 1.0]) * (chain > .1)
+            part = her.parts[layer]
+            if "locks" in part:
+                each = len(part["p"]) // (part["locks"].stop - part["locks"].start)
+                hand["pull"] = her.groom.grab(part["locks"].start + corner // each, p)
+        if zone in ("옷", "어깨"):
+            hand["pull"] = her.cloth.grab(p + her.cloth.near(p))
         if zone == "손":
             hand["lowered"] = her.knob["hand"]
         self.speak(zone)
 
     def drag(self, hand: dict, x: float, y: float, dx: float, dy: float) -> None:
-        her, (zone, layer, _, _, far) = self.her, hand["hit"]
+        her, (zone, layer, _, _, far, _) = self.her, hand["hit"]
         self.warm[zone] = min(1.0, self.warm[zone] + .012)
         move = her.camera.back(x, y, far) - her.camera.back(*hand["start"], far)
         size = float(np.linalg.norm(move))
@@ -195,8 +200,11 @@ class Touch:
             most = {"볼": 46, "코": 14, "턱": 20, "입": 12, "이마": 14, "눈": 10, "점": 24}[zone]
             if size > 1e-6:
                 her.pulled = her.head[:3, :3].T @ move / size * most * math.tanh(size / (most * 2.2))
-        elif zone == "머리카락":
-            hand["move"] = move * (190 * math.tanh(size / 240) / max(size, 1e-6))
+        elif "pull" in hand:
+            most = 420 if zone == "머리카락" else 130
+            hand["pull"]["move"] = move * (most * math.tanh(size / most) / max(size, 1e-6))
+            if zone != "머리카락":
+                hand["pull"]["move"] = her.body[:3, :3].T @ hand["pull"]["move"]
         elif zone == "손":
             # 잡아 내리면 손이 내려가고, 올리면 다시 입술에 댄다.
             change = -dy * her.camera.half[1] / 380
@@ -235,8 +243,8 @@ class Touch:
         for k in warm:
             if k not in held:
                 warm[k] = max(0.0, warm[k] - dt / 1.5)
-        her.pulls = [(h["share"], h["move"]) for h in self.hands.values() if "share" in h and "move" in h]
-        her.brush = None
+        pulls = {k: [h["pull"] for h in self.hands.values() if "pull" in h and (h["zone"] == "머리카락") == k] for k in (True, False)}
+        her.groom.held, her.cloth.held, her.groom.brush = pulls[True], pulls[False], None
         extra: dict[str, float] = {}
 
         def add(**values):
@@ -248,7 +256,7 @@ class Touch:
                 x, y = h["at"]
                 at = her.camera.back(x, y, h["hit"][4])
                 was = h.get("was", at)
-                her.brush = (at, np.clip((at - was) / max(dt, 1e-3), -900, 900))
+                her.groom.brush = (at, np.clip((at - was) / max(dt, 1e-3), -900, 900))
                 h["was"] = at
         s = lambda k: float(smooth(0, 1, warm[k]))
         # 쓰다듬으면 눈을 감고 손 쪽으로 고개를 기댄다.
