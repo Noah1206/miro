@@ -1,4 +1,5 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { pinnedBlocked } from '@/lib/home'
 import { eq } from 'drizzle-orm'
 import { characters, db } from '@miro/db'
 import { fillCharacterMacros } from '@miro/domain'
@@ -26,6 +27,7 @@ export default async function WorkArchive({ params }: { params: Promise<{ slug: 
   const { slug } = await params
   const c = await getCharacterByKey(slug, user?.id ?? null)
   if (!c) notFound()
+  if (await pinnedBlocked(c, user?.id ?? null)) redirect(`/character/${slug}`)   // 12/28 19 인증 전에는 작품 화면의 인증 안내로
   const [unveil, [extra]] = await Promise.all([
     homeUnveilEnabled(user?.id ?? null),
     db.select({ archive: characters.archive, site: characters.archiveSite, cast: characters.ensembleCast, castPhotos: characters.ensemblePhotos, bgm: characters.bgm, situation: characters.situationImages, playGuide: characters.playGuide })

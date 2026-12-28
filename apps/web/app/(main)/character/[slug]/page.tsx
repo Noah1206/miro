@@ -28,6 +28,8 @@ import { CreatorRow } from '@/components/creator-row'
 import { creatorKeyOf, creatorOf } from '@/lib/creators'
 import { UnveilCover } from '@/components/unveil-badge'
 import { homeUnveilEnabled } from '@/lib/home-mode'
+import { pinnedBlocked } from '@/lib/home'
+import { AdultGate } from './adult-gate'
 import { coverTitle } from '@/lib/editorial/cover-title'
 import { hasActiveRun, reachedEndings } from '@/lib/ending-collection'
 import { MIN_SHOWN_CHATS } from '@/lib/count-display'
@@ -49,6 +51,8 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   const tr = stored && lang !== 'ko' ? stored.translations?.[lang as 'en' | 'ja' | 'zh'] : undefined
   const c = stored ? { ...stored, ...(tr ? { name: tr.title || stored.name, tagline: tr.tagline || stored.tagline, personality: tr.description || stored.personality } : {}), sampleDialogue: [...officialIntro(stored, stored.sampleDialogue).filter(d => d.purpose === 'intro'), ...officialSamples(stored, stored.sampleDialogue)] } : null
   if (!c) notFound()
+  // 12/28 사용자: 19 인증 전에는 고정 작품의 화면을 막는다 — 안내와 인증 버튼만.
+  if (await pinnedBlocked(c, user?.id ?? null)) return <AdultGate slug={slug} signedIn={!!user} />
   if (user && c.ownerId === user.id) after(() => markCommentsSeen(c.id))   // 12/26 내 캐릭터 목록의 '새 댓글' 수
   const unveil = await homeUnveilEnabled(user?.id ?? null)
   // 11/25: 언베일을 안 켠 사람에겐 표지·인트로의 언베일 사진 주소를 자리표시로 바꿔 보낸다(전엔 주소를 보내고 화면에서만 흐렸다).

@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { SiteChrome } from '@/app/(main)/home/home-chrome'
 import { getT } from '@/lib/i18n/server'
 import { getCharacterByKey } from '@/lib/characters'
+import { currentUser } from '@/lib/auth'
+import { pinnedBlocked } from '@/lib/home'
 import { coverTitle } from '@/lib/editorial/cover-title'
 import { isUnveilPhoto } from '@/lib/unveil-photo'
 
@@ -12,7 +14,8 @@ import { isUnveilPhoto } from '@/lib/unveil-photo'
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const c = await getCharacterByKey(slug, null)
-  if (!c) { const t = await getT(); return { title: t('캐릭터') } }
+  // 12/28 사용자: 19 인증 전에 막는 작품은 탭 제목·공유 미리보기에도 제목·표지를 싣지 않는다(화면은 인증 안내만 나온다).
+  if (!c || await pinnedBlocked(c, (await currentUser())?.id ?? null)) { const t = await getT(); return { title: t('캐릭터') } }
   const title = `${coverTitle(c)} | 미로 AI 캐릭터챗`
   // 11/25: 공유 미리보기에 언베일 표지가 실리지 않게 — 언베일 아닌 첫 사진(언베일 표지 작품이면 없음).
   const og = c.coverUnveil ? undefined : c.images.find(src => src && !isUnveilPhoto(src))

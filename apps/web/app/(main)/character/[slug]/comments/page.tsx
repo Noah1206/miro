@@ -1,5 +1,6 @@
 import { after } from 'next/server'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { pinnedBlocked } from '@/lib/home'
 import { currentUser } from '@/lib/auth'
 import { getCharacterByKey } from '@/lib/characters'
 import { countComments, listComments, markCommentsSeen } from '@/lib/social'
@@ -21,6 +22,7 @@ export default async function CommentsPage({ params, searchParams }: {
   const { sort } = await searchParams
   const c = await getCharacterByKey(slug, user?.id ?? null)
   if (!c) notFound()
+  if (await pinnedBlocked(c, user?.id ?? null)) redirect(`/character/${slug}`)   // 12/28 19 인증 전에는 작품 화면의 인증 안내로
   if (user && c.ownerId === user.id) after(() => markCommentsSeen(c.id))
 
   const activeSort = sort === 'recent' ? 'recent' : 'popular'

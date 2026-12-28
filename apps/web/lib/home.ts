@@ -208,6 +208,9 @@ export async function adultListed(userId: string | null): Promise<(c: { adultOnl
   const [minor, verified] = userId ? await Promise.all([knownMinor(userId), viewerVerified(userId)]) : [false, false]
   return c => (verified || !PINNED_TOP.includes(c.slug ?? '')) && (!c.adultOnly || (!minor && c.audience === 'male'))
 }
+/** 12/28 사용자: 19 인증 전에는 고정 작품의 작품 화면(상세·댓글·기록관)도 막는다 — 만든 사람 본인은 빼고. */
+export const pinnedBlocked = async (c: { slug?: string | null; ownerId?: string | null }, userId: string | null): Promise<boolean> =>
+  PINNED_TOP.includes(c.slug ?? '') && !(userId && c.ownerId === userId) && !(await viewerVerified(userId))
 /** 보는 사람이 19 인증을 했는지(1년 유효) — 로그인 전이면 false. */
 async function viewerVerified(userId: string | null): Promise<boolean> {
   if (!userId) return false
