@@ -16,6 +16,7 @@ import { accountProfile } from '@/lib/account-profile'
 import { BannerSlider } from './home/banner-slider'
 import { HomeViewBeacon, HomeVoiceWake } from './home/view-beacon'
 import { VoiceSoonSheet } from './home/voice-soon-sheet'
+import { EventPopup } from './home/event-popup'
 import { ChatSide } from '@/components/chat-side'
 import { feature, voicePaused } from '@miro/config'
 import { CARBON_EVENT_UNTIL } from '@/lib/usage/creator-reward'
@@ -102,6 +103,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
       {/* 11/12 음성 서버가 멈춘 동안: 음성 모드 예고 시트(이 기기에 한 번, 로그인한 사람만). */}
       {settled && voicePaused() && <VoiceSoonSheet />}
+      {/* 12/28 사용자: 제작·이식 이벤트 팝업 — 이벤트가 끝나면(배너와 같은 시각) 저절로 안 뜬다. */}
+      {Date.now() < CARBON_EVENT_UNTIL && <EventPopup />}
       {/* 12/22 사용자: 공지 한 줄은 배너 위(PC·휴대폰 모두), 내용은 음성 모델 출시. 음성이 멈춘 동안은 '곧 출시', 열면(MIRO_VOICE_PAUSED 삭제) 저절로 '출시'로 바뀐다. */}
       {/* 12/28 사용자: 공지 줄에는 제목만 — 누르면 그 공지 화면(/notice/…)으로. 걸린 공지가 여럿이면 번갈아 넘긴다(lib/notices 의 pinUntil). 약관 개정 예고는 시행일까지 함께 건다(약관 제3조 ③). */}
       <NoticeRoll className={styles.noticeRoll}>
