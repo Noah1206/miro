@@ -53,7 +53,8 @@ export async function createRoleplaySession(
     const gate = await adultModeGateFor(userId, character.characterId)
     // 12/29 홈 19 토글만 켜 둔 사람은 막지 않고 일반 방으로 연다 — 나이 칸이 비어 있는 유저 작품이 전부 오류 화면('잠시 문제가 생겼어요')이었다.
     // 언베일로 열어 달라고 직접 요청한 경우(opts.unveil)만 예전처럼 거절한다. 언베일 여부는 턴마다 다시 판정한다.
-    if (!gate.allowed) { if (opts.unveil) throw new Error(`UNVEIL_UNAVAILABLE:${gate.next}`); unveil = false }
+    // 방을 따로 두는 배포(MIRO_INLINE_MIRROR=0)는 토글을 켠 동안 일반 방이 안 열리므로 예전처럼 거절한다.
+    if (!gate.allowed) { if (opts.unveil || !inlineMirrorEnabled()) throw new Error(`UNVEIL_UNAVAILABLE:${gate.next}`); unveil = false }
   }
   // 11/3 사용자 결정: 언베일도 같은 방에서 이어진다(인라인 미러링 — 턴마다 언베일 모델로 보낼지 정하고, 상용 모델엔 원문 대신 줄거리).
   // 미러링을 끈 배포(MIRO_INLINE_MIRROR=0)만 예전처럼 언베일 방을 따로 둔다.
