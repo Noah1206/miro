@@ -6,7 +6,7 @@ import { currentUser } from '@/lib/auth'
 import { speechQueueEnabled } from '@/lib/speech/policy'
 import { submitSpeech, speechFailure, quoteSpeech } from '@/lib/speech/http'
 import { speechAmount, speechCreditsEnabled } from '@/lib/speech/credits-policy'
-import { betaOn, spendBetaMinute } from '@/lib/speech/beta'
+import { betaMinutes, betaOn, spendBetaMinute } from '@/lib/speech/beta'
 import { spokenSegments, type SpokenSegment } from '@/lib/voice-text'
 import { holdVoiceServer } from '@/lib/speech/keep-on'
 import { roomFor, tighten } from '@/lib/speech/tighten'
@@ -75,17 +75,26 @@ function leaveVoice(userId: string) {
 /**
  * 12/22 사용자: 음성은 베타(음성 전용 재화, 1 베타 = 1분)로만 — 켜 둔 시간만큼 1분에 1 베타. 베타 상품을 안 팔면 차감도 없다(betaOn).
  * (12/15 에는 알파(그때 이름 워든)를 시간당으로 뺐는데, 무료로 받은 알파로 쓰면 GPU 값만 나가서 재화를 뗐다.)
- * 그 회원이 음성 서버를 붙잡아 둔 분마다 한 번: 깨우기·합성, 그리고 마지막 실제 사용 10분 안(서버를 켜 두는 상한, keepVoiceUntil)의 beat.
+ * 12/29 첫 소리가 나온 때부터 센다 — 전엔 스위치를 켠 순간부터 빼서, 꺼진 서버를 기다리는 몇 분과 소리를 못 만든 분에도 베타가 줄었다.
+ * 그래서 소리가 나온 분, 그리고 마지막 소리 10분 안(서버를 켜 두는 상한, keepVoiceUntil)의 beat 마다 한 번. 깨우기와 실패한 합성은 잔액만 보고(canPayVoice) 빼지 않는다.
  * 같은 분은 두 번 빼지 않는다(spendBetaMinute). 베타가 모자라면 false — 화면이 음성 모드를 끄고 충전 시트를 연다(voice_balance_low).
- * ponytail: 이 웹 서버 프로세스 메모리(맥 한 대) — 다시 뜨면 비어서 다음 실제 사용부터 센다(덜 빼는 쪽).
+ * ponytail: 이 웹 서버 프로세스 메모리(맥 한 대) — 다시 뜨면 비어서 다음 실제 사용부터 센다(덜 빼는 쪽). 베타를 가진 사람이 깨우기만 되풀이하면(2분에 한 번) GPU 값만 나간다 — 그런 일이 보이면 깨우기도 몇 번부터는 뺀다.
  */
-const voiceUserUse = new Map<string, number>()
-async function chargeVoiceMinute(userId: string, used: boolean): Promise<boolean> {
-  const now = Date.now()
-  if (used) voiceUserUse.set(userId, now)
-  else if (now - (voiceUserUse.get(userId) ?? 0) > 10 * MIN) return true   // 서버를 이 회원 때문에 켜 두는 중이 아니다
+const voiceUserUse = new Map<string, number>(), voicePaid = new Map<string, number>()   // 회원 → 마지막 소리 시각 · 마지막으로 베타를 낸 분
+const heardLately = (userId: string, now = Date.now()) => now - (voiceUserUse.get(userId) ?? 0) <= 10 * MIN
+/** 깨우거나 만들기 전에 — 낼 베타가 있나(이번 분을 이미 냈으면 통과). 베타 없이 GPU 를 켜지 못하게 막기만 한다. */
+async function canPayVoice(userId: string): Promise<boolean> {
+  if (!betaOn() || voiceFreeNow()) return true
+  return voicePaid.get(userId) === Math.floor(Date.now() / MIN) || await betaMinutes(userId) >= 1
+}
+async function chargeVoiceMinute(userId: string, heard: boolean): Promise<boolean> {
+  const now = Date.now(), minute = Math.floor(now / MIN)
+  if (heard) voiceUserUse.set(userId, now)
+  else if (!heardLately(userId, now)) return true   // 아직 소리를 못 들었거나, 서버를 이 회원 때문에 켜 두는 중이 아니다
   if (!betaOn() || voiceFreeNow()) return true   // 12/27 음성 무료 시간(MIRO_VOICE_FREE)에는 베타를 빼지 않는다
-  return spendBetaMinute(userId, Math.floor(now / MIN))
+  const paid = await spendBetaMinute(userId, minute)
+  if (paid) voicePaid.set(userId, minute)
+  return paid
 }
 /**
  * 12/25 사용자: 알파가 부족해 새 답을 못 받는 동안에는 음성도 멈춘다 — 전엔 음성을 켜 두기만 해도 대화 없이 베타가 1분마다 줄었다.
@@ -143,11 +152,11 @@ function takeVoiceSlot(): (() => void) | null {
   let done = false
   return () => { if (!done) { done = true; voiceInflight-- } }
 }
-function releasing(stream: ReadableStream<Uint8Array>, release: () => void, gone?: AbortSignal): ReadableStream<Uint8Array> {
+function releasing(stream: ReadableStream<Uint8Array>, release: () => void, gone?: AbortSignal, heard?: () => void): ReadableStream<Uint8Array> {
   const reader = stream.getReader()
   return new ReadableStream<Uint8Array>({
     async pull(c) {
-      try { const { done, value } = await reader.read(); if (done) { release(); c.close() } else c.enqueue(value) }
+      try { const { done, value } = await reader.read(); if (done) { release(); c.close() } else { if (value.length) { heard?.(); heard = undefined } c.enqueue(value) } }
       // 11/24 듣는 사람이 방을 나가거나 새로고침하면(요청 취소) 합성 서버 쪽 읽기가 끊기는데, 그걸 오류로 넘겨 '서버 오류 failed to pipe response' 운영 알림이 울렸다 —
       // 요청이 취소된 경우는 조용히 닫는다. 합성 서버가 도중에 끊긴 진짜 실패만 오류로 남긴다.
       catch (e) { release(); if (gone?.aborted) { try { c.close() } catch { /* 이미 닫힘 */ } } else c.error(e) }
@@ -177,10 +186,11 @@ async function handle(req: Request) {
   // 11/24 토글 끔·방 나감·탭 닫음 — 듣는 사람이 더 없으면 음성 서버를 바로 놓는다.
   if ((body as { leave?: unknown } | null)?.leave === true) { leaveVoice(user.id); return new Response(null, { status: 204 }) }
   listeners.set(user.id, Date.now())
+  const heard = () => { void chargeVoiceMinute(user.id, true).catch(() => {}) }   // 첫 소리 조각이 나간 순간부터 베타를 센다
   // 11/19 음성 모드가 켜진 방이 보이는 동안 1분마다 — '아직 듣고 있다'는 신호(서버를 깨우지 않는다, 대기 판단만).
   if (body?.beat === true) {
     if (!(await canGetReply(user.id, body))) { stopHolding(user.id); return new Response(null, { status: 204 }) }
-    voice.lastBeat = Date.now()
+    if (voiceInflight > 0 || heardLately(user.id)) voice.lastBeat = Date.now()   // 12/29 켜 놓기만 하고 듣지 않은 사람 때문에 GPU 를 10분씩 붙잡지 않는다(그동안 베타를 받지 않으므로)
     if (!(await chargeVoiceMinute(user.id, false))) { leaveVoice(user.id); return balanceLow() }
     if (voice.released && Date.now() < voice.lastUse + 10 * MIN) holdVoice(true)
     return new Response(null, { status: 204 })
@@ -191,7 +201,7 @@ async function handle(req: Request) {
     if (!(await canGetReply(user.id, body))) { stopHolding(user.id); return Response.json({ error: 'alpha_balance_low' }, { status: 409 }) }
     // 11/24 서버를 놓은 상태(토글을 껐다 다시 켬 등)에서는 2분 한도에 걸려도 깨운다 — 안 그러면 다시 켠 직후 첫 대사가 꺼진 서버를 기다린다.
     if (!(await takeVoiceWake(user.id)) && !voice.released) return Response.json({ error: 'voice_rate_limited' }, { status: 429 })
-    if (!(await chargeVoiceMinute(user.id, true))) return balanceLow()
+    if (!(await canPayVoice(user.id))) return balanceLow()
     // 11/12 방을 함께 주면 그 방의 목소리 기억도 미리 불러온다(본인 방인지는 따로 보지 않는다 — 기억을 읽어 둘 뿐 아무것도 돌려주지 않는다).
     const room = typeof body.sessionId === 'string' && isUuid(body.sessionId) ? body.sessionId : undefined
     voiceUsed(!room)
@@ -228,7 +238,7 @@ async function handle(req: Request) {
     if (lines.some(l => !l.voice)) return new Response(null, { status: 204 })
     // 한 턴을 여러 번에 나눠 부르므로 한 턴 통째 요청(voice_speak)과 따로 센다.
     if (!(await takeUserQuota(user.id, 'voice_early', [{ ms: 60_000, max: 60 }, { ms: 86_400_000, max: 3000 }]))) return Response.json({ error: 'voice_rate_limited' }, { status: 429 })
-    if (!(await chargeVoiceMinute(user.id, true))) return balanceLow()
+    if (!(await canPayVoice(user.id))) return balanceLow()
     const release = takeVoiceSlot()
     if (!release) return voiceBusy()
     voiceUsed()
@@ -238,7 +248,7 @@ async function handle(req: Request) {
       state.texts.push(...rest.flatMap(seg => seg.parts.map(part => spokenKey(part.text)))); state.at = Date.now()
       for (const l of lines) if (l.voice) state.voices.add(l.voice)
       earlySpoken.set(sid, state)
-      return new Response(tighten(releasing(out.stream, release, req.signal), out.sampleRate, roomFor(lines)), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no', 'x-voice': lines.find(l => !l.inner)?.voice ?? lines[0]?.voice ?? '' } })
+      return new Response(tighten(releasing(out.stream, release, req.signal, heard), out.sampleRate, roomFor(lines)), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no', 'x-voice': lines.find(l => !l.inner)?.voice ?? lines[0]?.voice ?? '' } })
     } catch { release(); return Response.json({ error: 'voice_generation_failed' }, { status: 502 }) }
   }
   const sessionId = typeof body?.sessionId === 'string' ? body.sessionId : '', messageId = typeof body?.messageId === 'string' ? body.messageId : ''
@@ -275,7 +285,7 @@ async function handle(req: Request) {
   }
   // 11/10 동기 합성(운영 기본 경로)은 회원당 분당 30회·하루 600회.
   if (!(await takeUserQuota(user.id, 'voice_speak', [{ ms: 60_000, max: 30 }, { ms: 86_400_000, max: 600 }]))) return Response.json({ error: 'voice_rate_limited' }, { status: 429 })
-  if (!(await chargeVoiceMinute(user.id, true))) return balanceLow()
+  if (!(await canPayVoice(user.id))) return balanceLow()
   // 11/11 한 턴 통째(사용자: 묶음이 아니라 1턴당 바로) — 대화 순서의 묶음과 각 목소리를 넘기면 서버가 목소리마다 한 번에 합성해 잘라 순서대로 흘려보낸다.
   // 11/11 감정은 줄마다(parts) — 서버가 바뀌는 줄 앞에 지시를 끼운다. 목소리 결은 한 번에 합성해 그대로.
   const release = takeVoiceSlot()
@@ -296,7 +306,7 @@ async function handle(req: Request) {
       const out = await tts.speakTurn({ lines, language: settings?.language ?? 'ko', session: sessionId, turn: said && Date.now() - said.at < 10 * MIN ? said.turn : messageId, ...(body?.oral === true ? { oral: true } : {}) }, AbortSignal.any([req.signal, AbortSignal.timeout(540_000)]))   // 11/17 170초 → 540초: 요청부터 170초에 끊어, 서버가 늦게 켜지거나 답이 길면 소리가 흘러나오던 도중에 뚝 끊겼다
       // 11/12 목소리 보상 — 다른 회원이 올린 목소리로 들었으면 그 턴에 쓴 토큰의 3% 를 목소리 주인에게(실패해도 듣는 데는 영향 없음).
       await accrueVoiceReward({ sessionId, messageId, payerId: user.id, voices: [...new Set([...lines.map(l => l.voice ?? ''), ...(skip ? said!.voices : [])])] }).catch(() => {})
-      return new Response(tighten(releasing(out.stream, release, req.signal), out.sampleRate, roomFor(lines)), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no', 'x-voice': lines.find(l => !l.inner)?.voice ?? lines[0]?.voice ?? '' } })
+      return new Response(tighten(releasing(out.stream, release, req.signal, heard), out.sampleRate, roomFor(lines)), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no', 'x-voice': lines.find(l => !l.inner)?.voice ?? lines[0]?.voice ?? '' } })
     } catch { release(); return Response.json({ error: 'voice_generation_failed' }, { status: 502 }) }
   }
   const selected = body?.part === undefined ? null : segments[Number(body.part)]
@@ -306,7 +316,7 @@ async function handle(req: Request) {
   const delivery = selected?.delivery ?? (segments.length === 1 ? segments[0]!.delivery : undefined)
   const [settings] = await db.select({ language: userSettings.language }).from(userSettings).where(eq(userSettings.userId, user.id)).limit(1)
   return synthesize(tts, { text, voice: await segmentVoice(row, selected ?? segments[0]),
-    language: settings?.language ?? 'ko', style: delivery?.tone === 'whisper' ? 'whisper' : 'normal', delivery }, req, body?.stream === true, release)
+    language: settings?.language ?? 'ko', style: delivery?.tone === 'whisper' ? 'whisper' : 'normal', delivery }, req, body?.stream === true, release, heard)
 }
 
 /**
@@ -344,15 +354,15 @@ async function primeRoomVoice(userId: string, sessionId: string): Promise<void> 
  * 11/11 stream=true 면 만드는 대로 PCM16 조각을 그대로 흘려보낸다(audio/L16, x-sample-rate) — 첫소리가 대사 전체 합성을 기다리지 않는다.
  * 스트리밍을 못 하는 합성 서버면 예전처럼 WAV 하나.
  */
-async function synthesize(tts: TtsProvider, request: TtsRequest, req: Request, stream: boolean, release: () => void): Promise<Response> {
+async function synthesize(tts: TtsProvider, request: TtsRequest, req: Request, stream: boolean, release: () => void, heard: () => void): Promise<Response> {
   try {
     const signal = AbortSignal.any([req.signal, AbortSignal.timeout(170_000)])
     if (stream && tts.speakStream) {
       const out = await tts.speakStream(request, signal)
-      return new Response(tighten(releasing(out.stream, release, req.signal), out.sampleRate, roomFor([request])), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no' } })
+      return new Response(tighten(releasing(out.stream, release, req.signal, heard), out.sampleRate, roomFor([request])), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no' } })
     }
     const out = await tts.speak(request, signal)
-    release()
+    release(); heard()
     return new Response(out.audio, { headers: { 'content-type': out.contentType, 'cache-control': 'private, no-store' } })
   } catch {
     release()

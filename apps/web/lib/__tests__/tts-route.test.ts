@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PgDialect } from 'drizzle-orm/pg-core'
-const h = vi.hoisted(() => ({ row: null as any, user: { id: 'owner-only' } as any, queries: [] as any[], selectCalls: 0, ready: true, speak: vi.fn(), alpha: 10_000, pass: false, turning: false, spend: vi.fn() }))
+const h = vi.hoisted(() => ({ row: null as any, user: { id: 'owner-only' } as any, queries: [] as any[], selectCalls: 0, ready: true, speak: vi.fn(), stream: vi.fn(), alpha: 10_000, pass: false, turning: false, spend: vi.fn(), beta: 5 }))
 vi.mock('@miro/db', async () => {
   const schema = await import('../../../../packages/db/src/schema/index')
   return { ...schema, sql: (await import('drizzle-orm')).sql, db: { select: vi.fn(() => {
@@ -19,8 +19,8 @@ vi.mock('@/lib/usage/user-quota', () => ({ takeUserQuota: async () => true, take
 vi.mock('@/lib/usage/guard', async importOriginal => ({ ...await importOriginal<object>(), usageStatus: async () => ({ remaining: 0, rechargeRemaining: h.alpha }) }))
 vi.mock('@/lib/usage/creator-reward', () => ({ accrueVoiceReward: vi.fn(), carbonPassActive: async () => h.pass }))
 vi.mock('@/lib/simulation/live-turns', () => ({ liveTurn: () => null, turnInProgress: () => h.turning }))
-vi.mock('@/lib/speech/beta', () => ({ betaOn: () => true, spendBetaMinute: h.spend }))
-vi.mock('@miro/providers', () => ({ resolveTts: () => h.ready ? { speak: h.speak } : null }))
+vi.mock('@/lib/speech/beta', () => ({ betaOn: () => true, spendBetaMinute: h.spend, betaMinutes: async () => h.beta }))
+vi.mock('@miro/providers', () => ({ resolveTts: () => h.ready ? { speak: h.speak, speakStream: h.stream } : null }))
 import { POST } from '../../app/api/tts/route'
 const sessionId = '12345678-1234-1234-1234-123456789012', messageId = '12345678-1234-1234-1234-123456789013'
 const req = (extra: object = {}) => new Request('http://localhost/api/tts', { method: 'POST', body: JSON.stringify({ sessionId, messageId, ...extra }) })
@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.stubEnv('MIRO_FEATURE_CHARACTER_VOICE','1')
   vi.stubEnv('MIRO_TTS_QUEUE_ENABLED','0')
   h.user = { id: 'owner-only' }; h.queries = []; h.selectCalls = 0; h.ready = true
-  h.alpha = 10_000; h.pass = false; h.turning = false; h.spend.mockReset().mockResolvedValue(true)
+  h.alpha = 10_000; h.pass = false; h.turning = false; h.beta = 5; h.spend.mockReset().mockResolvedValue(true)
   h.speak.mockReset().mockResolvedValue({ audio: new ArrayBuffer(2), contentType: 'audio/wav' })
   h.row = { role: 'character', name: '토마스', voice: 'male-a', voiceStatus: 'active', content: 'whole text', blocks: [
     { type: 'narrative', text: '서술은 읽지 않는다.' },
@@ -52,20 +52,20 @@ describe('authenticated committed dialogue to TTS', () => {
     expect((await POST(req({ beat: true }))).status).toBe(204)
     expect(h.spend).toHaveBeenCalledOnce()
   })
-  it.each([['enough alpha', { alpha: 500 }], ['a carbon pass', { alpha: 0, pass: true }], ['a reply in progress', { alpha: 0, turning: true }]])('wakes and takes beta with %s', async (_name, state) => {
+  it.each([['enough alpha', { alpha: 500 }], ['a carbon pass', { alpha: 0, pass: true }], ['a reply in progress', { alpha: 0, turning: true }]])('wakes with %s without taking beta yet', async (_name, state) => {
     Object.assign(h, state)
     expect((await POST(req({ wake: true }))).status).toBe(204)
-    expect(h.spend).toHaveBeenCalledOnce()
+    expect(h.spend).not.toHaveBeenCalled()
   })
   it('does not call the sleeping voice server when someone without beta turns voice on and off', async () => {
     vi.useFakeTimers(); vi.stubEnv('MIRO_VOICE_UPLOAD_URL', 'http://voice.test')
     const call = vi.fn(async (_url: string) => new Response(null)); vi.stubGlobal('fetch', call)
     const leave = async () => { await POST(req({ leave: true })); await vi.advanceTimersByTimeAsync(2100) }
     try {
-      h.spend.mockResolvedValue(false)
+      await leave(); h.user = { id: 'no-beta' }; h.beta = 0   // 앞 시험의 듣는 사람을 내보내고
       expect((await POST(req({ wake: true }))).status).toBe(402); await leave()
       expect(call).not.toHaveBeenCalled()
-      h.spend.mockResolvedValue(true)
+      h.beta = 5
       expect((await POST(req({ wake: true }))).status).toBe(204); await leave(); await leave()
       expect(call.mock.calls.map(c => c[0])).toEqual(['http://voice.test/hold?active=1', 'http://voice.test/hold?active=0'])
     } finally { vi.unstubAllGlobals(); vi.useRealTimers() }
@@ -83,6 +83,33 @@ describe('authenticated committed dialogue to TTS', () => {
       await POST(req({ leave: true })); await vi.advanceTimersByTimeAsync(2100)
       expect(call.mock.calls.at(-1)![0]).toBe('http://voice.test/hold?active=0')
     } finally { vi.unstubAllGlobals(); vi.useRealTimers() }
+  })
+  it('takes beta only from the first sound: not while waiting for the server, not when the voice could not be made', async () => {
+    h.user = { id: 'waiting-listener' }
+    const beat = async () => { expect((await POST(req({ beat: true }))).status).toBe(204) }
+    await POST(req({ wake: true })); await beat(); await beat()
+    h.speak.mockRejectedValueOnce(new Error('down'))
+    expect((await POST(req({ part: 0 }))).status).toBe(502); await beat()
+    expect(h.spend).not.toHaveBeenCalled()
+    expect((await POST(req({ part: 0 }))).status).toBe(200)
+    expect(h.spend).toHaveBeenCalledOnce()
+    await beat(); expect(h.spend).toHaveBeenCalledTimes(2)   // 듣기 시작한 뒤로는 1분마다(같은 분은 spendBetaMinute 가 한 번만 뺀다)
+    h.spend.mockResolvedValue(false); expect((await POST(req({ beat: true }))).status).toBe(402)
+  })
+  it('takes beta for a streamed voice when the first piece of sound goes out, and nothing for an empty stream', async () => {
+    h.user = { id: 'stream-listener' }
+    const pieces = (list: number[]) => ({ sampleRate: 44100, stream: new ReadableStream<Uint8Array>({ start(c) { for (const n of list) c.enqueue(new Uint8Array(n)); c.close() } }) })
+    h.stream.mockResolvedValueOnce(pieces([]))
+    await (await POST(req({ part: 0, stream: true }))).arrayBuffer(); expect(h.spend).not.toHaveBeenCalled()
+    h.stream.mockResolvedValueOnce(pieces([0, 8820, 8820]))
+    const res = await POST(req({ part: 0, stream: true })); await res.arrayBuffer()
+    expect(res.status).toBe(200); expect(h.spend).toHaveBeenCalledOnce()
+  })
+  it('never lets someone without beta start the voice, but lets the minute already paid finish', async () => {
+    h.user = { id: 'empty-listener' }; h.beta = 0
+    expect((await POST(req({ part: 0 }))).status).toBe(402); expect(h.speak).not.toHaveBeenCalled()
+    h.beta = 1; expect((await POST(req({ part: 0 }))).status).toBe(200)
+    h.beta = 0; expect((await POST(req({ part: 0 }))).status).toBe(200)
   })
   it('blocks even legacy synchronous requests before database or provider work when voice is deferred',async()=>{
     vi.stubEnv('MIRO_FEATURE_CHARACTER_VOICE','0')
