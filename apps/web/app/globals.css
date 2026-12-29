@@ -682,10 +682,8 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
 .create-step-count { font-size: 12px; color: var(--color-text-tertiary, var(--color-text-secondary)); }
 .create-step-prev, .create-step-next { min-height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: var(--font-caption, 14px); cursor: pointer; }
 .create-step-prev { border: 1px solid var(--color-border); background: transparent; color: var(--color-text-primary); } /* 11/21 사용자: ← 화살표는 흰색(그 전 회색 secondary) */
-.create-step-try { min-height: 44px; padding: 0 18px; border: 1px solid var(--color-border-strong); border-radius: 999px; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: var(--font-caption, 14px); cursor: pointer; } /* 12/26 초안으로 대화해 보기 · 더 꾸미기 */
+.create-step-try { min-height: 44px; padding: 0 18px; border: 1px solid var(--color-border-strong); border-radius: 999px; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: var(--font-caption, 14px); cursor: pointer; } /* 12/26 초안으로 대화해 보기 */
 .create-step-try[aria-disabled='true'], .create-step-try:disabled { color: var(--color-text-tertiary); }
-/* 12/26 가볍게 시작하는 첫 화면 — 이름·소개·첫 장면만. 나머지 칸은 DOM 에 남긴 채 숨긴다. */
-.create-page > form[data-basic] :is([data-more], .create-tabs, .create-sidebar) { display: none !important; }
 .create-step-next { border: 0; background: var(--color-accent); color: var(--color-accent-on, #fff); font-weight: 600; }
 @media (min-width: 768px) { .create-stepnav { padding-right: 40px; } }
 

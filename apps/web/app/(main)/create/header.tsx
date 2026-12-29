@@ -111,7 +111,7 @@ function ImportButton() {
     <Sheet open={open} onClose={() => { if (done) go(); else if (!busy) setOpen(false) }} title={done ? t('임시저장으로 옮겼어요') : t('다른 플랫폼에서 옮겨오기')}>
       {done ? <div className="stack" style={{ gap: 12, paddingBottom: 'var(--space-4)', fontSize: 14, lineHeight: 1.6 }}>
         <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--color-text-secondary)' }}>
-          <li>{t("긴 캐릭터 설정은 'AI만 보는 설정'에 넣었어요. 작품 페이지에 보일 소개를 써 주세요.")}</li>
+          <li>{t("긴 캐릭터 설정은 '비밀설정'에 넣었어요. 작품 페이지에 보일 소개를 써 주세요.")}</li>
           <li>{t('세계관은 작품 페이지에 보여요. 숨길 내용이 있으면 게시하기 전에 옮겨 주세요.')}</li>
         </ul>
         {done.cuts.length > 0 && <div>
@@ -185,7 +185,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
   closeHref: string
   /** 11/20 게시가 잠겼을 때 누르면 — 무엇이 빠졌는지 알린다(안내 글은 10/20 요청으로 화면에서 숨겨 둔 채). */
   onBlocked?: () => void
-  /** 12/26 뒤로 가기 — 저장하지 않은 글이 있으면 이동을 막고(preventDefault) 묻는다. */
+  /** 뒤로 가기 — 만들기 안에서 직전에 보던 탭이 있으면 그 탭으로(12/29), 없으면 나간다. 저장하지 않은 글이 있으면 이동을 막고(preventDefault) 묻는다. */
   onLeave?: (e: React.MouseEvent) => void
 }) {
   const t = useT()
@@ -261,11 +261,9 @@ function chip(primary: boolean, on: boolean): React.CSSProperties {
  * 11/10 단계 이동(크랙 만들기식) — 폼 맨 아래에 붙는 이전/다음. 다음 버튼엔 다음 탭 이름을 써서 어디로 가는지 보이게.
  * 마지막 입력 탭에선 다음이 없다(게시는 머리의 버튼). 탭을 바꾸면 폼 맨 위로 올린다.
  */
-export function StepNav({ tab, onTab, hidden = [], tryChat, onMore }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[]
+export function StepNav({ tab, onTab, hidden = [], tryChat }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[]
   /** 12/26 초안으로 대화해 보기 — 임시저장하고 나만의 방을 연다. 게시한 작품에는 없다. */
-  tryChat?: { ready: boolean; pending: boolean; onBlocked: () => void } | undefined
-  /** 가볍게 시작하는 첫 화면에서 '다음' 대신 — 나머지 칸을 모두 편다. */
-  onMore?: (() => void) | undefined }) {
+  tryChat?: { ready: boolean; pending: boolean; onBlocked: () => void } | undefined }) {
   const t = useT()
   const keys = TABS.filter(x => x.key !== 'preview' && !hidden.includes(x.key))
   const at = keys.findIndex(x => x.key === tab)
@@ -278,7 +276,7 @@ export function StepNav({ tab, onTab, hidden = [], tryChat, onMore }: { tab: Cre
       {tryChat ? <button type={tryChat.ready ? 'submit' : 'button'} name="intent" value="try" className="create-step-try" disabled={tryChat.pending} aria-disabled={!tryChat.ready} onClick={tryChat.ready ? undefined : tryChat.onBlocked}>{tryChat.pending ? t('여는 중') : t('대화해 보기')}</button> : <span />}
       {/* 12/8 사용자: '5 / 8' 같은 단계 숫자는 지웠다. */}
       <span />
-      {onMore ? <button type="button" className="create-step-try" onClick={onMore}>{t('더 꾸미기')}</button> : next ? <button type="button" className="create-step-next" onClick={() => go(next.key)} aria-label={`${t('다음')} · ${t(next.label)}`}>{t('다음')}</button> : <span />}
+      {next ? <button type="button" className="create-step-next" onClick={() => go(next.key)} aria-label={`${t('다음')} · ${t(next.label)}`}>{t('다음')}</button> : <span />}
     </nav>
   )
 }

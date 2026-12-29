@@ -33,7 +33,7 @@ describe('character form parser', () => {
     expect(parseCharacterForm(form).world.location).toHaveLength(60)
   })
 
-  // 12/26 AI만 보는 설정
+  // 12/26 비밀설정
   it('keeps the stored secret when the form has no field, and stores typed text as plain notes', () => {
     const form = realityForm()
     form.set('name', '비밀'); form.set('personality', '조용하다.')

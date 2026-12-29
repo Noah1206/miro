@@ -65,7 +65,7 @@ const size = (lines: Array<{ text: string }>) => lines.reduce((n, l) => n + l.te
 
 /**
  * AI 가 나눈 글 → 만들기 폼. 12/26: 한도를 넘긴 칸을 말없이 자르던 것을 cuts 로 알린다.
- * 가장 긴 핵심 원고(description)는 소개가 아니라 'AI만 보는 설정'에 — 소개는 작품 페이지에 전문이 공개된다. 소개에는 한 줄 소개만 남고 나머지는 만든 사람이 쓴다.
+ * 가장 긴 핵심 원고(description)는 소개가 아니라 '비밀설정'에 — 소개는 작품 페이지에 전문이 공개된다. 소개에는 한 줄 소개만 남고 나머지는 만든 사람이 쓴다.
  * 유형은 새 작품과 같은 reality — chat 으로 저장하던 때는 게시해도 홈·탐색·검색에 안 나왔다.
  */
 export function importForm(d: z.infer<typeof Port>, creationId: string): { form: FormData; cuts: Cut[] } {
@@ -73,7 +73,7 @@ export function importForm(d: z.infer<typeof Port>, creationId: string): { form:
   const note = (label: string, from: number, to: number, unit: Cut['unit'] = 'chars') => { if (from > to) cuts.push({ label, from, to, unit }) }
   const set = (k: string, label: string, v: string, max: number) => { const text = v.trim(); note(label, text.length, max); if (text) f.set(k, text.slice(0, max)) }
   f.set('creationId', creationId); f.set('intent', 'draft'); f.set('experienceType', 'reality'); f.set('contactEnabled', 'on'); f.set('audience', d.audience)
-  set('name', msg('이름'), d.name.trim() || '이름', 20); set('title', msg('캐릭터 소개'), d.tagline, 40); set('secret', msg('AI만 보는 설정'), d.description, SECRET_LIMIT)
+  set('name', msg('이름'), d.name.trim() || '이름', 20); set('title', msg('캐릭터 소개'), d.tagline, 40); set('secret', msg('비밀설정'), d.description, SECRET_LIMIT)
   set('worldSetting', msg('세계관'), d.worldSetting, 4000); set('rules', msg('AI 진행 규칙'), d.rules, 5000); set('startingContext', msg('첫 장면'), d.startingContext, 1000)
   set('statusFormat', msg('상태창'), d.statusFormat, 2000); set('playGuide', msg('플레이 가이드'), d.playGuide, 500); set('creatorComment', msg('크리에이터 코멘트'), d.creatorComment, 1000)
   const tags = d.hashtags.map(h => h.replace(/^#/, '').trim()).filter(Boolean)

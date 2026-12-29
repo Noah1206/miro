@@ -14,7 +14,7 @@ export function characterContext(
 ): CharacterCore {
   // 11/6 남성향: 화면용으로 줄인 소개·말투·첫 장면 대신 작성한 원본 설정을 읽는다(없으면 DB 그대로).
   const ai = officialAi(c)
-  // 12/26 유저 작품의 'AI만 보는 설정'에는 비밀뿐 아니라 옮겨온 원고 전체도 들어온다 — 외모·직업까지 숨기지 않게 무엇을 숨길지 알려 준다(엔진은 이 칸을 '유저는 모른다'로 싣는다).
+  // 12/26 유저 작품의 '비밀설정'에는 비밀뿐 아니라 옮겨온 원고 전체도 들어온다 — 외모·직업까지 숨기지 않게 무엇을 숨길지 알려 준다(엔진은 이 칸을 '유저는 모른다'로 싣는다).
   const secret = ai?.secret ?? (c.secret && !c.slug ? `${OPEN_PARTS}\n${c.secret}` : c.secret)
   return {
     id: c.id, ownerId: c.ownerId, isOfficial: c.isOfficial,

@@ -61,7 +61,7 @@ export type FormInitial = {
   ensembleCast?: CastProfile[]
   /** 11/13 성적 설정(언베일 방에서만 AI 에 전달). */
   intimacy?: string
-  /** 12/26 AI만 보는 설정(characters.secret). undefined 면 칸을 그리지 않는다(공식 작품). */
+  /** 12/26 비밀설정(characters.secret). undefined 면 칸을 그리지 않는다(공식 작품). */
   secret?: string | undefined
   eyes: string; nose: string; jaw: string; skin: string; distinctive: string
   hairColor: string; hairLength: string; hairStyle: string; expression: string; styleTags: string[]
@@ -358,12 +358,6 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     if (button) formRef.current!.requestSubmit(button)
     else toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') }))
   }
-  // 12/26 가볍게 시작하는 첫 화면 — 새 작품은 이름·소개·첫 장면만 먼저. '더 꾸미기'를 한 번 누르면 다음 작품부터는 처음부터 전체 칸으로 연다.
-  const [basic, setBasic] = useState(() => {
-    if (mode !== 'create' || i.worldSetting || i.secret || i.lore.length || i.mood.length || i.ensembleCast?.length) return false
-    try { return localStorage.getItem('miro:create:full') !== '1' } catch { return true }
-  })
-  const showAll = () => { setBasic(false); try { localStorage.setItem('miro:create:full', '1') } catch { /* 저장소를 못 쓰면 이번만 편다 */ } }
   const [versionList, setVersionList] = useState<Array<{ id: string; at: string }> | 'loading' | null>(null)
   const useVersion = async (id: string) => {
     const entries = await versions?.read(id).catch(() => null)
@@ -375,7 +369,18 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const refreshSnap = () => { if (formRef.current) setSnap((prev) => { if (prev) [prev.photo, ...prev.gallery].forEach(url => { if (url?.startsWith('blob:')) URL.revokeObjectURL(url) }); return snapshot(formRef.current!) }) }
   const openTab = (next: CreateTab) => {
     if (next === 'preview' || next === 'voice') refreshSnap()   // 목소리 탭의 주인공 카드에 지금 사진을 보이려고
+    if (next !== tab) trail.current.push(tab)
     setTab(next)
+  }
+  // 12/29 사용자: 위의 < 는 바로 나가지 않고 만들기 안에서 직전에 보던 탭으로 — 더 돌아갈 탭이 없을 때만 나간다. PC 에는 미리보기 탭이 없어 건너뛴다.
+  const trail = useRef<CreateTab[]>([])
+  const stepBack = () => {
+    let back = trail.current.pop()
+    while (back && (back === tab || (desktop && back === 'preview'))) back = trail.current.pop()
+    if (!back) return false
+    if (back === 'preview' || back === 'voice') refreshSnap()
+    setTab(back); window.scrollTo({ top: 0 })
+    return true
   }
   // 데스크톱(10/28, 위프·베이비챗식): 왼쪽 폼 + 오른쪽 고정 미리보기. 미리보기는 탭이 아니라 늘 보이고, 고칠 때마다(0.6초 뒤) 새로 그린다.
   const [desktop, setDesktop] = useState(false)
@@ -508,13 +513,13 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     <main id="main" tabIndex={-1} className="page create-page" style={{ paddingTop: 0, ...(mode === 'create' ? { paddingBottom: 0 } : {}) /* 11/21 사용자: 이전·다음 줄 밑 빈칸이 커서 뺐다 — 아래 여백·안전 영역은 그 줄(create-stepnav)이 갖는다. */, outline: 'none' }}>
       {/* 12/19 한 줄 칸에서 Enter 를 치면 임시저장이 눌려 화면이 넘어갔다 — 막는다(태그·키워드 칸의 Enter 는 그 칸이 먼저 처리한다).
           noValidate: 안 보이는 탭의 칸(사이트 주소 등)이 브라우저 검증에 걸리면 버튼이 무반응이었다 — 값은 서버가 다듬는다. */}
-      <form ref={formRef} data-basic={basic || undefined} onSubmit={submit} noValidate onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) e.preventDefault() }} className="stack" style={{ gap: 0 }}>
+      <form ref={formRef} onSubmit={submit} noValidate onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) e.preventDefault() }} className="stack" style={{ gap: 0 }}>
 
         <CreateHeader tab={tab} onTab={openTab} hidden={hiddenTabs} experienceType={experienceType} canSubmit={canSubmit}
-          onBlocked={() => { if (basic) showAll(); goMissing(); toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })) }} canDraft={!!name.trim()} pending={pending}
+          onBlocked={() => { goMissing(); toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })) }} canDraft={!!name.trim()} pending={pending}
           missingHint={canSubmit ? t('공개 게시') : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
           buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref}
-          onLeave={e => { const entries = unsaved(); if (entries) { e.preventDefault(); setLeaving({ photos: hadNewPhotos(entries) }) } }} />
+          onLeave={e => { if (stepBack()) { e.preventDefault(); return } const entries = unsaved(); if (entries) { e.preventDefault(); setLeaving({ photos: hadNewPhotos(entries) }) } }} />
         <CreateSidebar tab={tab} onTab={openTab} hidden={hiddenTabs} />
         {/* 12/19 만들기에 다시 들어오면 늘 빈 폼이라 저장 안 한 글에 닿을 길이 없었다 — 남아 있으면 물어본다(자동으로 덮지 않는다: 새로 쓰려는 사람도 있다). */}
         {resume && !resumeHidden && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px var(--gutter) 0', padding: '10px 12px', borderRadius: 10, background: 'var(--color-surface-2)', fontSize: 14 }}>
@@ -525,7 +530,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', font: 'inherit' }}>{t('지우기')}</button>
         </div>}
         {secretNotice && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px var(--gutter) 0', padding: '10px 12px', borderRadius: 10, background: 'var(--color-surface-2)', fontSize: 14 }}>
-          <span style={{ flex: '1 1 160px', minWidth: 0 }}>{t("소개에 적은 글은 작품 페이지에 보여요. 숨기고 싶은 부분은 'AI만 보는 설정'으로 옮길 수 있어요.")}</span>
+          <span style={{ flex: '1 1 160px', minWidth: 0 }}>{t("소개에 적은 글은 작품 페이지에 보여요. 숨기고 싶은 부분은 '비밀설정'으로 옮길 수 있어요.")}</span>
           <button type="button" className="hit" onClick={() => { setSecretNotice(false); try { localStorage.setItem(secretNoticeKey, '1') } catch { /* 저장소를 못 쓰면 이번만 닫는다 */ } }}
             style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', font: 'inherit' }}>{t('확인')}</button>
         </div>}
@@ -539,8 +544,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <input type="hidden" name="hobbies" value={hobbies.join(',')} />
         <input type="hidden" name="dislikes" value={dislikes.join(',')} />
         {/* ── 프로필 ── */}
-        <Panel id="profile" show={basic || tab === 'profile'}>
-          {basic && <p style={{ margin: 'var(--space-5) 0 0', fontSize: 15, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>{t('세 칸만 적으면 바로 대화해 볼 수 있어요. 사진이나 태그는 나중에 꾸며도 돼요.')}</p>}
+        <Panel id="profile" show={tab === 'profile'}>
           {/* 유형(10/19): 몰입 모드 = 채팅을 목소리로 듣고 말로 이어 가는 모드(통화 아님). 재생은 chat/[sessionId]/immersive.tsx.
               10/31 사용자: 음성 / 음성+영상 두 갈래를 '몰입 모드' 하나로 — 고르면 'video'(사진이 화면 전체). 예전에 'voice'로 저장된 캐릭터도 몰입 모드로 보이고, 고쳐 저장할 때까지 값은 그대로. */}
           {/* 11/12 사용자: 음성 관련 칸은 숨긴다 — 저장값(media)은 그대로 제출된다. */}
@@ -554,7 +558,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           {/* 대상(10/28): 고르는 칸은 지웠다(사용자 요청). 저장된 값은 그대로 보낸다. */}
           <input type="hidden" name="audience" value={audience} />
           {/* 11/21 사용자: 아래 설명 글은 지웠다. */}
-          <div data-more><Section title={t('작품 형식')}>
+          <div><Section title={t('작품 형식')}>
             <Card>
               <input type="hidden" name="ensembleVoices" value={castMode === 'multi' ? castJson(cast) : '{}'} />
               <input type="hidden" name="ensemblePhotos" value={castMode === 'multi' ? castPhotosJson(cast) : '{}'} />
@@ -565,7 +569,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section></div>
           <Section title={t('캐릭터')}>
             <Card>
-              <div data-more><ImagePicker label={t('캐릭터 이미지')} maxCount={5} existing={i.images} /></div>
+              <div><ImagePicker label={t('캐릭터 이미지')} maxCount={5} existing={i.images} /></div>
               <div style={{ marginTop: 'var(--space-5)' }}>
                 <IdentityCard>
                   <div className="stack" style={{ gap: 18 }}>
@@ -576,12 +580,12 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
                     <input type="hidden" name="title" value={title} />
                     <input type="hidden" name="personality" value={personality} />
                     <LabeledField label={t('캐릭터 소개')} required hint={`${experienceType === 'reality' ? `${t('작품 페이지에 보여요.')} ` : ''}${t('첫 줄은 카드에 걸리는 한 줄 소개가 돼요(40자). 그 아래에 외모·성격·말투·가치관·배경 이야기를 자유롭게 적어 주세요. AI는 여기 적힌 대로 연기해요.')}`}>
-                      {/* 12/29 사용자: 입력칸이 너무 높다 — 전체 화면의 소개 칸 10줄(약 244px)을 참고 화면의 소개 칸과 같은 6줄(약 150px)로. 세 칸 첫 화면은 5줄 그대로. */}
-                      <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={basic ? 5 : 6} />
+                      {/* 12/29 사용자: 입력칸이 너무 높다 — 전체 화면의 소개 칸 10줄(약 244px)을 참고 화면의 소개 칸과 같은 6줄(약 150px)로. */}
+                      <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={6} />
                     </LabeledField>
                     {/* 12/26 사용자 승인: 소개는 작품 페이지에 공개되므로 숨길 글은 여기에. AI 에는 '유저는 모른다'는 지시와 함께 실린다(engine context.ts). */}
-                    {i.secret !== undefined && <div data-more><LabeledField label={t('AI만 보는 설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.')}>
-                      <CountedTextArea name="secret" ariaLabel={t('AI만 보는 설정')} max={SECRET_LIMIT} rows={4} defaultValue={i.secret} placeholder={t('예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.')} />
+                    {i.secret !== undefined && <div><LabeledField label={t('비밀설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.')}>
+                      <CountedTextArea name="secret" ariaLabel={t('비밀설정')} max={SECRET_LIMIT} rows={4} defaultValue={i.secret} placeholder={t('예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.')} />
                     </LabeledField></div>}
                     {/* 11/20 사용자: 반응 성향은 화면에서 뺐다 — 저장된 값은 숨은 칸으로 그대로 보낸다. */}
                     {experienceType === 'reality' && <div hidden><ReactionTraits initial={i} /></div>}
@@ -689,12 +693,12 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         </Panel>
 
         {/* ── 인트로 — 다른 탭과 같은 자리에 펼친다(10/19, 전에는 전체 화면이라 필수인 첫 장면과 게시 버튼이 서로 가려졌다). 칸은 닫혀도 DOM 에 남는다. ── */}
-        <Panel id="intro" show={basic || tab === 'intro'}>
+        <Panel id="intro" show={tab === 'intro'}>
           {/* 11/21 사용자: 섹션 제목 '첫 장면'이 바로 아래 칸 이름과 겹쳐 지웠다. */}
           <Section title="">
             <Card>
               <div className="stack" style={{ gap: 18 }}>
-                <LabeledField label={t('첫 장면')} required hint={`${t('유저가 누구인지, 지금 무슨 일인지, 먼저 무엇을 할 수 있는지 보이면 좋아요.')}${basic ? '' : ` ${t('아래 인트로는 새 채팅에 실제 메시지로 표시됩니다.')}`}`}>
+                <LabeledField label={t('첫 장면')} required hint={`${t('유저가 누구인지, 지금 무슨 일인지, 먼저 무엇을 할 수 있는지 보이면 좋아요.')} ${t('아래 인트로는 새 채팅에 실제 메시지로 표시됩니다.')}`}>
                   <ControlledArea name="startingContext" label={t('첫 장면')} value={startingContext} onChange={setStartingContext} max={1000} rows={4}
                     placeholder={t('예) 비 내리는 저녁. 의뢰를 받은 당신은 그의 공방을 처음 찾았다. 문은 열려 있고, 작업대 위에 당신 이름이 적힌 봉투가 있다.')} />
                 </LabeledField>
@@ -708,7 +712,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section>
           <input type="hidden" name="startingTime" value={gen.startingTime ?? i.startingTime} />
           {/* 12/8 사용자: 인트로에 더할 것은 버튼 한 번으로 — 누른 칸만 펼친다(적힌 값이 있으면 처음부터 펼침). */}
-          <div data-more style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 8px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 8px' }}>
             {INTRO_ADDS.map(([k, label]) => <button key={k} type="button" aria-pressed={adds.has(k)} onClick={() => k === 'site' ? openTab('archive') : setAdds(a => { const n = new Set(a); if (n.has(k)) n.delete(k); else n.add(k); return n })}
               style={{ minHeight: 36, padding: '0 14px', borderRadius: 999, border: `1px solid ${adds.has(k) ? 'var(--color-accent)' : 'var(--color-border-strong)'}`, background: adds.has(k) ? 'color-mix(in srgb, var(--color-accent) 16%, transparent)' : 'transparent', color: 'var(--color-text-primary)', cursor: 'pointer', fontSize: 14 }}>
               {k === 'site' ? '→ ' : adds.has(k) ? '✓ ' : '+ '}{t(label)}</button>)}
@@ -905,7 +909,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         </Panel>
 
         {/* ── 소개 페이지 ── */}
-        {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} hidden={hiddenTabs} onMore={basic ? showAll : undefined}
+        {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} hidden={hiddenTabs}
           tryChat={mode === 'create' || draft ? { ready: missingToTry.length === 0, pending, onBlocked: () => toast(t('아직 필요: {items}', { items: missingToTry.map(label => t(label)).join(' · ') })) } : undefined} />}
         <Panel id="site-preview" show={desktop && tab === 'archive' && !!sitePreview}>
           {sitePreview && <iframe key={sitePreview.id} src={sitePreview.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups"

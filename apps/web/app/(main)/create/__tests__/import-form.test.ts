@@ -17,7 +17,7 @@ describe('import form', () => {
 
   it('reports what did not fit instead of dropping it silently', () => {
     const { cuts } = importForm({ ...work, description: '가'.repeat(12000), scenes: [{ name: '빈 장면', context: 'x', intro: [] }] }, 'id')
-    expect(cuts).toEqual([{ label: 'AI만 보는 설정', from: 12000, to: 10000, unit: 'chars' }, { label: '시작 상황', from: 1, to: 0, unit: 'items' }])
+    expect(cuts).toEqual([{ label: '비밀설정', from: 12000, to: 10000, unit: 'chars' }, { label: '시작 상황', from: 1, to: 0, unit: 'items' }])
   })
 
   // 12/29 긴 원고(약 1만 자 초과)는 한 번의 답이 잘려 항상 실패했다 — 조각으로 나눠 옮긴다.
