@@ -96,7 +96,7 @@ export function CarbonPassPopup() {
   return (<>
     {/* 12/29 사용자: 먼저 찢어지고 사라진 다음에 팝업 — 연출의 어두운 배경이 걷히는 동안 팝업 배경이 같은 빠르기로 어두워져 이어진다. */}
     <AnimatePresence>{stage === 'tear' && <TicketTear key="tear" onDone={() => setStage('open')} />}</AnimatePresence>
-    <PopupFrame open={stage === 'open'} onClose={close} label={t('작품 공개 완료! Carbon 7일 무료')} art={ART} artWide={ART_WIDE}>
+    <PopupFrame pop open={stage === 'open'} onClose={close} label={t('작품 공개 완료! Carbon 7일 무료')} art={ART} artWide={ART_WIDE}>
       <ButtonLink href="/" variant="primary" full onClick={close}>{t('대화하러 가기')}{POPUP_ARROW}</ButtonLink>
       <Button full onClick={close}>{t('닫기')}</Button>
     </PopupFrame>

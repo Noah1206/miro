@@ -21,8 +21,10 @@ export const POPUP_ARROW = <svg aria-hidden width="18" height="18" viewBox="0 0 
  * 12/28 사용자가 고른 이벤트 팝업 틀 — 화면 가운데, 제목 한 줄이 그려진 그림(휴대폰 800×961 · PC 1536×950) 아래에 폭을 꽉 채운 버튼 두 줄(children). PC 는 가로로 넓게.
  * 바깥·Esc 로도 닫힌다. 제목은 그림 안에 있으므로 label 은 화면 읽기용 이름이다. 홈 이벤트 팝업과 무료권 지급 팝업(components/carbon-pass-popup)이 같이 쓴다.
  */
-export function PopupFrame({ open, onClose, label, art, artWide, children }: { open: boolean; onClose: () => void; label: string; art: string; artWide: string; children: ReactNode }) {
+export function PopupFrame({ open, onClose, label, art, artWide, pop, children }: { open: boolean; onClose: () => void; label: string; art: string; artWide: string; pop?: boolean; children: ReactNode }) {
   const reduce = useReducedMotion()
+  /** 12/29 사용자: 무료권 지급 팝업은 나올 때 확실히 — 아래에서 살짝 누운 채 스프링으로 튀어 올라와 선다(불투명한 채로). */
+  const spring = !!pop && !reduce
   const ref = useRef<HTMLDivElement>(null)
   useFocusTrap(ref, open)
   useEffect(() => {
@@ -39,8 +41,11 @@ export function PopupFrame({ open, onClose, label, art, artWide, children }: { o
       {open && <motion.div key="event" className={styles.backdrop} onClick={onClose} initial={{ backgroundColor: 'rgba(0,0,0,0)' }} animate={{ backgroundColor: 'rgba(0,0,0,0.6)' }} exit={{ backgroundColor: 'rgba(0,0,0,0)' }}
         transition={{ duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
         <motion.div ref={ref} role="dialog" aria-modal aria-label={label} tabIndex={-1} className={styles.dialog} onClick={e => e.stopPropagation()}
-          initial={reduce ? false : { scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
+          style={spring ? { transformPerspective: 800 } : undefined}
+          initial={reduce ? false : spring ? { scale: 0.72, y: 56, rotateX: 16 } : { scale: 0.96 }}
+          animate={spring ? { opacity: 1, scale: 1, y: 0, rotateX: 0 } : { opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, transition: { duration: reduce ? 0 : duration.fast } }}
+          transition={spring ? { type: 'spring', stiffness: 320, damping: 21, mass: 0.9 } : { duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
           {/* 12/28 사용자: 글자는 그림 안에 딱 한 줄(캐릭터 위쪽, 제목 글씨까지 그림으로) — 화면에는 그림과 버튼만 둔다. */}
           <picture><source media={WIDE} srcSet={artWide} /><img className={styles.art} src={art} alt="" decoding="async" /></picture>
           <div className={styles.actions}>{children}</div>
