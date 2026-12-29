@@ -101,3 +101,14 @@ export function importForm(d: z.infer<typeof Port>, creationId: string): { form:
   }
   return { form: f, cuts }
 }
+
+/**
+ * 12/29 마감 — signal 이 끊기면 일이 끝나길 기다리지 않고 그 자리에서 실패로 끝낸다(옮겨오기가 응답 제한 약 100초를 넘겨, 화면은 실패인데 서버는 계속 돌아 초안을 만들었다).
+ * 버려진 일이 나중에 끝나거나 실패해도 race 가 받아 두어 처리되지 않은 거절(unhandledRejection)이 되지 않는다.
+ */
+export function beforeDeadline<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return Promise.race([work, new Promise<never>((_, reject) => {
+    const stop = () => reject(new Error('IMPORT_DEADLINE'))
+    if (signal.aborted) stop(); else signal.addEventListener('abort', stop, { once: true })
+  })])
+}

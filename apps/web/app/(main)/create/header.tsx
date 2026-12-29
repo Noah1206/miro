@@ -102,7 +102,8 @@ function ImportButton() {
   const run = async () => {
     setBusy(true); setError(null)
     try { const r = await importWork(text); if ('href' in r) setDone(r); else setError(r.error) }
-    catch { setError(t('옮기지 못했어요. 다시 해 주세요.')) }
+    // 12/29 응답이 끊기면(네트워크·화면 꺼짐) 서버는 끝까지 돌아 초안을 만들었을 수 있다 — '옮기지 못했어요. 다시 해 주세요.'만 보고 다시 누르면 초안이 겹치고 하루 횟수가 또 깎였다.
+    catch { setError(t('연결이 끊겨 결과를 받지 못했어요. 임시저장에 생겼는지 확인한 뒤 다시 해 주세요.')) }
     finally { setBusy(false) }
   }
   return <>

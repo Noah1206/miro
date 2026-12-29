@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { importForm, mergePorts, splitManuscript } from '../import-form'
+import { beforeDeadline, importForm, mergePorts, splitManuscript } from '../import-form'
 import { parseCharacterForm } from '../parse'
 
 const work = { name: '서린', tagline: '비밀을 숨긴 서점 주인', description: '말이 짧다.', worldSetting: '서울', rules: '', startingContext: '밤', intro: [{ role: 'character' as const, text: '왔어?' }],
@@ -53,5 +53,20 @@ describe('import form', () => {
     expect(merged).toEqual({ ...work, name: '서린', tagline: '비밀을 숨긴 서점 주인', audience: 'female', description: '앞 설정\n\n뒤 설정', worldSetting: '서울\n\n2031년', startingContext: '밤\n\n밤\n\n밤',
       intro: [{ role: 'narrator', text: '첫 줄' }, { role: 'character', text: '둘째 줄' }], lore: [lore('가'), lore('나')], firstReplies: ['안녕'], hashtags: ['로맨스', '학원', '일상'] })
     expect(importForm(merged, 'id').cuts).toEqual([])
+  })
+
+  // 12/29 옮겨오기 마감 — 끊긴 뒤에 늦게 끝난 일이 결과가 되거나, 늦은 실패가 처리되지 않은 거절로 남으면 안 된다.
+  it('gives up at the deadline and swallows whatever the abandoned work does later', async () => {
+    const stray: unknown[] = [], note = (e: unknown) => { stray.push(e) }
+    process.on('unhandledRejection', note)
+    const lateFailure = new Promise<string>((_, reject) => setTimeout(() => reject(new Error('late failure')), 40))
+    const lateAnswer = new Promise<string>(resolve => setTimeout(() => resolve('late answer'), 40))
+    await expect(beforeDeadline(lateFailure, AbortSignal.timeout(10))).rejects.toThrow('IMPORT_DEADLINE')
+    await expect(beforeDeadline(lateAnswer, AbortSignal.abort())).rejects.toThrow('IMPORT_DEADLINE')
+    // 마감 전에 끝난 일은 그대로 — 그 뒤에 signal 이 끊겨도 거절이 새지 않는다.
+    expect(await beforeDeadline(Promise.resolve('in time'), AbortSignal.timeout(10))).toBe('in time')
+    await new Promise(resolve => setTimeout(resolve, 80))
+    process.off('unhandledRejection', note)
+    expect(stray).toEqual([])
   })
 })
