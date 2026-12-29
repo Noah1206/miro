@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useFocusTrap } from '@/lib/motion/use-focus-trap'
 import { Button, Sheet, useToast } from '@/components/ui'
@@ -46,11 +47,10 @@ export async function subscribeToPush(vapidPublicKey: string): Promise<boolean> 
 export function PushSubscribe({ vapidPublicKey, autoPrompt = false }: { vapidPublicKey: string | null; autoPrompt?: boolean }) {
   const [status, setStatus] = useState<Status>('checking')
   const [ask, setAsk] = useState(false)
-  const deniedToast = useRef(false)
   const [guide, setGuide] = useState(false)
   const toast = useToast()
   const t = useT()
-  // 11/7 사용자: 알림 차단 안내는 토스트로 — 방에 들어올 때 한 번 떴다가 사라진다.
+  const router = useRouter()
   // 11/13 사용자: 먼저 띄우는 알림(시트·차단 안내)은 로그인에 성공한 직후에만 — 그냥 들어온 화면에서는 아무것도 띄우지 않는다.
   // 로그인 콜백이 심은 쿠키를 한 번 읽고 지운다. 권한 화면(/my/permissions, autoPrompt 아님)의 안내는 그대로.
   const [justSignedIn, setJustSignedIn] = useState(false)
@@ -60,7 +60,6 @@ export function PushSubscribe({ vapidPublicKey, autoPrompt = false }: { vapidPub
     setJustSignedIn(true)
   }, [])
   // 11/21 사용자: 알림 팝업은 없앤다 — 로그인·가입 직후에도 시트·차단 안내를 먼저 띄우지 않는다(권한 화면에서만 안내).
-  useEffect(() => { if (status === 'denied' && !deniedToast.current && !autoPrompt) { deniedToast.current = true; toast(t('알림이 차단되어 있습니다. 브라우저 설정에서 허용해 주세요.')) } }, [status, toast, t, autoPrompt, justSignedIn])
   // 먼저 묻기. 가입 직후라면 가입 선물 팝업이 이것이 끝나기를 기다린다(markPushPromptDone) — 보여 주고 닫았거나, 물을 게 없었을 때.
   // 가입 직후(?welcome=1)에는 알림이 이미 켜져 있어도('켜져 있어요' 시트) 알림 시트를 먼저 보인다. 다만 온보딩의 '캐릭터 알림 받기' 에서
   // 이미 물었으면(markPushAsked) 다시 띄우지 않는다 — 가입이 한 번에 끝나게(2026-09-30 요청). 주소는 화면이 붙은 뒤에 읽는다 —
@@ -133,7 +132,7 @@ export function PushSubscribe({ vapidPublicKey, autoPrompt = false }: { vapidPub
     setAsk(false); if (!quiet) setStatus('working')
     try {
       const ok = await subscribeToPush(vapidPublicKey)
-      setStatus(ok ? 'subscribed' : 'prompt'); if (ok && !quiet) toast(t('이제 알림을 받을 수 있어요.'), 'relationship')
+      setStatus(ok ? 'subscribed' : 'prompt'); if (ok && !quiet) { toast(t('이제 알림을 받을 수 있어요.'), 'relationship'); router.refresh() /* '알림을 켠 기기' 수 */ }
     } catch { setStatus(Notification.permission === 'denied' ? 'denied' : 'prompt') }
   }
 
@@ -144,21 +143,18 @@ export function PushSubscribe({ vapidPublicKey, autoPrompt = false }: { vapidPub
       <PushSheet kind={status === 'ios_install' ? 'ios_install' : status === 'subscribed' ? 'on' : 'denied'} open={guide} onClose={() => { setGuide(false); markPushPromptDone() }} />
     </>
   )
-  // 11/4 사용자: iPhone '홈 화면에 추가' 안내 줄은 채팅방에 띄우지 않는다.
-  if (status === 'checking' || status === 'unsupported' || status === 'unconfigured' || status === 'subscribed' || status === 'ios_install') return null
-  const text: Record<Exclude<Status, 'checking' | 'unsupported' | 'unconfigured' | 'subscribed'>, string> = {
-    ios_install: t('iPhone에서는 공유 → 홈 화면에 추가한 뒤 알림을 켜야 소식을 받을 수 있어요.'),
-    prompt: t('앱을 닫아도 댓글·응원·보상 소식을 받으려면'),
-    denied: t('알림이 차단되어 있습니다. 브라우저 설정에서 허용해 주세요.'),
-    working: t('확인 중…'),
-  }
-  if (status === 'denied') return null
+  if (status === 'checking' || status === 'unconfigured') return null
+  // 12/29 권한 화면에서는 이 기기가 지금 어떤 상태인지 늘 적는다 — 켠 뒤에도 표시가 없었고, 막힌 기기·아이폰 브라우저에서는 켜는 방법이 어디에도 없었다.
+  const here = status === 'subscribed' ? t('이 기기는 알림이 켜져 있어요')
+    : status === 'denied' ? `${t('이 기기는 알림이 막혀 있어요. 이렇게 풀 수 있어요.')}\n${t(settingsPath())}`
+    : status === 'ios_install' ? t('iPhone에서는 공유 → 홈 화면에 추가한 뒤 알림을 켜야 소식을 받을 수 있어요.')
+    : status === 'unsupported' ? t('이 브라우저에서는 알림을 받을 수 없어요. Chrome이나 Safari에서 열어 주세요.') : null
+  if (here) return <p data-push-state={status} className="t-caption" style={{ margin: '0 0 12px', whiteSpace: 'pre-line', wordBreak: 'keep-all', color: status === 'subscribed' ? 'var(--color-success)' : 'var(--color-text-primary)' }}>{here}</p>
   return (
     <>
-      {/* 입력창 위 한 줄 — 미디어 버튼 줄과 같은 여백. 안 바뀌는 안내라 live region 이 아니다(대화방의 '입력 중' 상태와 겹치지 않게). */}
-      <div data-push-prompt style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '0 var(--space-4) 8px' }}>
-        <span className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{text[status]}</span>
-        {status === 'prompt' && <Button size="sm" variant="secondary" type="button" onClick={() => setAsk(true)}>{t('알림 켜기')}</Button>}
+      <div data-push-prompt style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: 12 }}>
+        <span className="t-caption" style={{ color: 'var(--color-text-secondary)', wordBreak: 'keep-all' }}>{status === 'working' ? t('확인 중…') : t('앱을 닫아도 댓글·응원·보상 소식을 받으려면')}</span>
+        {status === 'prompt' && <Button size="sm" variant="secondary" type="button" onClick={() => setAsk(true)} style={{ flex: 'none' }}>{t('알림 켜기')}</Button>}
       </div>
       <PushSheet kind="ask" open={ask} onClose={() => setAsk(false)} working={status === 'working'} onAllow={() => subscribe()} />
     </>

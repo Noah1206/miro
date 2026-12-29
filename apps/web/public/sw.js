@@ -2,6 +2,10 @@
 const OFFLINE_CACHE = 'miro-offline-v1'
 const OFFLINE_PAGE = '/offline.html'
 self.addEventListener('install', (event) => {
+  // 12/29 화면을 떠날 때 보내는 신호(sendBeacon — 음성 듣기 끝, 접속 끝)가 이 워커의 fetch 를 거치면 페이지와 함께 사라졌다(5번 중 4번).
+  // 보내기(POST)는 워커를 거치지 않고 바로 서버로. 지원하지 않는 브라우저는 예전 그대로다.
+  try { event.addRoutes?.([{ condition: { requestMethod: 'POST' }, source: 'network' }])?.catch?.(() => {}) } catch {}
+  self.skipWaiting()   // 고친 워커가 열린 탭을 다 닫을 때까지 기다리지 않게
   event.waitUntil(caches.open(OFFLINE_CACHE).then((cache) => cache.add(OFFLINE_PAGE)))
 })
 self.addEventListener('activate', (event) => {

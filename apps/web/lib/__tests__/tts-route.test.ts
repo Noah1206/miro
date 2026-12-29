@@ -57,6 +57,19 @@ describe('authenticated committed dialogue to TTS', () => {
     expect((await POST(req({ wake: true }))).status).toBe(204)
     expect(h.spend).toHaveBeenCalledOnce()
   })
+  it('does not call the sleeping voice server when someone without beta turns voice on and off', async () => {
+    vi.useFakeTimers(); vi.stubEnv('MIRO_VOICE_UPLOAD_URL', 'http://voice.test')
+    const call = vi.fn(async (_url: string) => new Response(null)); vi.stubGlobal('fetch', call)
+    const leave = async () => { await POST(req({ leave: true })); await vi.advanceTimersByTimeAsync(2100) }
+    try {
+      h.spend.mockResolvedValue(false)
+      expect((await POST(req({ wake: true }))).status).toBe(402); await leave()
+      expect(call).not.toHaveBeenCalled()
+      h.spend.mockResolvedValue(true)
+      expect((await POST(req({ wake: true }))).status).toBe(204); await leave(); await leave()
+      expect(call.mock.calls.map(c => c[0])).toEqual(['http://voice.test/hold?active=1', 'http://voice.test/hold?active=0'])
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers() }
+  })
   it('blocks even legacy synchronous requests before database or provider work when voice is deferred',async()=>{
     vi.stubEnv('MIRO_FEATURE_CHARACTER_VOICE','0')
     expect((await POST(req({part:0}))).status).toBe(404)

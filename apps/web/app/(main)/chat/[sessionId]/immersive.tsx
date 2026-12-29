@@ -55,7 +55,7 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   const on=enabled&&preferredOn
   const audio = useRef<HTMLAudioElement | null>(null)
   const [status, setStatus] = useState<VoicePlaybackStatus>('idle')
-  const toast=useToast(),busyNoticed=useRef(false),t=useT(),{openBeta,openRecharge,wallet}=useWallet()
+  const toast=useToast(),busyNoticed=useRef(false),lostNoticed=useRef(false),t=useT(),{openBeta,openRecharge,wallet}=useWallet()
   const {appended,live:liveTurn,playbackKeys}=useTurns()
   const controller=useRef<AbortController|null>(null)
   useEffect(()=>{if(!enabled){controller.current?.abort();audio.current?.pause();setStatus('idle')}},[enabled])
@@ -83,6 +83,8 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
    * 11/11 만드는 대로 듣기: /api/tts 를 stream 으로 받아 오는 조각부터 재생한다. 새 답은 한 턴 통째(turn) — 서버가 목소리마다 한 번에 합성해
    * 대화 순서대로 흘려보낸다(사용자: 묶음이 아니라 1턴당). 말풍선 다시 듣기는 그 묶음만, 다 받으면 다음 묶음을 재생 시각 뒤에 붙인다.
    */
+  // 12/29 소리를 못 만들면 아무 말 없이 조용했다 — 한 번 알린다(다시 소리가 나면 다음 실패 때 또 알린다).
+  const voiceLost=()=>{if(lostNoticed.current)return;lostNoticed.current=true;toast(t('목소리를 만들지 못했어요. 이번 답은 글로 보여 드려요'))}
   const drain=async()=>{
     if(current.current!==null)return
     const active=new AbortController();controller.current=active
@@ -100,9 +102,9 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
       if(res.status===402){outOfBeta();return}
       lastVoice.current=res.headers.get('x-voice')   // 11/23 히로인 목소리 — 빠는 소리를 그 목소리 판으로
       // 11/18 음성 서버가 바쁘면(503 voice_busy) 기다리지 않는다 — 글은 바로 보이고, 안내는 방마다 한 번.
-      if(res.status===503&&(await res.clone().json().catch(()=>null))?.error==='voice_busy'&&!busyNoticed.current){busyNoticed.current=true;toast(t('지금 목소리를 듣는 사람이 많아요. 이번 답은 글로 먼저 보여 드려요'))}
+      if(res.status===503&&(await res.clone().json().catch(()=>null))?.error==='voice_busy'&&!busyNoticed.current){busyNoticed.current=true;toast(t('지금 목소리를 듣는 사람이 많아요. 이번 답은 글로 먼저 보여 드려요'));lostNoticed.current=true}
       if(!res.ok||!res.headers.get('content-type')?.startsWith('audio/'))throw new Error('voice_generation_failed')
-      const fed=await player.current!.feed(res,active.signal,()=>{report('playing');heard('turn' in body?'turn':'part');started?.()})
+      const fed=await player.current!.feed(res,active.signal,()=>{report('playing');lostNoticed.current=false;heard('turn' in body?'turn':'part');started?.()})
       ended=fed.ended;player.current!.gap(Math.max(0,Math.min(1500,pause)))
     }
     try{
@@ -150,9 +152,9 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
           const segs=spokenSegments(m.blocks,m.content,characterName,voiceSpeakers)
           for(const part of (job.parts??segs.map((_,i)=>i)).filter(p=>segs[p])){
             try{await one({messageId:m.id,part,amount:'standard',confirmed:true},segs[part]!.delivery.pauseAfterMs??0)}
-            catch(e){if(active.signal.aborted)throw e;setStatus('error')}   // 한 묶음이 실패해도 나머지는 계속 읽는다
+            catch(e){if(active.signal.aborted)throw e;setStatus('error');voiceLost()}   // 한 묶음이 실패해도 나머지는 계속 읽는다
           }
-        }catch(e){if(active.signal.aborted)throw e;setStatus('error')}
+        }catch(e){if(active.signal.aborted)throw e;setStatus('error');voiceLost()}
       }
       await ended;if(controller.current===active&&!active.signal.aborted)setStatus('idle')
     }catch{/* 음성 모드를 끄거나 방을 나감 */}
@@ -217,7 +219,10 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // 깨우기 응답(woken)은 음성 서버가 켜질 때까지 최대 60초 걸려, 화면이 아는 잔액으로 먼저 정한다. 429(2분에 한 번 제한)는 베타를 확인하지 않은 응답이라 '켜짐'으로 세지 않는다.
   const started=on&&!soon&&(woken||!!wallet&&enoughAlpha&&wallet.beta?.minutes!==0)
   useEffect(()=>{if(!started||betaLeft===null||priceNoticed.current)return
-    priceNoticed.current=true;toast(t('음성 모드는 켜 둔 1분마다 베타 1분이 줄어요 (남은 베타 {n}분)').replace('{n}',(wallet?.beta?.minutes??betaLeft).toLocaleString()))
+    priceNoticed.current=true
+    // 12/29 처음 켠 사람에게는 안내 시트(room-menu)가 같은 내용을 알린다 — 토스트가 그 시트의 '좋아요' 버튼을 덮었다.
+    try{if(wallet&&localStorage.getItem(`miro:voice-intro:${wallet.userId}`)!=='1')return}catch{/* 저장소를 막은 브라우저는 시트가 없다 */}
+    toast(t('음성 모드는 켜 둔 1분마다 베타 1분이 줄어요 (남은 베타 {n}분)').replace('{n}',(wallet?.beta?.minutes??betaLeft).toLocaleString()))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[started,betaLeft])
   // Voice is opt-in for every character, including those originally created as text.

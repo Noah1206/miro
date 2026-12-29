@@ -67,7 +67,9 @@ function leaveVoice(userId: string) {
     for (const [id, at] of listeners) if (now - at > 10 * MIN) listeners.delete(id)
     if (voiceInflight > 0 || [...listeners.values()].some(at => now - at < 3 * MIN)) return
     voice.lastBeat = 0; voice.lastUse = 0; voice.homeUntil = 0
-    holdVoice(false)
+    // 12/29 이미 놓았으면 부르지 않는다 — 베타가 없어 켜지 못한 사람이 스위치를 누르기만 해도(402 → 화면이 leave) /hold 가 꺼진 Modal 관리 서버를 2분씩 깨웠다.
+    // 깨우기와 겹쳐 방금 켜진 경우는 위에서 마지막 사용을 0 으로 돌려 두어 1분 타이머가 놓는다.
+    if (!voice.released) holdVoice(false)
   }, 2000).unref?.()
 }
 /**

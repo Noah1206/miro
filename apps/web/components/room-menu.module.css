@@ -246,3 +246,4 @@
 
 /* 12/29 꺼진 스위치가 라이트에서 줄 바탕과 같은 색이라 안 보였다 — 트랙은 --color-border-strong, 손잡이는 늘 흰색. */
 :global(html[data-theme='light']:has([data-light])) .voiceRow i::after { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+.voiceRow .voiceBeta { margin-right: 10px; color: var(--color-text-secondary); }

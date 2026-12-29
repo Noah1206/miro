@@ -191,8 +191,9 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
   useEffect(() => {
     if (!introDue || !started) return
     setIntroDue(false); setVoiceIntro(true)
-    try { localStorage.setItem(introKey, '1') } catch { /* 다음에 한 번 더 보인다 */ }
-  }, [introDue, started, introKey])
+  }, [introDue, started])
+  // 닫을 때 본 것으로 적는다 — 그 전에는 남은 베타 토스트(immersive)도 띄우지 않는다.
+  const closeIntro = () => { setVoiceIntro(false); try { localStorage.setItem(introKey, '1') } catch { /* 다음에 한 번 더 보인다 */ } }
   const voiceToggle = () => {
     if (!on) {
       let seen = true
@@ -207,14 +208,14 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
   const voiceSection = <>
       {(available || soon) && <section className={styles.section} aria-label={t('음성 모드')}>
         <h3>{t('음성')}</h3>
-        {available && <button type="button" role="switch" aria-checked={on} className={styles.voiceRow} onClick={voiceToggle}><VoiceFace/><span>{t('보이스 캐스팅')}</span><i aria-hidden /></button>}
+        {available && <button type="button" role="switch" aria-checked={on} className={styles.voiceRow} onClick={voiceToggle}><VoiceFace/><span>{t('보이스 캐스팅')}</span>{wallet?.beta && !wallet.beta.free && <em className={styles.voiceBeta}>{t('남은 베타 {n}분', { n: wallet.beta.minutes.toLocaleString(locale) })}</em>}<i aria-hidden /></button>}
         {/* 11/12 음성 서버가 멈춘 동안: 켤 수 없는 줄로 '곧 열림' 만 알린다. */}
         {!available && soon && <button type="button" disabled className={styles.voiceRow}><VoiceFace/><span>{t('보이스 캐스팅')}</span><em>{t('곧 열림')}</em></button>}
         {available && on && roomVoice && <RoomVoicePanel voice={roomVoice}/>}
       </section>}
   </>
   return <>
-    <Sheet open={voiceIntro} onClose={() => setVoiceIntro(false)} label={t('음성 모드가 켜졌어요')} compact>
+    <Sheet open={voiceIntro} onClose={closeIntro} label={t('음성 모드가 켜졌어요')} compact>
       <div className={sheetStyles.stack}>
         <div className={sheetStyles.center}>
           <svg className={sheetStyles.icon} aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
@@ -226,11 +227,12 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
           </svg>
           <h2 className="t-title-2" tabIndex={-1} data-initial-focus>{t('음성 모드가 켜졌어요')}</h2>
           <p>{wallet?.beta?.free ? t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 지금은 무료 시간이라 베타가 줄지 않고, 헤더의 스위치로 언제든 끌 수 있어요.') : wallet?.beta ? t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 음성을 켜 둔 1분마다 베타 1분이 줄고, 헤더의 스위치로 언제든 끌 수 있어요.') : t('이제 캐릭터가 대사를 목소리로 읽어 줘요. 읽는 대사 100자마다 10알파가 더 들고, 헤더의 스위치로 언제든 끌 수 있어요.')}</p>
+          {wallet?.beta && !wallet.beta.free && <p>{t('남은 베타 {n}분', { n: wallet.beta.minutes.toLocaleString(locale) })}</p>}
         </div>
         <div className={sheetStyles.actions}>
-          <Button variant="primary" full pressScale={0.94} onClick={() => setVoiceIntro(false)}
+          <Button variant="primary" full pressScale={0.94} onClick={closeIntro}
             style={{ background: 'var(--color-lavender-600)', border: '1px solid var(--color-lavender-600)', color: 'var(--color-white)', fontWeight: 'var(--weight-regular)', borderRadius: 'var(--radius-lg)' }}>{t('좋아요')}</Button>
-          <Button variant="ghost" size="sm" full onClick={() => { setVoiceIntro(false); if (on) toggle() }} style={{ color: 'var(--color-text-primary)' }}>{t('다시 끄기')}</Button>
+          <Button variant="ghost" size="sm" full onClick={() => { closeIntro(); if (on) toggle() }} style={{ color: 'var(--color-text-primary)' }}>{t('다시 끄기')}</Button>
         </div>
       </div>
     </Sheet>
