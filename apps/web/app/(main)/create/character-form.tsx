@@ -267,7 +267,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const [advanced, setAdvanced] = useState(false)
   // 11/21 사용자: 탭은 6개(프로필·시작·설정·사진·음악·등록·고급) — 명령어·먼저 연락하기·엔딩은 '고급' 탭에, 상태창은 '설정' 탭에(header.tsx TABS).
   const [media, setMedia] = useState<CharacterMedia>(i.media)
-  const audience = i.audience
+  // 12/29 대상(남성향/여성향)은 10/28 에 화면에서 빠진 뒤 숨은 값 '남성향'으로만 저장됐다 — 직접 만든 여성향 작품도 남성향 줄에 섞였다. 등록 탭 세부 설정에서 세 버튼(남성향·여성향·전체)으로 고른다.
+  const [audience, setAudience] = useState(i.audience)
+  const [audienceAll, setAudienceAll] = useState(!!i.audienceAll)
   const can = capabilities
   // 12/21 목소리 탭은 고를 목소리가 있을 때만 — 음성 재생이 멈춘 동안에도 목록은 온다(config voicePickEnabled).
   const hiddenTabs: CreateTab[] = voices.length ? [] : ['voice']
@@ -830,7 +832,16 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           {/* 12/8 사용자: 프로필의 나이·MBTI·국적·직업과 겹쳐 화면에서 뺐다 — 저장값은 그대로. */}
           <input type="hidden" name="profileDetails" value={i.profileDetails ?? ''} />
           <Section title={t('캐릭터 성향')}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><input type="checkbox" name="audienceAll" value="1" defaultChecked={!!i.audienceAll} />{t('전체 (남성향·여성향 둘 다에 보이기)')}</label>
+            {/* 12/29 '전체' 체크박스 하나뿐이던 칸 — 남성향·여성향도 여기서 고른다. 전체 = 남성향·여성향 둘 다에 보이기(audienceAll), 그때 audience 는 마지막에 고른 쪽 그대로. */}
+            <input type="hidden" name="audienceAll" value={audienceAll ? '1' : ''} />
+            <div role="radiogroup" aria-label={t('캐릭터 성향')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              {([['male', t('남성향')], ['female', t('여성향')], ['all', t('전체')]] as const).map(([value, label]) => {
+                const on = value === 'all' ? audienceAll : !audienceAll && audience === value
+                return <button key={value} type="button" role="radio" aria-checked={on} onClick={() => { if (value !== 'all') setAudience(value); setAudienceAll(value === 'all') }}
+                  style={{ minHeight: 48, padding: 12, border: 0, borderRadius: 8, fontSize: fieldFont, fontWeight: 600, cursor: 'pointer', transition: 'background-color 150ms, color 150ms',
+                    color: on ? 'var(--color-white)' : 'var(--color-text-primary)', background: on ? 'var(--color-lavender-600)' : 'var(--color-surface-3)' }}>{label}</button>
+              })}
+            </div>
           </Section>
           {/* 12/8 에덴 자동 번역 — 저장한 작품의 제목·소개를 영어·일본어·중국어로(작품 페이지가 보는 사람 언어로 보여 줌). */}
           {mode === 'edit' && creationId && <Section title={t('자동 번역')}><TranslateButton characterId={creationId} /></Section>}
