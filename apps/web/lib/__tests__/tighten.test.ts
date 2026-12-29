@@ -1,14 +1,14 @@
 import { expect, it } from 'vitest'
-import { pauseFor, tighten } from '../speech/tighten'
+import { roomFor, tighten } from '../speech/tighten'
 const RATE = 44100
 const tone = (seconds: number, level = 0.1) => Int16Array.from({ length: Math.round(seconds * RATE) }, (_, i) => Math.round(Math.sin(i / 20) * level * 32768))
 const hush = (seconds: number) => tone(seconds, 0.0005)
 const join = (parts: Int16Array[]) => Int16Array.from(parts.flatMap(p => Array.from(p)))
 /** 아무 데서나(홀수 바이트에서도) 잘려 오는 흐름으로 넣고 결과를 모은다 */
-async function through(pcm: Int16Array, keep: number, cut = 7001) {
+async function through(pcm: Int16Array, keep: number, cut = 7001, floor = 0.004) {
   const bytes = new Uint8Array(pcm.buffer)
   const source = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < bytes.length; i += cut) c.enqueue(bytes.slice(i, i + cut)); c.close() } })
-  const out = new Uint8Array(await new Response(tighten(source, RATE, keep)).arrayBuffer())
+  const out = new Uint8Array(await new Response(tighten(source, RATE, { keep, floor })).arrayBuffer())
   expect(out.length % 2).toBe(0)
   return new Int16Array(out.buffer)
 }
@@ -34,10 +34,16 @@ it('gives the same sound however the stream is cut', async () => {
 })
 it('follows the mood the writer gave each line', () => {
   const text = '가나다라'
-  expect(pauseFor([{ text, delivery: { pace: 'fast', emotion: 'sad' } }])).toBe(0.12)
-  expect(pauseFor([{ text }])).toBe(0.25)
-  expect(pauseFor([{ text, delivery: { pace: 'slow' } }])).toBe(0.5)
-  expect(pauseFor([{ text, delivery: { emotion: 'hurt' } }])).toBe(0.5)
-  expect(pauseFor([{ text, delivery: { pace: 'fast' } }, { text, delivery: { pace: 'slow' } }])).toBeCloseTo(0.31)
-  expect(pauseFor([])).toBe(0.25)
+  expect(roomFor([{ text, delivery: { pace: 'fast', emotion: 'sad' } }]).keep).toBe(0.12)
+  expect(roomFor([{ text }]).keep).toBe(0.25)
+  expect(roomFor([{ text, delivery: { pace: 'slow' } }]).keep).toBe(0.5)
+  expect(roomFor([{ text, delivery: { emotion: 'hurt' } }]).keep).toBe(0.5)
+  expect(roomFor([{ text, delivery: { pace: 'fast' } }, { text, delivery: { pace: 'slow' } }]).keep).toBeCloseTo(0.31)
+  expect(roomFor([]).keep).toBe(0.25)
+})
+it('keeps the fading end of a moan or a breath, and the pauses between them', async () => {
+  const moan = roomFor([{ text: '[moaning softly] 아… [breathing heavily] 하아…', delivery: { pace: 'fast' } }]), fade = tone(0.6, 0.0035)
+  expect(moan.keep).toBe(0.5); expect(roomFor([{ text: '가', delivery: { tone: 'whisper' } }]).floor).toBe(moan.floor)
+  const pcm = join([tone(1), fade, hush(0.4), tone(1), fade])
+  expect(Array.from(await through(pcm, moan.keep, 7001, moan.floor))).toEqual(Array.from(pcm))
 })
