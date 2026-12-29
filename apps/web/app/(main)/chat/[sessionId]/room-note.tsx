@@ -18,15 +18,14 @@ export function DraftBar({ characterId, sessionId, left }: { characterId: string
   </div>
 }
 
-/** 12/26 만든 사람이 작품을 내렸거나(늘 보임) 달라진 점을 적었을 때(이 기기에서 한 번). */
-export function WorkNote({ sessionId, down, change }: { sessionId: string; down: string | null; change: { text: string; at: string } | null }) {
+/** 12/26 만든 사람이 달라진 점을 적었을 때(이 기기에서 한 번). */
+export function WorkNote({ sessionId, change }: { sessionId: string; change: { text: string; at: string } | null }) {
   const t = useT()
   const [show, setShow] = useState(false)
   const key = `miro:work-note:${sessionId}`
   useEffect(() => { try { setShow(!!change && localStorage.getItem(key) !== change.at) } catch { setShow(!!change) } }, [change, key])
   const close = () => { setShow(false); try { if (change) localStorage.setItem(key, change.at) } catch { /* 저장소를 못 쓰면 이번만 닫는다 */ } }
   return <>
-    {down !== null && <div role="note" style={bar}><span>{t('만든 사람이 이 작품을 내렸어요. 하던 대화는 계속할 수 있어요.')}{down && <> “{down}”</>}</span></div>}
     {show && change && <div role="status" style={bar}><span><b style={{ color: 'var(--color-text-primary)' }}>{t('달라진 점')}</b> · {change.text}</span><button type="button" onClick={close} style={act}>{t('확인')}</button></div>}
   </>
 }

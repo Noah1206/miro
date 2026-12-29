@@ -38,7 +38,7 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
     filter === 'all' ? true : filter === 'public' ? c.isPublic && !c.isDraft : c.isDraft)
   const cards: CardCharacter[] = shown.map(({ workNotice, newComments, ...c }) => ({
     ...c, slug: c.slug ?? c.id,
-    caption: [c.isDraft ? t('임시저장') : c.isPublic ? t('공개') : t('내림'), newComments > 0 && t('새 댓글 {n}개', { n: newComments })].filter(Boolean).join(' · '),
+    caption: [c.isDraft ? t('임시저장') : c.isPublic ? t('공개') : t('숨김'), newComments > 0 && t('새 댓글 {n}개', { n: newComments })].filter(Boolean).join(' · '),
     href: c.isDraft ? `/my/characters/${c.id}/edit` : undefined,
   }))
 

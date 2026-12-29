@@ -163,8 +163,6 @@ type CharacterFormProps = {
   returnTo?: string | undefined
   /** 12/26 이전 판(편집 화면). */
   versions?: { list: () => Promise<Array<{ id: string; at: string }>>; read: (id: string) => Promise<Array<[string, string]> | null> }
-  /** 12/26 작품 내리기·다시 올리기(게시한 작품만). */
-  down?: { now: boolean; reason: string; set: (down: boolean, reason?: string) => Promise<{ ok: true } | { error: string }> }
 }
 
 export function CharacterForm(props: CharacterFormProps) {
@@ -218,7 +216,7 @@ const SAVE_ERROR_COPY: Record<SaveError, string> = {
 }
 type Resume = { id: string; name: string; discard: () => void }
 
-function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, returnTo, versions, down, resume, savedBaseline, onResumeEdit }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null; savedBaseline?: string | undefined; onResumeEdit: (initial: Partial<FormInitial>, baseline: string) => void }) {
+function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, returnTo, versions, resume, savedBaseline, onResumeEdit }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null; savedBaseline?: string | undefined; onResumeEdit: (initial: Partial<FormInitial>, baseline: string) => void }) {
   const [resumeHidden, setResumeHidden] = useState(false)
   const [secretNotice, setSecretNotice] = useState(false)
   const router = useRouter(), toast = useToast(), { refresh: refreshProfile } = useAccountProfile(null)
@@ -365,20 +363,11 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   })
   const showAll = () => { setBasic(false); try { localStorage.setItem('miro:create:full', '1') } catch { /* 저장소를 못 쓰면 이번만 편다 */ } }
   const [versionList, setVersionList] = useState<Array<{ id: string; at: string }> | 'loading' | null>(null)
-  const [downOpen, setDownOpen] = useState(false)
-  const [downReason, setDownReason] = useState('')
   const useVersion = async (id: string) => {
     const entries = await versions?.read(id).catch(() => null)
     if (!entries) { toast(msg('이전 글을 불러오지 못했어요.')); return }
     setVersionList(null); toast(msg('그때 글로 채웠어요. 저장해야 바뀌어요.'))
     onResumeEdit(restoreEdit(entries, initial ?? {}, experienceType), baseline.current)
-  }
-  // 올리고 내리면 폼이 들고 있는 공개 값도 달라진다 — 그대로 저장해 되돌아가지 않게 화면을 새로 연다.
-  const applyDown = async (next: boolean) => {
-    if (unsaved()) { setDownOpen(false); toast(msg('저장하지 않은 변경이 있어요. 먼저 저장해 주세요.')); return }
-    const r = await down?.set(next, downReason).catch(() => ({ error: msg('바꾸지 못했어요. 다시 시도해 주세요.') }))
-    if (r && 'error' in r) { toast(r.error); return }
-    savedRef.current = true; window.location.reload()
   }
   const [snap, setSnap] = useState<Snapshot | null>(null)
   const refreshSnap = () => { if (formRef.current) setSnap((prev) => { if (prev) [prev.photo, ...prev.gallery].forEach(url => { if (url?.startsWith('blob:')) URL.revokeObjectURL(url) }); return snapshot(formRef.current!) }) }
@@ -899,9 +888,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       </form>
       {/* 11/20 사용자: 만든 작품을 지울 수 있게 — 두 번 눌러야 지운다(한 번 누르면 확인 문구로 바뀐다). 기존 대화방은 남는다. */}
       {mode === 'edit' && onDelete && <div style={{ padding: 'var(--space-6) 0 var(--space-4)', textAlign: 'center' }}>
-        {/* 12/26 이전 판·내리기 — 삭제와 같은 자리, 삭제보다 앞에. 내리기는 되돌릴 수 있고 하던 방이 이어진다. */}
+        {/* 12/26 이전 판 — 삭제와 같은 자리, 삭제보다 앞에. */}
         {versions && <button type="button" onClick={() => { setVersionList('loading'); versions.list().then(setVersionList, () => { setVersionList(null); toast(msg('이전 글을 불러오지 못했어요.')) }) }} className="hit" style={footButton}>{t('이전 글')}</button>}
-        {down && <button type="button" onClick={() => { setDownReason(''); if (down.now) void applyDown(false); else setDownOpen(true) }} className="hit" style={footButton}>{down.now ? t('작품 다시 올리기') : t('작품 내리기')}</button>}
         <button type="button" disabled={deleteStep === 'busy'} onClick={async () => {
           if (deleteStep === 'idle') { setDeleteStep('confirm'); return }
           setDeleteStep('busy')
@@ -919,14 +907,6 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               <span>{new Date(v.at).toLocaleString(language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
               {n === 0 ? <span style={{ color: 'var(--color-text-tertiary)' }}>{t('지금 저장된 글')}</span> : <button type="button" className="hit" onClick={() => void useVersion(v.id)} style={{ minHeight: 44, padding: '0 4px', border: 0, background: 'none', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>{t('이 글로 채우기')}</button>}
             </li>)}</ul>}
-        </div>
-      </Sheet>
-      <Sheet open={downOpen} onClose={() => setDownOpen(false)} title={t('작품 내리기')}>
-        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>{t('홈과 검색에서 빠지고 새로 시작할 수 없어요. 하던 사람의 대화는 이어지고, 언제든 다시 올릴 수 있어요.')}</p>
-          <input value={downReason} maxLength={100} onChange={e => setDownReason(e.target.value)} aria-label={t('내리는 이유 · 선택')} placeholder={t('내리는 이유 · 선택 (하던 사람에게 보여요)')}
-            style={{ ...box(false), width: '100%', minHeight: 48, padding: '0 12px', borderRadius: 10, fontSize: fieldFont, outline: 'none', color: 'var(--color-text-primary)' }} />
-          <Button type="button" variant="primary" full onClick={() => void applyDown(true)}>{t('내리기')}</Button>
         </div>
       </Sheet>
       {/* 12/26 다시 열 때 — 닫기를 눌러도 쓰던 글이 사라지지 않게 '이어서 쓰기'로 본다(저장 전이라 원본은 그대로다). */}

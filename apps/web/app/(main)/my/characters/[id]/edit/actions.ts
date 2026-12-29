@@ -22,7 +22,6 @@ import { noteCarbonPass } from '@/lib/ops/alerts'
 import { isForm } from '@/lib/form-input'
 import { keepVersion } from '@/lib/character-versions'
 import { isUuid } from '@/lib/uuid'
-import { msg } from '@/lib/i18n'
 
 /**
  * 편집 저장. 만들기와 같은 폼, 같은 읽는 법(parse.ts).
@@ -77,7 +76,7 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
       isDraft: stillDraft,
       // The saved type owns the execution policy; editing cannot convert it.
       experienceType: owned.character.experienceType,
-      // 12/29 사용자: 비공개는 없다 — 초안을 게시하면 공개. 이미 게시한 작품은 저장된 상태 그대로(내린 작품·운영자가 숨긴 작품이 저장만으로 다시 올라가지 않게). 초안은 절대 공개되지 않는다.
+      // 12/29 사용자: 비공개는 없다 — 초안을 게시하면 공개. 이미 게시한 작품은 저장된 상태 그대로(운영자가 숨긴 작품이 저장만으로 다시 올라가지 않게). 초안은 절대 공개되지 않는다.
       isPublic: nowPublic,
       // 12/8 처음 공개하는 순간만 시각을 남긴다(이미 있으면 그대로).
       ...(nowPublic ? { publishedAt: sql`coalesce(${characters.publishedAt}, now())` } : {}),
@@ -141,20 +140,6 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   return stillDraft ? '/my/characters?filter=draft' : `/character/${characterId}`
 }
 
-/**
- * 12/26 작품 내리기·다시 올리기 — 내리면 홈·검색에서 빠지고 남이 새로 시작할 수 없지만 하던 방은 이어진다(삭제와 다르다). 적은 이유는 하던 방에 보인다. 주인만, 게시한 작품만.
- */
-export async function setWorkDown(characterId: string, down: boolean, reason = ''): Promise<{ ok: true } | { error: string }> {
-  const user = await requireUser()
-  const owned = await getOwnedCharacter(characterId, user.id)
-  if (!owned || owned.character.isDraft) return { error: msg('작품을 찾을 수 없어요.') }
-  const { down: _before, ...rest } = owned.character.workNotice ?? {}
-  await db.update(characters).set(down
-    ? { isPublic: false, workNotice: { ...rest, down: { text: String(reason).replace(/\s+/g, ' ').trim().slice(0, 100), at: new Date().toISOString() } } }
-    : { isPublic: true, publishedAt: sql`coalesce(${characters.publishedAt}, now())`, workNotice: rest }).where(eq(characters.id, characterId))
-  for (const path of [`/character/${owned.character.slug ?? characterId}`, '/my/characters', '/']) revalidatePath(path)
-  return { ok: true }
-}
 
 /** 12/26 이전 판 목록(새것부터) — 맨 앞이 지금 저장된 글이다. 주인만. */
 export async function listVersions(characterId: string): Promise<Array<{ id: string; at: string }>> {

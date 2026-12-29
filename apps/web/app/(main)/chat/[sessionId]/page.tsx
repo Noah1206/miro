@@ -180,7 +180,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
         </header>
         {/* 12/26 머리가 대화 위에 겹쳐 뜨므로(margin-bottom 음수) 안내 띠는 머리 높이만큼 내려 둔다 — 전에는 머리 밑에 깔려 안 보였다. */}
         <div className={styles.roomNotes}>{loaded.draft && <DraftBar characterId={loaded.characterId} sessionId={sessionId} left={await draftLeft} />}
-          <WorkNote sessionId={sessionId} down={loaded.down && !unveilOn && explicitText(loaded.down) ? '' : loaded.down} change={loaded.change && !unveilOn && explicitText(loaded.change.text) ? null : loaded.change} /></div>
+          <WorkNote sessionId={sessionId} change={loaded.change && !unveilOn && explicitText(loaded.change.text) ? null : loaded.change} /></div>
         <VoiceStatus />
 
         <div className={styles.transcript}>

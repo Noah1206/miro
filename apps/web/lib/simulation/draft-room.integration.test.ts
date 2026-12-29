@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { characters, conversationRequests, db, roleplaySessions, users } from '@miro/db'
 import { AIOrchestrator, ModelRegistry, type AIContext, type GenerationRequest } from '@miro/providers'
 
-// 12/26 초안으로 대화해 보기 — 남은 못 열고, 카본 2턴은 무료이고, 그 방은 대화 수에 안 잡힌다. 게시·이전 글·내리기·댓글 알림까지 한 흐름으로 본다.
+// 12/26 초안으로 대화해 보기 — 남은 못 열고, 카본 2턴은 무료이고, 그 방은 대화 수에 안 잡힌다. 게시·이전 글·댓글 알림까지 한 흐름으로 본다.
 const state = vi.hoisted(() => ({ user: '', pushes: [] as string[], profiles: 0, voices: 0 }))
 const definition = { id: 'gemini-carbon', provider: 'openai', providerModelId: 'test-carbon', tier: 'standard', capabilities: ['dialogue', 'memory_extraction', 'memory_summary', 'semantic_event'], inputCost: 0.1, outputCost: 0.2, maxContextTokens: 200000, maxOutputTokens: 8000, enabled: true, priority: 1 }
 vi.mock('@/lib/simulation/mock-llm', () => {
@@ -22,7 +22,7 @@ vi.mock('@/lib/voice-cast', () => ({ scheduleVoiceCast: async () => { state.voic
 vi.mock('@/lib/ops/alerts', async (load) => ({ ...await load<object>(), noteCarbonPass: async () => {} }))
 
 import { openDraftRoom, saveCharacter } from '@/app/(main)/create/actions'
-import { listVersions, readVersion, setWorkDown, updateCharacter } from '@/app/(main)/my/characters/[id]/edit/actions'
+import { listVersions, readVersion, updateCharacter } from '@/app/(main)/my/characters/[id]/edit/actions'
 import { playCounts } from '@/lib/home'
 import { addComment, countChats } from '@/lib/social'
 import { DRAFT_FREE, draftTurnsLeft } from '@/lib/usage/draft-turns'
@@ -54,7 +54,7 @@ describeDb('draft room', () => {
     await expect(createRoleplaySession(other, id, { unveil: false })).rejects.toThrow('CHARACTER_NOT_FOUND')
     const { sessionId } = await createRoleplaySession(owner, id, { unveil: false })
     expect(await loadSession(sessionId, other)).toBeNull()
-    expect(await loadSession(sessionId, owner)).toMatchObject({ draft: true, ownWork: true, down: null, change: null })
+    expect(await loadSession(sessionId, owner)).toMatchObject({ draft: true, ownWork: true, change: null })
 
     const first = await say(owner, sessionId, '열쇠랑 지도 어디 있어?')
     expect(first).toMatchObject({ ok: true, tokensCharged: 0, lore: { on: [{ name: '규칙', words: [] }, { name: '열쇠', words: ['열쇠'] }], cut: [{ name: '지도', words: ['지도'] }] } })
@@ -78,20 +78,14 @@ describeDb('draft room', () => {
     await db.update(roleplaySessions).set({ turnCount: 3 }).where(eq(roleplaySessions.id, visit.sessionId))
     expect(await countChats(id)).toBe(3)
     expect((await playCounts([id])).get(id)).toBe(1)
-    expect(await loadSession(visit.sessionId, other)).toMatchObject({ ownWork: false, draft: false, down: null, change: null })
+    expect(await loadSession(visit.sessionId, other)).toMatchObject({ ownWork: false, draft: false, change: null })
 
-    // 달라진 점 → 내리기 → 다시 올리기
+    // 달라진 점
     await updateCharacter(id, form('publish', { changeNote: '  2장을   더했어요 ', personality: '말이 짧고 다정하다.' }))
     expect(await loadSession(visit.sessionId, other)).toMatchObject({ change: { text: '2장을 더했어요' } })
     state.user = other
-    await expect(setWorkDown(id, true)).resolves.toHaveProperty('error')
     expect(await listVersions(id)).toEqual([])
     state.user = owner
-    expect(await setWorkDown(id, true, '그림을 다시 그려요')).toEqual({ ok: true })
-    expect(await loadSession(visit.sessionId, other)).toMatchObject({ down: '그림을 다시 그려요' })
-    await expect(createRoleplaySession(await person(), id, { unveil: false })).rejects.toThrow('CHARACTER_NOT_FOUND')
-    expect(await setWorkDown(id, false)).toEqual({ ok: true })
-    expect(await loadSession(visit.sessionId, other)).toMatchObject({ down: null, change: { text: '2장을 더했어요' } })
 
     // 이전 글 — 새것부터, 첫 저장 글까지. 남은 읽지 못한다.
     const versions = await listVersions(id)

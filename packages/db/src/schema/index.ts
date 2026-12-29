@@ -12,7 +12,7 @@ export type UiTemplate = { type: 'choices' | 'card'; lines: string[] } | { type:
 /** tpl(12/8): 코드 없이 만든 화면의 원본(선택지·정보 카드·이미지) — 다시 고칠 때 쓴다. code 는 거기서 만든 HTML. */
 /** kind 'site'(12/8): zip 으로 올린 화면 사이트 — code = 사이트 id(w-<id>.miroapp.app). */
 export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site'; code: string; tpl?: UiTemplate }
-export type WorkNotice = { down?: { text: string; at: string }; change?: { text: string; at: string } }
+export type WorkNotice = { change?: { text: string; at: string } }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
 
 export const users = pgTable('users', {
@@ -356,7 +356,7 @@ export const characters = pgTable('characters', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   /** 12/8 처음 공개한 시각 — 제작자 카본 무료(공개한 날부터 7일)가 센다. 비공개로 돌렸다 다시 공개해도 그대로(처음 한 번). */
   publishedAt: timestamp('published_at', { withTimezone: true }),
-  /** 12/26 하던 사람의 방에 보이는 한 줄 — 내린 이유(down)와 달라진 점(change). */
+  /** 12/26 하던 사람의 방에 보이는 한 줄 — 달라진 점(change). 내리기(down)는 12/29 없앴다. */
   workNotice: jsonb('work_notice').$type<WorkNotice>(),
   /** 12/26 만든 사람이 댓글을 마지막으로 본 시각('새 댓글 n개'). */
   commentsSeenAt: timestamp('comments_seen_at', { withTimezone: true }).notNull().defaultNow(),
