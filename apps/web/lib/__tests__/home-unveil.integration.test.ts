@@ -5,6 +5,7 @@ import { db, characters, characterVisualIdentities, memories, users, userSetting
 import * as providers from '@miro/providers'
 import { testDatabaseUrl } from '../../../../tooling/test-database'
 import { homeUnveilEnabled, setHomeUnveilFor } from '../home-mode'
+import { homeCatalog } from '../home'
 import { createRoleplaySession } from '../simulation/start'
 import { memoryRetriever } from '../ai/memory'
 import { listSessions } from '../ops/archive'
@@ -94,5 +95,34 @@ describeDb('home unveil consent and isolated conversations', () => {
     const room = await createRoleplaySession(userId, c.id)
     expect((await db.select().from(roleplaySessions).where(eq(roleplaySessions.id, room.sessionId)))[0]).toMatchObject({ adultMode: false, adultSince: null })
     expect((await createRoleplaySession(userId, c.id)).sessionId).toBe(room.sessionId)
+  })
+  // 12/29 나이 칸이 없는 만들기로 올린 '전체 이용자' 작품이 19 토글을 켠 사람의 목록에서 통째로 빠졌다.
+  it('lists a public work without an age when the home toggle is on — as a normal-mode card; under-19, student and real-person works stay hidden', async () => {
+    const creator = await owner(), viewer = await owner()
+    const safe = `/media/character-images/${creator}/a.jpg`, explicit = `/media/character-images/${creator}/unveil-u1.jpg`
+    const work = async (over: Partial<typeof characters.$inferInsert>) =>
+      (await db.insert(characters).values({ ownerId: creator, name: '목록 확인', personality: '신중한 안내인', isPublic: true, images: [safe, explicit], ...over }).returning())[0]!.id
+    const [blank, adult, under, wideDigits, wordAge, student, realPerson] = await Promise.all([
+      work({ age: null }), work({ age: '30' }), work({ age: '17' }), work({ age: '１７세' }), work({ age: '미성년' }), work({ age: null, occupation: '고등학생' }), work({ age: null }),
+    ])
+    await db.insert(characterVisualIdentities).values({ characterId: realPerson, hasRealPersonReference: true })
+    // 12/29 나이가 비면 언베일 관문의 낱말만으로는 '여고생'·한 줄 소개의 '17살'이 목록에 나왔다 — 목록에서만 더 넓게 본다(대학생·나이 차이·재벌 3세·동창은 숨기지 않는다).
+    const students = await Promise.all([{ tagline: '17살 여고생과의 비밀 과외' }, { role: '여고생' }, { occupation: '고등학교 2학년' }, { occupation: '중학교 3학년' }, { role: '高校生' }, { age: '열일곱 살' }, { tagline: '１６살 소꿉친구' }, { tagline: 'a high school student' }, { tagline: '옆집 학생' }].map(work))
+    const grownUps = await Promise.all([{ tagline: '3살 연상 대학생 선배' }, { tagline: '재벌 3세 본부장' }, { occupation: '대학교 2학년' }, { tagline: '고등학교 동창과 10년 만의 재회' }].map(work))
+    // 다른 사람에게도, 만든 본인에게도 같다.
+    for (const userId of [viewer, creator]) {
+      await setHomeUnveilFor(userId, true)
+      const items = (await homeCatalog(userId)).items
+      expect(items.map(c => c.id)).toEqual(expect.arrayContaining([blank, adult, ...grownUps]))
+      for (const hidden of [under, wideDigits, wordAge, student, realPerson, ...students]) expect(items.map(c => c.id)).not.toContain(hidden)
+      // 나이를 판정할 수 없는 작품의 카드에는 19 사진을 싣지 않는다 — 언베일 관문을 지나는 작품만 예전처럼 19 카드.
+      expect(items.find(c => c.id === blank)).toMatchObject({ veiled: true, images: [safe] })
+      expect(items.find(c => c.id === adult)).toMatchObject({ veiled: false, images: [safe, explicit] })
+    }
+    // 토글을 끄면 예전 그대로 — 나이와 상관없이 다 보이고 모두 일반 모드 카드.
+    await setHomeUnveilFor(viewer, false)
+    const off = (await homeCatalog(viewer)).items
+    expect(off.map(c => c.id)).toEqual(expect.arrayContaining([blank, adult, under, student, ...students]))
+    expect(off.find(c => c.id === adult)).toMatchObject({ veiled: true, images: [safe] })
   })
 })

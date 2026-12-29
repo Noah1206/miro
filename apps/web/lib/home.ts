@@ -3,7 +3,7 @@ import { homeUnveilEnabled } from './home-mode'
 import { knownMinor } from './payments/minor'
 import { OFFICIAL_OWNER_ID } from './creators'
 import { safePhotos, VEILED_SRC } from './unveil-photo'
-import { adultCharacter } from '@miro/domain'
+import { adultCharacter, mentionsMinor } from '@miro/domain'
 import { and, desc, eq, gt, inArray, isNull, lt, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { db, characters, roleplaySessions, contactProfiles, users } from '@miro/db'
 import { adultVerified } from './adult-valid'
@@ -138,6 +138,16 @@ function discoveryMatch(tags: string[] = []): SQL | undefined {
 
 const RANK_PINNED = ['official-m-oracle-mail', 'official-m-idol-girlfriend', 'official-m-friend-unsubscribe', 'official-m-ski-resort', 'official-m-boarding-wife']
 
+// 12/29 목록 전용 — 나이 칸이 비면 남는 거름이 언베일 관문의 낱말(mentionsMinor)뿐인데, 여고생·고등학교 2학년·高校生·한 줄 소개의 '17살'은 거기 없어 19 토글을 켠 사람의 목록에 나왔다(나이가 비어 전부 숨겨지던 작품들).
+// 관문은 그대로 두고 목록에서만 넓게 본다: 학생 낱말(대학생·유학생·복학생, 동창·교사는 뺀다)과 글 어디든 만 19세 미만으로 적힌 나이(나이 차이·재벌 3세·세대는 뺀다).
+// ponytail: 낱말 맞추기라 과하게 걸린다(명문대 2학년, '17살 때' 회상) — 걸려도 예전처럼 목록에서 빠질 뿐이다. 잘못 빠지는 작품이 보이면 예외 낱말을 더한다.
+const LIST_STUDENT = /[여남][고중]생|중고생|초등|(?:고등학교|중학교|고교)(?!\s?(?:동창|때|시절|교사|선생))|(?<![가-힣])(?:[고중][1-3]|초[1-6])(?!\d)|(?<![대유복휴환])학생|(?<!대학[^,.\n]{0,12})학년|高校|高中|初中|中学|小学|女子高|男子高|(?<![大留])[学學]生|生徒|未成年|\bj[kc]\b|(?:high|middle|elementary|primary|grade) ?school|junior high/i
+const LIST_AGE = /(?<!(?:재벌가?|교포|이민)\s?)(?:(\d{1,3})\s*(?:살|세(?![대기계])|歳|才|岁|歲|-?\s*years?[- ]old\b|yo\b)|열(?:한|두|세|네|다섯|여섯|일곱|여덟)?\s?살)(?!\s*(?:차|연상|연하|터울|많|어린|위|아래|年上|年下|差))/gi
+function listMinor(fields: Array<string | null>): boolean {
+  const text = fields.join(' ').normalize('NFKC') // 전각 숫자·영문(１７살, ＪＫ)도 같이 본다.
+  return mentionsMinor(text) || LIST_STUDENT.test(text) || [...text.matchAll(LIST_AGE)].some(m => !m[1] || Number(m[1]) < 19)
+}
+
 async function cardPage(type: ExperienceType | null, userId: string | null, cursorValue: string | null, includeOwned = false, filter: CardFilter = {}, contactOnly = false, all = false): Promise<CardPage> {
   const unveil = await homeUnveilEnabled(userId)
   const sort = filter.sort ?? 'latest'
@@ -181,17 +191,24 @@ async function cardPage(type: ExperienceType | null, userId: string | null, curs
     .$dynamic()
   const rows = await (all ? query : query.limit(PAGE_SIZE + 1))
   let pageRows = all ? rows : rows.slice(0, PAGE_SIZE)
+  // 언베일 관문(adultCharacter)을 지나는 작품 — 19 토글을 켠 사람에게도 이 작품들만 19 카드(19 사진 포함)로 보낸다.
+  const adult = new Set<string>()
   if (unveil && pageRows.length) {
     const eligible = await db.select({ id: characters.id, age: characters.age, role: characters.role, occupation: characters.occupation, socialPosition: characters.socialPosition, tagline: characters.tagline }).from(characters)
       .where(and(inArray(characters.id, pageRows.map(c => c.id)), sql`not coalesce((select vi.has_real_person_reference from character_visual_identities vi where vi.character_id = ${characters.id} and vi.is_active = true order by vi.version desc limit 1), false)`))
-    const allowed = new Set(eligible.filter(adultCharacter).map(c => c.id))
+    for (const c of eligible) if (adultCharacter(c)) adult.add(c.id)
+    // 12/29 나이가 적히지 않아 판정할 수 없는 작품은 숨기지 않는다 — 만들기에 나이 칸이 없어 '전체 이용자'로 만든 유저 작품이 19 토글을 켠 사람의 홈·탐색·검색에서 통째로 빠졌다(만든 본인에게도).
+    // 숫자로 만 19세 미만이거나 미성년·학생 낱말이 있는 작품, 실존 인물 참조는 그대로 숨긴다(나이 칸에 숫자가 하나라도 있으면 — 전각 숫자 포함 — 예전 기준 그대로).
+    // 목록에 보일지만 바꾼다 — 나이를 모르는 작품은 언베일 관문을 못 지나 일반 방으로 열리고(simulation/start), 카드도 일반 모드 그대로 보낸다(아래 veiled).
+    const allowed = new Set(eligible.filter(c => adult.has(c.id) || (!/\p{Nd}/u.test(c.age ?? '') && !listMinor([c.age, c.occupation, c.socialPosition, c.role, c.tagline]))).map(c => c.id))
     pageRows = pageRows.filter(c => allowed.has(c.id))
   }
   const plays = await playCounts(pageRows.map(row => row.id))
   const last = rows.slice(0, PAGE_SIZE).at(-1)
   return {
     // 11/6: veiled = 언베일을 안 켠 사람 — 표지 흐림(coverUnveil 카드만 그림)과 카드 사진 자동 넘김의 언베일 사진 제외에 같이 쓴다.
-    items: await withChats(pageRows.map(({ createdAtKey, sortScore: _sortScore, ...row }) => card({ ...row, slug: row.slug ?? row.id }, { plays: plays.get(row.id) ?? 0, veiled: !unveil, createdAt: createdAtKey }))),
+    // 12/29: 19 토글을 켠 사람이라도 나이를 판정할 수 없는 작품의 카드는 일반 모드 그대로(adult 는 토글을 안 켠 사람에겐 비어 있다).
+    items: await withChats(pageRows.map(({ createdAtKey, sortScore: _sortScore, ...row }) => card({ ...row, slug: row.slug ?? row.id }, { plays: plays.get(row.id) ?? 0, veiled: !adult.has(row.id), createdAt: createdAtKey }))),
     nextCursor: !all && rows.length > PAGE_SIZE && last ? Buffer.from(JSON.stringify(sort === 'latest' ? [last.createdAtKey, last.id] : [last.createdAtKey, last.id, sort, last.sortScore])).toString('base64url') : null,
   }
 }
