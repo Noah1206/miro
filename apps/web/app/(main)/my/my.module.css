@@ -1,6 +1,6 @@
 /* Profile uses a neutral surface hierarchy with one primary wallet action. */
 :global(body):has(.page) { --color-bg: #1c1c1c; --color-bg-rgb: 28, 28, 28; }
-.page { --profile-bg: #1c1c1c; --profile-surface: #262626; --profile-control: #303030; --profile-text: #f7f7f7; --profile-muted: #aaa; --profile-divider: #ffffff0e; background: var(--profile-bg); color: var(--profile-text); padding-top: calc(20px + env(safe-area-inset-top)); padding-bottom: calc(var(--nav-h) + 32px); }
+.page { --profile-bg: #1c1c1c; --profile-surface: #262626; --profile-control: #303030; --profile-text: #f7f7f7; --profile-muted: #aaa; --profile-divider: #ffffff0e; background: var(--profile-bg); color: var(--profile-text); padding-top: 20px; padding-bottom: calc(var(--nav-h) + 32px); }
 .content { width: 100%; max-width: 600px; margin-inline: auto; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-bottom: 24px; }
 .header h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.04em; }

@@ -1,6 +1,9 @@
 import { OAUTH_LABEL, resolveOAuth, type OAuthProviderId } from '@miro/providers'
 import { Nav } from '@/components/ui/nav'
 import { MobileHeader } from '@/components/mobile-header'
+import { HomeHeader } from './home/home-chrome'
+import { accountProfile } from '@/lib/account-profile'
+import { homeUnveilEnabled } from '@/lib/home-mode'
 import { NavigationFeedback } from '@/components/navigation-feedback'
 import { HydrationCover } from '@/components/loading-dots'
 import { LoginSheetProvider } from '@/components/ui/login-sheet'
@@ -32,6 +35,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const t = await getT()
   // 12/12 문의 채팅 — 모든 화면의 말풍선 버튼. 아직 안 읽은 답장 수(빨간 점), 지금 운영 시간인지, 자주 묻는 질문 다섯 개.
   const supportUnread = user ? (await db.select({ n: sql<number>`count(*)::int` }).from(supportMessages).where(and(eq(supportMessages.userId, user.id), ne(supportMessages.sender, 'user'), isNull(supportMessages.readAt))))[0]?.n ?? 0 : 0
+  const [unveil, profile] = user ? await Promise.all([homeUnveilEnabled(user.id), accountProfile(user)]) : [false, null]
   const providers = user ? [] : IDS.filter(id => resolveOAuth(id)).map(id => ({ id, label: OAUTH_LABEL[id] }))
   return (
     <LoginSheetProvider providers={providers}>
@@ -48,7 +52,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         <HydrationCover />
         <FeedbackButton signedIn={!!user} unread={supportUnread} open={supportOpen()} hours={t('평일 {from}~{to}시', { from: SUPPORT_HOURS.from, to: SUPPORT_HOURS.to })} />
         <Nav signedIn={!!user} providers={providers} />
-        <div style={{ minWidth: 0 }}><MobileHeader signedIn={!!user} /><NavigationFeedback>{children}</NavigationFeedback></div>
+        <div style={{ minWidth: 0 }}><MobileHeader><HomeHeader signedIn={!!user} unveil={unveil} profile={profile} /></MobileHeader><NavigationFeedback>{children}</NavigationFeedback></div>
       </div></WalletProvider></AccountProfileProvider>
     </LoginSheetProvider>
   )

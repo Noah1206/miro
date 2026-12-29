@@ -63,9 +63,9 @@ export async function DesktopChrome({ user, sideActive = '', list = true }: { us
 
 /**
  * 12/22 사용자: 화면은 두 가지뿐 — 헤더가 있는 화면과 없는 화면. 헤더가 있는 화면은 모두 홈과 같은 PC 머리(DesktopChrome)를 쓴다.
- * 화면 묶음의 틀(layout.tsx)에서 감싼다 — 로그인 전에는 사이드바(메뉴만)를 더한다(12/28 사용자 — 그 전에는 위 헤더의 로고·메뉴만 있었다). 헤더가 없는 화면 목록은 components/ui/nav.tsx 의 BARE.
+ * 화면 묶음의 틀(layout.tsx)에서 감싼다 — 로그인 전에는 사이드바(메뉴만)를 더한다(12/28 사용자 — 그 전에는 위 헤더의 로고·메뉴만 있었다). 12/29 오른쪽 도구도 홈과 같게. 헤더가 없는 화면 목록은 components/ui/nav.tsx 의 BARE.
  */
 export async function SiteChrome({ active = '', children }: { active?: string; children?: React.ReactNode }) {
   const user = await currentUser()
-  return <>{user ? <DesktopChrome user={user} sideActive={active} /> : <ChatSide active={active} />}{children}</>
+  return <>{user ? <DesktopChrome user={user} sideActive={active} /> : <><ChatSide active={active} /><DesktopToolsHeader><HeaderTools signedIn={false} unveil={false} profile={null} /></DesktopToolsHeader></>}{children}</>
 }

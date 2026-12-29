@@ -775,13 +775,13 @@ html[data-theme='light']:has([data-light]) img[src='/logo-mark.svg'] { filter: b
 html[data-theme='light']:has([data-light]) .gift-card { --gift-bg: radial-gradient(120% 90% at 30% 30%, #ece5ff, #faf8ff 70%); --gift-border: 1px solid var(--color-lavender-200); --gift-text: #18181b; --gift-accent: var(--color-lavender-600); --gift-chip: #ffffff; }
 html[data-theme='light']:has([data-light]) .character-detail-theme { --color-surface-1: #f8fafc; --color-surface-2: #f1f5f9; --color-surface-3: #e8edf3; }
 
-/* 11/27 사용자: 휴대폰 공통 헤더(헤더 없는 화면에만 들어간다, components/mobile-header.tsx). 컴퓨터에서는 숨긴다. */
+/* 12/29 사용자: 휴대폰은 모든 화면 맨 위에 홈과 똑같은 헤더(components/mobile-header.tsx). 화면의 제목·뒤로 줄은 그 아래에서 같이 넘어간다. PC 에서는 숨긴다. */
 .mobile-header-slot { display: contents; }
-.mobile-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; min-height: 60px; padding: calc(env(safe-area-inset-top) + 6px) var(--gutter) 6px; background: var(--color-bg); }
-@media (min-width: 768px) { .mobile-header { display: none; } }
+@media (min-width: 768px) { .mobile-header-slot { display: none; } }
+@media (max-width: 767px) { .mobile-header-slot ~ * .sticky-head { position: static; padding-top: var(--space-2) !important; } .mobile-header-slot ~ * [data-logo-only] { min-height: 0 !important; padding-bottom: var(--space-2) !important; } .mobile-header-slot ~ * [data-logo-only] > :not(h1) { display: none !important; } }
 /* 11/27 사용자: 버튼을 누르면 작게 줄었다가 돌아온다. :where 라 화면마다 따로 정한 누름 효과가 있으면 그쪽이 이긴다. */
-:where(button, [role='button'], a.hit, .mobile-header a, header a) { transition: transform .16s var(--ease-standard, ease); }
-:where(button, [role='button'], a.hit, .mobile-header a, header a):active { transform: scale(.92); }
+:where(button, [role='button'], a.hit, header a) { transition: transform .16s var(--ease-standard, ease); }
+:where(button, [role='button'], a.hit, header a):active { transform: scale(.92); }
 @media (prefers-reduced-motion: reduce) { :where(button, [role='button'], a.hit, header a):active { transform: none; } }
 
 /* @light-auto:start — scripts/light-overrides.mts 가 만든 구역, 손으로 고치지 말 것 */
