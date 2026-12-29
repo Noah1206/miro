@@ -29,6 +29,6 @@ export function DesktopHeader({ signedIn, wide = false, bare = false }: { signed
     {/* 12/16 사용자: 헤더 검색창(홈·탐색·팔로우는 바로가기 줄 오른쪽에 따로 — 거기선 이건 숨는다, chat-side.module.css). */}
     <HeaderSearchBox signedIn={signedIn} className={styles.search} />
     {/* 12/29 사용자: 휴대폰 헤더에 있는 다크 모드 스위치·≡ 메뉴를 로그인 전 PC 헤더에도(로그인한 화면과 홈은 오른쪽 도구에 있다). */}
-    {!signedIn && pathname !== '/' && <div className={styles.guestTools}><ThemeSwitch /><button type="button" className={styles.login} onClick={() => askLogin(pathname)}>{t('로그인')}</button><HeaderMenu signedIn={false} /></div>}
+    {!signedIn && pathname !== '/' && pathname !== '/explore' && <div className={styles.guestTools}><ThemeSwitch /><button type="button" className={styles.login} onClick={() => askLogin(pathname)}>{t('로그인')}</button><HeaderMenu signedIn={false} /></div>}
   </header>
 }

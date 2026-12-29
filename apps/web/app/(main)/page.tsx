@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
-import { HeaderTools } from './home/home-chrome'
+import { HomeHeader } from './home/home-chrome'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { currentUser } from '@/lib/auth'
 import { homeSections, hotCounts, interleaveAudience, pinnedFirst, type HomeCard } from '@/lib/home'
 import { adultVerified } from '@/lib/adult-valid'
 import { HotRanking, type HotTab } from './home/hot-ranking'
 import { CharacterCard } from '@/components/character-card'
-import { LogoMark, Page, TransitionLink } from '@/components/ui'
+import { Page, TransitionLink } from '@/components/ui'
 import { measured } from '@/lib/observe'
 import { SiteFooter } from '@/components/site-footer'
 import { NoticeRoll } from '@/components/notice-roll'
@@ -97,14 +97,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 12/8 사용자: 캐챗을 한 번이라도 했으면 PC 홈 왼쪽에 채팅 목록만(대화방이 없으면 ChatSide 가 아무것도 안 그린다). */}
       {/* 12/28 사용자: 로그인 전에도 사이드바(메뉴만). */}
       <ChatSide userId={user?.id} />
-      {/* 위 4px·아래 8px — 홈 화면에 추가한 앱의 상태 표시줄 여백은 유지한다. */}
-      {/* 내용 높이 40 = 홈·미로 공통 — 탭을 옮겨도 마크가 같은 자리에 있다. */}
-      <header data-chrome className={`sticky-head ${styles.header}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, boxSizing: 'content-box', padding: 'calc(var(--space-1) + env(safe-area-inset-top)) var(--gutter) var(--space-2)' }}>
-        {/* 마크 하나만 — 글자 없이 마크가 이름을 맡는다. 오른쪽 아이콘 상자(34px)와 눈높이가 맞는 크기. */}
-        <span className={`${styles.headerItem} ${styles.headerLogo}`} style={{ display: 'block' }}><LogoMark size={30} /></span>
-
-        <HeaderTools signedIn={!!user} unveil={unveil} profile={profile} />
-      </header>
+      <HomeHeader signedIn={!!user} unveil={unveil} profile={profile} />
 
       <HomeViewBeacon signedIn={!!user} />
       {user && feature('characterVoice') && !voicePaused() && <HomeVoiceWake />}

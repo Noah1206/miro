@@ -2,7 +2,7 @@ import { accountProfile, type AccountProfile } from '@/lib/account-profile'
 import { currentUser } from '@/lib/auth'
 import { homeUnveilEnabled } from '@/lib/home-mode'
 import { ChatSide } from '@/components/chat-side'
-import { TransitionLink } from '@/components/ui'
+import { LogoMark, TransitionLink } from '@/components/ui'
 import { HeaderWallet } from '@/components/header-wallet'
 import { HeaderMenu } from '@/components/header-menu'
 import { CarbonPassTicket } from '@/components/carbon-pass-ticket'
@@ -32,6 +32,16 @@ export async function HeaderTools({ signedIn, unveil, profile }: { signedIn: boo
     <HeaderMenu signedIn={signedIn} profile={profile} />
     {/* 헤더에 로그인 버튼·내 정보 표시는 두지 않는다 — 로그인은 로그인이 필요한 곳(만들기·대화·나·알림)에 들어갈 때 시트로 묻는다(2026-09-30 요청). */}
   </div>
+}
+
+/** 홈 헤더 한 줄(휴대폰은 로고 + 도구, PC 는 위 헤더 오른쪽 끝의 도구). 12/29 사용자: 탐색 탭도 홈과 똑같은 헤더 — 두 화면이 이것을 같이 쓴다. */
+export function HomeHeader(props: { signedIn: boolean; unveil: boolean; profile: AccountProfile | null }) {
+  // 위 4px·아래 8px — 홈 화면에 추가한 앱의 상태 표시줄 여백은 유지한다. 내용 높이 40 — 탭을 옮겨도 마크가 같은 자리에 있다.
+  return <header data-chrome className={`sticky-head ${styles.header}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, boxSizing: 'content-box', padding: 'calc(var(--space-1) + env(safe-area-inset-top)) var(--gutter) var(--space-2)' }}>
+    {/* 마크 하나만 — 글자 없이 마크가 이름을 맡는다. 오른쪽 아이콘 상자(34px)와 눈높이가 맞는 크기. */}
+    <span className={`${styles.headerItem} ${styles.headerLogo}`} style={{ display: 'block' }}><LogoMark size={30} /></span>
+    <HeaderTools {...props} />
+  </header>
 }
 
 /** 탐색의 PC 오른쪽 도구 — 홈 머리와 같은 자리(위 헤더 오른쪽 끝)에, 휴대폰에선 숨긴다(휴대폰 탐색은 제 머리가 있다). */

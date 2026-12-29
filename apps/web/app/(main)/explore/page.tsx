@@ -8,7 +8,7 @@ import { Page } from '@/components/ui'
 import { ChatSide } from '@/components/chat-side'
 import { getT } from '@/lib/i18n/server'
 import { SearchScreen } from '../search/screen'
-import { DesktopToolsHeader, HeaderTools } from '../home/home-chrome'
+import { HomeHeader } from '../home/home-chrome'
 import styles from '../search/search.module.css'
 
 export async function generateMetadata() { const t = await getT(); return { title: t('탐색') } }
@@ -24,7 +24,8 @@ export default async function Explore() {
   // 12/16 사용자: 탐색도 홈과 똑같이(PC) — 왼쪽 사이드바(주요 메뉴·채팅 목록), 위 헤더에 검색창·오른쪽 도구.
   return <Page immersive wide light className={styles.page}>
     <ChatSide userId={user?.id} active="/explore" />
-    {user && <DesktopToolsHeader><HeaderTools signedIn unveil={unveil} profile={profile} /></DesktopToolsHeader>}
+    {/* 12/29 사용자: 휴대폰·로그인 전도 홈과 똑같은 헤더. */}
+    <HomeHeader signedIn={!!user} unveil={unveil} profile={profile} />
     <Suspense><SearchScreen isResults resultsPath="/explore" groups={groups} filterCatalog={items} initialPage={{ items, nextCursor: null }} initialKey="sort=ranking" /></Suspense>
   </Page>
 }
