@@ -11,7 +11,7 @@ import { GENDER_PRESETS, GENDER_TYPES } from '@miro/domain'
 import { CreateHeader, CreateSidebar, StepNav, type CreateTab } from './header'
 import { CreatePolicySheet } from './policy-sheet'
 import { DetailPreview, snapshot, type Snapshot } from './preview'
-import { ChoiceChips, Counter, CountedInput, CountedTextArea, DialogueEditor, ImagePicker, LabeledField, LoreEditor, PresetTags, Star, Switch, TagInput, box, fieldFont, fieldPad, type Step } from './form-parts'
+import { ChoiceChips, Counter, CountedInput, CountedTextArea, DialogueEditor, ImagePicker, LabeledField, LoreEditor, PresetTags, Star, TagInput, box, fieldFont, fieldPad, type Step } from './form-parts'
 import { SituationImagesEditor } from './situation-images-editor'
 import { BgmEditor } from './bgm-editor'
 import type { Bgm } from '@/lib/bgm'
@@ -115,9 +115,6 @@ export type FormInitial = {
   /** 홈 남성향/여성향(10/20). */
   audience: 'female' | 'male'
   experienceType?: 'chat' | 'reality'
-  isPublic: boolean
-  /** 11/18 링크 공개 — 공개가 꺼져 있을 때만. */
-  linkShared?: boolean
   /** 이미 저장된 사진 URL (편집 화면). 대표가 첫 번째. */
   images: string[]
 }
@@ -136,7 +133,6 @@ export const EMPTY: FormInitial = {
   activeHoursStart: '08:00', activeHoursEnd: '23:00', preferredChannel: 'message',
   photoProbability: 20, voiceMessageProbability: 20, callProbability: 30, videoCallProbability: 10, senderLabel: '',
   startingContext: '', worldLocation: '', startingTime: '', sampleDialogue: [], lore: [], situationImages: [], recommendedModel: '', recommendedLength: 'scene', recommendedThinking: 'low', commands: [], media: 'text', audience: 'male',
-  isPublic: true,
   images: [],
 }
 
@@ -272,9 +268,6 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const [castMode, setCastMode] = useState<'single' | 'multi'>(cast.length ? 'multi' : 'single')
   const [advanced, setAdvanced] = useState(false)
   // 11/21 사용자: 탭은 6개(프로필·시작·설정·사진·음악·등록·고급) — 명령어·먼저 연락하기·엔딩은 '고급' 탭에, 상태창은 '설정' 탭에(header.tsx TABS).
-  // 12/19 초안을 처음 게시하는 것은 새 작품과 같다(11/20: 새 작품은 공개) — 초안에 저장된 '비공개'가 그대로 실려 게시해도 나만 보였다.
-  const [isPublic, setIsPublic] = useState(draft ? true : i.isPublic)
-  const [linkShared, setLinkShared] = useState(!!i.linkShared)
   const [media, setMedia] = useState<CharacterMedia>(i.media)
   const audience = i.audience
   const can = capabilities
@@ -485,8 +478,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         if (!on) return
         void refreshProfile()   // 12/23 헤더의 무료권 티켓을 바로 띄운다
         // 12/28 사용자: 토스트 대신 팝업으로 — 이 화면은 곧 넘어가므로 화면 묶음 틀의 팝업(components/carbon-pass-popup)에 신호만 보낸다.
-        // 12/29: 이번 저장이 '공개'일 때만 — 무료권을 가진 사람이 새 작품을 비공개로 만들어도 '작품 공개 완료!'가 떴다(서버 답은 무료권이 있는지만 알려 준다).
-        if ((mode === 'create' || draft) && form.get('isPublic') === 'on') window.dispatchEvent(new CustomEvent(CARBON_PASS_EVENT))
+        // 12/29 사용자: 이벤트는 처음 게시(= 공개)한 순간 — 비공개가 없으므로 새 작품·초안을 게시하면 곧 공개다.
+        if (mode === 'create' || draft) window.dispatchEvent(new CustomEvent(CARBON_PASS_EVENT))
       }).catch(() => {})
       let to = returnTo && form.get('intent') === 'draft' ? returnTo : destination
       if (trying && creationId) {
@@ -513,7 +506,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
         <CreateHeader tab={tab} onTab={openTab} hidden={hiddenTabs} experienceType={experienceType} canSubmit={canSubmit}
           onBlocked={() => { if (basic) showAll(); toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })) }} canDraft={!!name.trim()} pending={pending}
-          missingHint={canSubmit ? (isPublic ? t('공개 게시') : linkShared ? t('링크로만 공유') : t('나만 보기')) : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
+          missingHint={canSubmit ? t('공개 게시') : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
           buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref}
           onLeave={e => { const entries = unsaved(); if (entries) { e.preventDefault(); setLeaving({ photos: hadNewPhotos(entries) }) } }} />
         <CreateSidebar tab={tab} onTab={openTab} hidden={hiddenTabs} />
@@ -562,17 +555,6 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               <input type="hidden" name="ensembleCast" value={castMode === 'multi' ? castProfilesJson(cast) : '[]'} />
               <Segmented value={castMode} onChange={setCastMode}
                 options={[{ value: 'single', label: t('1:1'), hint: t('캐릭터 한 명') }, { value: 'multi', label: t('다인'), hint: t('여러 인물') }]} />
-            </Card>
-          </Section></div>
-          {/* 11/20 사용자: 공개·링크 공유 스위치는 화면에서 뺐다 — 새 작품은 공개, 기존 작품은 저장된 값 그대로 보낸다. */}
-          <div hidden><Section title={t('공개')}>
-            <Card>
-              <Switch name="isPublic" checked={isPublic} onChange={setIsPublic}
-                label={t('다른 사람에게 공개')}
-                hint={t('게시할 때 켜져 있으면 홈과 검색에 실리고, 누구나 이 캐릭터와 대화를 시작할 수 있습니다.')} />
-              {!isPublic && <Switch name="linkShared" checked={linkShared} onChange={setLinkShared}
-                label={t('링크로만 공유')}
-                hint={t('홈과 검색에는 뜨지 않고, 캐릭터 링크를 받은 사람만 대화를 시작할 수 있습니다.')} />}
             </Card>
           </Section></div>
           <Section title={t('캐릭터')}>

@@ -240,7 +240,7 @@ export async function loadSession(
     commands: c.commands,
     ownWork: c.ownerId === userId,
     draft: row.session.draft && c.isDraft,
-    down: !c.isDraft && !c.isPublic && !c.linkShared && !c.isOfficial ? c.workNotice?.down?.text ?? null : null,
+    down: !c.isDraft && !c.isPublic && !c.isOfficial ? c.workNotice?.down?.text ?? null : null,
     // 방을 연 뒤에 적힌 '달라진 점'만 — 처음 온 사람에겐 뜻이 없다.
     change: c.workNotice?.change && c.ownerId !== userId && row.session.turnCount > 0 && new Date(c.workNotice.change.at) > row.session.createdAt ? c.workNotice.change : null,
   }

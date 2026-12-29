@@ -10,9 +10,9 @@ import styles from '../characters.module.css'
 import { MakeTabs } from '../make-tabs'
 import { CreatorNotice } from '../creator-notice'
 
-type Filter = 'all' | 'public' | 'private' | 'draft'
+type Filter = 'all' | 'public' | 'draft'
 const FILTERS: Array<{ key: Filter; label: string }> = [
-  { key: 'all', label: msg('전체') }, { key: 'public', label: msg('공개') }, { key: 'private', label: msg('비공개') }, { key: 'draft', label: msg('임시저장') },
+  { key: 'all', label: msg('전체') }, { key: 'public', label: msg('공개') }, { key: 'draft', label: msg('임시저장') },
 ]
 
 /** 내가 만든 캐릭터 — '나' 화면의 활동 목록에서 들어온다(2026-09-30, 예전엔 '나' 화면에 바로 있던 목록). 칩으로 거른다. */
@@ -27,7 +27,7 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
     id: characters.id, slug: characters.slug, name: characters.name, tagline: characters.tagline,
     accentA: characters.accentA, genre: worlds.genre, relationshipKeywords: characters.relationshipKeywords,
     images: characters.images,
-    isPublic: characters.isPublic, linkShared: characters.linkShared, isDraft: characters.isDraft, workNotice: characters.workNotice,
+    isPublic: characters.isPublic, isDraft: characters.isDraft, workNotice: characters.workNotice,
     newComments: sql<number>`(select count(*)::int from character_comments cc where cc.character_id = ${characters.id} and cc.created_at > ${characters.commentsSeenAt} and cc.user_id <> ${user.id} and cc.hidden_at is null)`,
   })
     .from(characters).leftJoin(worlds, eq(worlds.characterId, characters.id))
@@ -35,10 +35,10 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
     .orderBy(desc(characters.createdAt))
 
   const shown = mine.filter((c) =>
-    filter === 'all' ? true : filter === 'public' ? c.isPublic && !c.isDraft : filter === 'private' ? !c.isPublic && !c.isDraft : c.isDraft)
+    filter === 'all' ? true : filter === 'public' ? c.isPublic && !c.isDraft : c.isDraft)
   const cards: CardCharacter[] = shown.map(({ workNotice, newComments, ...c }) => ({
     ...c, slug: c.slug ?? c.id,
-    caption: [c.isDraft ? t('임시저장') : c.isPublic ? t('공개') : workNotice?.down ? t('내림') : c.linkShared ? t('링크 공개') : t('비공개'), newComments > 0 && t('새 댓글 {n}개', { n: newComments })].filter(Boolean).join(' · '),
+    caption: [c.isDraft ? t('임시저장') : c.isPublic ? t('공개') : t('내림'), newComments > 0 && t('새 댓글 {n}개', { n: newComments })].filter(Boolean).join(' · '),
     href: c.isDraft ? `/my/characters/${c.id}/edit` : undefined,
   }))
 
@@ -54,7 +54,7 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
       <CreatorNotice />
       {cards.length === 0 ? (
         <section className={styles.empty} aria-label={t('캐릭터 목록')}>
-          <h2>{mine.length === 0 ? t('나만의 캐릭터를\n직접 만들어 볼까요?') : filter === 'draft' ? t('작성 중인 캐릭터가 없어요') : filter === 'private' ? t('비공개 캐릭터가 없어요') : t('공개한 캐릭터가 없어요')}</h2>
+          <h2>{mine.length === 0 ? t('나만의 캐릭터를\n직접 만들어 볼까요?') : filter === 'draft' ? t('작성 중인 캐릭터가 없어요') : t('공개한 캐릭터가 없어요')}</h2>
           {mine.length > 0 && <p>{t('다른 분류에서 캐릭터를 확인해 보세요.')}</p>}
           {/* 12/12 사용자: 처음 만들 때는 보라 버튼 대신 회색 원 안의 + (글자 없이). */}
           {mine.length === 0

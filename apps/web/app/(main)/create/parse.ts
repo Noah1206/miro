@@ -289,9 +289,6 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     // Only deliberate choices carry numeric authorship; hidden default values alone do not.
     agencyExplicitFields: [...new Set(form.getAll('agencyExplicitField').filter((field): field is string =>
       typeof field === 'string' && ['personality.jealousy', 'personality.initiative', 'personality.emotionalExpression'].includes(field)))],
-    isPublicOn: form.get('isPublic') === 'on',
-    // 11/18 링크 공개 — 공개가 꺼져 있을 때만.
-    linkSharedOn: form.get('isPublic') !== 'on' && form.get('linkShared') === 'on',
     // 공식 목소리 ID. 지금 고를 수 있는 것인지는 저장할 때 서버가 DB 로 다시 본다(lib/voice.ts).
     voiceId: orNull(s('voiceId').slice(0, 40)),
     // 다인 작품(11/10) 등장인물별 목소리 — 이름 20자·20명까지. 목소리 id 는 저장할 때 서버가 다시 본다(lib/voice selectableEnsemble).

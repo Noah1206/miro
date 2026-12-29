@@ -16,12 +16,12 @@ describe('character creation drafts', () => {
     const restored = restoreDraft([
       ['name', '서린'], ['title', '서점에서 만난 사람'],
       ['personality', '조용하고 짧은 존댓말'], ['startingContext', '비 오는 날의 서점'],
-      ['worldSetting', '오래된 서점'], ['isPublic', 'on'],
+      ['worldSetting', '오래된 서점'],
       ['introDialogue', '[{"role":"character","text":"어서 오세요."}]'],
     ], 'chat')
     expect(restored).toMatchObject({ name: '서린', title: '서점에서 만난 사람',
       personality: '조용하고 짧은 존댓말', startingContext: '비 오는 날의 서점', worldSetting: '오래된 서점',
-      contactEnabled: false, isPublic: true })
+      contactEnabled: false })
     expect(restored.sampleDialogue).toEqual([{ role: 'character', text: '어서 오세요.', purpose: 'intro' }])
   })
 

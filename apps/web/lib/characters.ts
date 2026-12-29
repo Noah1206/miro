@@ -71,8 +71,8 @@ export async function getCharacterByKey(key: string, viewerId: string | null) {
   const byKey = UUID.test(key) ? eq(characters.id, key) : eq(characters.slug, key)
   const visible = viewerId
     // 11/20 사용자: 공식이라도 비공개로 돌린 작품은 주소로도 열리지 않는다(전엔 공식이면 무조건 보였다 — 숨긴 공식 여성향이 주소로 열렸다).
-    ? or(eq(characters.isPublic, true), eq(characters.linkShared, true), eq(characters.ownerId, viewerId))
-    : or(eq(characters.isPublic, true), eq(characters.linkShared, true))
+    ? or(eq(characters.isPublic, true), eq(characters.ownerId, viewerId))
+    : eq(characters.isPublic, true)
   return getOne(and(byKey, visible, eq(characters.isDraft, false), isNull(characters.deletedAt)))
 }
 
@@ -89,7 +89,6 @@ async function getOne(where: ReturnType<typeof and>) {
       ownerId: characters.ownerId,
       isOfficial: characters.isOfficial,
       isPublic: characters.isPublic,
-      linkShared: characters.linkShared,
       experienceType: characters.experienceType,
       audience: characters.audience,
       name: characters.name,

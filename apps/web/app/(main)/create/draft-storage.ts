@@ -33,7 +33,7 @@ export function restoreDraft(entries: Array<[string, string]>, type: 'chat' | 'r
     loreLimit: c.loreLimit, statusFormat: c.statusFormat, stats: c.stats, playGuide: c.playGuide, firstReplies: c.firstReplies, endings: c.endings, archive: c.archive, rules: c.rules,
     creatorComment: c.creatorComment, commentsEnabled: c.commentsEnabled, sceneExtras: c.sceneExtras, uiComponents: c.uiComponents, promptStyle: c.promptStyle, promptTemplate: c.promptTemplate,
     profileDetails: c.profileDetails, audienceAll: c.audienceAll, recommendedPerModel: c.recommendedChat?.perModel ?? {}, archiveLink: c.archiveLink ?? '',
-    archiveSite: c.archiveSite ? { id: c.archiveSite, url: process.env.NODE_ENV === 'production' ? `https://w-${c.archiveSite}.miroapp.app/` : `/work-site/${c.archiveSite}/` /* lib/work-site siteUrl 과 같다(그 파일은 서버 전용이라 여기서 못 부른다) */ } : null, intimacy: c.intimacy ?? '', linkShared: p.linkSharedOn,
+    archiveSite: c.archiveSite ? { id: c.archiveSite, url: process.env.NODE_ENV === 'production' ? `https://w-${c.archiveSite}.miroapp.app/` : `/work-site/${c.archiveSite}/` /* lib/work-site siteUrl 과 같다(그 파일은 서버 전용이라 여기서 못 부른다) */ } : null, intimacy: c.intimacy ?? '',
     commands: c.commands, media: contact.presentation.media ?? 'text',
     stage: r.stage, trust: r.trust, attraction: r.attraction, relJealousy: r.jealousy,
     protectiveness: r.protectiveness, emotionalDistance: r.emotionalDistance, attachment: r.attachment,
@@ -45,7 +45,7 @@ export function restoreDraft(entries: Array<[string, string]>, type: 'chat' | 'r
     replyDelayMinutes: contact.replyDelayMinutes, activeHoursStart: contact.activeHoursStart, activeHoursEnd: contact.activeHoursEnd,
     preferredChannel: contact.preferredChannel, photoProbability: contact.photoProbability, voiceMessageProbability: contact.voiceMessageProbability,
     callProbability: contact.callProbability, videoCallProbability: contact.videoCallProbability, senderLabel: contact.presentation.senderLabel ?? '',
-    isPublic: p.isPublicOn, images: [],
+    images: [],
   }
 }
 

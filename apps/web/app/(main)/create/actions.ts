@@ -80,10 +80,9 @@ export async function saveCharacter(form: FormData): Promise<string> {
       id: creationId, ownerId: user.id, isOfficial: false, ...p.character, images, voiceId, ensembleVoices, archiveSite, ensemblePhotos: p.ensemblePhotos, ensembleCast: p.ensembleCast,
       isDraft: !p.publish,
       experienceType: p.experienceType,
-      // 초안은 절대 공개되지 않는다. 등록할 때만 폼에서 선택한 공개 상태를 적용한다.
-      isPublic: p.publish && p.isPublicOn,
-      publishedAt: p.publish && p.isPublicOn ? new Date() : null,
-      linkShared: p.publish && p.linkSharedOn,
+      // 12/29 사용자: 비공개는 없다 — 임시저장이 아니면 공개다(초안은 절대 공개되지 않는다).
+      isPublic: p.publish,
+      publishedAt: p.publish ? new Date() : null,
     }).onConflictDoNothing({ target: characters.id }).returning({ id: characters.id })
     if (!character) {
       const [existing] = await tx.select({ ownerId: characters.ownerId, experienceType: characters.experienceType, isDraft: characters.isDraft })
@@ -120,7 +119,7 @@ export async function saveCharacter(form: FormData): Promise<string> {
   // 12/26 초안은 대화방을 열 때 만든다(openDraftRoom) — 대화하지 않을 초안을 임시저장할 때마다 AI 를 불렀다.
   if (!result.duplicate && p.publish) await scheduleRelationshipProfile(result.characterId, user.id)
   if (!result.duplicate && p.publish) await scheduleVoiceCast(result.characterId, user.id)   // 11/10 등장인물 목소리 칸
-  if (!result.duplicate && p.publish && p.isPublicOn) void noteCarbonPass(user.id, result.characterId, p.character.name)
+  if (!result.duplicate && p.publish) void noteCarbonPass(user.id, result.characterId, p.character.name)
 
   revalidatePath('/')
   revalidatePath('/miro')

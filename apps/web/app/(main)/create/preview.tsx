@@ -78,7 +78,7 @@ export function DetailPreview({ d, can, experienceType }: { d: Snapshot | null; 
 
   return (
     <div style={{ marginTop: 'var(--space-4)' }}>
-      <p className="t-caption" style={{ color: 'var(--color-text-tertiary)', marginBottom: 10 }}>{d.settings.isPublicOn ? t('공개 게시하면 다른 사람에게 이렇게 보여요.') : t('나만 볼 수 있는 캐릭터로 게시돼요.')}</p>
+      <p className="t-caption" style={{ color: 'var(--color-text-tertiary)', marginBottom: 10 }}>{t('공개 게시하면 다른 사람에게 이렇게 보여요.')}</p>
       <div className="character-detail-theme" aria-label={t('소개 페이지 미리보기')} style={{ position: 'relative', borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--color-border)', background: 'var(--color-bg)' }}>
         {/* 상세와 같은 자리: 왼쪽 위 뒤로, 오른쪽 위 편집(주인에게만 보이는 것) */}
         <span aria-hidden style={{ ...pill, left: 16, padding: '0 10px', background: 'transparent', color: 'var(--color-text-secondary)' }}>

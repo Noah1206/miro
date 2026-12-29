@@ -52,6 +52,7 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   const wasDraft = owned.character.isDraft
   const stillDraft = wasDraft && !p.publish
   const publishNow = wasDraft && p.publish
+  const nowPublic = publishNow || (!wasDraft && owned.character.isPublic)
   const changeNote = String(form.get('changeNote') ?? '').replace(/\s+/g, ' ').trim().slice(0, 100)
 
   // 사진 — 만들기(actions.ts)와 같은 규칙.
@@ -76,11 +77,10 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
       isDraft: stillDraft,
       // The saved type owns the execution policy; editing cannot convert it.
       experienceType: owned.character.experienceType,
-      // 초안은 절대 공개되지 않는다.
-      isPublic: !stillDraft && p.isPublicOn,
+      // 12/29 사용자: 비공개는 없다 — 초안을 게시하면 공개. 이미 게시한 작품은 저장된 상태 그대로(내린 작품·운영자가 숨긴 작품이 저장만으로 다시 올라가지 않게). 초안은 절대 공개되지 않는다.
+      isPublic: nowPublic,
       // 12/8 처음 공개하는 순간만 시각을 남긴다(이미 있으면 그대로).
-      ...(!stillDraft && p.isPublicOn ? { publishedAt: sql`coalesce(${characters.publishedAt}, now())` } : {}),
-      linkShared: !stillDraft && p.linkSharedOn,
+      ...(nowPublic ? { publishedAt: sql`coalesce(${characters.publishedAt}, now())` } : {}),
     }).where(eq(characters.id, characterId))
 
     let worldId = owned.world?.id
@@ -121,7 +121,7 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
   const [room] = stillDraft ? await db.select({ id: roleplaySessions.id }).from(roleplaySessions).where(and(eq(roleplaySessions.characterId, characterId), isNull(roleplaySessions.deletedAt))).limit(1) : [true]
   if (room && owned.character.experienceType === 'reality') await scheduleRelationshipProfile(characterId, user.id)
   if (room) await scheduleVoiceCast(characterId, user.id)   // 11/10 등장인물 목소리 칸 — 설정이 바뀌면 새 인물만 더한다
-  if (!stillDraft && p.isPublicOn && !owned.character.publishedAt) void noteCarbonPass(user.id, characterId, p.character.name)   // 처음 공개한 순간만
+  if (nowPublic && !owned.character.publishedAt) void noteCarbonPass(user.id, characterId, p.character.name)   // 처음 공개한 순간만
   const sessionId = result.sessionId
   // 12/8 기록관 사이트를 바꾸거나 뺐으면 옛 폴더를 지운다(저장이 끝난 뒤 — 실패해도 디스크만 남는다).
   if (owned.character.archiveSite && owned.character.archiveSite !== archiveSite) await removeSite(owned.character.archiveSite)
@@ -150,7 +150,7 @@ export async function setWorkDown(characterId: string, down: boolean, reason = '
   if (!owned || owned.character.isDraft) return { error: msg('작품을 찾을 수 없어요.') }
   const { down: _before, ...rest } = owned.character.workNotice ?? {}
   await db.update(characters).set(down
-    ? { isPublic: false, linkShared: false, workNotice: { ...rest, down: { text: String(reason).replace(/\s+/g, ' ').trim().slice(0, 100), at: new Date().toISOString() } } }
+    ? { isPublic: false, workNotice: { ...rest, down: { text: String(reason).replace(/\s+/g, ' ').trim().slice(0, 100), at: new Date().toISOString() } } }
     : { isPublic: true, publishedAt: sql`coalesce(${characters.publishedAt}, now())`, workNotice: rest }).where(eq(characters.id, characterId))
   for (const path of [`/character/${owned.character.slug ?? characterId}`, '/my/characters', '/']) revalidatePath(path)
   return { ok: true }
@@ -175,7 +175,7 @@ export async function deleteCharacter(characterId: string): Promise<string> {
   const user = await requireUser()
   const owned = await getOwnedCharacter(characterId, user.id)
   if (!owned) notFound()
-  await db.update(characters).set({ deletedAt: new Date(), isPublic: false, linkShared: false }).where(eq(characters.id, characterId))
+  await db.update(characters).set({ deletedAt: new Date(), isPublic: false }).where(eq(characters.id, characterId))
   revalidatePath(`/character/${characterId}`)
   revalidatePath('/my/characters')
   revalidatePath('/')
