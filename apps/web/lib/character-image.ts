@@ -2,11 +2,12 @@
  * 캐릭터 사진 주소 계산 — 서버 화면(웹툰으로 보기)과 클라이언트 컴포넌트(components/character-visual)가 같이 쓴다.
  * 12/22: character-visual('use client')에 있어 서버 화면이 부르면 오류가 났다(웹툰으로 보기가 사진이 있는 방에서 열리지 않음) — 순수 함수라 여기로 옮김.
  */
-export type ImageSize = 'avatar' | 'thumbnail' | 'detail'
+export type ImageSize = 'avatar' | 'thumbnail' | 'card' | 'detail'
 
-const IMAGE_WIDTHS: Record<ImageSize, readonly [number, number]> = {
+const IMAGE_WIDTHS: Record<ImageSize, readonly number[]> = {
   avatar: [96, 192],
   thumbnail: [320, 640],
+  card: [320, 640, 1080],   // 12/29 사용자: 표지 화질 — 고해상도 화면의 PC 카드(약 330px)에 640 은 모자라 늘어나 흐렸다
   detail: [720, 1080],
 }
 

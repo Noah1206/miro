@@ -43,6 +43,9 @@ export function CharacterVisual({ name, accent, slug, photo, photos, active = 0,
   whole?: boolean; style?: React.CSSProperties
 }) {
   const shown = photos?.[active] ?? photo
+  // whole(작품 카드) — PC 고해상도 화면은 1080, 휴대폰(3배 화면 440px 까지)은 전처럼 640 을 고르는 폭.
+  const fileSize = whole && size === 'thumbnail' ? 'card' : size
+  const sizes = size === 'detail' ? '(max-width: 768px) 100vw, 720px' : whole ? '(max-width: 600px) 48vw, 400px' : '(max-width: 600px) 50vw, 320px'
   return (
     <div aria-hidden="true" className={`${whole ? styles.whole : ''} ${className ?? ''}`.trim() || undefined} style={{
       position: 'relative', aspectRatio: ratio, width: '100%', overflow: 'hidden', borderRadius: 'var(--radius-lg)',
@@ -50,16 +53,14 @@ export function CharacterVisual({ name, accent, slug, photo, photos, active = 0,
       viewTransitionName: shared ? `hero-${slug}` : undefined, ...style,
     }}>
       {whole && shown && <div className={styles.backdrop}>
-        <CharacterPhoto key={shown} src={shown} alt="" size={size} loading={loading} sizes="(max-width: 600px) 50vw, 320px" width={880} height={1168} />
+        <CharacterPhoto key={shown} src={shown} alt="" size="thumbnail" loading={loading} sizes="100px" width={880} height={1168} />
       </div>}
       {photos && photos.length > 1 ? photos.map((src, i) => (
-        <CharacterPhoto key={src} src={src} alt="" size={size} loading={loading}
-          sizes={size === 'detail' ? '(max-width: 768px) 100vw, 720px' : '(max-width: 600px) 50vw, 320px'}
+        <CharacterPhoto key={src} src={src} alt="" size={fileSize} loading={loading} sizes={sizes}
           width={880} height={1168}
           style={{ position: 'absolute', inset: -1, width: 'calc(100% + 2px)', height: 'calc(100% + 2px)', objectFit: 'cover', objectPosition: 'center 25%', opacity: i === active ? 1 : 0 }} onReady={() => onPhotoReady?.(i)} />
       )) : photo ? (
-        <CharacterPhoto key={photo} src={photo} alt="" size={size} loading={loading}
-          sizes={size === 'detail' ? '(max-width: 768px) 100vw, 720px' : '(max-width: 600px) 50vw, 320px'}
+        <CharacterPhoto key={photo} src={photo} alt="" size={fileSize} loading={loading} sizes={sizes}
           width={880} height={1168}
           style={{ position: 'absolute', inset: -1, width: 'calc(100% + 2px)', height: 'calc(100% + 2px)', objectFit: 'cover', objectPosition: 'center 25%' }} />
       ) : (
