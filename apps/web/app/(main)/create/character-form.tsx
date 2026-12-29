@@ -408,7 +408,6 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   // 성인 인증 전인 제작자는 고를 것이 '전체'뿐이라 묻지 않는다. 성인 이용자만으로 게시한 작품은 전체로 되돌리지 못한다(수정 액션도 막는다).
   const adultLocked = mode === 'edit' && !draft && !!i.adultOnly
   const [adultOnly, setAdultOnly] = useState<'' | '0' | '1'>(i.adultOnly ? '1' : mode === 'edit' && !draft ? '0' : '')
-  const [adultAsk, setAdultAsk] = useState(false)
   const personaRequired = i.personaRequired ? '1' : '0'
   const [recModel, setRecModel] = useState(i.recommendedModel ?? '')
   const [recLength, setRecLength] = useState<'short' | 'scene' | 'plus' | 'long' | 'saga'>(i.recommendedLength ?? 'scene')
@@ -857,7 +856,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             <div role="radiogroup" aria-label={t('이용 대상 설정')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {([['0', t('전체 이용자 이용 가능')], ['1', t('성인 이용자만 이용 가능')]] as const).map(([value, label]) => {
                 const on = (adultLocked ? '1' : adultAllowed ? adultOnly : '0') === value, locked = adultLocked ? value === '0' : value === '1' && !adultAllowed
-                return <button key={value} type="button" role="radio" aria-checked={on} disabled={locked} onClick={() => { if (value === '1' && adultOnly !== '1') setAdultAsk(true); else setAdultOnly(value) }}
+                return <button key={value} type="button" role="radio" aria-checked={on} disabled={locked} onClick={() => setAdultOnly(value)}
                   style={{ minHeight: 48, padding: 12, border: 0, borderRadius: 8, fontSize: fieldFont, fontWeight: 600, lineHeight: 1.3, wordBreak: 'keep-all', cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.5 : 1,
                     transition: 'background-color 150ms, color 150ms', color: on ? 'var(--color-white)' : 'var(--color-text-primary)',
                     background: !on ? 'var(--color-surface-3)' : value === '1' ? 'linear-gradient(115deg, #ff1f5a 0%, #e0119d 55%, #9b1cff 100%)' : 'var(--color-lavender-600)' }}>{label}</button>
@@ -945,15 +944,6 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             {changed ? [savedButton, resumeButton] : [resumeButton, savedButton]}
           </div>
         })()}
-      </Sheet>
-      <Sheet open={adultAsk} onClose={() => setAdultAsk(false)} title={t('성인 설정 적용')}>
-        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
-            {t('성인 이용자만으로 설정하면 언베일을 켠 성인 이용자에게만 보이고, 게시한 뒤에는 전체 이용자로 바꿀 수 없어요. 이대로 진행할까요?')}
-          </p>
-          <Button type="button" variant="primary" full onClick={() => { setAdultOnly('1'); setAdultAsk(false) }}>{t('확인')}</Button>
-          <Button type="button" variant="secondary" full onClick={() => setAdultAsk(false)}>{t('취소')}</Button>
-        </div>
       </Sheet>
       <Sheet open={!!leaving} onClose={() => setLeaving(null)} title={t('저장하지 않은 변경이 있어요')}>
         <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
