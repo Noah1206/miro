@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseCharacterForm } from '../parse'
 import { genreValues } from '@/lib/genres'
 import { heroineName } from '@miro/engine'
+import { introDialogue } from '@/lib/intro-dialogue'
 
 function realityForm() {
   const form = new FormData()
@@ -47,6 +48,37 @@ describe('character form parser', () => {
     expect(parseCharacterForm(form).character.secret).toBe(secret)   // 다시 저장해도 그대로
     form.set('secret', '가'.repeat(10500))
     expect(parseCharacterForm(form).character.secret).toHaveLength(10000)
+  })
+
+  // 12/29 이미지 코드만 있는 인트로 줄 — 전엔 글 ' ' 로 저장돼 그 작품의 다음 저장(임시저장·게시)이 INTRO_INVALID 로 전부 막혔다.
+  it('turns a code-only intro line into a photo-only line or drops it, and the result saves again', () => {
+    const img = '/media/character-images/owner/a.jpg'
+    const form = realityForm()
+    form.set('name', '코드'); form.set('personality', '조용하다.'); form.set('introStatus', '[상태] 평온')
+    form.set('situationImages', JSON.stringify([{ image: img, code: 'smile' }]))
+    form.set('introDialogue', JSON.stringify([
+      { role: 'narrator', text: '{{img::none}}' },           // 사진 없음 → 줄이 빠진다(상태창은 남은 첫 줄로)
+      { role: 'character', text: '{{img::smile}}' },         // 사진 있음 → 사진만 있는 줄
+      { role: 'character', text: '안녕 {{img::smile}}' },    // 글+코드 → 이전과 같다
+      { role: 'narrator', text: '문이 열린다.' },
+    ]))
+    form.append('extraScene', '옥상'); form.append('extraSceneContext', '비 오는 밤')
+    form.append('extraSceneDialogue', JSON.stringify([{ role: 'narrator', text: 'img:[none]' }, { role: 'character', text: '왔어?' }]))
+    form.set('sampleDialogue', JSON.stringify([{ role: 'user', text: '{img:1}' }, { role: 'user', text: '뭐 해?' }]))
+    const saved = parseCharacterForm(form).character.sampleDialogue
+    expect(saved).toEqual([
+      { role: 'user', text: '뭐 해?' },
+      { role: 'character', text: '', purpose: 'intro', image: img, status: '[상태] 평온' },
+      { role: 'character', text: '안녕', purpose: 'intro', image: img },
+      { role: 'narrator', text: '문이 열린다.', purpose: 'intro' },
+      { role: 'character', text: '왔어?', purpose: 'intro', scene: '옥상', context: '비 오는 밤' },
+    ])
+    // 편집기가 저장된 줄을 그대로 다시 싣는다 — 다시 저장해도 같은 결과.
+    form.set('introDialogue', JSON.stringify(introDialogue(saved)))
+    expect(parseCharacterForm(form).character.sampleDialogue).toEqual(saved)
+    // 이미 저장돼 있던 ' ' 줄(사진 없음)은 던지지 않고 빠진다.
+    form.set('introDialogue', JSON.stringify([{ role: 'character', text: ' ' }, ...introDialogue(saved)]))
+    expect(parseCharacterForm(form).character.sampleDialogue).toEqual(saved)
   })
 
   it('requires an explicit type and rejects a change during edit', () => {

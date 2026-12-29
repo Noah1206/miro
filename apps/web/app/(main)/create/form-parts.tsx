@@ -468,6 +468,9 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
           const body = isEditing
             ? <textarea enterKeyHint="enter" autoFocus value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={(e) => onEnter(e, commitEdit)} rows={2} maxLength={intro ? Math.min(500, 2000 - totalCharacters + turns[i]!.text.length) : 500}
                 style={{ width: '100%', background: 'none', border: 0, outline: 'none', resize: 'none', color: 'var(--color-text-primary)', fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit' }} />
+            // 12/29 사진만 있는 인트로 줄(이미지 코드에서 온 줄)은 빈 말풍선 대신 그 사진을 보여 준다 — 휴지통으로 뺄 수 있게 줄은 그대로 둔다.
+            // eslint-disable-next-line @next/next/no-img-element
+            : !turn.text.trim() && turn.image ? <img src={turn.image} alt="" style={{ width: 120, maxWidth: '100%', borderRadius: 'var(--radius-sm)', verticalAlign: 'top' }} />
             : <span style={{ display: 'block', fontSize: 14 }}><Line text={turn.text} /></span>
 
           if (turn.role === 'narrator') {
@@ -547,7 +550,7 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
     </div>
   )
 }
-type Turn = { role: 'character' | 'user' | 'narrator'; text: string }
+type Turn = { role: 'character' | 'user' | 'narrator'; text: string; image?: string }
 const MAX_TURNS = 20
 
 type IntroTurn = { role: 'character' | 'narrator'; text: string; purpose?: 'intro'; image?: string }

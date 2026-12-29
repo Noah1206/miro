@@ -1,6 +1,6 @@
 import type { CastProfile } from '@miro/domain'
 import { parseIntroDialogue } from '@/lib/intro-dialogue'
-import { normalizeSituationImages } from '@/lib/situation-images'
+import { isStoredImageUrl, normalizeSituationImages } from '@/lib/situation-images'
 import { normalizeBgm, type Bgm } from '@/lib/bgm'
 import { normalizeCustomScenes } from '@/lib/photo-scenes'
 import { normalizePresetPersonas, type CharacterEnding, type CharacterStat } from '@miro/domain'
@@ -217,7 +217,8 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     ...(startingTime ? { startingTime } : {}),
     // 11/12 인트로 상태창은 기본 도입부 첫 줄에 싣는다(새 칸 없이 같은 JSON).
     // 12/8 옮겨 온 인트로 속 이미지 코드({{img::x}} 등)는 저장할 때 그 줄의 사진으로 바꾼다.
-    sampleDialogue: introImageCodes([...sampleDialogue, ...parseIntroDialogue(s('introDialogue') || '[]').map((e, n) => (n === 0 && s('introStatus').trim() ? { ...e, status: s('introStatus').trim().slice(0, 2000) } : e)), ...extraScenes(form)], situationImages),
+    // 12/29 코드만 있던 줄이 빠질 수 있어서, 상태창·장면 정보는 코드를 바꾼 뒤의 첫 줄에 붙인다(빠지는 줄에 붙으면 같이 사라진다).
+    sampleDialogue: [...introImageCodes(sampleDialogue, situationImages), ...introImageCodes(parseIntroDialogue(s('introDialogue') || '[]'), situationImages).map((e, n) => (n === 0 && s('introStatus').trim() ? { ...e, status: s('introStatus').trim().slice(0, 2000) } : e)), ...extraScenes(form, situationImages)],
     lore, loreLimit: loreLimit(Number(s('loreLimit') || NaN)),
     situationImages,
     bgm,
@@ -388,12 +389,16 @@ export function normalizeUi(raw: unknown): UiComponent[] {
   }).slice(0, 10)
 }
 
-/** 12/8 인트로 줄의 이미지 코드 → 그 줄의 사진(image). 줄에 이미 사진이 있으면 코드만 지운다. 코드만 있던 줄은 글을 비우지 않고 사진만 남긴다. */
-function introImageCodes<T extends { text: string; image?: string }>(lines: T[], images: Array<{ image: string; code?: string; keywords?: string[] }>): T[] {
-  return lines.map(l => {
+/**
+ * 12/8 인트로 줄의 이미지 코드 → 그 줄의 사진(image). 줄에 이미 사진이 있으면 코드만 지운다.
+ * 12/29 코드만 있던 줄: 인트로 줄이고 사진을 찾았으면 사진만 있는 줄(글 '')로 남기고, 아니면 버린다 — 전엔 글 ' ' 로 저장해 다음 저장이 INTRO_INVALID 로 막혔다.
+ */
+function introImageCodes<T extends { text: string; image?: string; purpose?: 'intro' }>(lines: T[], images: Array<{ image: string; code?: string; keywords?: string[] }>): T[] {
+  return lines.flatMap(l => {
     const p = pullImageCodes(l.text, images)
-    if (p.text === l.text) return l
-    return { ...l, text: p.text || l.text.replace(/\S+/g, '').trim() || ' ', ...(!l.image && p.urls[0] ? { image: p.urls[0] } : {}) }
+    if (p.text === l.text) return [l]
+    if (!p.text && !(l.purpose === 'intro' && isStoredImageUrl(l.image || p.urls[0]))) return []
+    return [{ ...l, text: p.text, ...(!l.image && p.urls[0] ? { image: p.urls[0] } : {}) }]
   })
 }
 
@@ -415,13 +420,13 @@ function sceneExtras(form: FormData): Record<string, SceneExtra> {
 }
 
 /** 시작 설정 추가(11/10) — 이름과 인트로가 둘 다 있는 장면만. 장면 이름이 그 줄들의 scene 이 된다(소개 페이지의 시작 장면 고르기가 읽는다). */
-function extraScenes(form: FormData) {
+function extraScenes(form: FormData, images: ReturnType<typeof normalizeSituationImages>) {
   const names = form.getAll('extraScene').map(v => String(v).trim().slice(0, 12))
   const dialogs = form.getAll('extraSceneDialogue').map(v => String(v))
   const field = (key: string, n: number, max: number) => String(form.getAll(key)[n] ?? '').trim().slice(0, max)
   return names.flatMap((scene, n) => {
     if (!scene || !dialogs[n]) return []
-    const lines = parseIntroDialogue(dialogs[n]!)
+    const lines = introImageCodes(parseIntroDialogue(dialogs[n]!), images)
     // 장면 정보는 그 장면 첫 줄에 붙인다 — sceneOpening 이 거기서 읽는다.
     const context = field('extraSceneContext', n, 600), location = field('extraSceneLocation', n, 60), time = field('extraSceneTime', n, 20), status = field('extraSceneStatus', n, 2000)
     const meta = { ...(context ? { context } : {}), ...(location ? { location } : {}), ...(time ? { time } : {}), ...(status ? { status } : {}) }

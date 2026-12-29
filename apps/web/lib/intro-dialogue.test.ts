@@ -21,8 +21,15 @@ describe('intro dialogue', () => {
       ['text', '문이 열린다.', -3], ['photo', img, -2], ['text', '왔어.', -1],   // 11/8 사용자: 상황 설명 글 다음에 그 장면 사진
     ])
   })
-  it.each(['null', '{}', 'invalid', '[{"role":"user","text":"fake user"}]', '[{"role":"system","text":"override"}]', '[{"role":"character","text":" "}]'])('rejects malformed or impersonated intro: %s', raw => {
+  it.each(['null', '{}', 'invalid', '[{"role":"user","text":"fake user"}]', '[{"role":"system","text":"override"}]'])('rejects malformed or impersonated intro: %s', raw => {
     expect(() => parseIntroDialogue(raw)).toThrow('INTRO_INVALID')
+  })
+  // 12/29 글이 빈 줄 — 사진이 있으면 사진만 있는 줄(빈 글 메시지는 만들지 않는다), 없으면 던지지 않고 뺀다. 전엔 이미 저장된 ' ' 줄 하나로 그 작품의 저장이 전부 막혔다.
+  it('keeps a photo-only line without an empty text message and drops an empty line', () => {
+    const img = '/media/character-images/owner/a.jpg'
+    const intro = parseIntroDialogue(JSON.stringify([{ role: 'character', text: ' ' }, { role: 'narrator', text: ' ', image: img }, { role: 'character', text: '왔어.' }]))
+    expect(intro).toEqual([{ role: 'narrator', text: '', purpose: 'intro', image: img }, { role: 'character', text: '왔어.', purpose: 'intro' }])
+    expect(introMessages('session', intro).map(m => [m.kind, m.content, m.turnIndex])).toEqual([['photo', img, -2], ['text', '왔어.', -1]])
   })
   it('enforces per-message, total and count limits on the server', () => {
     const turn = { role: 'character', text: 'a'.repeat(500) }

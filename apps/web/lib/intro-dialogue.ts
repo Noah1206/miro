@@ -41,14 +41,16 @@ export function parseIntroDialogue(raw: string): DialogueEntry[] {
   try { entries = JSON.parse(raw) } catch { throw new Error('INTRO_INVALID') }
   if (!Array.isArray(entries) || entries.length > 20) throw new Error('INTRO_INVALID')
   let total = 0
-  return entries.map((entry: unknown) => {
+  return entries.flatMap((entry: unknown): DialogueEntry[] => {
     if (!entry || typeof entry !== 'object') throw new Error('INTRO_INVALID')
     const { role, text, image } = entry as Record<string, unknown>
-    if ((role !== 'character' && role !== 'narrator') || typeof text !== 'string' || !text.trim() || text.trim().length > 500) throw new Error('INTRO_INVALID')
+    if ((role !== 'character' && role !== 'narrator') || typeof text !== 'string' || text.trim().length > 500) throw new Error('INTRO_INVALID')
+    // 12/29 글이 빈 줄: 사진이 있으면 '사진만 있는 줄'로 받고, 없으면 던지지 않고 뺀다 — 이미지 코드만 있던 줄이 글 ' ' 로 저장돼 그 작품의 다음 저장이 전부 막혔다.
+    if (!text.trim() && !isStoredImageUrl(image)) return []
     total += text.trim().length
     if (total > 2000) throw new Error('INTRO_TOO_LONG')
     // 편집기를 거쳐도 시드가 붙인 장면 사진이 사라지지 않게 — https 또는 우리 공개 사진 주소(11/20: /media/… 도)만 받는다.
-    return { role, text: text.trim(), purpose: 'intro', ...(isStoredImageUrl(image) ? { image } : {}) }
+    return [{ role, text: text.trim(), purpose: 'intro', ...(isStoredImageUrl(image) ? { image } : {}) }]
   })
 }
 /** Keep authored second-person narration. Persona names are character forms of address, not a spectator viewpoint. */
@@ -56,7 +58,8 @@ export function introMessages(sessionId: string, entries: readonly DialogueEntry
   if (opening) return [{ sessionId, role: 'character' as const, kind: 'text' as const, content: opening, blocks: [], turnIndex: 0 }]
   // 11/8 사용자: 상황 설명 글 다음에 그 장면 사진
   const turns = introDialogue(entries, opts.scene).flatMap((t) => [
-    { role: t.role, kind: 'text' as const, content: t.text },
+    // 12/29 사진만 있는 줄(글이 빈 줄)은 글 메시지를 만들지 않는다 — 대화방에 빈 말풍선이 생긴다.
+    ...(t.text.trim() ? [{ role: t.role, kind: 'text' as const, content: t.text }] : []),
     ...(t.image ? [{ role: t.role, kind: 'photo' as const, content: t.image }] : []),
   ])
   const status = introDialogue(entries, opts.scene).find((t) => t.status)?.status
