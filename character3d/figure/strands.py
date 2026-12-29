@@ -23,6 +23,21 @@ def even(line, n):
     return np.interp(np.linspace(0, far[-1], n), far, np.linspace(0, 1, len(line))), far[-1]
 
 
+def round_ear(p, half):
+    """귀를 덮는 길잡이를 귀 위와 뒤로 돌린다. 원본에서 귀는 머리카락 밖에 나와 있다."""
+    mid, size = np.array([1.487, -.018]), np.array([.026, .022]) + half * .9
+    d = (p[:, 1:] - mid) / size
+    d[:, 1] = np.minimum(d[:, 1], .35 * np.maximum(d[:, 0], 0))                  # 앞으로는 보내지 않는다
+    r = np.linalg.norm(d, axis=1)
+    near = np.linalg.norm((p[:, 1:] - mid) / size, axis=1)
+    k = (step(1.30, .95, near) * step(.045, .065, np.abs(p[:, 0])))[:, None]
+    to = mid + d / np.maximum(r, .2)[:, None] * np.maximum(r, 1 + .12 * r)[:, None] * size
+    q = p.copy()
+    q[:, 1:] += (to - p[:, 1:]) * k
+    q[2:-2] = (q[:-4] + 2 * q[1:-3] + 3 * q[2:-2] + 2 * q[3:-1] + q[4:]) / 9
+    return q
+
+
 def comb(parts) -> dict:
     """묶음의 뼈대 선에서 길잡이와 가닥의 씨앗을 뽑는다."""
     rng = np.random.default_rng(3)
@@ -36,6 +51,8 @@ def comb(parts) -> dict:
         pick = lambda v: np.stack([np.interp(k, at, v[:, i]) for i in range(3)], 1)
         c, side, o, w, h = pick(c), unit(pick(side)), unit(pick(o)), np.interp(k, at, w), np.interp(k, at, h)
         base = len(rest)
+        if name.startswith(("comb", "nape")):
+            c = round_ear(c, w.max())
         kind = 2 if name.startswith("tail") else 1 if name.startswith("lock") else 0
         # 얼마나 자유로운가: 빗어 붙인 머리는 거의 붙어 있고, 앞머리는 귀 위부터, 묶은 머리는 매듭부터 풀린다
         t = np.linspace(0, 1, POINTS)
