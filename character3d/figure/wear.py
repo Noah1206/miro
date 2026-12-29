@@ -167,6 +167,8 @@ class Cloth:
                 left[:, 0], right[:, -1] = ids[:, -2], ids[:, 1]
             self.ends[ids.ravel()] = np.stack([up, down, left, right], -1).reshape(-1, 4)
         self.f0 = self.frames(w.x0)
+        self.edge = w.pairs[w.sort == 0]
+        self.count = np.maximum(np.bincount(self.edge.ravel(), minlength=n), 1)[:, None]
 
     def frames(self, x):
         e = self.ends
@@ -208,6 +210,11 @@ class Cloth:
             self.v *= np.minimum(1, 4 / np.maximum(fast, 1e-9))
             self.x = q
         self.goal = goal
+        # 마디 하나만 삐죽 튀지 않게, 제자리에서 벗어난 만큼을 이웃과 고르게 나눈다
+        d = self.x - goal
+        a, b = self.edge.T
+        s = np.stack([np.bincount(a, d[b, k], len(d)) + np.bincount(b, d[a, k], len(d)) for k in range(3)], 1)
+        self.x = self.x + (s / self.count - d) * min(1, dt * 14)
 
     def matrix(self):
         """마디마다 3x4 행렬: 처음 자리의 면을 지금 자리로 돌리고 옮긴다."""

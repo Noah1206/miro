@@ -160,6 +160,8 @@ def build(face):
                 path = spline(path, 40)[:[40, 34, 38, 31, 36, 40][j]][np.linspace(0, [39, 33, 37, 30, 35, 39][j], 12).astype(int)]
             slim = 1 if r_ < .9 else .72
             wide = np.array([.013, .024, .028, .026, .024, .020, .015, .009, .001]) * slim * (1.25 if j < 3 else 1)
+            if r_ > .5:                                                  # 이마 모서리에서는 뿌리를 좁혀 머리선이 둥글게 이어지게
+                wide[:2] = [.005, .016]
             out["%s%s%d" % ("tuck" if j < 3 else "lock", "RL"[side > 0], j)] = curtain(path, wide, 50 + j + 10 * (side > 0))
     # 묶은 머리: 매듭에서 어깨 앞으로 내려와 가슴 옆에서 끝난다
     main = np.array(FALL)

@@ -24,7 +24,7 @@ void rail(int row, float s, out vec4 at, out vec3 along) {        // 길잡이�
 }
 void main() {
   float t = float(gl_VertexID >> 1) / uFray.w, sgn = float(gl_VertexID & 1) * 2. - 1.;
-  float s = (rnd(9.) * rnd(9.) * .035 * (1. - t) + t * min(aSeat.w * uFray.y, 1.)) * float(textureSize(uGuides, 0).x - 1);
+  float s = (rnd(9.) * rnd(9.) * (texelFetch(uGuides, ivec2(0, int(aSeat.x) * 2 + 1), 0).w > .5 ? .085 : .035) * (1. - t) + t * min(aSeat.w * uFray.y, 1.)) * float(textureSize(uGuides, 0).x - 1);
   float grip = uStrand.y * smoothstep(.0, .85, t);                // 끝으로 갈수록 다발로 뭉친다
   float stray = step(1. - .16 * uFray.x, rnd(1.));
   float u = mix(aSeat.y, aTuft.x, grip * (1. - stray)), v = mix(aSeat.z, aTuft.y, grip * .8 * (1. - stray));

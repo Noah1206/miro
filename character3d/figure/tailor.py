@@ -169,6 +169,18 @@ def sew(cut=CUT, tell=False):
     gap[kn.panels[0][1][:12]] = gap[kn.panels[1][1][:12]] = .012       # 치마 위로 겹치는 자리
     gap[ids[len(ids) // 2:]] = .013
     x, at = drape(kn, x, skin, gap, bones, 5.0, hold, aim, hem=hem, still=2.0, tell="니트" if tell else "")
+    e = kn.pairs[kn.sort == 0]                                         # 소맷부리에서 천이 엉킨 곳을 다림질하듯 편다
+    count = np.maximum(np.bincount(e.ravel(), minlength=kn.n), 1)[:, None]
+    flat = np.zeros(kn.n)
+    for name, i, _, _ in kn.panels:
+        if name.startswith("sleeve"):
+            r = np.arange(len(i))
+            flat[i] = (step(SLEEVE - 13, SLEEVE - 5, r) * .5)[:, None]
+    for _ in range(14):
+        s = np.zeros_like(x)
+        np.add.at(s, e[:, 0], x[e[:, 1]])
+        np.add.at(s, e[:, 1], x[e[:, 0]])
+        x = x + (s / count - x) * flat[:, None]
     out["knit"] = x
     return out
 
