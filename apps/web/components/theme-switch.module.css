@@ -9,5 +9,4 @@
 :global(html[data-theme='light']) .knob { transform: translateX(20px); }  /* 12/22 사용자: 다크가 왼쪽 */
 :global(html[data-theme='light']) .sun { opacity: 1; }
 :global(html[data-theme='light']) .moon { opacity: 0; }
-@media (min-width: 768px) { .track { display: none; } }
 @media (prefers-reduced-motion: reduce) { .knob, .knob svg { transition: none; } }

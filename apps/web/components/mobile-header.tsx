@@ -12,7 +12,7 @@ const SCENE = /^\/create(?:\/|$)|^\/(chat|messages|live|call)\/|^\/character\/[^
 
 /**
  * 11/27 사용자: 휴대폰에서 헤더는 늘 위에 고정. 화면에 헤더가 있으면 그 헤더를 고정하고, 없으면 이 공통 헤더(로고·라이트/다크 스위치·3선 메뉴)를 넣는다.
- * 12/22 사용자: 홈 헤더처럼 돋보기를 빼고, 잔액 대신 라이트/다크 스위치(잔액은 3선 메뉴에).
+ * 12/22 사용자: 홈 헤더처럼 돋보기를 빼고, 잔액 대신 라이트/다크 스위치(잔액은 3선 메뉴에). 12/29 사용자: 돋보기는 다시 넣는다(휴대폰 헤더에도 검색).
  * 흐름 안에 sticky 로 두어 헤더 높이만큼 본문이 자연히 내려간다. 컴퓨터(768px 이상)에서는 아무것도 하지 않는다(globals.css 가 숨긴다).
  * ponytail: 화면이 그려진 뒤 DOM 에서 header 를 찾는다(바로 + 0.6초 뒤 한 번 더). 늦게 뜨는 화면이 많아지면 화면마다 명시하게 바꾼다.
  */
@@ -42,6 +42,9 @@ export function MobileHeader({ signedIn }: { signedIn: boolean }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
           <CarbonPassTicket />
           <ThemeSwitch />
+          <TransitionLink href="/explore" aria-label={t('검색')} className="hit" style={{ display: 'grid', placeItems: 'center', width: 30, height: 32, color: 'var(--color-icon)' }}>
+            <svg aria-hidden width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+          </TransitionLink>
           <HeaderMenu signedIn={signedIn} />
         </div>
       </header>}

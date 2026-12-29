@@ -6,7 +6,7 @@ import { TransitionLink } from '@/components/ui'
 import { HeaderWallet } from '@/components/header-wallet'
 import { HeaderMenu } from '@/components/header-menu'
 import { CarbonPassTicket } from '@/components/carbon-pass-ticket'
-import { ThemeSwitch, ThemeToggle } from '@/components/theme-toggle'
+import { ThemeSwitch } from '@/components/theme-toggle'
 import { getT } from '@/lib/i18n/server'
 import { HomeUnveilToggle } from './unveil-toggle'
 import { HeaderSearch } from './header-search'
@@ -25,12 +25,10 @@ export async function HeaderTools({ signedIn, unveil, profile }: { signedIn: boo
     <CarbonPassTicket profile={profile} />
     {signedIn && <HeaderWallet />}
     <ThemeSwitch />
-    {/* 12/17 사용자: 프로필 메뉴에 다크 모드 토글이 있으니 해/달 아이콘은 지움 — 메뉴가 없는 로그인 전에만 남긴다. */}
-    {!profile && <ThemeToggle className={`hit ${styles.headerItem} ${styles.headerCircle} ${styles.headerThemeIcon}`} />}
     <HeaderSearch signedIn={signedIn} label={t('검색')} className={`hit ${styles.headerItem} ${styles.headerCircle} ${styles.headerSearchIcon}`} />
     <HomeUnveilToggle key={String(unveil)} enabled={unveil} signedIn={signedIn} />
     {profile ? <HeaderProfile initial={profile} /> : !signedIn && <HeaderProfileGuest />}
-    {/* 12/22 사용자: 휴대폰은 프로필 오른쪽에 3선 메뉴(다크 모드 토글도 그 안). PC 에서는 그리지 않는다. */}
+    {/* 12/22 사용자: 프로필 오른쪽에 3선 메뉴(다크 모드 토글도 그 안). 12/29 사용자: 휴대폰 헤더에 있는 것은 PC 헤더에도 모두 — 스위치와 3선 메뉴를 PC 에서도 그린다. */}
     <HeaderMenu signedIn={signedIn} profile={profile} />
     {/* 헤더에 로그인 버튼·내 정보 표시는 두지 않는다 — 로그인은 로그인이 필요한 곳(만들기·대화·나·알림)에 들어갈 때 시트로 묻는다(2026-09-30 요청). */}
   </div>

@@ -24,7 +24,7 @@ export function useLightTheme() {
   return [light, toggle] as const
 }
 
-/** 12/22 사용자: 휴대폰 헤더의 잔액 자리에 — 해/달이 그려진 동그라미가 좌우로 오가는 스위치(PC 에서는 숨김, CSS). */
+/** 12/22 사용자: 휴대폰 헤더의 잔액 자리에 — 해/달이 그려진 동그라미가 좌우로 오가는 스위치. 12/29 사용자: PC 헤더에도. */
 export function ThemeSwitch() {
   const t = useT()
   const [light, toggle] = useLightTheme()
@@ -34,21 +34,6 @@ export function ThemeSwitch() {
         <svg className={styles.sun} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
         <svg className={styles.moon} viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
       </span>
-    </button>
-  )
-}
-
-/** 11/27 사용자: 헤더의 라이트/다크 전환 버튼. */
-export function ThemeToggle({ className }: { className?: string }) {
-  const t = useT()
-  const [light, toggle] = useLightTheme()
-  return (
-    <button type="button" className={className} onClick={toggle} aria-label={t(light ? '다크 모드로' : '라이트 모드로')} aria-pressed={light}
-      style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: '50%', border: 0, background: 'none', color: 'var(--color-text-primary)', cursor: 'pointer' }}>
-      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {light ? <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-          : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>}
-      </svg>
     </button>
   )
 }

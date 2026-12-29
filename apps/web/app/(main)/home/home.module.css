@@ -38,10 +38,12 @@
   /* 12/16 사용자: 오른쪽 도구 묶음을 오른쪽 끝으로(넓은 화면에서 본문 폭 기준 --edge 로 안쪽에 있던 것). */
   :global(.app-shell:has([data-side-nav])) .header { right: 24px; }
 }
-/* 12/17 1280 아래는 헤더에 검색창 자리가 없어(도구와 겹침) 돋보기 아이콘을 남기고, 1280 부터(12/23 사이드바를 펼쳐 1024 → 1280) 검색창 + 아이콘 숨김. */
-@media (min-width: 1280px) { :global(.app-shell:has([data-side-nav])) .headerSearchIcon { display: none !important; } }
+/* 12/17 1280 아래는 헤더에 검색창 자리가 없어(도구와 겹침) 돋보기 아이콘을 남기고, 1440 부터(12/23 사이드바를 펼쳐 1024 → 1280, 12/29 다크 모드 스위치·≡ 메뉴가 들어와 1440) 검색창 + 아이콘 숨김. */
+@media (min-width: 1440px) { :global(.app-shell:has([data-side-nav])) .headerSearchIcon { display: none !important; } }
 /* 12/17 태블릿 대화방은 방 사이드바 + 방 제목에 자리가 모자라 프로필 상자를 사진 + ⌄ 만. */
 @media (max-width: 1023px) { :global(body:has([data-room-side])) .headerProfileName { display: none !important; } }
+/* 12/29 다크 모드 스위치·≡ 메뉴가 들어와, 잔액이 크거나 무료권 티켓이 있으면 좁은 PC 폭에서 사이드바와 겹친다 — 1280 아래는 이름 없이 사진 + ⌄. */
+@media (max-width: 1279px) { .headerProfileName { display: none !important; } }
 .feed { padding: 0 var(--gutter); }
 .chipSection h2 { font-size: 17px; font-weight: 650; line-height: 1.4; letter-spacing: -.025em; }
 .count { font-size: 12px; color: var(--color-text-tertiary); white-space: nowrap; }
@@ -91,9 +93,8 @@
   .headerAvatar { width: 30px !important; height: 30px !important; margin-left: 0 !important; }  /* 원은 같은 높이의 알약보다 작아 보여 +2px 시각 보정 */
 }
 /* 12/22 사용자: 휴대폰 홈 헤더에서 돋보기를 뺀다(검색은 하단 '탐색' 탭) — 로고 · 잔액 알약 · 19 토글 · 프로필만. 인라인 display 가 있어 !important. */
-@media (max-width: 767px) { .headerSearchIcon { display: none !important; } }
+/* 12/29 사용자: 위를 뒤집음 — 휴대폰 헤더에도 검색 버튼, 휴대폰 헤더에 있는 것(다크 모드 스위치·≡ 메뉴)은 PC 헤더에도 모두 둔다. */
 /* 12/22 사용자: 휴대폰 헤더의 해/달 아이콘은 3선 메뉴의 '다크 모드' 스위치로 옮겼다(PC 로그인 전 헤더에는 그대로). */
-@media (max-width: 767px) { .headerThemeIcon { display: none !important; } }
 
 /* 컴퓨터(2026-09-30 요청): 카드 모양은 그대로, 한 줄 칸 수만 늘린다 — .grid-2 의 넓은 화면 규칙(globals.css)과 같다. */
 @media (min-width: 768px) {
@@ -222,6 +223,8 @@
   .header { border-bottom: 1px solid var(--color-border); }
   .headerTools > .headerCircle { width: 44px; height: 44px !important; }
   .headerCircle svg { width: 32px; height: 32px; }  /* 12/12 사용자: 테마·검색 아이콘 더 크게(24 → 28 → 32) */
+  .headerTools > .headerSearchIcon { width: 30px; }
+  .headerSearchIcon svg { width: 27px; height: 27px; }  /* 12/29 옆의 ≡ 와 비슷한 크기로 */
   .headerLogo { height: 32px; }
   .headerLogo img, .headerLogo svg { width: 32px !important; height: 32px !important; }  /* 12/22 사용자: 28 → 32 */
   .headerAvatar { width: 30px !important; height: 30px !important; }  /* 12/22 사용자: 조금 작게(34 → 30) */

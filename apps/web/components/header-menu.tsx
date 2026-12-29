@@ -22,7 +22,7 @@ import styles from './header-menu.module.css'
 /**
  * 12/22 사용자: 휴대폰 헤더의 프로필 오른쪽에 3선(≡) — 누르면 메뉴(프로필 · 잔액과 충전 · 서비스 · 내 활동 · 보기 설정 · 약관 · 로그아웃).
  * 같은 날 사용자: 아래에서 올라오는 시트가 아니라 옆(오른쪽)에서 나와 화면을 꽉 채운다.
- * 헤더에 있던 해/달 아이콘은 이 메뉴의 '다크 모드' 스위치로 옮겼다(휴대폰). PC 는 프로필을 누르면 열리는 작은 메뉴가 그대로라 이 버튼을 그리지 않는다(CSS).
+ * 헤더에 있던 해/달 아이콘은 이 메뉴의 '다크 모드' 스위치로 옮겼다(휴대폰). 12/29 사용자: 휴대폰 헤더에 있는 것은 PC 에도 — PC 는 오른쪽 칸(400px)으로 열린다. 프로필을 누르면 열리는 작은 메뉴는 그대로.
  * 메뉴 화면은 body 에 그린다 — 헤더가 위에 고정돼 있어 그 안에 두면 화면 전체를 덮지 못할 수 있다.
  */
 export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: boolean; profile?: AccountProfile | null }) {
@@ -57,7 +57,7 @@ export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: bo
     </button>
     {mounted && createPortal(
       <AnimatePresence>
-        {open && <motion.div key="menu" ref={panel} role="dialog" aria-modal aria-label={t('메뉴')} tabIndex={-1} className={styles.page}
+        {open && <motion.div key="menu" ref={panel} role="dialog" aria-modal aria-label={t('메뉴')} tabIndex={-1} className={styles.page} onClick={e => { if (e.target === e.currentTarget) close() }}
           initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={reduce ? { duration: 0 } : { duration: duration.fast, ease: ease.standard }}>
         <div className={styles.head}>
           <h2>{t('메뉴')}</h2>

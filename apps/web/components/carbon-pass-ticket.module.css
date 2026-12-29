@@ -20,7 +20,7 @@
 @media (hover: hover) { .link:hover .ticket { filter: brightness(.95); } }
 @media (prefers-reduced-motion: reduce) { .ticket::before, .hat { animation: none; } }
 /* 자리가 좁은 폭 — 320px 휴대폰, 검색창이 헤더에 들어오는 1280px 근처 — 에서는 '6일' 만. */
-@media (max-width: 343px), (min-width: 1280px) and (max-width: 1379px) {
+@media (max-width: 343px), (min-width: 1440px) and (max-width: 1539px) {
   .ticket { --stub: 20px; }
   .ticket svg { width: 14px; height: 14px; }
   .ticket b { padding: 0 6px 0 5px; }
