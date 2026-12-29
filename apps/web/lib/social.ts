@@ -1,3 +1,4 @@
+import { cardImages } from '@/lib/card-images'
 import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import { characterLikes, characterBookmarks, characterCommentLikes, characterComments, characters, db, opsAlerts, rechargeGrants, roleplaySessions, users, worlds } from '@miro/db'
 import { genreKeywords } from './genres'
@@ -203,7 +204,7 @@ export async function similarCharacters(characterId: string, genre: string | nul
   const rows = await db.select({
     id: characters.id, slug: characters.slug, name: characters.name,
     role: characters.role, tagline: characters.tagline, accentA: characters.accentA,
-    genre: worlds.genre, relationshipKeywords: characters.relationshipKeywords, images: characters.images, coverUnveil: characters.coverUnveil,
+    genre: worlds.genre, relationshipKeywords: characters.relationshipKeywords, images: cardImages, coverUnveil: characters.coverUnveil,
   })
     .from(characters)
     .innerJoin(worlds, eq(worlds.characterId, characters.id))

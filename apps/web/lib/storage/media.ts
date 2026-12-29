@@ -1,4 +1,4 @@
-import { mkdir, readFile, stat, writeFile } from 'fs/promises'
+import { mkdir, readFile, stat, statfs, writeFile } from 'fs/promises'
 import { homedir } from 'os'
 import { dirname, extname, resolve, sep } from 'path'
 
@@ -30,6 +30,10 @@ export async function writeMedia(bucket: string, name: string, bytes: Uint8Array
   if (!path) throw new Error('media_path_invalid')
   await mkdir(dirname(path), { recursive: true })
   await writeFile(path, bytes, { flag: 'wx' })   // 같은 이름을 덮어쓰지 않는다
+}
+/** 사진 폴더가 있는 디스크의 빈 곳이 5GB 아래인지. 잴 수 없으면(폴더가 아직 없음) 막지 않는다. */
+export async function mediaDiskLow(): Promise<boolean> {
+  try { const d = await statfs(root()); return d.bavail * d.bsize < 5 * 1024 ** 3 } catch { return false }
 }
 export async function readMedia(bucket: string, name: string): Promise<Buffer | null> {
   const path = mediaPath(bucket, name)

@@ -106,7 +106,7 @@ function Studio({ first, onFinished }: { first: Prompt; onFinished: () => void }
     mismatch: t('문장과 다르게 들려요. 문장 그대로 다시 읽어 주세요.'),
     limit: t('음성을 더 만들 수 없어요.'),
     unavailable: t('지금은 만들 수 없어요. 잠시 뒤 다시 해 주세요.'),
-    image: t('사진을 올리지 못했어요. 5MB 이하 사진으로 다시 골라 주세요.'),
+    image: t('사진을 올리지 못했어요. 20MB 이하 사진으로 다시 골라 주세요.'),
     mic: t('마이크를 허용해 주세요.'),
   }
 

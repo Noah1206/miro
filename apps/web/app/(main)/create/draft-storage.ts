@@ -1,4 +1,5 @@
 import type { FormInitial } from './character-form'
+import { isOwnImageUrl } from '@/lib/storage/own-url'
 import { parseCharacterForm } from './parse'
 
 export { activeDraftKey } from '@/lib/create-character-types'
@@ -45,7 +46,7 @@ export function restoreDraft(entries: Array<[string, string]>, type: 'chat' | 'r
     replyDelayMinutes: contact.replyDelayMinutes, activeHoursStart: contact.activeHoursStart, activeHoursEnd: contact.activeHoursEnd,
     preferredChannel: contact.preferredChannel, photoProbability: contact.photoProbability, voiceMessageProbability: contact.voiceMessageProbability,
     callProbability: contact.callProbability, videoCallProbability: contact.videoCallProbability, senderLabel: contact.presentation.senderLabel ?? '',
-    images: [],
+    images: form.getAll('keptImages').map(String).filter(isOwnImageUrl),   // 12/29 사진은 고르는 즉시 올라가 주소로 남는다
   }
 }
 

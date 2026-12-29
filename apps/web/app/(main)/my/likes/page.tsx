@@ -1,3 +1,4 @@
+import { cardImages } from '@/lib/card-images'
 import { redirect } from 'next/navigation'
 import { and, desc, eq, isNull, or } from 'drizzle-orm'
 import { characterLikes, characters, db, worlds } from '@miro/db'
@@ -21,7 +22,7 @@ export default async function MyLikes({ searchParams }: { searchParams: Promise<
 
   const liked = await db.select({
     id: characters.id, slug: characters.slug, name: characters.name, tagline: characters.tagline,
-    accentA: characters.accentA, genre: worlds.genre, relationshipKeywords: characters.relationshipKeywords, images: characters.images,
+    accentA: characters.accentA, genre: worlds.genre, relationshipKeywords: characters.relationshipKeywords, images: cardImages,
   })
     .from(characterLikes).innerJoin(characters, eq(characters.id, characterLikes.characterId)).leftJoin(worlds, eq(worlds.characterId, characters.id))
     // 비공개로 바뀐 남의 작품은 숨긴다(내 것은 보인다).

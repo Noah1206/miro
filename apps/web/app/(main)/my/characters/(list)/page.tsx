@@ -1,3 +1,4 @@
+import { cardImages } from '@/lib/card-images'
 import { redirect } from 'next/navigation'
 import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { characters, db, worlds } from '@miro/db'
@@ -26,7 +27,7 @@ export default async function MyCharacters({ searchParams }: { searchParams: Pro
   const mine = await db.select({
     id: characters.id, slug: characters.slug, name: characters.name, tagline: characters.tagline,
     accentA: characters.accentA, genre: worlds.genre, relationshipKeywords: characters.relationshipKeywords,
-    images: characters.images,
+    images: cardImages,
     isPublic: characters.isPublic, isDraft: characters.isDraft, workNotice: characters.workNotice,
     newComments: sql<number>`(select count(*)::int from character_comments cc where cc.character_id = ${characters.id} and cc.created_at > ${characters.commentsSeenAt} and cc.user_id <> ${user.id} and cc.hidden_at is null)`,
   })

@@ -3175,5 +3175,13 @@
   "등장인물은 모두 만 19세 이상 성인이어야 해요. 미성년 인물이 나오는 작품은 삭제될 수 있어요.": "Every character must be an adult aged 19 or older. Works with underage characters may be removed.",
   "성인 이용자만으로 게시하면 전체 이용자로 바꿀 수 없어요.": "Once published as adults only, it can't be changed back to all users.",
   "성인 이용자만으로 게시한 작품이라 전체 이용자로 바꿀 수 없어요.": "This work was published as adults only, so it can't be changed to all users.",
-  "새로 넣은 사진이 모두 합쳐 30MB를 넘어요. 몇 장을 빼고 저장한 뒤 다시 넣어 주세요.": "Your new photos add up to more than 30MB. Remove a few, save, then add them again."
+  "새로 넣은 사진이 모두 합쳐 30MB를 넘어요. 몇 장을 빼고 저장한 뒤 다시 넣어 주세요.": "Your new photos add up to more than 30MB. Remove a few, save, then add them again.",
+  "20MB 이하 사진만 올릴 수 있어요.": "You can only upload photos up to 20MB.",
+  "사진을 올리지 못했어요. 20MB 이하 사진으로 다시 골라 주세요.": "Couldn't upload the photo. Please choose one under 20MB.",
+  "정사각형(1:1)이 가장 좋고, 장당 20MB까지예요": "Square (1:1) works best, up to 20MB each",
+  "한 번에 여러 장, 원하는 만큼 넣을 수 있어요": "Add several at once, as many as you like",
+  "사진 추가": "Add photos",
+  "사진은 {max}장까지 넣을 수 있어요.": "You can add up to {max} photos.",
+  "{n}장을 올리지 못했어요.": "{n} photos couldn't be uploaded.",
+  "사진 올리는 중 {done}/{total}": "Uploading photos {done}/{total}"
 }

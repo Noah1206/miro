@@ -1,13 +1,15 @@
 'use client'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, Reorder, motion, useDragControls, useReducedMotion } from 'motion/react'
-import { LogoMark, Rows, Switch } from '@/components/ui'
+import { LogoMark, Rows, Switch, useToast } from '@/components/ui'
 export { Rows, Switch }
 import { duration, ease } from '@/lib/motion/tokens'
 import { Line } from '../character/[slug]/sections'
 import { msg } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/client'
 import { shrinkImage } from '@/lib/shrink-image'
+import { uploadSituationImage } from './actions'
+import { tracked } from './upload-tracker'
 
 /**
  * 만들기 폼의 조각들 (레퍼런스 UI).
@@ -115,9 +117,9 @@ export function CountedTextArea({ name, placeholder, max, rows = 3, defaultValue
 
 /**
  * 캐릭터 이미지 — 첫 장은 큰 칸(대표), 그 아래 작은 줄에 나머지와 '+' 칸. 최대 maxCount 장.
- * 선택 중에는 로컬 미리보기를 사용하고, 제출 시 서버가 Storage에 업로드한다.
+ * 12/29 사용자: 원하는 만큼 — 고르는 즉시 한 장씩 올리고 폼에는 주소(keptImages, 대표부터 순서대로)만 싣는다. 저장 한 번에 파일을 몰아 보내면 요청 한도(32MB)에 걸린다.
  */
-type Picked = { url: string; file: File }
+type Picked = { id: number; url: string; /** 서버에 올라간 주소. 올리는 중이면 null. */ saved: string | null }
 
 export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
   label: string; maxCount?: number; required?: boolean
@@ -126,59 +128,73 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
 }) {
   // 11/21 사용자(단계 줄이기): '+'·대표 사진을 누르면 시트('기기에서 가져오기' 하나뿐) 없이 바로 사진 고르기를 연다. 시트의 저작권 경고는 옆 안내 4줄에 이미 있다.
   const pick = () => pickerRef.current?.click()
-  const [previews, setPreviews] = useState<Picked[]>([])
-  const [kept, setKept] = useState<string[]>(existing)
-  const [imageOrder, setImageOrder] = useState<string[]>(existing)
+  const [items, setItems] = useState<Picked[]>(() => existing.map((url, id) => ({ id, url, saved: url })))
+  const [failed, setFailed] = useState<{ n: number; reason: string } | null>(null)
+  const nextId = useRef(existing.length)
+  const gone = useRef(new Set<number>())   // 올라가기 전에 지운 사진
+  const left = useRef(false)
+  const toast = useToast()
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const markRef = useRef<HTMLInputElement>(null)
   const pickerRef = useRef<HTMLInputElement>(null)
   const mounted = useRef(false)
   const inputId = useId()
   const reduce = useReducedMotion()
   const t = useT()
-  // 기존 사진(이미 저장됨)이 새 사진 앞에 온다. 대표는 언제나 0번째.
-  const items: Array<{ url: string; kind: 'existing' | 'new' }> = [
-    ...kept.map((url) => ({ url, kind: 'existing' as const })),
-    ...previews.map((p) => ({ url: p.url, kind: 'new' as const })),
-  ].sort((a, b) => imageOrder.indexOf(a.url) - imageOrder.indexOf(b.url))
   const main = items[0]?.url ?? null
   // 11/21 사용자: 빈 사진 칸을 더 크게(180px·32.3cqw → 220px·44cqw).
   const side = main ? 'min(280px, 50cqw)' : 'min(220px, 44cqw)'
   const full = items.length >= maxCount
 
-  // 폼 제출용 실제 파일 input — 순서가 바뀔 때마다 DataTransfer 로 다시 채운다.
+  // 올라간 사진이 바뀌면 폼에 알린다 — 글자 입력이 아니라서 오른쪽 미리보기와 초안 보관이 모른다.
+  const savedKey = items.flatMap(it => it.saved ?? []).join('\n')
   useEffect(() => {
-    const input = fileInputRef.current
-    if (!input) return
-    const dt = new DataTransfer()
-    for (const item of items) {
-      const picked = previews.find(p => p.url === item.url)
-      if (picked) dt.items.add(picked.file)
-    }
-    input.files = dt.files
-    // 지우기·순서 바꾸기는 글자 입력이 아니라서 오른쪽 미리보기가 모른다 — 바뀌었다고 알린다.
-    if (mounted.current) input.dispatchEvent(new Event('change', { bubbles: true }))
+    if (mounted.current) markRef.current?.dispatchEvent(new Event('change', { bubbles: true }))
     mounted.current = true
-  }, [previews, imageOrder])
+  }, [savedKey])
+  useEffect(() => { left.current = false; return () => { left.current = true } }, [])   // 화면을 떠나면 남은 사진은 올리지 않는다
+
+  const add = async (files: File[]) => {
+    const take = files.slice(0, Math.max(0, maxCount - items.length))
+    setFailed(files.length > take.length ? { n: files.length - take.length, reason: t('사진은 {max}장까지 넣을 수 있어요.', { max: maxCount }) } : null)
+    const added = take.map(file => ({ id: nextId.current++, url: URL.createObjectURL(file), saved: null, file }))
+    if (!added.length) return
+    setItems(xs => [...xs, ...added.map(({ file: _, ...item }) => item)])
+    let next = 0, lost = 0
+    const worker = async () => {
+      while (next < added.length) {
+        const { id, url, file } = added[next++]!
+        if (left.current || gone.current.has(id)) continue
+        const fd = new FormData()
+        fd.set('file', await shrinkImage(file))
+        // 여러 장을 올리다 한 번 끊긴 것은 한 번 더 해 본다.
+        const r = await uploadSituationImage(fd).catch(() => uploadSituationImage(fd)).catch(() => ({ error: msg('사진을 올리지 못했어요.') }))
+        if ('url' in r) setItems(xs => xs.map(it => (it.id === id ? { ...it, saved: r.url } : it)))
+        else {
+          URL.revokeObjectURL(url)
+          setItems(xs => xs.filter(it => it.id !== id))
+          lost++
+          setFailed(f => ({ n: (f?.n ?? 0) + 1, reason: t(r.error) }))
+        }
+      }
+    }
+    await tracked(Promise.all([worker(), worker(), worker()]))
+    // 올리는 동안 저장을 눌러 화면이 넘어가도 보이게 토스트로도 알린다.
+    if (lost) toast(t('{n}장을 올리지 못했어요.', { n: lost }))
+  }
 
   const removeAt = (i: number) => {
     const item = items[i]
     if (!item) return
-    setImageOrder(xs => xs.filter(url => url !== item.url))
-    if (item.kind === 'existing') setKept(xs => xs.filter(url => url !== item.url))
-    else {
-      URL.revokeObjectURL(item.url)
-      setPreviews(xs => xs.filter(p => p.url !== item.url))
-    }
+    if (item.url.startsWith('blob:')) URL.revokeObjectURL(item.url)
+    gone.current.add(item.id)
+    setItems(xs => xs.filter(it => it.id !== item.id))
   }
 
   const reorder = (from: number, to: number) => {
     if (from === to) return
-    const ordered = items.map(item => item.url)
-    const [moved] = ordered.splice(from, 1)
-    ordered.splice(to, 0, moved!)
-    setImageOrder(ordered)
+    setItems(xs => { const next = [...xs]; const [moved] = next.splice(from, 1); if (moved) next.splice(to, 0, moved); return next })
   }
   const dragHandlers = (i: number) => ({
     draggable: true,
@@ -191,13 +207,9 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
 
   return (
     <>
-      {/* 실제 파일 — 서버 액션(saveCharacter)이 업로드한다. 순서가 바뀔 때마다 useEffect 가 다시 채운다. */}
-      <input ref={fileInputRef} type="file" name="images" multiple hidden accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" />
-      {/* 이미 저장된 사진 — 새로 고르지 않으면 이 URL 목록 그대로 유지된다 (편집 화면). */}
-      {items.filter(it => it.kind === 'existing').map(({ url }) => <input key={url} type="hidden" name="keptImages" value={url} />)}
-      {/* 최종 순서 — 'existing'(기존 URL 그대로) 또는 'new'(방금 고른 파일, images 의 순서대로) 토큰을 대표부터 나열한다.
-          기존·새 사진을 드래그로 섞어도 서버가 같은 순서로 합칠 수 있게 한다. */}
-      {items.map((it) => <input key={it.url} type="hidden" name="imageOrder" value={it.kind} />)}
+      {/* 대표부터 순서대로 — 저장(resolveCharacterImages)이 이 주소 목록을 그대로 쓴다. */}
+      <input ref={markRef} type="hidden" />
+      {items.map(it => it.saved && <input key={it.id} type="hidden" name="keptImages" value={it.saved} />)}
       {/* 대표 사진 — 가운데 정사각형 한 칸. 눌러서 시트를 연다. 고른 사진은 살짝 커진 채로 나타나 제자리에 앉는다.
           다른 사진을 이 위로 드래그해 놓으면 그 사진이 대표가 된다. 드래그(div)와 클릭(button)을 분리한다 — framer motion 의 pan 이벤트가 네이티브 onDragStart 와 충돌한다. */}
       {/* 10/28: 대표 사진 옆에 추가 사진·'+' 를 둔다. 빈 칸은 작게. */}
@@ -242,7 +254,7 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
 
       {/* 11/21 사용자: 사진 칸을 키우면서 옆을 다시 짰다 — 맨 위 흰 '업로드' 버튼(칸 폭 전체), 그 아래 안내(줄바꿈 허용·글씨 키움), 추가 사진. */}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {!full && <button type="button" onClick={pick} aria-label={t('사진 추가 ({count}/{max})', { count: items.length, max: maxCount })}
+      {!full && <button type="button" onClick={pick} aria-label={t('사진 추가')}
         style={{ alignSelf: 'flex-start', width: '70%', minWidth: 120, minHeight: 48, borderRadius: 10, border: 0, background: 'var(--color-text-primary)', color: 'var(--color-bg)', cursor: 'pointer', font: 'inherit', fontSize: 16, fontWeight: 700 }}>{/* 11/21 사용자: 칸 폭 전체 → 오른쪽을 줄여 70%·왼쪽 정렬 */}
         {t('업로드')}
       </button>}
@@ -250,8 +262,8 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
       <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4, color: 'var(--color-text-tertiary)', fontSize: 'clamp(13px, 3.6cqw, 16px)', lineHeight: 1.45, wordBreak: 'keep-all' }}>
         {/* 11/21 사용자: 같은 뜻을 다른 말로(조금 더 짧게). */}
         <li>{t('PNG·JPG·WebP·HEIC 형식만 올릴 수 있어요')}</li>
-        <li>{t('한 번에 여러 장, 모두 {max}장까지 넣을 수 있어요', { max: maxCount })}</li>
-        <li>{t('정사각형(1:1)이 가장 좋고, 장당 5MB까지예요')}</li>
+        <li>{t('한 번에 여러 장, 원하는 만큼 넣을 수 있어요')}</li>
+        <li>{t('정사각형(1:1)이 가장 좋고, 장당 20MB까지예요')}</li>
         <li>{t('규정에 맞지 않는 사진은 내려갈 수 있어요')}</li>
         <li>{t('남의 그림·사진은 허락을 받은 뒤 올려 주세요')}</li>
       </ul>
@@ -264,40 +276,33 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
           <AnimatePresence initial={false}>
             {items.slice(1).map((it, i) => (
               // 드래그(li, 네이티브)와 애니메이션(motion.div)을 분리한다 — 대표 사진 칸과 같은 이유.
-              <li key={it.url} {...dragHandlers(i + 1)} style={{ opacity: dragIndex === i + 1 ? 0.5 : 1, cursor: 'grab' }}>
+              <li key={it.id} {...dragHandlers(i + 1)} style={{ opacity: dragIndex === i + 1 ? 0.5 : 1, cursor: 'grab' }}>
                 <motion.div initial={reduce ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: duration.fast }}
                   style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 10, overflow: 'hidden', background: 'var(--color-surface-2)',
                     border: `1.5px solid ${overIndex === i + 1 && dragIndex !== null && dragIndex !== i + 1 ? 'var(--color-border-hover)' : 'transparent'}` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={it.url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  <img src={it.url} alt="" loading="lazy" decoding="async" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: it.saved ? 1 : 0.45 }} />
                   <RemovePhoto label={t('{n}번째 사진 지우기', { n: i + 2 })} onClick={() => removeAt(i + 1)} />
                 </motion.div>
               </li>
             ))}
           </AnimatePresence>
           {!full && <li>
-            <button type="button" onClick={pick} aria-label={t('사진 추가 ({count}/{max})', { count: items.length, max: maxCount })}
+            <button type="button" onClick={pick} aria-label={t('사진 추가')}
               style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 2, width: '100%', aspectRatio: '1 / 1', padding: 0, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'var(--color-surface-2)', color: 'var(--color-text-secondary)', font: 'inherit', fontSize: 13, cursor: 'pointer' }}>
               <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-              {items.length}/{maxCount}
+              {t('추가')}
             </button>
           </li>}
         </ul>
       )}
 
+      {items.some(it => !it.saved) && <p role="status" className="t-caption" style={{ margin: '8px 0 0', color: 'var(--color-text-secondary)' }}>{t('사진 올리는 중 {done}/{total}', { done: items.filter(it => it.saved).length, total: items.length })}</p>}
+      {failed && <p role="alert" className="t-caption" style={{ margin: '8px 0 0', color: 'var(--color-danger)' }}>{t('{n}장을 올리지 못했어요.', { n: failed.n })} {failed.reason}</p>}
+
       {/* 고르기 input 은 시트 밖에 둔다 — 대표 사진 칸을 누르면 시트 없이 바로 연다(10/28). */}
       <input ref={pickerRef} id={inputId} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" hidden
-        onChange={async (e) => {
-          const picked = Array.from(e.target.files ?? []).slice(0, Math.max(0, maxCount - items.length))
-          e.target.value = ''
-          // 보내기 전에 줄인다 — 서버 액션 본문 한도(4MB) 안에 5장이 들어가게(lib/shrink-image).
-          const files = await Promise.all(picked.map(shrinkImage))
-          if (files.length > 0) {
-            const added = files.map(file => ({ url: URL.createObjectURL(file), file }))
-            setPreviews(xs => [...xs, ...added])
-            setImageOrder(xs => [...xs, ...added.map(p => p.url)])
-          }
-        }} />
+        onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void add(files) }} />
     </>
   )
 }

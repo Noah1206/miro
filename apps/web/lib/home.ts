@@ -1,3 +1,4 @@
+import { cardImages } from '@/lib/card-images'
 import { officialStartingContext } from './editorial/official-copy'
 import { homeUnveilEnabled } from './home-mode'
 import { knownMinor } from './payments/minor'
@@ -74,9 +75,7 @@ const pageColumns = {
   tagline: characters.tagline, startingContext: characters.startingContext,
   // 11/7: 카드 소개 2줄 = 상세 화면의 소개 글 앞부분(전체를 보내면 목록 응답이 커진다).
   blurb: sql<string | null>`left(${characters.personality}, 200)`,
-  // 11/6: 카드 사진이 저절로 넘어가도록 앞 몇 장만(전체를 보내면 목록 응답이 커진다).
-  // 11/7: 4 → 8장 — 하렘은 일반·언베일 짝이라 4장이면 언베일을 끈 사람에게 두 명만 돌았다.
-  images: sql<string[]>`coalesce(jsonb_path_query_array(${characters.images}, '$[0 to 7]'), '[]'::jsonb)`,
+  images: cardImages,
   contactEnabled: contactProfiles.enabled,
   coverUnveil: characters.coverUnveil,
   audience: characters.audience, isOfficial: characters.isOfficial, isPublic: characters.isPublic, adultOnly: characters.adultOnly,
@@ -373,7 +372,7 @@ async function publicCharacters(viewerId: string | null, limit: number, type: Ex
     id: characters.id, slug: characters.slug, name: characters.name, role: characters.role, isOfficial: characters.isOfficial,
     occupation: characters.occupation, relationshipKeywords: characters.relationshipKeywords,
     accentA: characters.accentA, accentB: characters.accentB, genre: selectedWorldGenre,
-    tagline: characters.tagline, startingContext: characters.startingContext, images: characters.images,
+    tagline: characters.tagline, startingContext: characters.startingContext, images: cardImages,
     contactEnabled: contactProfiles.enabled,
   })
     .from(characters)
@@ -434,7 +433,7 @@ export async function discoverGrid(userId: string | null, type: ExperienceType):
     id: characters.id, slug: characters.slug, name: characters.name, role: characters.role,
     occupation: characters.occupation, relationshipKeywords: characters.relationshipKeywords,
     accentA: characters.accentA, accentB: characters.accentB, genre: selectedWorldGenre,
-    tagline: characters.tagline, startingContext: characters.startingContext, images: characters.images,
+    tagline: characters.tagline, startingContext: characters.startingContext, images: cardImages,
     contactEnabled: contactProfiles.enabled,
   })
     .from(characters)

@@ -23,7 +23,7 @@ import { parseCharacterForm } from './parse'
 export type Snapshot = {
   settings: ReturnType<typeof parseCharacterForm>
   name: string; personality: string; startingTime: string
-  /** 고른 사진들의 URL. 첫 장이 대표, 나머지는 갤러리. 새로 고른 파일은 이 화면 동안만 유효한 object URL. */
+  /** 고른 사진들의 URL. 첫 장이 대표, 나머지는 갤러리. */
   photo: string | null
   gallery: string[]
 }
@@ -31,20 +31,8 @@ export type Snapshot = {
 export function snapshot(form: HTMLFormElement): Snapshot {
   const fd = new FormData(form)
   const s = (k: string) => String(fd.get(k) ?? '').trim()
-  // 이미 저장된 사진(keptImages) + 새로 고른 파일(images) 을 imageOrder 순서로 합친다 — ImagePicker 와 같은 규칙.
-  const keptImages = fd.getAll('keptImages').map(String)
-  const newFiles = fd.getAll('images').filter((f): f is File => f instanceof File && f.size > 0)
-  const order = fd.getAll('imageOrder').map(String)
-  let keptIdx = 0
-  let newIdx = 0
-  const photos = order.length > 0
-    ? order.map((kind) => {
-        if (kind === 'existing') return keptImages[keptIdx++]
-        const f = newFiles[newIdx++]
-        return f ? URL.createObjectURL(f) : undefined
-      })
-    : [...keptImages, ...newFiles.map((f) => URL.createObjectURL(f))]
-  const photoUrls = photos.filter((u): u is string => Boolean(u))
+  // 사진은 고르는 즉시 올라가 주소로 남는다(form-parts ImagePicker). 첫 장이 대표.
+  const photoUrls = fd.getAll('keptImages').map(String).filter(Boolean)
   return {
     settings: parseCharacterForm((() => { const data = new FormData(); fd.forEach((value, key) => data.append(key, value)); data.set('intent', 'draft'); data.set('name', s('name').slice(0, 20) || '이름')
       // 미리보기는 보여 주기만 — 저장 길이 검사(CHARACTER_FIELD_TOO_LONG)로 화면이 깨지지 않게 잘라서 넘긴다(11/10, 긴 작품 이름 편집 화면 오류).

@@ -21,14 +21,16 @@ export function PhotoHero({ name, accent, slug, photos, shared = true, veil = nu
   // 11/23 사용자: < > 는 사진을 눌렀을 때만 보인다(다시 누르면 숨김).
   const [nav, setNav] = useState(false)
   const photo = photos[selected] ?? null
-  // 11/5: 넘길 때마다 큰 사진을 그제야 받아 어두운 배경이 비쳤다 — 나머지 사진도 같은 크기·srcset 으로 미리 받아 캐시에 둔다.
+  // 11/5: 넘길 때마다 큰 사진을 그제야 받아 어두운 배경이 비쳤다 — 다음 사진들도 같은 크기·srcset 으로 미리 받아 캐시에 둔다(12/29 장수 제한이 없어져, 전부가 아니라 앞으로 볼 세 장과 바로 앞 장만).
   useEffect(() => {
-    for (const src of photos.slice(1)) {
+    for (const src of new Set([1, 2, 3, -1].map(step => photos[(selected + step + photos.length) % photos.length]))) {
+      if (!src || src === photo) continue
       const s = characterImageSources(src, 'detail'), img = new Image()
       if ('srcSet' in s && s.srcSet) { img.sizes = '(max-width: 768px) 100vw, 720px'; img.srcset = s.srcSet }
       img.src = s.src
     }
-  }, [photos])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photos.length, selected])
   // 11/6: 대표 사진은 저절로 다음 장으로(11/7 사용자: 3.5초 → 1초, 누르면 그 자리에서 다시 센다). 움직임 줄이기 설정·표지 고정 작품이면 넘기지 않는다(< > 로는 넘길 수 있다).
   const reduce = useReducedMotion()
   useEffect(() => {

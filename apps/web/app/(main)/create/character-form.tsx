@@ -47,7 +47,7 @@ import { activeDraftKey, draftStorageKey, editStorageKey, hadNewPhotos, restoreD
 import { uploadsDone, uploadsPending } from './upload-tracker'
 import type { SaveError } from './parse'
 import type { Creator } from '@/lib/creators'
-import { CHARACTER_IMAGE_LIMIT, UPLOAD_TOTAL_BYTES } from '@/lib/storage/image-limit'
+import { CHARACTER_IMAGE_LIMIT } from '@/lib/storage/image-limit'
 import { msg } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 
@@ -213,7 +213,7 @@ const SAVE_ERROR_COPY: Record<SaveError, string> = {
   CHARACTER_FIELD_TOO_LONG: msg('글자 수가 넘는 칸이 있어요. 캐릭터 소개는 10,000자, 첫 장면은 1,000자까지예요.'),
   INTRO_INVALID: msg('인트로 대화에 비어 있거나 500자를 넘는 줄이 있어요.'),
   INTRO_TOO_LONG: msg('인트로 대화는 모두 합쳐 2,000자까지예요.'),
-  IMAGE_UPLOAD_FAILED: msg('사진을 올리지 못했어요. 5MB 이하 사진으로 다시 골라 주세요.'),
+  IMAGE_UPLOAD_FAILED: msg('사진을 올리지 못했어요. 20MB 이하 사진으로 다시 골라 주세요.'),
   NAME_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),
   TITLE_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),
   STARTING_CONTEXT_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),
@@ -474,10 +474,6 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         await new Promise(resolve => setTimeout(resolve, 80))   // 올린 주소가 숨은 칸에 그려질 틈
       }
       const form = new FormData(formEl)
-      // 12/29 줄이지 못하는 형식(GIF·HEIC)을 여러 장 넣으면 요청 한도를 넘어 이유 없이 실패한다 — 보내기 전에 알려 준다.
-      if (form.getAll('images').reduce((sum, f) => sum + (f instanceof File ? f.size : 0), 0) > UPLOAD_TOTAL_BYTES) {
-        setSaveError(msg('새로 넣은 사진이 모두 합쳐 30MB를 넘어요. 몇 장을 빼고 저장한 뒤 다시 넣어 주세요.')); return
-      }
       // 누른 버튼의 값(intent=draft)은 직접 싣는다 — 기다리는 동안 버튼이 잠겨(pending) FormData 가 그 값을 빼면 임시저장이 게시로 나간다.
       if (intent) form.set(intent[0], intent[1])
       // 첫 이전 판에는 바꾸기 전 글도 남긴다(서버는 판이 하나도 없을 때만 쓴다). 아주 긴 작품은 요청 한도 때문에 뺀다.
