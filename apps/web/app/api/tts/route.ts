@@ -9,6 +9,7 @@ import { speechAmount, speechCreditsEnabled } from '@/lib/speech/credits-policy'
 import { betaOn, spendBetaMinute } from '@/lib/speech/beta'
 import { spokenSegments, type SpokenSegment } from '@/lib/voice-text'
 import { holdVoiceServer } from '@/lib/speech/keep-on'
+import { pauseFor, tighten } from '@/lib/speech/tighten'
 import { feature, MIN_TURN_BALANCE, voiceFreeNow, voiceKeepOn, voicePaused } from '@miro/config'
 import { voiceColumns } from '@/lib/voice'
 import { segmentVoice, speechSource } from '@/lib/speech/access'
@@ -237,7 +238,7 @@ async function handle(req: Request) {
       state.texts.push(...rest.flatMap(seg => seg.parts.map(part => spokenKey(part.text)))); state.at = Date.now()
       for (const l of lines) if (l.voice) state.voices.add(l.voice)
       earlySpoken.set(sid, state)
-      return new Response(releasing(out.stream, release, req.signal), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no', 'x-voice': lines.find(l => !l.inner)?.voice ?? lines[0]?.voice ?? '' } })
+      return new Response(tighten(releasing(out.stream, release, req.signal), out.sampleRate, pauseFor(lines)), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no', 'x-voice': lines.find(l => !l.inner)?.voice ?? lines[0]?.voice ?? '' } })
     } catch { release(); return Response.json({ error: 'voice_generation_failed' }, { status: 502 }) }
   }
   const sessionId = typeof body?.sessionId === 'string' ? body.sessionId : '', messageId = typeof body?.messageId === 'string' ? body.messageId : ''
@@ -295,7 +296,7 @@ async function handle(req: Request) {
       const out = await tts.speakTurn({ lines, language: settings?.language ?? 'ko', session: sessionId, turn: said && Date.now() - said.at < 10 * MIN ? said.turn : messageId, ...(body?.oral === true ? { oral: true } : {}) }, AbortSignal.any([req.signal, AbortSignal.timeout(540_000)]))   // 11/17 170초 → 540초: 요청부터 170초에 끊어, 서버가 늦게 켜지거나 답이 길면 소리가 흘러나오던 도중에 뚝 끊겼다
       // 11/12 목소리 보상 — 다른 회원이 올린 목소리로 들었으면 그 턴에 쓴 토큰의 3% 를 목소리 주인에게(실패해도 듣는 데는 영향 없음).
       await accrueVoiceReward({ sessionId, messageId, payerId: user.id, voices: [...new Set([...lines.map(l => l.voice ?? ''), ...(skip ? said!.voices : [])])] }).catch(() => {})
-      return new Response(releasing(out.stream, release, req.signal), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no', 'x-voice': lines.find(l => !l.inner)?.voice ?? lines[0]?.voice ?? '' } })
+      return new Response(tighten(releasing(out.stream, release, req.signal), out.sampleRate, pauseFor(lines)), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no', 'x-voice': lines.find(l => !l.inner)?.voice ?? lines[0]?.voice ?? '' } })
     } catch { release(); return Response.json({ error: 'voice_generation_failed' }, { status: 502 }) }
   }
   const selected = body?.part === undefined ? null : segments[Number(body.part)]
@@ -348,7 +349,7 @@ async function synthesize(tts: TtsProvider, request: TtsRequest, req: Request, s
     const signal = AbortSignal.any([req.signal, AbortSignal.timeout(170_000)])
     if (stream && tts.speakStream) {
       const out = await tts.speakStream(request, signal)
-      return new Response(releasing(out.stream, release, req.signal), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no' } })
+      return new Response(tighten(releasing(out.stream, release, req.signal), out.sampleRate, pauseFor([request])), { headers: { 'content-type': 'audio/L16', 'x-sample-rate': String(out.sampleRate), 'cache-control': 'private, no-store', 'x-accel-buffering': 'no' } })
     }
     const out = await tts.speak(request, signal)
     release()
