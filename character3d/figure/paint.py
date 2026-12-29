@@ -51,13 +51,18 @@ def mix(image, color, k):
 
 def near(a, b, line):
     """(a, b) 에서 꺾은선까지의 거리."""
-    d = np.full(a.shape, 1e9)
+    out = np.full(a.shape, 1e9)
     line = np.asarray(line, float)
+    lo, hi = line.min(0) - 50, line.max(0) + 50                    # 멀리 떨어진 곳은 재지 않는다
+    pick = (a > lo[0]) & (a < hi[0]) & (b > lo[1]) & (b < hi[1])
+    a, b = a[pick], b[pick]
+    d = np.full(a.shape, 1e9)
     for p, q in zip(line[:-1], line[1:]):
         v = q - p
         t = np.clip(((a - p[0]) * v[0] + (b - p[1]) * v[1]) / (v @ v), 0, 1)
         d = np.minimum(d, np.hypot(a - p[0] - t * v[0], b - p[1] - t * v[1]))
-    return d
+    out[pick] = d
+    return out
 
 
 def face(part, ear, size=2048):

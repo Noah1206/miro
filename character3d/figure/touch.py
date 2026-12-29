@@ -167,7 +167,7 @@ class Touch:
             elif x == "hush":
                 her.hush = bool(y)
             elif x == "view" and y in ("얼굴", "상반신", "전신"):
-                far, high = {"얼굴": (.68, 1.47), "상반신": (1.28, 1.30), "전신": (3.4, .86)}[y]
+                far, high = {"얼굴": (.68, 1.47), "상반신": (1.46, 1.275), "전신": (3.4, .86)}[y]
                 cam.goal.update(far=far, high=high, pitch=.03)
             elif x == "orbit":
                 cam.goal["yaw"] = float(y)
@@ -176,7 +176,7 @@ class Touch:
             elif x in her.knob:
                 her.knob[x] = float(y)
         elif kind == "home":
-            her.camera.goal.update(yaw=.12, pitch=.03, far=1.28, high=1.30)
+            her.camera.goal.update(yaw=.12, pitch=.03, far=1.46, high=1.275)
             cam.now["yaw"] = math.remainder(cam.now["yaw"], 2 * math.pi)
             her.hair.reset()
         elif kind == "zoom":

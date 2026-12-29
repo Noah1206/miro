@@ -44,14 +44,14 @@ def between(a, b):
 
 class Camera:
     def __init__(self):
-        self.goal = dict(yaw=0.12, pitch=.03, far=1.28, high=1.30)
+        self.goal = dict(yaw=0.12, pitch=.03, far=1.46, high=1.275)
         self.now = dict(self.goal)
         self.size = (1200, 900)
         self.step(0)
 
     def zoom(self, k):
         """가까이 가면 얼굴 높이로, 멀어지면 온몸이 들어오는 높이로 함께 옮긴다."""
-        level = lambda far: np.interp(far, [.6, 1.3, 3.4], [1.49, 1.30, .86])
+        level = lambda far: np.interp(far, [.6, 1.46, 3.4], [1.49, 1.275, .86])
         g = self.goal
         far = min(5.0, max(.42, g["far"] * k))
         g["high"] = min(1.7, max(.1, g["high"] + level(far) - level(g["far"])))

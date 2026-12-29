@@ -37,13 +37,18 @@ def main() -> None:
     a.add_argument("--port", type=int, default=8765)
     a.add_argument("--no-open", action="store_true", help="브라우저를 저절로 열지 않는다")
     a.add_argument("--sharp", type=float, default=1.0, help="그리는 해상도 배율. 느리면 0.7, 더 선명하게는 1.5")
-    a.add_argument("--art", help="기준 그림(01.jpg)의 위치. 없으면 이 컴퓨터에서 찾거나 공개된 표지를 내려받는다")
+    a.add_argument("--picture", action="store_true", help="원본 그림을 입힌 이전 버전으로 연다")
+    a.add_argument("--art", help="이전 버전이 쓸 기준 그림(01.jpg)의 위치. 없으면 이 컴퓨터에서 찾거나 공개된 표지를 내려받는다")
     o = a.parse_args()
     prepare()
     import asyncio
     import webbrowser
     sys.path.insert(0, str(HERE))
-    from mikyung.server import run
+    if o.picture:
+        from mikyung.server import run
+    else:
+        from figure.server import run
+        print("머리카락을 심고 옷을 입히는 중… (15초쯤)", flush=True)
     try:
         asyncio.run(run("127.0.0.1", o.port, o.sharp, o.art, None if o.no_open else webbrowser.open))
     except KeyboardInterrupt:
