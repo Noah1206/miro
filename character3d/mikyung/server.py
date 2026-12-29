@@ -107,7 +107,7 @@ class Server:
             for event in ask["on"][:200]:
                 hand.handle(event)
             now = time.perf_counter()
-            dt, last = ask.get("dt") or now - last, now
+            dt, last = ask.get("dt") or min(now - last, 0.08), now      # 멈췄던 시간은 버린다. 다 따라잡으면 그 한 장면이 0.5초 걸린다
             for note in hand.step(min(dt, 0.05)):
                 self.send(writer, 1, json.dumps(note, ensure_ascii=False).encode())
             her.step(dt)
