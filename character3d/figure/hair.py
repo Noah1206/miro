@@ -71,7 +71,7 @@ def cap():
     phi = np.linspace(-np.pi, np.pi, 72, endpoint=False)                       # 0 이 얼굴 쪽
     # 머리선까지의 각도(정수리에서): 이마는 M 자, 관자놀이와 귀 앞으로 내려간다
     front = np.abs(phi)
-    end = np.interp(front, [0, .10, .35, .62, .95, 1.25, 1.55, 1.9, 2.4, np.pi], [.98, .96, 1.02, 1.22, 1.52, 1.80, 1.95, 2.25, 2.50, 2.55])
+    end = np.interp(front, [0, .10, .35, .62, .95, 1.25, 1.55, 1.9, 2.4, np.pi], [.98, .96, 1.02, 1.22, 1.52, 1.80, 1.95, 2.50, 2.66, 2.70])
     rows = []
     for k in np.linspace(0, 1, 26):
         t = end * k
@@ -79,7 +79,7 @@ def cap():
         rows.append(shell(d, -.001 - .009 * step(.85, 1.0, k)))
     p = np.stack(rows)
     uv = np.stack(np.meshgrid(np.linspace(0, 6, 72), np.linspace(0, 1, 26)), -1)
-    return dict(p=p.reshape(-1, 3), f=grid(p, True), uv=uv.reshape(-1, 2), s=np.zeros(p.shape[0] * 72), m={}, bone="head", color=(.62, .60, .60))
+    return dict(p=p.reshape(-1, 3), f=grid(p, True), uv=uv.reshape(-1, 2), s=np.zeros(p.shape[0] * 72), m={}, bone="head", color=(.62, .60, .60), both=True)
 
 
 def build(face):
