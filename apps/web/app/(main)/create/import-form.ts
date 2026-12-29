@@ -16,6 +16,40 @@ export const Port = z.object({
 /** 옮기면서 줄어든 칸 — 이름(번역 키) · 원래 크기 · 담긴 크기. */
 export type Cut = { label: string; from: number; to: number; unit: 'chars' | 'items' }
 
+/**
+ * 12/29 긴 원고 나누기 — 답이 원문을 옮겨 적는 JSON 이라 모델 출력 상한(8,192토큰)이 원고 약 1만 자에서 차고, 그보다 긴 글은 항상 실패했다.
+ * 8,000자까지는 한 조각 그대로. 넘으면 5,000자쯤의 고른 조각으로 — 경계는 고른 위치 ±800자 안의 빈 줄 → 줄바꿈 → 그 자리. 글자는 빼지도 겹치지도 않는다(이으면 원문).
+ * ponytail: 조각끼리 서로의 맥락을 모른다(경계에 걸친 항목은 둘로 나뉜다) — 긴 원고가 흔해지면 AI 가 줄 번호 범위만 답하는 방식으로.
+ */
+export function splitManuscript(text: string): string[] {
+  if (text.length <= 8000) return [text]
+  const n = Math.ceil(text.length / 5000), parts: string[] = []
+  for (let i = 1, from = 0; i <= n; i++) {
+    let at = text.length
+    if (i < n) {
+      const ideal = Math.round(i * text.length / n), near = text.slice(ideal - 800, ideal + 800)
+      const offsets = [/\n\s*\n/g, /\n/g].map(re => [...near.matchAll(re)].map(m => m.index + m[0].length - 800)).find(o => o.length) ?? [0]
+      at = ideal + offsets.reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a)
+      if (/[\uDC00-\uDFFF]/.test(text.charAt(at))) at++   // 줄바꿈이 없어 그 자리에서 자를 때 이모지(글자 둘) 가운데는 피한다
+    }
+    parts.push(text.slice(from, at)); from = at
+  }
+  return parts
+}
+
+/** 12/29 조각별 결과 합치기 — 이름·한 줄 소개는 처음 나온 값, 대상은 첫 조각, 긴 글 칸은 빈 줄로 잇고 목록은 순서대로 붙인다(태그는 중복 제거). */
+export function mergePorts(parts: Array<z.infer<typeof Port>>): z.infer<typeof Port> {
+  const first = (k: 'name' | 'tagline') => parts.map(p => p[k].trim()).find(Boolean) ?? ''
+  const join = (k: 'description' | 'worldSetting' | 'rules' | 'startingContext' | 'statusFormat' | 'playGuide' | 'creatorComment') => parts.map(p => p[k].trim()).filter(Boolean).join('\n\n')
+  return {
+    name: first('name'), tagline: first('tagline'), audience: parts[0]!.audience,
+    description: join('description'), worldSetting: join('worldSetting'), rules: join('rules'), startingContext: join('startingContext'),
+    statusFormat: join('statusFormat'), playGuide: join('playGuide'), creatorComment: join('creatorComment'),
+    intro: parts.flatMap(p => p.intro), scenes: parts.flatMap(p => p.scenes), lore: parts.flatMap(p => p.lore), examples: parts.flatMap(p => p.examples),
+    firstReplies: parts.flatMap(p => p.firstReplies), hashtags: [...new Set(parts.flatMap(p => p.hashtags.map(h => h.replace(/^#/, '').trim())))],
+  }
+}
+
 /** 인트로는 줄 20개·줄당 500자·합 2,000자(parseIntroDialogue) — 넘치면 앞에서부터 담고 자른다. */
 function fit(lines: Array<{ role: 'narrator' | 'character'; text: string }>) {
   const out: typeof lines = []
