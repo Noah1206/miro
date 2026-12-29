@@ -98,7 +98,7 @@ export function HistoryRows({ entries }: { entries: WalletEntry[] }) {
   const locale = INTL_LOCALE[useLanguage()]
   if (!entries.length) return <p className={`t-body ${styles.muted}`} style={{ padding: 'var(--space-5) 0' }}>{t('아직 내역이 없어요.')}</p>
   return <div data-wallet-history>{entries.map(item => <div key={item.id} className={styles.historyRow}>
-    <div><p className="t-body">{t(item.label)}</p><small>{new Date(item.at).toLocaleString(locale, { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })} · {t(item.status)}</small><small>{item.detail}</small></div>
+    <div><p className="t-body">{t(item.label)}</p><small>{new Date(item.at).toLocaleString(locale, { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })} · {t(item.status)}</small>{item.detail && <small>{item.detail}</small>}</div>
     {item.amount !== null && <strong className="t-body">{item.amount > 0 ? '+' : ''}{item.amount.toLocaleString(locale)}</strong>}
   </div>)}</div>
 }

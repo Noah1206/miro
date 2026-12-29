@@ -1,5 +1,5 @@
 'use client'
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { Fragment, useActionState, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { PERSONA_LIMITS } from '@miro/domain'
@@ -94,7 +94,7 @@ export function OnboardingForm({ minAge, allowChild = false }: { minAge: 14 | 19
   const requiredOk = REQUIRED_TERMS.every((k) => checked[k] || (k === 'age' && under14))
   const allOn = TERMS.every((t) => checked[t.key])
   const agreeAll = (on: boolean) => setChecked(Object.fromEntries(TERMS.map((t) => [t.key, on])))
-  const copy = agreed && step === 3 ? { title: msg('새 소식을 알림으로 받아보세요'), lead: msg('약관 동의는 완료됐어요. 이 기기에서 알림을 받을지만 설정해 주세요.') } : COPY[step - 1]!
+  const copy = agreed && step === 3 ? { title: msg('마지막으로 나이만 확인할게요'), lead: msg('약관 동의는 끝났어요. 나이를 체크하면 바로 시작할 수 있어요.') } : COPY[step - 1]!
   const fail = (why: string, path: string | null = null) => { focusHeading.current = true; setError(why); setPushPath(path) }
   /**
    * 브라우저 알림 권한을 묻는다. 허용이면 true. 웹 알림이 없는 브라우저(홈 화면에 추가하지 않은 iPhone, 카톡·인스타 안 브라우저 등)는
@@ -197,12 +197,15 @@ export function OnboardingForm({ minAge, allowChild = false }: { minAge: 14 | 19
               {!agreed && <TermsCheck all checked={allOn} title={t('전체 동의')} onToggle={() => { agreeAll(!allOn); if (!allOn && !checked.push) turnOnPush() }} />}
               <hr style={{ border: 0, borderTop: '1px solid var(--color-border)', margin: '8px 0' }} />
               {TERMS.filter(item => !agreed || item.key === 'push' || item.key === 'age').map((item) => (
-                <TermsCheck key={item.key} checked={!!checked[item.key]} title={item.key === 'age' && minAge === 14 ? t('[필수] 만 14세 이상이에요') : t(item.title)} sub={'sub' in item ? t(item.sub) : undefined}
+                <Fragment key={item.key}>
+                <TermsCheck checked={!!checked[item.key]} title={item.key === 'age' && minAge === 14 ? t('[필수] 만 14세 이상이에요') : t(item.title)} sub={'sub' in item ? t(item.sub) : undefined}
                   onToggle={() => toggleTerm(item.key)}
                   link={'href' in item ? { href: item.href, label: t('{title} 전문 보기', { title: t(item.title) }) } : undefined} />
+                {/* 12/29 나이를 고르는 두 줄은 붙여 둔다(둘 중 하나) — 전에는 알림 줄을 사이에 두고 맨 아래에 있었다. */}
+                {item.key === 'age' && allowChild && <TermsCheck checked={under14} title={t('만 14세 미만이에요 (보호자 동의 필요)')} sub={t('다음 단계에서 보호자가 휴대전화로 본인인증을 하면 시작할 수 있어요')}
+                  onToggle={() => { setUnder14(v => !v); setChecked(c => ({ ...c, age: false })) }} />}
+                </Fragment>
               ))}
-              {allowChild && <TermsCheck checked={under14} title={t('만 14세 미만이에요 (보호자 동의 필요)')} sub={t('다음 단계에서 보호자가 휴대전화로 본인인증을 하면 시작할 수 있어요')}
-                onToggle={() => { setUnder14(v => !v); setChecked(c => ({ ...c, age: false })) }} />}
             </div>
           )}
 
@@ -214,7 +217,11 @@ export function OnboardingForm({ minAge, allowChild = false }: { minAge: 14 | 19
             {step <= 2 && <Button type="button" variant="primary" full className="btn-next" disabled={!ready[step]} onClick={() => (step === 1 ? leaveNickname() : go(step + 1))}>{t('다음')}</Button>}
             {step === 3 && (
               // 11/13 알림이 선택이 되면서 버튼은 늘 '시작하기' — 필수 동의만 되면 열린다(예전엔 '알림 허용하기'로 시작해 허용해야 열렸다).
-              <SubmitButton variant="primary" full disabled={asking || !requiredOk}>{t('시작하기')}</SubmitButton>
+              <>
+                {/* 12/29 버튼이 왜 잠겼는지 — 전에는 아무 말 없이 흐렸다. */}
+                {!requiredOk && <p role="status" className="t-caption" style={{ marginBottom: 6, textAlign: 'center', color: 'var(--color-text-secondary)' }}>{t(agreed ? '나이를 체크하면 시작할 수 있어요.' : '필수 항목을 모두 체크하면 시작할 수 있어요.')}</p>}
+                <SubmitButton variant="primary" full disabled={asking || !requiredOk}>{t('시작하기')}</SubmitButton>
+              </>
             )}
           </div>
         </motion.div>
@@ -271,7 +278,7 @@ function Option({ role, selected, dimmed, title, sub, lang, center, icon, onClic
 
 /**
  * 약관 한 줄(토스 약관 동의 화면 방식). 전체 동의는 큰 동그라미 체크 + 굵은 글자, 항목은 작은 체크 + 글자.
- * 켜지면 체크는 주황(전체 동의는 주황 동그라미에 흰 체크, 2026-10-01 요청), 글자는 흰색 — 꺼져 있으면 옅은 회색. 문서가 있으면 오른쪽 끝에 보기 화살표(버튼 밖 링크).
+ * (12/29: 항목도 빈 동그라미 → 채운 동그라미) 켜지면 체크는 주황(전체 동의는 주황 동그라미에 흰 체크, 2026-10-01 요청), 글자는 흰색 — 꺼져 있으면 옅은 회색. 문서가 있으면 오른쪽 끝에 보기 화살표(버튼 밖 링크).
  */
 function TermsCheck({ all, checked, title, sub, link, onToggle }: {
   all?: boolean; checked: boolean; title: string; sub?: string; link?: { href: string; label: string }; onToggle: () => void
@@ -291,8 +298,11 @@ function TermsCheck({ all, checked, title, sub, link, onToggle }: {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={checked ? 'var(--color-accent-on)' : 'var(--color-text-tertiary)'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
           </span>
         ) : (
-          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={checked ? 'var(--color-accent-text)' : 'var(--color-text-tertiary)'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-            style={{ flexShrink: 0, margin: sub ? '3px 2px 0' : '0 2px', transition: 'stroke var(--motion-fast) var(--ease-standard)' }}><path d="M20 6 9 17l-5-5" /></svg>
+          // 12/29 안 고른 줄에도 회색 ✓ 가 있어 이미 체크된 것처럼 보였다 — 비었을 땐 빈 동그라미, 고르면 채운 동그라미에 ✓.
+          <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: 20, height: 20, flexShrink: 0, marginTop: sub ? 1 : 0, borderRadius: 10, border: `1.5px solid ${checked ? 'var(--color-accent)' : 'var(--color-border-input)'}`,
+            background: checked ? 'var(--color-accent)' : 'transparent', transition: 'background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard)' }}>
+            {checked && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-on)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
+          </span>
         )}
         <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
           <span className={all ? 't-body-lg' : 't-body'} style={{ color: all ? 'var(--color-text-primary)' : on, fontWeight: all ? 'var(--weight-bold)' : undefined,

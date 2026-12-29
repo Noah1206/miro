@@ -48,3 +48,7 @@
     color: hsl(215 18% 10%)
 }
 /* @light-auto:end */
+
+/* 12/29 안 고른 항목에도 ✓ 가 보여 이미 동의한 것 같았다 — 비었을 땐 빈 동그라미, 고르면 채운 동그라미에 ✓. */
+.row .check { width: 20px; height: 20px; padding: 3px; border: 1.5px solid var(--color-border-input); border-radius: 50%; stroke: transparent !important; }
+.row input:checked + .check { border-color: var(--color-accent); background: var(--color-accent); stroke: var(--color-accent-on) !important; }

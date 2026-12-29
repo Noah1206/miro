@@ -6,7 +6,8 @@ import { bindChatComposerFollow } from '@/components/chat-viewport'
 import { AnimatePresence } from 'motion/react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './chat.module.css'
-import { Popover, MenuItem } from '@/components/ui'
+import { createPortal } from 'react-dom'
+import { Button, Popover, MenuItem, Sheet } from '@/components/ui'
 import { Line, SceneMeta } from '@/components/scene/text'
 import { Emphasis } from '@/components/scene/emphasis'
 import { TypedText } from '@/components/scene/typed-text'
@@ -29,6 +30,9 @@ import { endingReady, endingTitle } from '@/lib/novel-ending'
 type PhotoProps = { unveil: boolean; bundle: boolean; audience?: 'male' | 'female'; scenes: Array<{ id: string; label: string; unveil: boolean }> }
 
 export type Msg = { /** 12/26 만든 사람만 — 이 답에 쓰인 설정집 항목. */ lore?: LoreReport; /** 12/4 이 답에 실제로 빠진 알파(0 = 차감 없음). 길게 누른 메뉴에 보인다. */ charged?: number; at?: string; hideTime?: boolean; opening?: boolean; id: string; role: string; kind: string; content: string; blocks: Array<Record<string, unknown>> }
+
+/** 이만큼 위로 올라가 있으면 '맨 아래로' 버튼을 띄운다(화면 반쯤). */
+const AWAY_PX = 400
 
 export function MessageList({ items: server, characterName, portrait, mood = 'neutral', sessionId, hasStarted = false, veilPhotos = false, cast = [], photo, castPhotos = {}, endings = [], afterIntro }: {
   /** 11/20 사용자: 작품의 플레이 가이드 — 인트로(첫 장면) 바로 밑에 붙는다. 인트로가 없으면 맨 위. */
@@ -136,6 +140,10 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
   const rerollInput = !voiceOn && !live && hasStarted && !opening.playing && lastSettled?.role === 'character' && lastSettled.kind === 'text' && !lastSettled.opening
     && keyOf(lastSettled) !== typingId ? [...settled].reverse().find((m) => m.role === 'user')?.content : undefined
 
+  const [undoAsk, setUndoAsk] = useState<string | null>(null)
+  const [away, setAway] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   // 타이핑 중에는 글자가 늘어날 때마다 바닥을 따라간다.
   const follow = useCallback(() => {
     const transcript = end.current?.parentElement
@@ -158,6 +166,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
       const atBottom = transcript.scrollHeight - top - transcript.clientHeight < 8
       if (atBottom) following.current = true
       else if (draggingScrollbar && top < previousTop - 1) following.current = false
+      setAway(transcript.scrollHeight - top - transcript.clientHeight > AWAY_PX)
       previousTop = top
     }
     // Scroll events also come from new text, browser anchoring and a shrinking composer.
@@ -175,7 +184,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
     const onPointerDown = (event: PointerEvent) => { draggingScrollbar = event.target === transcript }
     const onPointerUp = () => { draggingScrollbar = false }
     // Observe the growing text itself: the scroll viewport keeps the same height while lines arrive.
-    const stopComposerFollow = bindChatComposerFollow(transcript, () => { following.current = true; follow() })
+    const stopComposerFollow = bindChatComposerFollow(transcript, follow)   // 12/29 위로 올려 읽던 중이면 입력칸을 눌러도 그 자리에 둔다(전엔 맨 아래로 튕겼다)
     const resize = new ResizeObserver(follow)
     resize.observe(transcript)
     transcript.addEventListener('scroll', onScroll, { passive: true })
@@ -229,7 +238,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
               return (canPhoto || canUndo || lore) && <div className={styles.turnPhotoRow}>
                 {canPhoto && <PhotoButton variant="turn" sessionId={sessionId!} unveil={photo!.unveil} bundle={photo!.bundle} audience={photo!.audience} custom={photo!.scenes} />}
                 {canUndo && <button type="button" className={styles.turnPhoto} aria-label={t('되돌리기')} title={t('되돌리기')}
-                  onClick={() => window.dispatchEvent(new CustomEvent(UNDO, { detail: { replyId: m.id } }))}>
+                  onClick={() => setUndoAsk(m.id)}>
                   <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
                   <span>{t('되돌리기')}</span>
                 </button>}
@@ -269,7 +278,19 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
     <div id="suggest-slot" />
     {opening.playing && <button type="button" className={styles.openingSkip} onClick={opening.finish}>{t('인트로 전체 보기')}</button>}
     {/* 11/7 사용자: 말풍선 밑 다시 받기 버튼은 지운다. */}
+    {/* 12/29 위로 올려 읽는 동안 — 한 번에 맨 아래로. */}
+    {away && <div className={styles.toBottom}><button type="button" aria-label={t('맨 아래로')} onClick={() => { following.current = true; const box = end.current?.parentElement; box?.scrollTo({ top: box.scrollHeight }) }}>
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+    </button></div>}
     <div ref={end} aria-hidden />
+    {/* 12/29 되돌리면 알파를 쓴 답이 바로 사라졌다 — 한 번 묻는다. */}
+    {mounted && createPortal(<Sheet open={undoAsk !== null} onClose={() => setUndoAsk(null)} title={t('마지막 답을 되돌릴까요?')}>
+      <p className="t-body" style={{ margin: '0 0 20px', color: 'var(--color-text-secondary)' }}>{t('이 답은 사라지고, 보낸 말은 입력칸으로 돌아와요. 이 답에 쓴 알파는 돌려받지 못해요.')}</p>
+      <div style={{ display: 'grid', gap: 8 }}>
+        <Button variant="primary" full onClick={() => { const replyId = undoAsk; setUndoAsk(null); if (replyId) window.dispatchEvent(new CustomEvent(UNDO, { detail: { replyId } })) }}>{t('되돌리기')}</Button>
+        <Button variant="ghost" full onClick={() => setUndoAsk(null)}>{t('취소')}</Button>
+      </div>
+    </Sheet>, document.body)}
     </>
   )
 }

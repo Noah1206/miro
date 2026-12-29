@@ -503,6 +503,12 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
 .support-attach { background: var(--sp-card); }
 .feedback-fab[data-open] { border-radius: 50%; background: #fff; color: #18181b; box-shadow: 0 6px 20px rgb(0 0 0 / .28); }
 .feedback-fab[data-open] svg { width: 24px; height: 24px; }
+/* 12/29 휴대폰: 목록의 '이어하기'·> 와 글을 가렸다 — 조금 작게, 오른쪽에 누를 것이 있는 화면에서는 숨긴다(data-tucked). */
+@media (max-width: 767px) {
+  .feedback-fab:not([data-open]) { width: 48px; height: 48px; border-radius: 16px; }
+  .feedback-fab:not([data-open]) svg { width: 32px; height: 32px; }
+  .feedback-fab[data-tucked] { display: none; }
+}
 @media (min-width: 600px) {
   .support-panel { inset: auto 12px calc(var(--nav-h) + 82px) auto; width: 400px; height: min(700px, calc(100dvh - var(--nav-h) - 106px)); border: 0; border-radius: 28px; box-shadow: 0 12px 44px rgb(0 0 0 / .4); }
   .support-head > button { display: none; }

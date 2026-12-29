@@ -71,14 +71,14 @@ export function StepSlider({ name, label, steps, value, onChange }: {
         <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, height: 16, borderRadius: 8, background: 'linear-gradient(90deg, var(--color-lavender-300), var(--color-lavender-600))',
           clipPath: `inset(0 calc(100% - ${at(index)} - 9px) 0 0 round 8px)`, transition: 'clip-path 200ms' }} />
         {steps.map((_, k) => <span key={k} aria-hidden style={{ position: 'absolute', left: `calc(${at(k)} - 3px)`, width: 6, height: 6, borderRadius: 3, background: k <= index ? '#fff8' : 'var(--color-text-disabled)' }} />)}
-        <span aria-hidden style={{ position: 'absolute', left: `calc(${at(index)} - 9px)`, width: 18, height: 18, borderRadius: 9, background: 'var(--color-white)', transition: 'left 200ms' }} />
+        <span aria-hidden style={{ position: 'absolute', left: `calc(${at(index)} - 9px)`, width: 18, height: 18, borderRadius: 9, background: 'var(--color-white)', boxShadow: '0 0 0 1px rgb(0 0 0 / .12), 0 1px 4px rgb(0 0 0 / .22)' /* 라이트에서도 막대와 갈리게 */, transition: 'left 200ms' }} />
         <input type="range" min={0} max={last} step={1} value={index} onChange={e => onChange(steps[Number(e.target.value)]!.value)} aria-label={label} aria-valuetext={steps[index]!.label}
           style={{ position: 'absolute', inset: 0, width: '100%', opacity: 0, cursor: 'pointer', margin: 0 }} />
       </div>
       <div style={{ position: 'relative', height: 20, marginTop: 6 }}>
         {steps.map((s, k) => <button key={s.value} type="button" onClick={() => onChange(s.value)} className="t-caption"
           style={{ position: 'absolute', left: at(k), transform: k === 0 ? 'translateX(-8px)' : k === last ? 'translateX(calc(-100% + 8px))' : 'translateX(-50%)', whiteSpace: 'nowrap',
-            background: 'none', border: 0, padding: 0, cursor: 'pointer', color: k === index ? 'var(--color-lavender-200)' : 'var(--color-text-tertiary)', fontWeight: k === index ? 'var(--weight-semibold)' : 400 }}>{s.label}</button>)}
+            background: 'none', border: 0, padding: 0, cursor: 'pointer', color: k === index ? 'var(--color-accent-bright)' : 'var(--color-text-tertiary)', fontWeight: k === index ? 'var(--weight-semibold)' : 400 }}>{s.label}</button>)}
       </div>
     </div>
   )

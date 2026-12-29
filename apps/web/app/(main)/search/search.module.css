@@ -116,3 +116,20 @@
 .field input { font-weight: 400; letter-spacing: normal; }
 .field .searchIcon { order: -1; min-width: 0; width: 20px; height: 100%; padding: 0; color: var(--color-text-primary); }
 .field .searchIcon svg { stroke-width: 2; }
+
+/* 12/29 휴대폰: 태그 상자는 '필터'를 눌러야 펼친다(결과가 첫 화면에 보이게). PC 는 늘 펼쳐 둔다. */
+.sortRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.filterToggle { display: none; }
+@media (max-width: 767px) {
+  .filterToggle { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--color-text-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .filterToggle[data-active] { color: var(--color-accent-text); }
+  .filterToggle svg { transition: transform var(--motion-fast) var(--ease-standard); }
+  .filterToggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+  .filterBox:not([data-open]) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .filterToggle svg { transition: none; } }
+.nothing { display: grid; gap: 14px; }
+.nothing .status { padding: 36px 0 8px; }
+.nothing h2 { margin: 12px 0 0; font-size: 18px; font-weight: 600; color: var(--color-text-primary); }
+.nothing .chips button { min-height: 44px; padding: 0 14px; font-size: 14px; color: var(--color-text-primary); }
+.field button[type='button'] { display: grid; place-items: center; padding: 0; line-height: 1; }

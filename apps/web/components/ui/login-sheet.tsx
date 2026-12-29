@@ -113,7 +113,7 @@ export function WelcomeTicket({ plain = false }: { plain?: boolean }) {
           <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--gift-text, #fff)' }}>{t('처음 오셨네요!')}</p>
           {/* <b>…</b> 안(수량)만 연보라 — 번역문마다 위치가 달라 표시로 나눈다 */}
           <p style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 800, lineHeight: 1.25, color: 'var(--gift-text, #fff)', letterSpacing: '-.02em', whiteSpace: 'pre-line' }}>
-            {t('<b>{n}알파</b>을\n선물로 드릴게요', { n: fmt(WELCOME_GRANT.units) }).split(/<\/?b>/).map((part, i) => i % 2 ? <span key={i} style={{ color: 'var(--gift-accent, var(--color-lavender-300))' }}>{part}</span> : part)}
+            {t('<b>{n}알파</b>를\n선물로 드릴게요', { n: fmt(WELCOME_GRANT.units) }).split(/<\/?b>/).map((part, i) => i % 2 ? <span key={i} style={{ color: 'var(--gift-accent, var(--color-lavender-300))' }}>{part}</span> : part)}
           </p>
         </div>
       </div>

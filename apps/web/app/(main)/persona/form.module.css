@@ -69,3 +69,5 @@ textarea.input { padding: 16px 18px; min-height: 200px; line-height: 1.6; resize
   .wide .form > .group:has(> input.input) { grid-column: auto; }
   .wide .submit { justify-self: end; width: 280px; }
 }
+
+.label small { font-size: 13px; font-weight: 400; color: var(--color-text-tertiary); }

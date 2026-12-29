@@ -18,7 +18,7 @@ import { COPY } from '@/lib/copy'
 import type { TurnState } from '@/lib/simulation/turn-action'
 import { ENDING_VIEW, REROLL, UNDO, useTurns, type LiveTurn } from './turns'
 import { useChatPace } from '@/components/chat-pace'
-import { undoTurn } from './actions'
+import { canAttendToday, undoTurn } from './actions'
 import { useChosenThinking } from '@/components/reply-length-sheet'
 import { streamTurn } from './stream-turn'
 import { useImmersive } from './immersive'
@@ -122,6 +122,12 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   const { refreshBalance, wallet, openRecharge } = useWallet()
   // 11/18 사용자: 잔액이 최소(500)보다 적으면 보내지 않고 위에서 내려오는 빨간 토스트로 알린다. 서버도 같은 기준으로 막는다(turn.ts).
   const toast = useToast()
+  // 12/29 토스트만 뜨고 갈 곳이 없었다 — 오늘 출석을 안 했으면 출석 안내(500알파), 했으면 충전 시트를 바로 연다.
+  const lowBalanceHelp = async () => {
+    lowBalanceToast()
+    if (await canAttendToday().catch(() => false)) setState({ error: null, notice: null, limit: { plan: 'free', resetsAt: '', attend: true } })
+    else openRecharge()
+  }
   const lowBalanceToast = () => toast(t('알파가 {amount}개 이상 있어야 보낼 수 있어요', { amount: MIN_TURN_BALANCE.toLocaleString() }), 'error')
   const choice = modelOptions.choices?.find(c => c.id === model) ?? modelOptions.choices?.find(c => c.length === (model === 'pro' ? 'long' : 'scene'))
   // 11/19 오픈 이벤트 무료 모델은 잔액과 상관없이 보낸다(음성 턴은 서버가 평소대로 막는다).
@@ -149,7 +155,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
       // 11/17 쓰던 글은 탭을 닫거나 나갔다 와도 남게 localStorage(전엔 sessionStorage — 새로고침만 버텼다).
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
       if (saved && typeof saved.input === 'string' && saved.input.length <= 2000 && typeof saved.requestId === 'string' && /^[0-9a-f-]{36}$/i.test(saved.requestId)) {
-        input = saved.input; id = saved.requestId
+        input = saved.input === '/' ? '' : saved.input; id = saved.requestId   // 명령어 메뉴를 열기만 한 '/' 는 쓰던 글이 아니다
         if (saved.command && typeof saved.command.name === 'string' && saved.command.name.length > 0 && saved.command.name.length <= 12
           && (!saved.command.sourceId || typeof saved.command.sourceId === 'string' && /^[0-9a-f-]{36}$/i.test(saved.command.sourceId))) setCommand(saved.command)
         const restoredModel = modelOptions.choices?.some(c => c.id === saved.model) || saved.model === 'pro' ? saved.model : 'miro'
@@ -381,6 +387,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
             style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--color-surface-2)', color: 'var(--color-text-primary)' }}>
             <span style={{ flex: 1, minWidth: 0 }}>{t('알파가 부족해요. 오늘 출석 체크를 하면 {amount}알파를 받아요.', { amount: ATTENDANCE_GRANT.daily.toLocaleString() })}</span>
             <TransitionLink href="/my" style={{ flex: 'none', padding: '6px 12px', borderRadius: 8, background: 'var(--color-accent)', color: 'var(--color-white, #fff)', fontWeight: 650 }}>{t('출석하러 가기')}</TransitionLink>
+            <button type="button" onClick={() => { setState(s => ({ ...s, limit: null })); openRecharge() }} style={{ flex: 'none', minHeight: 32, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 650, cursor: 'pointer' }}>{t('충전하기')}</button>
           </motion.div>
         )}
         {/* 11/21 사용자: 안전 필터로 막힌 턴은 글 한 줄 대신 아래에서 올라오는 토스트 — 왼쪽에 빨간 X 스티커, 4초 뒤 사라진다. */}
@@ -411,7 +418,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
         setDraft(text); setRequestId(crypto.randomUUID()); setSuggest(null)
         if (send) setTimeout(() => ref.current?.requestSubmit(), 0); else ta.current?.focus()
       }} />)}
-      <form ref={ref} autoComplete="off" onSubmit={event => { event.preventDefault(); if (!sending.current && ready && !calendarPending && (draft.trim() || command)) { if (lowBalance) lowBalanceToast(); else void action(new FormData(event.currentTarget)) } }} className={`${styles.composerForm} ${glass.surface}`}>
+      <form ref={ref} autoComplete="off" onSubmit={event => { event.preventDefault(); if (!sending.current && ready && !calendarPending && (draft.trim() || command)) { if (lowBalance) void lowBalanceHelp(); else void action(new FormData(event.currentTarget)) } }} className={`${styles.composerForm} ${glass.surface}`}>
         <input type="hidden" name="requestId" value={requestId} />
         <input type="hidden" name="chatModel" value={model} />
         {/* 11/11 음성 모드가 켜져 있으면 늘 — 'live'(무료 합성 조건까지)일 때만 보내 서버가 음성 꺼짐으로 보고 신음 태그(speech)를 빼고 썼다. */}
@@ -449,6 +456,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
             {/* 11/4 사용자: 사진·✳︎·/·추천은 입력창 아래 도구 줄로 내렸다. 페르소나 드롭다운·마이크는 뺐다. */}
             <ChatSlashMenu commands={commands} adultAllowed={adultAllowed} messengerHref={messengerHref} disabled={pending || calendarPending || !ready} typed={slashQuery}
               onSlash={() => { if (draft.trim() && slashQuery === null) return false; setDraft('/'); setRequestId(crypto.randomUUID()); requestAnimationFrame(() => { const el = ta.current; if (el) { el.focus(); el.setSelectionRange(1, 1) } }); return true }}
+              onDismiss={() => { if (draftNow.current === '/') setDraft('') }}
               onOoc={() => { const head = slashQuery !== null || !draft.trim() ? '' : draft.trimEnd() + ' '; setDraft(head + '(OOC: )'); setRequestId(crypto.randomUUID()); requestAnimationFrame(() => { const el = ta.current; if (el) { el.focus(); el.setSelectionRange(head.length + 6, head.length + 6) } }) }}
               onPick={value => { setCommand(value); if (slashQuery !== null) setDraft(''); setRequestId(crypto.randomUUID()); ta.current?.focus() }} />
             {/* 12/8 작품의 '화면' 버튼이 여기로 들어온다(ui-panel.tsx 포털) — 오른쪽 끝에 떠 있으면 못 보고 지나친다. */}

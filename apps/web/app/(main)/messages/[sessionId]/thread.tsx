@@ -37,7 +37,7 @@ export function MessengerThread({ items: sample, characterName, portrait, castPh
     const touchStart = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? 0 }
     const touchMove = (event: TouchEvent) => { const y = event.touches[0]?.clientY ?? touchY; if (y > touchY + 1) following.current = false; touchY = y }
     const keyDown = (event: KeyboardEvent) => { if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) following.current = false }
-    const stopComposerFollow = bindChatComposerFollow(thread, () => { following.current = true; thread.scrollTop = thread.scrollHeight })
+    const stopComposerFollow = bindChatComposerFollow(thread, () => { if (following.current) thread.scrollTop = thread.scrollHeight })   // 12/29 위로 올려 읽던 중이면 그 자리에 둔다
     const resize = new ResizeObserver(() => { if (following.current) thread.scrollTop = thread.scrollHeight })
     resize.observe(thread)
     thread.addEventListener('scroll', scroll, { passive: true })

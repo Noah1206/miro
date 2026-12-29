@@ -11,7 +11,7 @@ export type Notice = { id: string; title: string; /** 올린 날(한국 날짜) 
 
 export const NOTICES: Notice[] = [
   {
-    id: 'voice-fever', title: msg('음성 모드 출시 기념 무제한 피버타임 (12/31 밤 11시~새벽 1시)'), date: '2026-12-28', pinUntil: '2027-01-01T01:00:00+09:00',
+    id: 'voice-fever', title: msg('12/31 밤 11시~새벽 1시 음성 무제한 무료'), date: '2026-12-28', pinUntil: '2027-01-01T01:00:00+09:00',
     body: [
       '안녕하세요, 미로입니다. 음성 모드 출시를 기념해, 새해로 넘어가는 2시간 동안 음성 모드를 무제한 무료로 엽니다.',
       { h: '📅 이벤트 시간' },

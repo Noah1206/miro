@@ -9,6 +9,8 @@ const GREETING = '안녕하세요, 미로예요. 불편한 점이나 바라는 �
 const WAITING = '전달했어요. 운영자가 확인하는 대로 여기에 답이 떠요. 창을 닫아도 대화는 남아 있어요.'
 /** 채팅방·만들기·통화처럼 아래에 입력칸이 있는 화면에서는 버튼을 띄우지 않는다(겹친다). */
 const HIDDEN = /^\/(chat|messages|create|call|live)(\/|$)|^\/stories\/play\//
+/** 12/29 오른쪽 끝에 누를 것(이어하기·>)이나 읽을 글이 있는 화면 — 휴대폰에서 말풍선이 그 위를 가려 숨긴다. 문의는 ☰ 메뉴·설정의 '문의하기'로. */
+const TUCKED = /^\/(archive|character|persona|earnings|recharge|my\/(settings|subscription|characters|commands|voices))(\/|$)/
 
 /**
  * 12/12 사용자: 문의 채팅 — 모든 화면 오른쪽 아래의 말풍선 버튼과, 그 위에 뜨는 작은 창(휴대폰은 화면 전체).
@@ -74,10 +76,12 @@ export function FeedbackButton({ signedIn, unread = 0, open: openHours, hours }:
     </div>
   )
   if (HIDDEN.test(pathname)) return null
+  // 새 답장이 와 있거나 창이 열려 있으면 어디서든 보인다.
+  const tucked = !dot && !shown && TUCKED.test(pathname)
   const last = lines.at(-1)
   return <>
     {/* 12/12 레퍼런스를 직접 열어 보고 맞춤: 창이 떠도 버튼은 그 자리에 남아 닫기(×)가 된다(휴대폰은 창이 화면을 덮어 머리의 닫기를 쓴다). */}
-    <button type="button" aria-label={shown ? t('닫기') : t('문의·의견 보내기')} className="feedback-fab" data-open={shown || undefined} onClick={() => shown ? setShown(false) : signedIn ? setShown(true) : login(pathname)}>
+    <button type="button" aria-label={shown ? t('닫기') : t('문의·의견 보내기')} className="feedback-fab" data-open={shown || undefined} data-tucked={tucked || undefined} onClick={() => shown ? setShown(false) : signedIn ? setShown(true) : login(pathname)}>
       {shown
         ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
         : <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4.5 21l4.3-2.3c1 .2 2.1.3 3.2.3 5.5 0 10-3.6 10-8s-4.5-8-10-8z" /><g fill="var(--color-lavender-300)"><circle cx="8" cy="11" r="1.3" /><circle cx="12" cy="11" r="1.3" /><circle cx="16" cy="11" r="1.3" /></g></svg>}

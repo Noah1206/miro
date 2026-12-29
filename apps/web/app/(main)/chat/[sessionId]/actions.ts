@@ -1,5 +1,6 @@
 'use server'
 
+import { attendanceStatus } from '@/lib/attendance'
 import { createRoleplaySession } from '@/lib/simulation/start'
 import { revalidatePath } from 'next/cache'
 import { and, eq, isNull, ne, sql } from 'drizzle-orm'
@@ -20,6 +21,12 @@ export async function undoTurn(sessionId: string, replyId: string): Promise<{ ok
   const user = await requireUser()
   const r = await undoLastTurn(user.id, sessionId, replyId, { refund: false })
   return r.ok ? { ok: true, input: r.input, messageIds: r.messageIds } : { ok: false, error: msg('이 답은 지금 되돌릴 수 없어요.') }
+}
+
+/** 12/29 알파가 모자랄 때 — 오늘 출석을 아직 안 했는지(출석 안내를 먼저 보여 준다). */
+export async function canAttendToday(): Promise<boolean> {
+  const user = await requireUser()
+  return !(await attendanceStatus(user.id)).checkedToday
 }
 
 export async function setStoryDate(sessionId: string, date: string, expectedDate: string | null): Promise<StoryDateResult> {

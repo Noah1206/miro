@@ -653,7 +653,7 @@ export function PresetTags({ name, label = msg('태그'), options: flat = [], gr
     fontSize: 13, fontWeight: on ? 'var(--weight-medium)' : 400,
     background: on ? 'color-mix(in srgb, var(--color-lavender-300) 16%, transparent)' : 'transparent',
     border: `1px solid ${on ? 'var(--color-lavender-300)' : 'var(--color-border)'}`,
-    color: on ? 'var(--color-lavender-200)' : off ? 'var(--color-text-disabled)' : 'var(--color-text-secondary)',
+    color: on ? 'var(--color-accent-bright)' : off ? 'var(--color-text-disabled)' : 'var(--color-text-secondary)',
   })
   const presetChip = (o: string) => {
     const on = picked.includes(o), off = !on && full
@@ -675,7 +675,7 @@ export function PresetTags({ name, label = msg('태그'), options: flat = [], gr
             <div key={g.label} style={{ borderTop: g === groups[0] ? 0 : '1px solid var(--color-border)' }}>
               <p style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, padding: '12px 14px 8px', color: 'var(--color-text-primary)' }}>
                 <span style={{ fontSize: 14, fontWeight: 'var(--weight-medium)' }}>{t(g.label)}</span>
-                {count > 0 && <span className="t-caption" style={{ color: 'var(--color-lavender-200)' }}>· {count}</span>}
+                {count > 0 && <span className="t-caption" style={{ color: 'var(--color-accent-bright)' }}>· {count}</span>}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 14px 14px' }}>{g.options.map(o => presetChip(o))}</div>
             </div>

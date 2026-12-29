@@ -255,7 +255,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
     {screen === 'display' && <RoomPage title={t('화면 설정')} onBack={back}><DisplayPanel onClose={back}/></RoomPage>}
     {screen === 'voice' && <RoomPage title={t('보이스 캐스팅')} onBack={back}>{voiceSection}{!available && !soon && <p className="t-caption" style={{ padding: '0 var(--gutter)', color: 'var(--color-text-tertiary)' }}>{t('이 작품은 아직 목소리를 쓸 수 없어요.')}</p>}</RoomPage>}
     {screen === 'fresh' && <RoomPage title={t('대화방')} onBack={back}><NewRoomPanel sessionId={sessionId}/></RoomPage>}
-    {screen === 'main' && <RoomPage title={t('채팅방 설정')} onBack={back} footer={row(archiveHref, 'exit', t('대화방 나가기'))}>
+    {screen === 'main' && <RoomPage title={t('채팅방 설정')} onBack={back} footer={row(archiveHref, 'exit', t('대화 목록으로'))}>
       {/* 11/19 사용자: 채팅방 메뉴에서는 갤러리를 뺀다 — 문자방 메뉴에는 그대로. */}
       {messenger && <RoomGallery sessionId={sessionId} open={open}/>}
       <section className={styles.account} aria-label={t('내 프로필')}>

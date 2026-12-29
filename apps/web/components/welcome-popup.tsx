@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useId, useRef, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Button } from '@/components/ui'
 import { PUSH_PROMPT_DONE_EVENT, pushPromptDone, WELCOME_PARAM } from '@/lib/onboarding-options'
@@ -55,6 +56,8 @@ export function WelcomePopup({ units, validDays }: { units: number; validDays: n
   const [opened, setOpened] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  // 12/29 '대화 시작하기'인데 창만 닫혔다 — 홈에서는 고르는 화면(탐색)으로, 대화방 등에서 가입했으면 그 화면에서 이어 간다.
+  const router = useRouter(), pick = usePathname() === '/'
   useFocusTrap(ref, open)
 
   useEffect(() => {
@@ -154,9 +157,9 @@ export function WelcomePopup({ units, validDays }: { units: number; validDays: n
                 상자가 다 열린 뒤 아래에서 떠오른다(10/1) — 자리는 처음부터 잡아 둬 팝업 크기가 바뀌지 않고, 보이기 전에는 누를 수 없다. */}
             <motion.div initial={false} animate={opened ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }} transition={reduce ? { duration: 0 } : spring.default}
               style={{ visibility: opened ? 'visible' : 'hidden' }}>
-              <Button variant="secondary" full onClick={close}
+              <Button variant="secondary" full onClick={() => { close(); if (pick) router.push('/explore') }}
                 style={{ marginTop: 20, minHeight: 44, padding: '4px 24px', fontSize: 14, background: 'var(--color-white)', color: 'var(--color-black)', border: 0, borderRadius: 999 }}>
-                {t('대화 시작하기')}
+                {t(pick ? '캐릭터 고르러 가기' : '시작하기')}
               </Button>
             </motion.div>
           </motion.div>

@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { motion } from 'motion/react'
 import { Button, TransitionLink } from '@/components/ui'
 import { Sheet } from '@/components/ui/sheet'
@@ -259,16 +260,20 @@ function chip(primary: boolean, on: boolean): React.CSSProperties {
 
 /**
  * 11/10 단계 이동(크랙 만들기식) — 폼 맨 아래에 붙는 이전/다음. 다음 버튼엔 다음 탭 이름을 써서 어디로 가는지 보이게.
- * 마지막 입력 탭에선 다음이 없다(게시는 머리의 버튼). 탭을 바꾸면 폼 맨 위로 올린다.
+ * 마지막 입력 탭에선 다음 대신 게시(편집이면 저장). 탭을 바꾸면 폼 맨 위로 올린다.
  */
-export function StepNav({ tab, onTab, hidden = [], tryChat }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[]
+export function StepNav({ tab, onTab, hidden = [], tryChat, finish }: {
+  /** 마지막 탭의 게시(편집이면 저장) — 위 머리의 버튼과 같은 일을 한다. */
+  finish?: { ready: boolean; pending: boolean; label: string; onBlocked: () => void }
+  tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[]
   /** 12/26 초안으로 대화해 보기 — 임시저장하고 나만의 방을 연다. 게시한 작품에는 없다. */
   tryChat?: { ready: boolean; pending: boolean; onBlocked: () => void } | undefined }) {
   const t = useT()
   const keys = TABS.filter(x => x.key !== 'preview' && !hidden.includes(x.key))
   const at = keys.findIndex(x => x.key === tab)
   if (at < 0) return null
-  const go = (k: CreateTab) => { onTab(k); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  // 12/29 부드럽게 올리는 도중에 탭 내용이 바뀌면 브라우저가 멈춰 새 탭이 중간부터 보였다 — 새 탭을 그린 다음 바로 맨 위로.
+  const go = (k: CreateTab) => { flushSync(() => onTab(k)); window.scrollTo({ top: 0, behavior: 'instant' }) }
   const next = keys[at + 1]
   return (
     <nav aria-label={t('단계 이동')} className="create-stepnav">
@@ -276,7 +281,9 @@ export function StepNav({ tab, onTab, hidden = [], tryChat }: { tab: CreateTab; 
       {tryChat ? <button type={tryChat.ready ? 'submit' : 'button'} name="intent" value="try" className="create-step-try" disabled={tryChat.pending} aria-disabled={!tryChat.ready} onClick={tryChat.ready ? undefined : tryChat.onBlocked}>{tryChat.pending ? t('여는 중') : t('대화해 보기')}</button> : <span />}
       {/* 12/8 사용자: '5 / 8' 같은 단계 숫자는 지웠다. */}
       <span />
-      {next ? <button type="button" className="create-step-next" onClick={() => go(next.key)} aria-label={`${t('다음')} · ${t(next.label)}`}>{t('다음')}</button> : <span />}
+      {next ? <button type="button" className="create-step-next" onClick={() => go(next.key)} aria-label={`${t('다음')} · ${t(next.label)}`}>{t('다음')}</button>
+        // 12/29 마지막 탭에는 끝내는 버튼이 없어 맨 위의 게시를 찾아가야 했다.
+        : finish ? <button type={finish.ready ? 'submit' : 'button'} name="intent" value="publish" className="create-step-next" disabled={finish.pending} aria-disabled={!finish.ready} onClick={finish.ready ? undefined : finish.onBlocked}>{finish.label}</button> : <span />}
     </nav>
   )
 }

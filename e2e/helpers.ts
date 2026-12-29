@@ -81,7 +81,7 @@ export async function closeWelcome(page: Page) {
   const tour = page.getByRole('dialog', { name: '안내', exact: true })
   await expect(async () => {
     if (await tour.isVisible()) await page.keyboard.press('Escape')
-    if (await sheet.isVisible()) await sheet.getByRole('button', { name: '대화 시작하기' }).click({ timeout: 2000 })
+    if (await sheet.isVisible()) await sheet.getByRole('button', { name: /^(캐릭터 고르러 가기|시작하기)$/ }).click({ timeout: 2000 })
     await expect(sheet).toBeHidden({ timeout: 1000 })
   }).toPass({ timeout: 20_000 })
 }

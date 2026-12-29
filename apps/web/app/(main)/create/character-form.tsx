@@ -917,7 +917,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
               </div>
               <div>
                 <p className="t-body" style={{ fontWeight: 'var(--weight-medium)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {t('생각')}<span className="t-micro" style={{ padding: '2px 8px', borderRadius: 999, background: 'color-mix(in srgb, var(--color-lavender-300) 18%, transparent)', color: 'var(--color-lavender-200)', letterSpacing: 0 }}>BETA</span>
+                  {t('생각')}<span className="t-micro" style={{ padding: '2px 8px', borderRadius: 999, background: 'color-mix(in srgb, var(--color-lavender-300) 18%, transparent)', color: 'var(--color-accent-bright)', letterSpacing: 0 }}>BETA</span>
                 </p>
                 <StepSlider name="recommendedThinking" label={t('생각')} value={recThinking} onChange={setRecThinking}
                   steps={[{ value: 'low', label: t('빠름') }, { value: 'medium', label: t('가볍게') }, { value: 'high', label: t('보통') }, { value: 'xhigh', label: t('깊게') }, { value: 'max', label: t('최대') }]} />
@@ -929,6 +929,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
         {/* ── 소개 페이지 ── */}
         {tab !== 'preview' && <StepNav tab={tab} onTab={openTab} hidden={hiddenTabs}
+          finish={{ ready: canSubmit, pending, label: mode === 'edit' && !draft ? t('저장') : t('게시'), onBlocked: () => { goMissing(); toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })) } }}
           tryChat={mode === 'create' || draft ? { ready: missingToTry.length === 0, pending, onBlocked: () => toast(t('아직 필요: {items}', { items: missingToTry.map(label => t(label)).join(' · ') })) } : undefined} />}
         <Panel id="site-preview" show={desktop && tab === 'archive' && !!sitePreview}>
           {sitePreview && <iframe key={sitePreview.id} src={sitePreview.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups"

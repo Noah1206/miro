@@ -9,7 +9,7 @@
 .list { margin: 0; padding: 0; list-style: none; }
 .row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; color: var(--color-text-primary); }
 .rowCopy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-.rowTitle { overflow: hidden; font-size: 16px; line-height: 1.5; font-weight: 450; text-overflow: ellipsis; white-space: nowrap; }
+.rowTitle { font-size: 16px; line-height: 1.5; font-weight: 450; word-break: keep-all; overflow-wrap: anywhere; /* 12/29 두 줄까지 다 보이게 — 제목 끝의 시각이 잘렸다 */ }
 .rowDate, .date { color: var(--color-text-tertiary); font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .chevron { display: flex; flex: none; color: var(--color-text-tertiary); }
 @media (hover: hover) { .row { transition: color .15s; } .row:hover .rowTitle { color: var(--color-accent-text); } }

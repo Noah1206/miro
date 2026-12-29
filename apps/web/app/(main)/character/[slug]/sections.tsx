@@ -208,6 +208,7 @@ export function CommentCard({ slug, c, preview }: { slug: string; c: CommentItem
   const language = useLanguage()
   const [liked, setLiked] = useState(c.liked)
   const [likeCount, setLikeCount] = useState(c.likeCount)
+  const [sure, setSure] = useState(false)   // 12/29 한 번에 지워지지 않게 두 번 누른다(작품 삭제와 같은 방식)
   const [expanded, setExpanded] = useState(false)
   const toast = useToast()
   const clamp = preview && !expanded
@@ -238,8 +239,8 @@ export function CommentCard({ slug, c, preview }: { slug: string; c: CommentItem
           <span className="t-micro" style={{ textTransform: 'none', letterSpacing: 0 }}>{likeCount}</span>
         </button>
         {c.mine && (
-          <form action={async () => { await deleteComment(slug, c.id); toast(t('댓글을 지웠어요.')) }} style={{ marginLeft: 'auto' }}>
-            <button type="submit" className="t-micro hit" style={{ background: 'none', border: 0, padding: 0, textTransform: 'none', letterSpacing: 0, color: 'var(--color-text-tertiary)', cursor: 'pointer' }}>{t('삭제')}</button>
+          <form action={async () => { if (!sure) { setSure(true); return } await deleteComment(slug, c.id); toast(t('댓글을 지웠어요.')) }} onBlur={() => setSure(false)} style={{ marginLeft: 'auto' }}>
+            <button type="submit" className="t-micro hit" style={{ background: 'none', border: 0, padding: 0, textTransform: 'none', letterSpacing: 0, color: sure ? 'var(--color-danger)' : 'var(--color-text-tertiary)', cursor: 'pointer' }}>{sure ? t('한 번 더 누르면 지워요') : t('삭제')}</button>
           </form>
         )}
       </div>

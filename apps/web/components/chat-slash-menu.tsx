@@ -25,7 +25,7 @@ const icons = {
 }
 
 /** The slash palette exposes existing room controls and selectable server-owned commands. */
-export function ChatSlashMenu({ commands, messengerHref, disabled, onPick, typed = null, onSlash, onOoc, hideTrigger = false, adultAllowed = false }: {
+export function ChatSlashMenu({ commands, messengerHref, disabled, onPick, typed = null, onSlash, onOoc, onDismiss, hideTrigger = false, adultAllowed = false }: {
   /** 11/22 직접 만들기의 '언베일 전용' 스위치 — 만들기 화면과 같은 기준(만 19세 이상). 서버도 미성년이면 [언베일] 을 뗀다. */
   adultAllowed?: boolean
   /** 11/6 사용자: 도구 줄의 '/' 버튼은 지운다 — 입력칸에 '/' 를 치면 뜨는 목록은 그대로. */
@@ -38,6 +38,8 @@ export function ChatSlashMenu({ commands, messengerHref, disabled, onPick, typed
   onSlash?: () => boolean
   /** 11/24 OOC(역할 밖 지시) — 고르면 입력칸에 `(OOC: )` 를 넣는다. 없으면 줄을 띄우지 않는다. */
   onOoc?: () => void
+  /** 12/29 고르지 않고 닫았을 때(바깥 누름·Esc) — 버튼이 넣은 '/' 가 입력칸에 남지 않게. 입력칸을 누른 것은 이어 쓰려는 것이라 뺀다. */
+  onDismiss?: () => void
 }) {
   const t = useT()
   const { openRoomPanel, setPickerOpen } = useRoomControls()
@@ -56,10 +58,11 @@ export function ChatSlashMenu({ commands, messengerHref, disabled, onPick, typed
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const dismiss = useRef(onDismiss); dismiss.current = onDismiss
   useEffect(() => {
     if (!open) return
-    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
+    const outside = (event: PointerEvent) => { if (root.current?.contains(event.target as Node)) return; setOpen(false); if (!(event.target instanceof HTMLTextAreaElement)) dismiss.current?.() }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); dismiss.current?.(); trigger.current?.focus() } }
     document.addEventListener('pointerdown', outside); document.addEventListener('keydown', escape)
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
   }, [open])

@@ -12,7 +12,7 @@ export default async function NoticeList() {
     <Page wide light className={styles.page}><div className={styles.col}>
       <header className={styles.header}><Back href="/" /><h1>{t('공지사항')}</h1></header>
       <ul className={styles.list}>
-        {NOTICES.map(n => (
+        {[...NOTICES].sort((a, b) => b.date.localeCompare(a.date)).map(n => (
           <li key={n.id}>
             <TransitionLink href={noticeHref(n)} className={styles.row}>
               <span className={styles.rowCopy}><span className={styles.rowTitle}>{t(n.title)}</span><time className={styles.rowDate} dateTime={n.date}>{n.date.replaceAll('-', '.')}</time></span>

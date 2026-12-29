@@ -11,7 +11,7 @@ import { adultVerified } from './adult-valid'
 import { mixAudience } from './mix-audience'
 import { listOfficials, type ExperienceType, type OfficialCard } from './characters'
 import { indexedDiscoveryEnabled, rankedPopularIds } from './search-index'
-import { searchGenres, searchNeedle } from './search-params'
+import { searchGenres, searchNeedle, searchNeedles } from './search-params'
 import { msg } from '@/lib/i18n'
 import { creatorName } from './creator-name'
 import { genreValues } from './genres'
@@ -183,7 +183,8 @@ async function cardPage(type: ExperienceType | null, userId: string | null, curs
       // 12/8 성향 '전체' 작품은 남성향·여성향 둘 다에.
       ...(filter.audience ? [or(eq(characters.audience, filter.audience), eq(characters.audienceAll, true))] : []),
       // 이용 대상(10/28): 성인(언베일)만 캐릭터는 언베일을 켠 사람에게만.
-      ...(searchNeedle(filter.query ?? '') ? [containsAny(sql`concat_ws(' ', ${characters.name}, ${characters.role}, ${characters.tagline}, ${characters.relationshipKeywords}::text, ${selectedWorldGenre})`, [searchNeedle(filter.query ?? '')])] : []),
+      // 12/29 소개 글(작품 화면에 보이는 글)도 찾는다 — 제목이 작품 이름이라 그 안의 인물 이름으로는 하나도 안 나왔다. 제목·태그에 맞은 것이 앞에 온다(homeCatalog).
+      ...(searchNeedles(filter.query ?? '').length ? [sql`(${containsAny(sql`concat_ws(' ', ${characters.name}, ${characters.role}, ${characters.tagline}, ${characters.relationshipKeywords}::text, ${selectedWorldGenre}, ${characters.personality})`, searchNeedles(filter.query ?? ''))})`] : []),
       ...(contactOnly ? [eq(contactProfiles.enabled, true)] : []),
       ...(cursor ? [sort === 'latest' ? afterDate : or(lt(score, cursor.score), and(eq(score, cursor.score), afterDate))] : []),
     ))
@@ -234,13 +235,18 @@ async function viewerVerified(userId: string | null): Promise<boolean> {
   const [u] = await db.select({ at: users.adultVerifiedAt }).from(users).where(eq(users.id, userId)).limit(1)
   return adultVerified(u?.at)
 }
+const searchText = (fields: Array<string | null | undefined>) => fields.filter(Boolean).join(' ').replace(/\s+/g, '').toLowerCase()
 /** 홈·검색은 더 보기 없이, 접근 가능한 캐릭터 전체를 현재 정렬 기준으로 보여준다. */
 export const homeCatalog = async (userId: string | null, filter: CardFilter = {}) => {
   const [raw, listed] = await Promise.all([cardPage('reality', userId, null, true, filter, false, true), adultListed(userId)])
   const page = { ...raw, items: raw.items.filter(listed) }
   // 12/17 사용자: 홈 배너만은 19 토글과 상관없이 성인 작품도 — 목록에서 뺀 것을 따로 넘긴다(배너가 고른다).
   const hiddenAdult = raw.items.filter(c => !listed(c))
-  return { ...(filter.audience ? page : { ...page, items: mixAudience(page.items) }), hiddenAdult }
+  const items = filter.audience ? page.items : mixAudience(page.items)
+  const needles = searchNeedles(filter.query ?? '')
+  if (!needles.length) return { ...page, items, hiddenAdult }
+  const direct = (c: HomeCard) => { const text = searchText([c.name, c.role, c.tagline, c.genre, ...c.relationshipKeywords]); return needles.some(n => text.includes(n)) }
+  return { ...page, items: [...items.filter(direct), ...items.filter(c => !direct(c))], hiddenAdult }
 }
 /** 12/11 사용자: 전체 홈은 여성향을 맨 뒤가 아니라 섞어서 — 단 너무 번갈지 않게 세 칸에 하나만 여성향(각 쪽 안의 순서는 그대로), 한쪽이 떨어지면 나머지를 잇는다.
  *  femaleFirst: 첫 칸을 여성향(남자 캐릭터)으로 — 12/11 사용자: 인기 랭킹 1위는 남자 한 명. */

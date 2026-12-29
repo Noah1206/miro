@@ -67,7 +67,7 @@ export function HeaderMenu({ signedIn, profile: initial = null }: { signedIn: bo
         </div>
         <div className={styles.menu} data-header-menu>
           {signedIn
-            ? <TransitionLink href="/my" className={styles.profile} onClick={close}>{face}<b>{profile ? profile.login ?? profile.name : t('프로필')}</b>{chevron}</TransitionLink>
+            ? <TransitionLink href="/my" className={styles.profile} onClick={close}>{face}<b>{profile ? profile.name : t('프로필')}</b>{chevron}</TransitionLink>
             : <button type="button" className={styles.profile} onClick={() => { close(); ask('/my') }}>{face}<b>{t('로그인하고 시작하기')}</b>{chevron}</button>}
           {signedIn && <div className={styles.balance}>
             <span className={styles.amounts}>

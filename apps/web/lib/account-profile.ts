@@ -3,7 +3,7 @@ import { db, users } from '@miro/db'
 import { getPersona } from '@/lib/persona'
 import { carbonPassUntil } from '@/lib/usage/creator-reward'
 
-/** login: 12/17 사용자 — PC 헤더 프로필 상자에 보이는 아이디(가입 이메일 @ 앞, 이메일이 없으면 null). passUntil: 카본 7일 무료권이 끝나는 시각(헤더 티켓, 없으면 null). */
+/** login: 가입 이메일 @ 앞(이메일이 없으면 null). 12/17 엔 헤더에 이걸 보였는데, 12/29 부터 헤더·메뉴도 프로필과 같은 닉네임(name)을 쓴다. passUntil: 카본 7일 무료권이 끝나는 시각(헤더 티켓, 없으면 null). */
 export type AccountProfile = { userId: string; name: string; login: string | null; avatarUrl: string | null; passUntil: string | null }
 
 /** The account page and both room menus use the same saved identity. */

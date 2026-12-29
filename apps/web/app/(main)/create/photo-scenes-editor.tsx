@@ -17,7 +17,7 @@ export function PhotoScenesEditor({ defaultValue, adultAllowed = false }: { defa
   const patch = (id: number, p: Partial<Row>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
   const value = rows.filter(r => r.label.trim() && r.description.trim()).map(({ id: _id, ...s }) => s)
   const toggle = (on: boolean | undefined) => ({ minHeight: 32, padding: '0 12px', borderRadius: 999, border: `1px solid ${on ? 'var(--color-lavender-300)' : 'var(--color-border)'}`,
-    background: on ? 'color-mix(in srgb, var(--color-lavender-300) 14%, transparent)' : 'transparent', color: on ? 'var(--color-lavender-200)' : 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: 13 } as const)
+    background: on ? 'color-mix(in srgb, var(--color-lavender-300) 14%, transparent)' : 'transparent', color: on ? 'var(--color-accent-bright)' : 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: 13 } as const)
   return (
     <div className="stack" style={{ gap: 12 }}>
       <input type="hidden" name="photoScenes" value={JSON.stringify(value)} />

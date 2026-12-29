@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { RechargeProduct } from '@miro/config'
 import { Button, TransitionLink } from '@/components/ui'
 import { useLanguage, useT } from '@/lib/i18n/client'
-import { INTL_LOCALE } from '@/lib/i18n'
+import { INTL_LOCALE, msg } from '@/lib/i18n'
 import styles from './recharge-catalog.module.css'
 
 /**
@@ -42,6 +42,11 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
   })
   const buyerReady = buyer.name.trim().length > 0 && phoneOk(buyer.phone) && emailOk(buyer.email)
   const blocked = (minor && !guardian) || (method === 'card' && !buyerReady)
+  const need = method === 'card' && !buyerReady
+    ? !buyer.name.trim() ? { id: 'buyer-name', text: msg('이름을 적으면 결제할 수 있어요') }
+      : !phoneOk(buyer.phone) ? { id: 'buyer-phone', text: buyer.phone ? msg('휴대폰 번호를 다시 확인해 주세요') : msg('휴대폰 번호를 적으면 결제할 수 있어요') }
+      : { id: 'buyer-email', text: msg('이메일을 확인해 주세요') }
+    : minor && !guardian ? { id: 'buyer-guardian', text: msg('위의 동의를 체크하면 결제할 수 있어요') } : null
   const pick = (id: string) => {
     if (method === 'bank') return onPick(id, { method: 'bank' })
     try { localStorage.setItem(PHONE_KEY, buyer.phone) } catch { /* 무시 */ }
@@ -89,7 +94,7 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
   </section>
   return <div className={styles.catalog}>
     {minor && <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 12px', padding: 12, borderRadius: 12, background: 'var(--color-surface-2)', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
-      <input type="checkbox" checked={guardian} onChange={e => setGuardian(e.target.checked)} style={{ marginTop: 3, accentColor: 'var(--color-lavender-500)' }} />
+      <input id="buyer-guardian" type="checkbox" checked={guardian} onChange={e => setGuardian(e.target.checked)} style={{ marginTop: 3, accentColor: 'var(--color-lavender-500)' }} />
       {/* 11/14 사용자: 생년월일을 받지 않아 나이를 모르는 사람(성인 인증 전)에게 띄운다 — 성인도 체크할 수 있는 문장으로. */}
       <span><strong>{t('만 19세 이상이거나, 법정대리인(부모님)의 동의를 받았어요')}</strong><br />
         <span style={{ color: 'var(--color-text-secondary)' }}>{t('만 19세 미만은 법정대리인 동의가 필요해요. 동의 없이 결제한 경우 본인이나 법정대리인이 결제를 취소할 수 있어요.')}</span></span>
@@ -101,11 +106,13 @@ export function RechargeCatalog({ available, products, onPick, onClose, busy = f
       </div>}
       {method === 'card' && <div style={{ display: 'grid', gap: 6 }}>
         <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{t('결제창에 필요한 구매자 정보예요. 결제대행사(KG이니시스)로만 전달돼요.')}</span>
-        <input value={buyer.name} onChange={e => setBuyer(b => ({ ...b, name: e.target.value }))} maxLength={30} autoComplete="name" placeholder={t('이름')} aria-label={t('구매자 이름')} style={field} />
-        <input value={buyer.phone} onChange={e => setBuyer(b => ({ ...b, phone: e.target.value }))} maxLength={13} inputMode="tel" autoComplete="tel" placeholder={t('휴대폰 번호 (- 없이)')} aria-label={t('구매자 휴대폰 번호')} aria-invalid={!!buyer.phone && !phoneOk(buyer.phone)} style={field} />
-        <input value={buyer.email} onChange={e => setBuyer(b => ({ ...b, email: e.target.value }))} maxLength={100} type="email" autoComplete="email" placeholder={t('이메일')} aria-label={t('구매자 이메일')} aria-invalid={!!buyer.email && !emailOk(buyer.email)} style={field} />
+        <input id="buyer-name" value={buyer.name} onChange={e => setBuyer(b => ({ ...b, name: e.target.value }))} maxLength={30} autoComplete="name" placeholder={t('이름')} aria-label={t('구매자 이름')} style={field} />
+        <input id="buyer-phone" value={buyer.phone} onChange={e => setBuyer(b => ({ ...b, phone: e.target.value }))} maxLength={13} inputMode="tel" autoComplete="tel" placeholder={t('휴대폰 번호 (- 없이)')} aria-label={t('구매자 휴대폰 번호')} aria-invalid={!!buyer.phone && !phoneOk(buyer.phone)} style={field} />
+        <input id="buyer-email" value={buyer.email} onChange={e => setBuyer(b => ({ ...b, email: e.target.value }))} maxLength={100} type="email" autoComplete="email" placeholder={t('이메일')} aria-label={t('구매자 이메일')} aria-invalid={!!buyer.email && !emailOk(buyer.email)} style={field} />
       </div>}
     </div>}
+    {/* 12/29 금액 버튼이 왜 잠겼는지 — 전에는 말없이 흐렸다. 누르면 비어 있는 칸으로 간다. */}
+    {need && <button type="button" className={styles.need} role="status" onClick={() => document.getElementById(need.id)?.focus()}>{t(need.text)}</button>}
     {betaFirst ? [betaSection, alphaSection] : [alphaSection, betaSection]}
     <p className={styles.note} data-refund-notice>{t('결제하면 바로 알파가 지갑에 들어와요(배송·교환 없음). 충전한 날부터 7일 안에는 쓰지 않은 알파를 환불받을 수 있어요. 이미 쓴 알파는 환불되지 않아요.')}
       {beta && <><br />{t('베타는 음성 모드 전용이에요. 음성을 켜 둔 1분마다 1분씩 줄어요. 결제하면 바로 들어오고(배송·교환 없음), 충전한 날부터 7일 안에는 쓰지 않은 베타를 환불받을 수 있어요. 이미 쓴 베타는 환불되지 않아요.')}</>}

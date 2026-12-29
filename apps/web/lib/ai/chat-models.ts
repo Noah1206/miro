@@ -142,6 +142,8 @@ function choiceModels(adult: boolean): Array<{ key: string; model: ModelDefiniti
   return paired.length ? [...paired, ...rest] : rest
 }
 function choiceId(id: string, length: ChatLength) { return `model:${encodeURIComponent(id)}:${length}` }
+/** 화면에 보이는 모델 이름('Gemini 3.8 Flash') — 지갑 내역도 같은 이름을 쓴다. */
+export const modelName = (id: string) => displayName(id)
 function displayName(id: string) {
   // OpenRouter 이름(언베일 방, 11/3): anthropic/claude-sonnet-5.5 · google/gemini-3.8-flash → 직결 이름과 같게.
   id = id.replace(/^(anthropic|google|openai)\//, '')

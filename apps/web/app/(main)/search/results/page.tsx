@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { Page } from '@/components/ui'
 import { currentUser } from '@/lib/auth'
@@ -12,8 +11,7 @@ export async function generateMetadata() { const t = await getT(); return { titl
 
 export default async function SearchResultsPage() {
   const user = await currentUser()
-  // 11/8 성인 서비스 — 로그인·본인인증 전에는 작품 목록·상세를 보이지 않는다(홈은 흐린 화면).
-  if (!user) redirect('/')
+  // 12/29 로그인 전에도 탐색과 같은 목록(homeCatalog 가 로그인 전에 보일 것만 준다).
   const { items } = await homeCatalog(user?.id ?? null)
-  return <Page immersive wide light className={styles.page}><Suspense><SearchScreen isResults groups={availableDiscoveryGroups(items, !user.adultVerifiedAt)} filterCatalog={items} initialPage={{ items: shuffledCards(items), nextCursor: null }} /></Suspense></Page>
+  return <Page immersive wide light className={styles.page}><Suspense><SearchScreen isResults groups={availableDiscoveryGroups(items, !user?.adultVerifiedAt)} filterCatalog={items} initialPage={{ items: shuffledCards(items), nextCursor: null }} /></Suspense></Page>
 }

@@ -49,7 +49,7 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
   else if (rank) canonical.set('sort', 'ranking')
   else if (rankDefault) canonical.set('sort', 'all')
   const key = canonical.toString()
-  const optionCounts = useMemo(() => filterCatalog && !genres.length && !relations.length ? discoveryOptionCounts(filterCatalog, groups, tags, query) : undefined, [filterCatalog, groups, key])
+  const optionCounts = useMemo(() => filterCatalog && !query && !genres.length && !relations.length ? discoveryOptionCounts(filterCatalog, groups, tags) : undefined /* 검색어는 서버가 소개 글까지 찾아 화면이 셀 수 없다 */, [filterCatalog, groups, key])
   const [draft, setDraft] = useState(query)
   const [recent, setRecent] = useState<string[]>([])
   const recentRef = useRef<string[]>([])
@@ -88,6 +88,7 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
   const [result, setResult] = useState<{ key: string; page: CardPage } | null>(() => initialPage ? { key: initialKey, page: initialPage } : null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [filterOpen, setFilterOpen] = useState(false)   // 휴대폰에서만 접힌다(css)
   const [retry, setRetry] = useState(0)
   const request = useRef<AbortController | null>(null)
   const page = result?.key === key ? result.page : null
@@ -153,13 +154,20 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
     <h1 className="sr-only">{t(resultsPath === '/explore' ? '탐색' : isResults ? '검색 결과' : '검색')}</h1>
     {isResults && <section className={styles.filters} aria-labelledby="search-filters">
       <h2 id="search-filters" className="sr-only">{t('검색 필터')}</h2>
+      <div className={styles.sortRow}>
       <div className={styles.sortTabs} role="tablist" aria-label={t('정렬')}>
         {/* 11/26 사용자: 맨 앞에 '신작' — 방금 올라온 작품이 맨 앞(최신순과 같은 sort=latest). */}
         <button type="button" role="tab" aria-selected={latest} onClick={() => { const next = new URLSearchParams(key); next.set('sort', 'latest'); update(next) }}>{t('신작')}</button>
         <button type="button" role="tab" aria-selected={!rank && !latest} onClick={() => { const next = new URLSearchParams(key); if (rankDefault) next.set('sort', 'all'); else next.delete('sort'); update(next) }}>{t('전체')}</button>
         <button type="button" role="tab" aria-selected={rank} onClick={() => { const next = new URLSearchParams(key); next.set('sort', 'ranking'); update(next) }}>{t('랭킹')}</button>
       </div>
-      <DiscoveryFilters appearance="search" groups={groups} selected={tags} counts={optionCounts} onChange={values => { const next = new URLSearchParams(key); next.delete('tag'); values.forEach(value => next.append('tag', value)); update(next) }} />
+      {/* 12/29 휴대폰: 태그 상자가 첫 화면을 다 차지해 검색 결과가 하나도 안 보였다 — '필터'를 눌러야 펼친다. PC 는 늘 펼쳐 둔다. */}
+      <button type="button" className={styles.filterToggle} data-active={tags.length > 0 || undefined} aria-expanded={filterOpen} aria-controls="discovery-box" onClick={() => setFilterOpen(v => !v)}>
+        {t('필터')}{tags.length > 0 && ` ${tags.length}`}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      </div>
+      <div id="discovery-box" className={styles.filterBox} data-open={filterOpen || undefined}><DiscoveryFilters appearance="search" groups={groups} selected={tags} counts={optionCounts} onChange={values => { const next = new URLSearchParams(key); next.delete('tag'); values.forEach(value => next.append('tag', value)); update(next) }} /></div>
     </section>}
     <AnimatePresence initial={false}>
       {isResults && (query || tags.length > 0) && <motion.div key="conditions" className={`${styles.chips} ${styles.queryChips}`} role="group" aria-label={t('검색 조건')}
@@ -191,7 +199,14 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
       <div className={`${cards.grid} ${cards.homeGrid}`}>{page?.items.map(c => <CharacterCard key={c.id} c={{ ...c, caption: c.role }} />)}</div>
       {busy && <p className={styles.status} role="status">{t('불러오는 중')}</p>}
       {failed && <div className={styles.status} role="alert"><p>{t('목록을 불러오지 못했어요.')}</p><Button variant="ghost" onClick={() => setRetry(n => n + 1)}>{t('다시 시도')}</Button></div>}
-      {!busy && !failed && page?.items.length === 0 && <p className={styles.status}>{t('고른 조건에 맞는 이야기가 아직 없어요')}</p>}
+      {/* 12/29 결과가 없으면 빈 화면으로 끝내지 않는다 — 다른 검색어와 볼 만한 작품. */}
+      {!busy && !failed && page?.items.length === 0 && <div className={styles.nothing}>
+        <p className={styles.status}>{query ? t("'{query}'에 맞는 작품이 없어요", { query }) : t('고른 조건에 맞는 이야기가 아직 없어요')}</p>
+        <h2>{t('이런 검색어는 어때요?')}</h2>
+        <div className={styles.chips}>{SUGGESTED.map(word => <button key={word} type="button" onClick={() => { const next = new URLSearchParams(); next.set('q', t(word)); remember(t(word)); update(next) }}>{t(word)}</button>)}</div>
+        {!!initialPage?.items.length && <><h2>{t('지금 볼 만한 작품')}</h2>
+          <div className={`${cards.grid} ${cards.homeGrid}`}>{initialPage.items.slice(0, 6).map(c => <CharacterCard key={c.id} c={{ ...c, caption: c.role }} />)}</div></>}
+      </div>}
     </section>}
   </div>
 }

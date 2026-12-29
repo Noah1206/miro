@@ -48,7 +48,7 @@
 .voiceRow { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:48px; margin:0 0 10px; padding:0 14px; border:1px solid var(--color-border); border-radius:12px; background:transparent; color:var(--color-text-primary); font-size:15px; font-weight:600; cursor:pointer; }
 .voiceRow > svg { flex:0 0 22px; width:22px; height:22px; margin-right:10px; }
 .voiceRow > span { flex:1; text-align:left; }
-.voiceRow i { position:relative; flex:0 0 38px; width:38px; height:22px; border-radius:11px; background:var(--color-surface-3); transition:background .18s; }
+.voiceRow i { position:relative; flex:0 0 38px; width:38px; height:22px; border-radius:11px; background:var(--color-border-strong); transition:background .18s; }
 .voiceRow i::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .18s; }
 .voiceRow[aria-checked='true'] { border-color:var(--color-lavender-500); margin-bottom:6px; }   /* 11/11 켜면 아래 목소리 목록이 바로 붙는다 */
 .voiceRow[aria-checked='true'] i { background:var(--color-lavender-500); }
@@ -243,3 +243,6 @@
 
 /* 12/8 사용자: PC 대화방은 왼쪽 사이드바(room-side.tsx)가 메뉴를 맡는다 — ☰ 는 숨긴다(사이드바가 있을 때만). */
 @media (min-width: 768px) { :global(body:has([data-room-side])) .trigger { display: none; } }
+
+/* 12/29 꺼진 스위치가 라이트에서 줄 바탕과 같은 색이라 안 보였다 — 트랙은 --color-border-strong, 손잡이는 늘 흰색. */
+:global(html[data-theme='light']:has([data-light])) .voiceRow i::after { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }

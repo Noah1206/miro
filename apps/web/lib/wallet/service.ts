@@ -1,3 +1,4 @@
+import { modelName } from '@/lib/ai/chat-models'
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm'
 import { bankTransferOrders, db, rechargeGrants, usageLedger, users } from '@miro/db'
 import { bankAccount, betaProducts, firstPurchasePrice, rechargeCatalog, voiceFreeNow, voicePaused } from '@miro/config'
@@ -21,7 +22,7 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
     } catch { throw new Error('INVALID_CURSOR') }
   }
   const size = Math.max(1, Math.min(20, limit))
-  const rows = await db.execute<WalletEntry>(sql`
+  const rows = await db.execute<WalletEntry & { model: string | null }>(sql`
     with entries as (
       select 'usage:' || ${usageLedger.id}::text as id, ${usageLedger.createdAt} as at,
         case ${usageLedger.kind} when 'textRP' then '모델 대화' when 'voiceCallPerMinute' then '음성통화'
@@ -29,8 +30,9 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
           when 'liveScene' then '라이브 장면' when 'cheer' then '응원 보냄' when 'payout' then '출금 신청' else '추가 인터랙션' end as label,
         case when ${usageLedger.status} = 'rolled_back' or ${usageLedger.continuity} then 0 else -${usageLedger.amount} end as amount,
         case when ${usageLedger.continuity} then '대화 이어가기 제공량'
-          else coalesce((select a.model || ' · ' from ai_usage a where 'turn:' || a.request_id::text = ${usageLedger.idempotencyKey} and a.task = 'dialogue' and a.ok = true order by a.created_at desc limit 1), '') || '충전 토큰 ' || ${usageLedger.fromGrants}::text || ' · 제공 토큰 ' || (${usageLedger.amount} - ${usageLedger.fromGrants})::text end as detail,
-        case ${usageLedger.status} when 'committed' then '사용 완료' when 'reserved' then '사용 중' else '차감 취소' end as status
+          else '' end as detail,
+        case ${usageLedger.status} when 'committed' then '사용 완료' when 'reserved' then '사용 중' else '차감 취소' end as status,
+        case when ${usageLedger.continuity} then null else ${usageLedger.idempotencyKey} end as turn_key
       -- 수익 지갑에서 빠진 것(옮기기·출금)은 일반 지갑 내역이 아니다 — 옮기기는 받은 쪽(+)으로 보인다.
       from ${usageLedger} where ${usageLedger.userId} = ${userId} and ${usageLedger.kind} not in ('payout', 'earnings_transfer')
       union all
@@ -41,7 +43,7 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
           when ${rechargeGrants.expiresAt} is not null then to_char(${rechargeGrants.expiresAt} at time zone 'Asia/Seoul', 'YYYY.MM.DD') || '까지'
           else '월초에 초기화되지 않아요' end,
         case when ${rechargeGrants.status} = 'revoked' then '환불됨'
-          when ${rechargeGrants.expiresAt} <= now() then '기한 지남' else '지급 완료' end
+          when ${rechargeGrants.expiresAt} <= now() then '기한 지남' else '지급 완료' end, null
       from ${rechargeGrants} where ${rechargeGrants.userId} = ${userId} and ${rechargeGrants.provider} is distinct from 'creator_reward' and ${rechargeGrants.provider} is distinct from 'creator_cheer' and ${rechargeGrants.provider} is distinct from 'voice_reward'
       union all
       select 'order:' || ${bankTransferOrders.id}::text, ${bankTransferOrders.createdAt},
@@ -54,20 +56,23 @@ export async function walletHistory(userId: string, cursor?: string, limit = 20)
           when ${bankTransferOrders.status} = 'approved' then '지급 대기'
           when ${bankTransferOrders.status} = 'rejected' then '취소됨'
           when ${bankTransferOrders.status} = 'expired' or ${bankTransferOrders.expiresAt} <= now() then '기한 지남'
-          else '입금 대기' end
+          else '입금 대기' end, null
       from ${bankTransferOrders} where ${bankTransferOrders.userId} = ${userId}
         and (${bankTransferOrders.kind} = 'pass' or ${bankTransferOrders.settledAt} is null)
       union all
       -- 12/22 베타(음성 전용 재화) 지급 — 알파 숫자와 섞이지 않게 양은 글(분)로만 보인다.
       select 'beta:' || g.id::text, g.created_at, case g.kind when 'trial' then '베타 체험' else '베타 충전' end,
-        null::integer, (g.seconds / 60)::text || '분', '지급 완료'
+        null::integer, (g.seconds / 60)::text || '분', '지급 완료', null
       from speech_credit_grants g where g.user_id = ${userId}
     )
-    select id, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at, label, amount, detail, status
-    from entries ${after ? sql`where (at, id) < (${after.at}::timestamptz, ${after.id}::text)` : sql``}
-    order by entries.at desc, id desc limit ${size + 1}
+    -- 12/29 모델 이름은 보여 줄 몇 줄만 찾는다 — 전에는 그 사람의 사용 기록 전부에 대해 ai_usage 를 훑어 프로필·충전 화면과 잔액 새로고침이 0.6초씩 늦었다.
+    select p.id, to_char(p.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at, p.label, p.amount, p.detail, p.status,
+      case when p.turn_key like 'turn:%' then (select a.model from ai_usage a where a.user_id = ${userId} and 'turn:' || a.request_id::text = p.turn_key and a.task = 'dialogue' and a.ok = true order by a.created_at desc limit 1) end as model
+    from (select * from entries ${after ? sql`where (at, id) < (${after.at}::timestamptz, ${after.id}::text)` : sql``}
+      order by entries.at desc, id desc limit ${size + 1}) p
+    order by p.at desc, p.id desc
   `)
-  const entries = [...rows].slice(0, size)
+  const entries = [...rows].slice(0, size).map(({ model, ...e }) => ({ ...e, detail: model ? modelName(model) : e.detail }))
   const last = entries.at(-1)
   return { entries, cursor: rows.length > size && last ? Buffer.from(JSON.stringify({ at: last.at, id: last.id })).toString('base64url') : null }
 }

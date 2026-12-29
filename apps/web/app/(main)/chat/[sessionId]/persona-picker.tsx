@@ -63,7 +63,7 @@ export function PersonaPicker({ sessionId, current, mine, presets, disabled = fa
           {options.filter(o => o.group === group).map(o => row(o.key, o.p, same(current, o.p)))}
         </div>)}
         {error && <p role="alert" style={{ margin: '6px 9px', fontSize: 12.5, color: 'var(--color-danger)' }}>{error}</p>}
-        <button type="button" className={sheet.option} style={{ minHeight: 0, color: 'var(--color-lavender-200, #d9cfff)' }} onClick={() => { setOpen(false); openRoomPanel('persona') }}>{t('직접 쓰기')}</button>
+        <button type="button" className={sheet.option} style={{ minHeight: 0, color: 'var(--color-accent-bright)' }} onClick={() => { setOpen(false); openRoomPanel('persona') }}>{t('직접 쓰기')}</button>
       </div>
     </motion.div>}</AnimatePresence>
   </div>

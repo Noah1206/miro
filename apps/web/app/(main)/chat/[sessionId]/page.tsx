@@ -52,7 +52,7 @@ import { DraftBar, WorkNote } from './room-note'
 /** 처음 들어온 대화 화면에서 짚어 주는 기능(10/19). 화면에 없는 버튼(테마에 따라 다름)은 건너뛴다. */
 const CHAT_COACH: CoachStep[] = [
   { target: 'narration', title: msg('행동이나 상황을 표현하고 싶을 때 내용 앞뒤로 *를 붙여보세요.'), example: msg('예시) *수줍게 그를 바라보며* 보고싶었어…') },
-  { target: 'model', title: msg('대화 방식을 바꿀 수 있어요.'), example: msg('기본 대화와 더 긴 대화 중에서 골라 보세요.') },
+  { target: 'model', title: msg('여기서 AI 모델을 바꿀 수 있어요.'), example: msg('모델마다 글솜씨와 한 번에 드는 알파가 달라요.') },
   // 11/21 사용자: 음성 모드 안내 + 메뉴(슬라이드)를 자동으로 열어 목소리 고르는 곳 안내.
   { target: 'voice', title: msg('음성 모드를 켜면 캐릭터가 목소리로 말해요.'), example: msg('이 스위치로 언제든 켜고 끌 수 있어요.') },
 ]
