@@ -1,0 +1,155 @@
+"""머리카락 가닥. 묶음마다 길잡이 가닥 다섯 줄을 두고, 물리는 길잡이만 계산한다.
+
+화면에 보이는 수만 가닥은 그래픽 카드가 길잡이 사이를 이어 만든다(web/hair.vert). 그래서 가닥 수·굵기·뭉침·곱슬·볼륨을 바로 바꿀 수 있다.
+길잡이 가닥 방식은 AnyHair(Apache-2.0)와 mesh-2-hair(MIT)의 설명을 참고했고, 코드는 새로 썼다.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from .hair import MIDDLE, SIZE
+from .mesh import spline, step, unit
+
+ROWS = 5                    # 묶음의 너비를 가로지르는 길잡이 수
+POINTS = 24                 # 길잡이 하나의 마디 수
+STRANDS = 42000
+
+
+def even(line, n):
+    """길이를 따라 고르게 다시 놓은 자리(0~1)."""
+    far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    return np.interp(np.linspace(0, far[-1], n), far, np.linspace(0, 1, len(line))), far[-1]
+
+
+def comb(parts) -> dict:
+    """묶음의 뼈대 선에서 길잡이와 가닥의 씨앗을 뽑는다."""
+    rng = np.random.default_rng(3)
+    rest, out, deep, free, sort, seeds, weight = [], [], [], [], [], [], []
+    for name, part in parts.items():
+        if "line" not in part:
+            continue
+        c, side, o, w, h = part["line"]
+        k, long = even(c, POINTS)
+        at = np.linspace(0, 1, len(c))
+        pick = lambda v: np.stack([np.interp(k, at, v[:, i]) for i in range(3)], 1)
+        c, side, o, w, h = pick(c), unit(pick(side)), unit(pick(o)), np.interp(k, at, w), np.interp(k, at, h)
+        base = len(rest)
+        kind = 2 if name.startswith("tail") else 1 if name.startswith("lock") else 0
+        # 얼마나 자유로운가: 빗어 붙인 머리는 거의 붙어 있고, 앞머리는 귀 위부터, 묶은 머리는 매듭부터 풀린다
+        t = np.linspace(0, 1, POINTS)
+        loose = .06 * np.sin(np.pi * t) if kind == 0 else step(1.60, 1.47, c[:, 1]) if kind == 1 else step(.04, .30, t)
+        for u in np.linspace(-1, 1, ROWS):
+            round_ = math.sqrt(max(0, 1 - u * u * .92))
+            rest.append(c + side * (w * u)[:, None] - o * (h * .25 * (1 - round_))[:, None])
+            out.append(o)
+            deep.append(h * max(round_, .3))
+            free.append(loose)
+            sort.append(kind)
+        weight.append(long * (w.mean() + .006) * (1.0 if kind == 0 else 1.5 if kind == 1 else 1.7))
+        seeds.append((base, kind, long))
+    count = np.round(np.array(weight) / np.sum(weight) * STRANDS).astype(int)
+    rows = []
+    for (base, kind, long), n in zip(seeds, count):
+        u, v = rng.uniform(-1.12, 1.12, n), rng.uniform(-.45, 1, n) ** 1
+        tufts = max(4, n // 26)                                          # 서로 붙어 다니는 가는 다발
+        cu, cv = rng.uniform(-1.05, 1.05, tufts), rng.uniform(-.4, 1, tufts)
+        near = np.argmin(np.abs(u[:, None] - cu) + .45 * np.abs(v[:, None] - cv), 1)
+        size = 1 - rng.beta(1.2, 6, n) * (.10 if kind == 0 else .42)     # 끝이 가지런하지 않게
+        rows.append(np.stack([np.full(n, base), (u + 1) / 2 * (ROWS - 1), v, size, (cu[near] + 1) / 2 * (ROWS - 1), cv[near], near / tufts + rng.uniform(0, .02, n), rng.uniform(0, 1, n)], 1))
+    seeds = np.concatenate(rows).astype(np.float32)
+    rng.shuffle(seeds)                                                   # 앞에서부터 잘라도 고르게 줄어든다
+    return dict(rest=np.array(rest), out=np.array(out), deep=np.array(deep), free=np.array(free), sort=np.array(sort), seeds=seeds)
+
+
+class Hair:
+    """길잡이 가닥의 물리. 자리만 기억하는 방식(PBD)이라 세게 당겨도 터지지 않는다."""
+
+    def __init__(self, given):
+        self.home = given["rest"].copy()                                 # 빗은 모양(머리에 붙은 좌표). 손으로 바꿀 수 있다
+        self.first = given["rest"]
+        self.out, self.deep, self.free, self.sort = given["out"], given["deep"], given["free"], given["sort"]
+        self.x, self.v = self.home.copy(), np.zeros_like(self.home)
+        self.goal = self.home.copy()
+        self.grab = None
+        self.balls = [(MIDDLE, SIZE - .006, "head"), (np.array([0, 1.40, -.012]), np.array([.050, .085, .052]), "neck"),
+                      (np.array([0, 1.22, -.004]), np.array([.165, .185, .118]), "chest"), (np.array([.10, 1.335, -.012]), np.array([.11, .045, .055]), "chest"), (np.array([-.10, 1.335, -.012]), np.array([.11, .045, .055]), "chest")]
+        self.near = [np.minimum(self.depth(self.first, c, s)[0], .003) for c, s, _ in self.balls]
+        self.t = 0.0
+
+    @staticmethod
+    def depth(x, c, s):
+        q = (x - c) / s
+        k = np.linalg.norm(q, axis=-1)
+        n = unit(q / s)
+        return (k - 1) * s.min(), n
+
+    def step(self, dt, frames, knob, down=np.array([0, -1.0, 0])):
+        """frames: 뼈 이름마다 (회전, 자리 옮김)."""
+        r, t = frames["head"]
+        goal = self.home @ r.T + t
+        turn = r
+        self.t += dt
+        n = max(1, min(6, math.ceil(dt / .009)))
+        h = dt / n
+        rod = np.diff(self.home, axis=1) @ turn.T
+        long = np.linalg.norm(rod, axis=2, keepdims=True)
+        across = np.diff(self.home.reshape(-1, ROWS, POINTS, 3), axis=1) @ turn.T
+        soft = self.free[..., None]
+        firm = 1 - np.exp(-h * (3.0 * knob["stiff"] + 260 * (1 - soft) ** 3))
+        bend = (.10 + .5 * knob["stiff"]) * (1 - .75 * soft[:, 1:])
+        lean = (down - turn @ np.array([0, -1.0, 0])) * 9.8                 # 빗은 모양은 이미 늘어진 모양이라, 기운 만큼만 더 끌린다
+        t_ = self.t
+        for j in range(n):
+            want = self.goal + (goal - self.goal) * ((j + 1) / n)
+            x = self.x
+            gust = knob["wind"] * np.array([math.sin(t_ * .9) + .5 * math.sin(t_ * 2.3), .12 * math.sin(t_ * 1.7), .8 * math.sin(t_ * 1.3 + 1)]) * 2.2
+            ripple = knob["wind"] * 1.1 * np.sin(t_ * 5 + x[..., :1] * 25 + x[..., 1:2] * 18)
+            self.v = self.v * math.exp(-h * (3.2 + 5 * knob["stiff"])) + (lean + gust + ripple) * h * soft
+            p = x + self.v * h
+            p += (want - p) * firm
+            for _ in range(3):
+                if self.grab is not None:
+                    g, k, w, to = self.grab
+                    p[g, k] += (to - p[g, k]) * w[:, None]
+                p[:, 1:] += (p[:, :-1] + rod - p[:, 1:]) * bend * .5
+                q = p.reshape(-1, ROWS, POINTS, 3)                        # 이웃한 길잡이끼리 붙들어 묶음을 지킨다
+                d = (q[:, 1:] - q[:, :-1] - across) * .12
+                q[:, 1:] -= d
+                q[:, :-1] += d
+                for a in (0, 1):                                          # 마디의 길이
+                    d = p[:, a + 1::2] - p[:, a:-1:2]
+                    e = np.linalg.norm(d, axis=2, keepdims=True)
+                    d *= .5 * (1 - long[:, a::2] / np.maximum(e, 1e-6))
+                    p[:, a:-1:2] += d
+                    p[:, a + 1::2] -= d
+                p[:, 0] = want[:, 0]
+                for (c, s, bone), near in zip(self.balls, self.near):
+                    br, bt = frames[bone]
+                    far, nn = self.depth((p - bt) @ br, c, s)
+                    p += (nn @ br.T) * np.maximum(near - far, 0)[..., None]
+            self.v = (p - x) / h
+            speed = np.linalg.norm(self.v, axis=2, keepdims=True)
+            self.v *= np.minimum(1, 6 / np.maximum(speed, 1e-6))
+            self.x = p
+            t_ += h
+        self.goal = goal
+        if knob["keep"] > 0 and self.grab is not None:                    # 빗은 모양을 기억한다
+            back = (self.x - t) @ r
+            g = np.unique(self.grab[0])
+            self.home[g] += (back[g] - self.home[g]) * min(1, dt * 5 * knob["keep"]) * soft[g]
+        self.turn = turn
+
+    def sheet(self):
+        """그래픽 카드에 보낼 표: 자리와 두께, 바깥 방향."""
+        old = unit(np.gradient(self.home, axis=1)) @ self.turn.T
+        new = unit(np.gradient(self.x, axis=1))
+        o = self.out @ self.turn.T
+        v = np.cross(old, new)                                            # 휜 만큼 바깥 방향도 함께 돌린다
+        c = (old * new).sum(2, keepdims=True)
+        o = o * c + np.cross(v, o) + v * (v * o).sum(2, keepdims=True) / np.maximum(1 + c, .05)
+        a = np.empty((len(self.x), 2, POINTS, 4), np.float32)
+        a[:, 0, :, :3], a[:, 0, :, 3] = self.x, self.deep
+        a[:, 1, :, :3], a[:, 1, :, 3] = o, self.sort[:, None]
+        return a.reshape(-1, POINTS, 4)

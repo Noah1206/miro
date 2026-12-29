@@ -29,6 +29,8 @@ def png(image: np.ndarray) -> bytes:
 
 
 class Server:
+    web = WEB
+
     def __init__(self, sharp: float = 1.0, given: str | None = None):
         self.model = model.load(given)
         layers, parts = self.model["layers"], self.model["parts"]
@@ -74,8 +76,8 @@ class Server:
                 return
             name = "/index.html" if path == "/" else path
             data = self.files.get(name)
-            if data is None and method in ("GET", "HEAD") and (WEB / name[1:]) in set(WEB.iterdir()):
-                data = (WEB / name[1:]).read_bytes()
+            if data is None and method in ("GET", "HEAD") and (self.web / name[1:]) in set(self.web.iterdir()):
+                data = (self.web / name[1:]).read_bytes()
             kind = TYPES.get(Path(name).suffix, "text/plain; charset=utf-8")
             status = "200 OK" if data is not None else "404 Not Found"
             data = data or b""
@@ -133,8 +135,8 @@ class Server:
         writer.write(bytes([128 | code]) + size + data)
 
 
-async def run(host: str, port: int, sharp: float, given: str | None = None, ready=None) -> None:
-    app = Server(sharp, given)
+async def run(host: str, port: int, sharp: float, given: str | None = None, ready=None, kind=Server) -> None:
+    app = kind(sharp, given)
     for p in range(port, port + 20):              # 이미 쓰는 번호면 다음 번호로
         try:
             server = await asyncio.start_server(app.serve, host, p)
