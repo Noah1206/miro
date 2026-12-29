@@ -199,7 +199,7 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
       {/* 10/28: 대표 사진 옆에 추가 사진·'+' 를 둔다. 빈 칸은 작게. */}
       {/* 폰에서도 같은 모양 — 칸·'+'·글씨를 줄 폭(cqw)에 비례해 줄인다(넓으면 180px·56px·16px 에서 멈춤). */}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, containerType: 'inline-size' }}>
-      <div {...(main ? dragHandlers(0) : {})} style={{ width: side, flex: 'none', cursor: main ? 'grab' : undefined }}>
+      <div {...(main ? dragHandlers(0) : {})} style={{ position: 'relative', width: side, flex: 'none', cursor: main ? 'grab' : undefined }}>
         <motion.button type="button" onClick={pick} aria-label={main ? t('{label} 대표 사진 바꾸기 (드래그로 순서 변경 가능)', { label }) : label}
           whileTap={reduce ? undefined : { scale: 0.98 }}
           style={{
@@ -233,6 +233,7 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
             )}
           </AnimatePresence>
         </motion.button>
+        {main && <RemovePhoto label={t('대표 사진 지우기')} onClick={() => removeAt(0)} />}
       </div>
 
       {/* 11/21 사용자: 사진 칸을 키우면서 옆을 다시 짰다 — 맨 위 흰 '업로드' 버튼(칸 폭 전체), 그 아래 안내(줄바꿈 허용·글씨 키움), 추가 사진. */}
@@ -245,35 +246,40 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
       <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4, color: 'var(--color-text-tertiary)', fontSize: 'clamp(13px, 3.6cqw, 16px)', lineHeight: 1.45, wordBreak: 'keep-all' }}>
         {/* 11/21 사용자: 같은 뜻을 다른 말로(조금 더 짧게). */}
         <li>{t('PNG·JPG·WebP·HEIC 형식만 올릴 수 있어요')}</li>
+        <li>{t('한 번에 여러 장, 모두 {max}장까지 넣을 수 있어요', { max: maxCount })}</li>
         <li>{t('정사각형(1:1)이 가장 좋고, 장당 5MB까지예요')}</li>
         <li>{t('규정에 맞지 않는 사진은 내려갈 수 있어요')}</li>
         <li>{t('남의 그림·사진은 허락을 받은 뒤 올려 주세요')}</li>
       </ul>
-      {/* 나머지 사진 줄 — 썸네일은 누르면 빠지고, 드래그로 순서를 바꿀 수 있다. */}
-      {items.length > 1 && (
-        <ul aria-label={t('추가 사진')} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 64px))', gap: 6 }}>
+      </div>
+      </div>
+      {/* 12/29 사용자: 여러 장을 넣고 지울 수 있게 — 전에도 다섯 장까지 됐지만 한 장을 올리면 더 넣는 칸이 안 보였고, 대표 사진은 지울 수 없었다.
+          대표 아래 한 줄: 나머지 사진(× 로 지우기, 드래그로 순서) + 빈 '+' 칸. */}
+      {items.length > 0 && (
+        <ul aria-label={t('추가 사진')} style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 88px))', gap: 8 }}>
           <AnimatePresence initial={false}>
             {items.slice(1).map((it, i) => (
               // 드래그(li, 네이티브)와 애니메이션(motion.div)을 분리한다 — 대표 사진 칸과 같은 이유.
               <li key={it.url} {...dragHandlers(i + 1)} style={{ opacity: dragIndex === i + 1 ? 0.5 : 1, cursor: 'grab' }}>
-                <motion.div initial={reduce ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: duration.fast }}>
-                  <button type="button" onClick={() => removeAt(i + 1)} aria-label={t('{n}번째 사진 빼기 (드래그로 순서 변경 가능)', { n: i + 2 })}
-                    style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', padding: 0, borderRadius: 'var(--radius-sm)', overflow: 'hidden', cursor: 'pointer', background: 'var(--color-surface-2)',
-                      border: `1.5px solid ${overIndex === i + 1 && dragIndex !== null && dragIndex !== i + 1 ? 'var(--color-border-hover)' : 'transparent'}` }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={it.url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    <span aria-hidden style={{ position: 'absolute', top: 3, right: 3, width: 16, height: 16, borderRadius: 8, display: 'grid', placeItems: 'center', background: 'rgba(var(--color-bg-rgb),0.75)', color: 'var(--color-white)' }}>
-                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                    </span>
-                  </button>
+                <motion.div initial={reduce ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: duration.fast }}
+                  style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 10, overflow: 'hidden', background: 'var(--color-surface-2)',
+                    border: `1.5px solid ${overIndex === i + 1 && dragIndex !== null && dragIndex !== i + 1 ? 'var(--color-border-hover)' : 'transparent'}` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={it.url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  <RemovePhoto label={t('{n}번째 사진 지우기', { n: i + 2 })} onClick={() => removeAt(i + 1)} />
                 </motion.div>
               </li>
             ))}
           </AnimatePresence>
+          {!full && <li>
+            <button type="button" onClick={pick} aria-label={t('사진 추가 ({count}/{max})', { count: items.length, max: maxCount })}
+              style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 2, width: '100%', aspectRatio: '1 / 1', padding: 0, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'var(--color-surface-2)', color: 'var(--color-text-secondary)', font: 'inherit', fontSize: 13, cursor: 'pointer' }}>
+              <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+              {items.length}/{maxCount}
+            </button>
+          </li>}
         </ul>
       )}
-      </div>
-      </div>
 
       {/* 고르기 input 은 시트 밖에 둔다 — 대표 사진 칸을 누르면 시트 없이 바로 연다(10/28). */}
       <input ref={pickerRef} id={inputId} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" hidden
@@ -290,6 +296,16 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
         }} />
     </>
   )
+}
+
+/** 사진 오른쪽 위의 × — 보이는 크기 26px, 누르는 자리 40px. */
+function RemovePhoto({ label, onClick }: { label: string; onClick: () => void }) {
+  return <button type="button" aria-label={label} onClick={onClick}
+    style={{ position: 'absolute', top: 0, right: 0, zIndex: 1, display: 'grid', placeItems: 'center', width: 40, height: 40, padding: 0, border: 0, background: 'none', cursor: 'pointer' }}>
+    <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: 26, height: 26, borderRadius: 13, background: 'rgb(0 0 0 / .65)', color: '#fff' }}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </span>
+  </button>
 }
 
 /**
