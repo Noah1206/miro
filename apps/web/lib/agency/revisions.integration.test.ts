@@ -8,7 +8,7 @@ import { updateCharacter } from '@/app/(main)/my/characters/[id]/edit/actions'
 import { createRoleplaySession } from '@/lib/simulation/start'
 import { loadSession } from '@/lib/simulation/snapshot'
 import { resolveRpLLM } from '@/lib/simulation/mock-llm'
-import { captureAgencyRevision, pinAgencyRevision, scheduleAgencyCompilation } from './revisions'
+import { captureAgencyRevision, pinAgencyRevision, precompileAgencyRevisions, scheduleAgencyCompilation } from './revisions'
 import { loadAgencyRuntime } from './runtime'
 
 const effects = vi.hoisted(() => ({
@@ -249,5 +249,35 @@ describeDb('authored revision save/edit/start lifecycle', () => {
     await expect(updateCharacter(saved.character.id, form('남의 캐릭터 변경'))).rejects.toThrow('NOT_FOUND')
     expect(await revisions(saved.character.id)).toEqual([])
     expect(effects.tasks).toEqual([])
+  })
+
+  // 12/29 임시저장할 때마다 강한 모델로 성격 규칙을 정리했다 — 초안의 판은 방이 쓰거나 게시할 때만 정리한다(저장 예약·스케줄러 둘 다).
+  it('compiles a draft revision only once a room uses it or the work is published, not on every draft save', async () => {
+    await precompileAgencyRevisions()   // 앞선 시험이 남긴 캐릭터의 판을 먼저 거둔다 — 아래에서 이 초안의 판이 스케줄러가 보는 가장 새 대기 판이 되게
+    effects.userId = await newUser()
+    const draft = (personality: string) => { const value = form(personality); value.set('intent', 'draft'); return value }
+    const first = draft('말이 짧다.'), id = String(first.get('creationId'))
+    const state = async () => (await revisions(id)).map(row => `${row.status}:${row.attempts}`)
+    expect(await saveCharacter(first)).toBe(`/my/characters/${id}/edit`)
+    await updateCharacter(id, draft('고침 1'))
+    await updateCharacter(id, draft('고침 2'))
+    expect(effects.tasks).toEqual([])
+    await precompileAgencyRevisions()
+    expect(await state()).toEqual(['pending:0', 'pending:0', 'pending:0'])
+
+    // 방을 열면 그 방이 쓰는 판을 정리한다 — 응답 뒤 작업이 유실돼도 스케줄러가 거둔다.
+    await createRoleplaySession(effects.userId, id, { unveil: false })
+    expect(effects.tasks.splice(0)).toHaveLength(1)
+    await precompileAgencyRevisions()
+    expect(await state()).toEqual(['pending:0', 'pending:0', 'ready:1'])
+
+    // 방이 있는 초안을 다시 임시저장해도 새 판은 어느 방도 쓰지 않는다. 글을 바꾸지 않고 게시하면 대기 중이던 그 판을 정리한다.
+    await updateCharacter(id, draft('고침 3'))
+    expect(effects.tasks).toEqual([])
+    await precompileAgencyRevisions()
+    expect(await state()).toEqual(['pending:0', 'pending:0', 'ready:1', 'pending:0'])
+    expect(await updateCharacter(id, form('고침 3'))).toMatch(/^\/chat\//)
+    await flush()
+    expect(await state()).toEqual(['pending:0', 'pending:0', 'ready:1', 'ready:1'])
   })
 })

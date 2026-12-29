@@ -108,7 +108,8 @@ export async function precompileAgencyRevisions(limit = 2): Promise<number> {
     .where(and(isNull(characters.deletedAt), or(eq(characterRevisions.status, 'pending'),
       and(inArray(characterRevisions.status, ['compiling', 'failed']), lt(characterRevisions.attempts, 3), lt(characterRevisions.leaseUntil, new Date()))),
       // 11/24 비용: 그 캐릭터의 가장 새 판이거나 어느 방이 쓰고 있는 판만 정리한다 — 설정을 하루에 여러 번 고치면 이미 대체된 판까지 하나씩 다 정리했다.
-      sql`(${characterRevisions.createdAt} = (select max(r2.created_at) from character_revisions r2 where r2.character_id = ${characterRevisions.characterId})
+      // 12/29 비용: 초안은 방이 쓰는 판만 — 저장 때 예약을 빼도(create·edit actions) 임시저장한 초안의 가장 새 판을 여기서 다시 정리했다. 게시하면 가장 새 판으로 거둔다.
+      sql`((not ${characters.isDraft} and ${characterRevisions.createdAt} = (select max(r2.created_at) from character_revisions r2 where r2.character_id = ${characterRevisions.characterId}))
         or exists (select 1 from character_runtime_states rs where rs.revision_id = ${characterRevisions.id}))`))
     // 공개 캐릭터 여럿이 한 번에 바뀌면(10/17: 7명) 한 번에 2개씩으로는 정리가 몇 시간 밀렸다 — 4개까지(같은 정리 함수의 300초 안에서 다른 단계 몫을 남긴다). 배경 호출은 서버마다
     // 한 번에 하나만 허용되므로(acquireProvider) 차례로 한다(하나 약 17초).

@@ -117,7 +117,8 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
     return { sessionId: session!.id, revisionId: revision?.id }
   })
   await keepVersion(characterId, form, images)   // 12/26 이전 판
-  if (result.revisionId) await scheduleAgencyCompilation(result.revisionId, user.id)
+  // 12/29 초안 저장은 성격 규칙 정리(강한 모델)를 부르지 않는다 — 임시저장할 때마다 불렀다. 열려 있는 방은 열 때 잡은 판을 쓰므로 새 판은 게시할 때(글이 그대로여도 대기 중인 그 판을) 정리한다.
+  if (result.revisionId && !stillDraft) await scheduleAgencyCompilation(result.revisionId, user.id)
   // 12/26 대화방을 열지 않은 초안은 성격표·목소리 배정을 미룬다 — 방을 열거나 게시할 때 만든다(임시저장마다 AI 를 부르지 않게).
   const [room] = stillDraft ? await db.select({ id: roleplaySessions.id }).from(roleplaySessions).where(and(eq(roleplaySessions.characterId, characterId), isNull(roleplaySessions.deletedAt))).limit(1) : [true]
   if (room && owned.character.experienceType === 'reality') await scheduleRelationshipProfile(characterId, user.id)

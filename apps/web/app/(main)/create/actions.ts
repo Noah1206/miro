@@ -114,7 +114,8 @@ export async function saveCharacter(form: FormData): Promise<string> {
     return { characterId, sessionId: session!.id, revisionId: revision?.id ?? null, duplicate: false }
   })
   if (!result.duplicate) await keepVersion(result.characterId, form, images)   // 12/26 이전 판
-  if (!result.duplicate && result.revisionId) await scheduleAgencyCompilation(result.revisionId, user.id)
+  // 12/29 초안의 성격 규칙 정리(강한 모델)도 대화방을 열 때(createRoleplaySession)나 게시할 때 한다 — 긴 초안을 임시저장할 때마다 불렀다(언베일 계정은 한 번에 약 $0.02).
+  if (!result.duplicate && result.revisionId && p.publish) await scheduleAgencyCompilation(result.revisionId, user.id)
   // 관계 성격표는 저장 뒤에 성격 설명에서 만든다 — 편집기에서 확인하고 고친다(설정이 그대로면 모델을 부르지 않는다).
   // 12/26 초안은 대화방을 열 때 만든다(openDraftRoom) — 대화하지 않을 초안을 임시저장할 때마다 AI 를 불렀다.
   if (!result.duplicate && p.publish) await scheduleRelationshipProfile(result.characterId, user.id)
