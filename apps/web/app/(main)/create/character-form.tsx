@@ -842,10 +842,25 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             </div>
           </Section>
           </More>
-          {/* 이용 대상(10/28) — 언베일 전용이면 언베일을 켠 사람의 홈·탐색에만 나온다. */}
-          <Section title={t('이용 대상')}>
-            {adultAllowed ? <Segmented name="adultOnly" value={adultOnly} onChange={setAdultOnly} options={[{ value: '0', label: t('모두') }, { value: '1', label: t('언베일 전용'), unveil: true }]} />
-              : <><input type="hidden" name="adultOnly" value="0" /><p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('언베일 전용은 성인 인증을 마치면 고를 수 있어요.')}</p></>}
+          {/* 이용 대상(10/28) — 성인 이용자만이면 언베일을 켠 사람의 홈·탐색에만 나온다.
+              12/29 사용자: 반반 나눈 큰 버튼 두 개로(고른 쪽만 색이 찬다). 나이 칸이 화면에 없어 유저 작품은 언베일이 열리지 않았다 —
+              '성인 이용자만'을 고르면 나이가 비어 있을 때 '만 19세 이상'으로 저장한다(create/parse). */}
+          <Section title={t('이용 대상 설정')}>
+            <p className="t-caption" style={{ margin: '-8px 0 12px', color: 'var(--color-text-tertiary)', lineHeight: 1.5 }}>
+              {t('성인 이용자만으로 설정하면 언베일을 켠 성인 이용자에게만 보여요.')}<br />{t('민감한 내용으로 판단되면 운영자가 상태를 바꿀 수 있어요.')}
+            </p>
+            <input type="hidden" name="adultOnly" value={adultAllowed ? adultOnly : '0'} />
+            <div role="radiogroup" aria-label={t('이용 대상 설정')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              {([['0', t('전체 이용자 이용 가능')], ['1', t('성인 이용자만 이용 가능')]] as const).map(([value, label]) => {
+                const on = (adultAllowed ? adultOnly : '0') === value, locked = value === '1' && !adultAllowed
+                return <button key={value} type="button" role="radio" aria-checked={on} disabled={locked} onClick={() => setAdultOnly(value)}
+                  style={{ minHeight: 48, padding: 12, border: 0, borderRadius: 8, fontSize: fieldFont, fontWeight: 600, lineHeight: 1.3, wordBreak: 'keep-all', cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.5 : 1,
+                    transition: 'background-color 150ms, color 150ms', color: on ? 'var(--color-white)' : 'var(--color-text-primary)',
+                    background: !on ? 'var(--color-surface-3)' : value === '1' ? 'linear-gradient(115deg, #ff1f5a 0%, #e0119d 55%, #9b1cff 100%)' : 'var(--color-lavender-600)' }}>{label}</button>
+              })}
+            </div>
+            {!adultAllowed ? <p className="t-caption" style={{ marginTop: 8, color: 'var(--color-text-secondary)' }}>{t('성인 이용자만은 성인 인증을 마치면 고를 수 있어요.')}</p>
+              : adultOnly === '1' && <p className="t-caption" style={{ marginTop: 8, color: 'var(--color-text-secondary)' }}>{t('등장인물은 모두 만 19세 이상 성인이어야 해요. 미성년 인물이 나오는 작품은 삭제될 수 있어요.')}</p>}
           </Section>
           <More label={t('대화 기본값 (권장 모델·출력량)')}>
           <Section title={t('대화 기본값')}>

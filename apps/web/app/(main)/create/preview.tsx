@@ -66,7 +66,7 @@ export function DetailPreview({ d, can, experienceType }: { d: Snapshot | null; 
   // 상세와 같은 문장 규칙: '32세 · 한국 · 검사.' / 'MBTI는 INTJ.'
   const profile: string[] = [
     [
-      [[d.age && t('{age}세', { age: d.age }), d.nationality, d.occupation].filter(Boolean).join(' · '), '.'].join(''),
+      [[d.age && (/^\d+$/.test(d.age) ? t('{age}세', { age: d.age }) : d.age), d.nationality, d.occupation].filter(Boolean).join(' · '), '.'].join(''),
       d.mbti ? t('MBTI는 {mbti}.', { mbti: d.mbti }) : '',
     ].filter((x) => x && x !== '.').join(' '),
   ].filter((line) => line.trim())

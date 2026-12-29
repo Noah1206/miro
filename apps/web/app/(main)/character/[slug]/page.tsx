@@ -126,7 +126,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   const profile: string[] = [
     [
       // 앞줄은 '32세 · 영국 · 고서 복원가.' 처럼 마침표로 닫는다 — 없으면 다음 문장과 붙어 읽힌다.
-      [[c.age && t('{age}세', { age: c.age }), c.nationality, job].filter(Boolean).join(' · '), '.'].join(''),
+      [[c.age && (/^\d+$/.test(c.age) ? t('{age}세', { age: c.age }) : c.age), c.nationality, job].filter(Boolean).join(' · '), '.'].join(''),
       c.socialPosition ? `${withParticle(c.socialPosition, '이다', '다')}.` : '',
       c.mbti ? t('MBTI는 {mbti}.', { mbti: c.mbti }) : '',
     ].filter((x) => x && x !== '.').join(' '),

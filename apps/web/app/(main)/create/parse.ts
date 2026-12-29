@@ -113,7 +113,8 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
   if (publish && !personality) throw new Error('PERSONALITY_REQUIRED')
 
   // 나이는 숫자로 제한하지 않는다 — "추정불가", "1000살" 처럼 캐릭터마다 다를 수 있다.
-  const age = orNull(s('age').slice(0, 20))
+  // 12/29 '성인 이용자만'으로 고른 작품은 나이 칸(화면에 없다)이 비어 있으면 성인으로 적는다 — 비어 있으면 언베일 관문(만 19세 이상 캐릭터)을 못 지난다. 적힌 나이는 그대로 둔다.
+  const age = orNull(s('age').slice(0, 20)) ?? (s('adultOnly') === '1' ? '만 19세 이상' : null)
 
 
   // 상황 예시 — DialogueEditor 가 JSON 으로 싣는다. 모양이 이상하면 버린다.

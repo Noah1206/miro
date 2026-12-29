@@ -39,7 +39,7 @@ export default async function WorkArchive({ params }: { params: Promise<{ slug: 
   const cover = (unveil ? c.images : safePhotos(c.images, c.coverUnveil))[0] ?? null
   const assets = workAssets(extra.situation, unveil)
   const people = [
-    { name: c.name, photo: cover, meta: [c.age && t('{age}세', { age: c.age }), c.occupation].filter(Boolean).join(' · ') },
+    { name: c.name, photo: cover, meta: [c.age && (/^\d+$/.test(c.age) ? t('{age}세', { age: c.age }) : c.age), c.occupation].filter(Boolean).join(' · ') },
     ...extra.cast.map(p => ({ name: p.name, photo: img(extra.castPhotos[p.name]), meta: [p.age, p.occupation].filter(Boolean).join(' · ') })),
   ]
   const sections = [
