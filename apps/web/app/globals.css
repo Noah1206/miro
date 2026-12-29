@@ -168,6 +168,17 @@ h1, h2, h3, p { margin: 0; }
   --chip-font: 16px; --chip-weight: var(--weight-semibold); --chip-radius: 8px;
   --tab-font: 16px; --tab-weight: var(--weight-semibold); --tab-inactive: #999999;
 }
+/* 12/29 미리보기는 상세페이지와 똑같이 — 만들기 화면이 바꾼 색·글자 크기 토큰을 :root 값으로 되돌린다(면 색은 .character-detail-theme). */
+.create-page .detail-preview {
+  --color-border: #3c3c3c; --color-border-strong: #515151; --color-border-hover: #626262; --color-text-disabled: #626262;
+  --font-title-3: 18px; --font-body-size: 15px; --font-caption: 13px; --gutter: 16px;
+  font-size: var(--font-body-size); padding-bottom: 0 !important;
+}
+html[data-theme='light']:has([data-light]) .create-page .detail-preview {
+  --color-border: #e2e8f0; --color-border-strong: #cbd5e1; --color-border-hover: #94a3b8; --color-text-disabled: #a8b8c8;
+  --color-text-primary: #18181b; --color-text-secondary: #475569; --color-text-tertiary: #64748b;
+}
+.create-page .detail-preview > section > .t-title-3 { font-size: var(--font-title-3); font-weight: var(--weight-semibold); letter-spacing: normal; }
 .create-page .t-title-3 { font-size: 16px; font-weight: var(--weight-medium); letter-spacing: -0.015em; }
 .create-page .t-micro { color: var(--color-text-tertiary); }
 .create-page .field-hint { font-size: 14px; line-height: 1.5; }
@@ -353,7 +364,7 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .create-sidebar { display: none; }
 /* 11/21 사용자: 버튼 글자는 흰색이거나 확실히 다른 색이어야 한다 — 흰색 같은데 흰색이 아닌 회색(#b3b3b3·#969696)은 금지.
    만들기 화면의 버튼 안에서는 회색 글자 변수를 흰색으로 돌린다(비활성 #545454 와 흰 바탕 위 짙은 글자는 그대로). */
-.create-page :is(button, [role="button"], [role="tab"]) { --color-text-secondary: var(--color-text-primary); --color-text-tertiary: var(--color-text-primary); --tab-inactive: var(--color-text-primary); }
+.create-page :is(button, [role="button"], [role="tab"]):not(.detail-preview *) { --color-text-secondary: var(--color-text-primary); --color-text-tertiary: var(--color-text-primary); --tab-inactive: var(--color-text-primary); }
 .create-intro-editor { height: min(560px, 70dvh); }
 .create-photo-row { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 /* 10/28: 데스크톱 전(1024 미만)엔 미리보기 버튼은 오른쪽에 고정, 입력 탭 7개만 옆으로 밀린다 — 앞 4개 + '인트로' 반만 보인다. */

@@ -133,6 +133,7 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
   const [overIndex, setOverIndex] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pickerRef = useRef<HTMLInputElement>(null)
+  const mounted = useRef(false)
   const inputId = useId()
   const reduce = useReducedMotion()
   const t = useT()
@@ -156,6 +157,9 @@ export function ImagePicker({ label, maxCount = 5, required, existing = [] }: {
       if (picked) dt.items.add(picked.file)
     }
     input.files = dt.files
+    // 지우기·순서 바꾸기는 글자 입력이 아니라서 오른쪽 미리보기가 모른다 — 바뀌었다고 알린다.
+    if (mounted.current) input.dispatchEvent(new Event('change', { bubbles: true }))
+    mounted.current = true
   }, [previews, imageOrder])
 
   const removeAt = (i: number) => {

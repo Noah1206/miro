@@ -3,6 +3,7 @@ import { msg } from '@/lib/i18n'
 import { isOwnImageUrl } from './own-url'
 import { PUBLIC_BUCKET, publicMediaUrl, writeMedia } from './media'
 import { takeUserQuota } from '@/lib/usage/user-quota'
+import { CHARACTER_IMAGE_LIMIT } from './image-limit'
 
 /**
  * 캐릭터 사진 업로드 — 서버 디스크의 `character-images` 폴더(공개 읽기, 11/16 Supabase Storage 에서 옮김 — lib/storage/media).
@@ -48,8 +49,9 @@ export async function uploadCharacterImages(files: File[], ownerId: string): Pro
  * 'existing'|'new' 토큰 순서)로 둘을 합친다 — 화면에서 기존·새 사진을 드래그로 섞을 수 있어서 필요하다.
  */
 export async function resolveCharacterImages(form: FormData, ownerId: string): Promise<string[]> {
-  const newFiles = form.getAll('images').filter((f): f is File => f instanceof File && f.size > 0)
   const keptImages = form.getAll('keptImages').filter((v): v is string => typeof v === 'string' && isOwnImageUrl(v))
+  // 12/29 이미 저장된 사진은 몇 장이든 그대로 둔다 — 전에는 합친 뒤 다섯 장에서 잘라, 스무 장 넘는 작품을 저장만 해도 나머지가 사라졌다. 한도는 새로 넣는 사진에만.
+  const newFiles = form.getAll('images').filter((f): f is File => f instanceof File && f.size > 0).slice(0, Math.max(0, CHARACTER_IMAGE_LIMIT - keptImages.length))
   const order = form.getAll('imageOrder').filter((v): v is string => typeof v === 'string')
   const { urls: uploadedUrls, errors } = newFiles.length > 0
     ? await uploadCharacterImages(newFiles, ownerId)
@@ -61,5 +63,5 @@ export async function resolveCharacterImages(form: FormData, ownerId: string): P
   return (order.length > 0
     ? order.map((kind) => (kind === 'existing' ? keptImages[keptIdx++] : uploadedUrls[newIdx++]))
     : [...keptImages, ...uploadedUrls]
-  ).filter((u): u is string => Boolean(u)).slice(0, 5)
+  ).filter((u): u is string => Boolean(u))
 }

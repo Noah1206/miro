@@ -46,6 +46,8 @@ import { DISCOVERY_GROUPS } from '@/lib/discovery-filters'
 import { activeDraftKey, draftStorageKey, editStorageKey, hadNewPhotos, restoreDraft, restoreEdit, savedMark, serializableDraft, type KeptEdit } from './draft-storage'
 import { uploadsDone, uploadsPending } from './upload-tracker'
 import type { SaveError } from './parse'
+import type { Creator } from '@/lib/creators'
+import { CHARACTER_IMAGE_LIMIT, UPLOAD_TOTAL_BYTES } from '@/lib/storage/image-limit'
 import { msg } from '@/lib/i18n'
 import { useLanguage, useT } from '@/lib/i18n/client'
 
@@ -161,6 +163,9 @@ type CharacterFormProps = {
   onDelete?: () => Promise<string>
   /** 12/26 초안 방에서 고치러 왔으면 임시저장 뒤 그 방으로 돌아간다. */
   returnTo?: string | undefined
+  /** 12/29 미리보기가 상세와 같게 — 만든 사람 줄과 공식 작품의 표지 제목. */
+  creator?: Creator | null
+  slug?: string | null
   /** 12/26 이전 판(편집 화면). */
   versions?: { list: () => Promise<Array<{ id: string; at: string }>>; read: (id: string) => Promise<Array<[string, string]> | null> }
 }
@@ -216,7 +221,7 @@ const SAVE_ERROR_COPY: Record<SaveError, string> = {
 }
 type Resume = { id: string; name: string; discard: () => void }
 
-function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, returnTo, versions, resume, savedBaseline, onResumeEdit }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null; savedBaseline?: string | undefined; onResumeEdit: (initial: Partial<FormInitial>, baseline: string) => void }) {
+function CharacterFormBody({ mode, experienceType, creationId, userId, draft = false, initial, action, closeHref, capabilities, storageKey, voices = [], models = [], adultAllowed = false, onDelete, returnTo, versions, creator, slug, resume, savedBaseline, onResumeEdit }: CharacterFormProps & { storageKey: string | null; resume?: Resume | null; savedBaseline?: string | undefined; onResumeEdit: (initial: Partial<FormInitial>, baseline: string) => void }) {
   const [resumeHidden, setResumeHidden] = useState(false)
   const [secretNotice, setSecretNotice] = useState(false)
   const router = useRouter(), toast = useToast(), { refresh: refreshProfile } = useAccountProfile(null)
@@ -469,6 +474,10 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         await new Promise(resolve => setTimeout(resolve, 80))   // 올린 주소가 숨은 칸에 그려질 틈
       }
       const form = new FormData(formEl)
+      // 12/29 줄이지 못하는 형식(GIF·HEIC)을 여러 장 넣으면 요청 한도를 넘어 이유 없이 실패한다 — 보내기 전에 알려 준다.
+      if (form.getAll('images').reduce((sum, f) => sum + (f instanceof File ? f.size : 0), 0) > UPLOAD_TOTAL_BYTES) {
+        setSaveError(msg('새로 넣은 사진이 모두 합쳐 30MB를 넘어요. 몇 장을 빼고 저장한 뒤 다시 넣어 주세요.')); return
+      }
       // 누른 버튼의 값(intent=draft)은 직접 싣는다 — 기다리는 동안 버튼이 잠겨(pending) FormData 가 그 값을 빼면 임시저장이 게시로 나간다.
       if (intent) form.set(intent[0], intent[1])
       // 첫 이전 판에는 바꾸기 전 글도 남긴다(서버는 판이 하나도 없을 때만 쓴다). 아주 긴 작품은 요청 한도 때문에 뺀다.
@@ -583,7 +592,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           </Section></div>
           <Section title={t('캐릭터')}>
             <Card>
-              <div><ImagePicker label={t('캐릭터 이미지')} maxCount={5} existing={i.images} /></div>
+              <div><ImagePicker label={t('캐릭터 이미지')} maxCount={CHARACTER_IMAGE_LIMIT} existing={i.images} /></div>
               <div style={{ marginTop: 'var(--space-5)' }}>
                 <IdentityCard>
                   <div className="stack" style={{ gap: 18 }}>
@@ -931,7 +940,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         </Panel>
         <Panel id="preview" show={tab === 'preview' || (desktop && tab !== 'intro' && !(tab === 'archive' && sitePreview))}>
           {/* 11/19 사용자: 테스트 채팅 버튼을 뺐다 — 미리보기는 소개 페이지만. */}
-          <DetailPreview d={snap} can={can} experienceType={experienceType} />
+          <DetailPreview d={snap} can={can} experienceType={experienceType} creator={creator} slug={slug} />
         </Panel>
 
       </form>
