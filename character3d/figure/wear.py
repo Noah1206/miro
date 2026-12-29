@@ -70,10 +70,26 @@ class Wardrobe:
         self.knit = len(self.at[0])
         # 마디마다 가장 가까운 살: 뼈의 가중치를 빌리고, 뚫고 들어가지 못할 벽으로 쓴다
         skin.move(bones)
-        at = skin.find(self.x0)
+        limb = skin.w[:, [i for i, n in enumerate(body.names) if any(k in n for k in ("Arm", "Hand"))]].sum(1)
+        kind = np.zeros(len(self.x0), int)                                          # 소매는 팔에만, 몸통은 몸에만 붙인다. 늘어뜨린 팔이 골반 옆이라 헷갈리기 쉽다
+        for name, ids, _, _ in net.panels:
+            if name.startswith("sleeve"):
+                kind[ids[1:]] = 1
+        at = np.zeros(len(self.x0), int)
+        for k, pool in ((0, np.flatnonzero(limb < .45)), (1, np.flatnonzero(limb > .55))):
+            q = self.x0[kind == k]
+            at[kind == k] = pool[((q[:, None] - skin.x[pool][None]) ** 2).sum(2).argmin(1)]
         d = ((self.x0[:, None] - skin.x[skin.near[at]]) ** 2).sum(2)
         k = 1 / (d + 1e-4)
         self.w = (skin.w[skin.near[at]] * k[..., None]).sum(1) / k.sum(1)[:, None]
+        e = net.pairs[net.sort == 0]                                                # 솔기를 건너 가중치를 고르게 풀어 준다
+        count = np.maximum(np.bincount(e.ravel(), minlength=len(self.x0)), 1)[:, None]
+        for _ in range(5):
+            s = np.zeros_like(self.w)
+            np.add.at(s, e[:, 0], self.w[e[:, 1]])
+            np.add.at(s, e[:, 1], self.w[e[:, 0]])
+            self.w += (s / count - self.w) * .5
+        self.w /= self.w.sum(1, keepdims=True)
         low = np.arange(len(self.x0)) >= self.knit                                  # 치마는 두 다리를 나눠 따르지 않고 골반을 주로 따른다
         names = body.names
         t = step(1.0, .60, self.x0[:, 1]) * .55
@@ -175,9 +191,10 @@ class Cloth:
         s.mass = np.where(w.free < .02, 0, 1.0)
         for j in range(n):
             want = self.goal + (goal - self.goal) * ((j + 1) / n)
+            x = self.x + (goal - self.goal) * (.92 / n)                    # 몸이 움직이면 옷도 거의 함께 간다. 나머지가 늦게 따라오며 출렁인다
             self.v *= math.exp(-h * 5)
             self.v[:, 1] -= heavy * h
-            q = self.x + self.v * h
+            q = x + self.v * h
             q += (want - q) * firm
             for _ in range(2):
                 if self.grab is not None:
@@ -186,7 +203,7 @@ class Cloth:
                 s.pull(q, h)
             deep = w.clear - np.einsum("ij,ij->i", q - wall, out)
             q += out * np.maximum(deep, 0)[:, None]
-            self.v = (q - self.x) / h
+            self.v = (q - x) / h
             fast = np.linalg.norm(self.v, axis=1, keepdims=True)
             self.v *= np.minimum(1, 4 / np.maximum(fast, 1e-9))
             self.x = q

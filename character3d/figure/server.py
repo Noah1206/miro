@@ -55,6 +55,8 @@ class Server(plain.Server):
                         her.mood = event[2]
                     elif event[1] in her.camera.goal:
                         her.camera.goal[event[1]] = float(event[2])
+                    elif event[1] == "hush":
+                        her.hush = bool(event[2])
                     elif event[1] in her.knob:
                         her.knob[event[1]] = float(event[2])
             now = time.perf_counter()

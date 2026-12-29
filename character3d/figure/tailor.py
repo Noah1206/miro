@@ -116,7 +116,7 @@ def sew(cut=CUT, tell=False):
     joints, parents, names = base["joints"].astype(float), list(base["parents"]), [str(n) for n in base["bones"]]
     c = b.p[b.f].mean(1)
     skin = Skin(b.p, b.f[(b.g != 3) & (np.abs(c[:, 0]) < .56)], b.w)
-    bones = lambda k: skeleton(stand(0, k), joints, parents, names)[0][:-1].astype(float)
+    bones = lambda k: skeleton(stand(k), joints, parents, names)[0][:-1].astype(float)
     out = {}
     # 치마: 허리는 몸에 붙들고 나머지는 늘어뜨린다
     sk = skirt_pattern(cut["skirt"]).finish()

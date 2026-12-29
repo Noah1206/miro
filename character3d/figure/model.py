@@ -27,7 +27,7 @@ def build() -> dict:
     base = Files(base)
     head, body = Head(base), Body(base)
     joints, parents, names = base["joints"].astype(float), list(base["parents"]), list(base["bones"])
-    pose = skeleton(stand(0), joints, parents, names)[0][:-1].astype(float)
+    pose = skeleton(stand(), joints, parents, names)[0][:-1].astype(float)
     middle = body.p[body.f].mean(1)
     skin = Skin(body.p, body.f[(body.g != 3) & (np.abs(middle[:, 0]) < .56)], body.w)
     with np.load(Path(__file__).parent / "clothes.npz") as f:
@@ -112,4 +112,4 @@ def build() -> dict:
     v["p"][-81:, 1] = low
     ears = head.ear
     images = paint.everything(parts["face"])
-    return dict(points=v, index=np.concatenate(index), draws=draws, morph=morph, moods=moods, joints=joints, parents=parents, names=names, images=images, floor=float(low), hair=guides, wear=wear, ears=ears, eye_y=EYE_Y)
+    return dict(points=v, index=np.concatenate(index), draws=draws, morph=morph, moods=moods, joints=joints, parents=parents, names=names, images=images, floor=float(low), hair=guides, wear=wear, parts=parts, ears=ears, eye_y=EYE_Y)

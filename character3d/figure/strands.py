@@ -85,78 +85,89 @@ class Hair:
 
     def __init__(self, given):
         self.home = given["rest"].copy()                                 # 빗은 모양(머리에 붙은 좌표). 손으로 바꿀 수 있다
-        self.first = given["rest"]
         self.out, self.deep, self.free, self.sort = given["out"], given["deep"], given["free"], given["sort"]
         self.x, self.v = self.home.copy(), np.zeros_like(self.home)
         self.goal = self.home.copy()
         self.grab = None
-        self.balls = [(MIDDLE, SIZE - .006, "head"), (np.array([0, 1.40, -.012]), np.array([.050, .085, .052]), "neck"),
-                      (np.array([0, 1.22, -.004]), np.array([.165, .185, .118]), "chest"), (np.array([.10, 1.335, -.012]), np.array([.11, .045, .055]), "chest"), (np.array([-.10, 1.335, -.012]), np.array([.11, .045, .055]), "chest")]
-        self.near = [np.minimum(self.depth(self.first, c, s)[0], .003) for c, s, _ in self.balls]
+        self.awake = 0.0
+        self.near = []
+        for c, r, bone in ((MIDDLE, SIZE - .006, "head"), ((0, 1.40, -.012), (.050, .085, .052), "neck"), ((0, 1.22, -.004), (.165, .185, .118), "chest"), ((.10, 1.335, -.012), (.11, .045, .055), "chest"), ((-.10, 1.335, -.012), (.11, .045, .055), "chest")):
+            c, r = np.asarray(c, float), np.asarray(r, float)
+            self.near.append(((c, r), bone, np.minimum(self.depth(self.home, c, r), .003)))
         self.t = 0.0
 
     @staticmethod
     def depth(x, c, s):
-        q = (x - c) / s
-        k = np.linalg.norm(q, axis=-1)
-        n = unit(q / s)
-        return (k - 1) * s.min(), n
+        return (np.linalg.norm((x - c) / s, axis=-1) - 1) * s.min()
 
     def step(self, dt, frames, knob, down=np.array([0, -1.0, 0])):
-        """frames: 뼈 이름마다 (회전, 자리 옮김)."""
-        r, t = frames["head"]
-        goal = self.home @ r.T + t
-        turn = r
+        """frames: 뼈 이름마다 (회전, 자리 옮김). 빗어 붙인 머리는 손이 닿았을 때만 계산한다."""
+        turn, t = frames["head"]
+        goal = self.home @ turn.T + t
+        self.turn = turn
         self.t += dt
+        if self.grab is not None and (self.sort[self.grab[0]] == 0).any():
+            self.awake = 1.2
+        self.awake = max(0.0, self.awake - dt)
+        on = np.flatnonzero(self.sort > 0) if self.awake <= 0 else np.arange(len(self.x))
+        off = np.flatnonzero(self.sort == 0) if self.awake <= 0 else on[:0]
+        self.x[off], self.v[off] = goal[off], 0
+        x, v, end, begin, free = self.x[on], self.v[on], goal[on], self.goal[on], self.free[on]
+        self.goal = goal
+        grab = None
+        if self.grab is not None:
+            g, k, w, to = self.grab
+            back = np.full(len(self.x), -1)
+            back[on] = np.arange(len(on))
+            grab = back[g], k, w[:, None], to
         n = max(1, min(6, math.ceil(dt / .009)))
         h = min(dt / n, .012)
-        rod = np.diff(self.home, axis=1) @ turn.T
-        long = np.linalg.norm(rod, axis=2, keepdims=True)
-        across = np.diff(self.home.reshape(-1, ROWS, POINTS, 3), axis=1) @ turn.T
-        soft = self.free[..., None]
+        rod = np.diff(end, axis=1)
+        long = np.sqrt((rod * rod).sum(2, keepdims=True))
+        across = np.diff(end.reshape(-1, ROWS, POINTS, 3), axis=1)
+        soft = free[..., None]
         firm = 1 - np.exp(-h * (3.0 * knob["stiff"] + 260 * (1 - soft) ** 3))
-        bend = (.10 + .5 * knob["stiff"]) * (1 - .75 * soft[:, 1:])
+        bend = (.10 + .5 * knob["stiff"]) * (1 - .75 * soft[:, 1:]) * .5
         lean = (down - turn @ np.array([0, -1.0, 0])) * 9.8                 # 빗은 모양은 이미 늘어진 모양이라, 기운 만큼만 더 끌린다
-        t_ = self.t
+        walls = [(m, frames[bone], near[on]) for m, bone, near in self.near]
         for j in range(n):
-            want = self.goal + (goal - self.goal) * ((j + 1) / n)
-            x = self.x
-            gust = knob["wind"] * np.array([math.sin(t_ * .9) + .5 * math.sin(t_ * 2.3), .12 * math.sin(t_ * 1.7), .8 * math.sin(t_ * 1.3 + 1)]) * 2.2
-            ripple = knob["wind"] * 1.1 * np.sin(t_ * 5 + x[..., :1] * 25 + x[..., 1:2] * 18)
-            self.v = self.v * math.exp(-h * (3.2 + 5 * knob["stiff"])) + (lean + gust + ripple) * h * soft
-            p = x + self.v * h
+            want = begin + (end - begin) * ((j + 1) / n)
+            c = self.t + j * h
+            gust = knob["wind"] * np.array([math.sin(c * .9) + .5 * math.sin(c * 2.3), .12 * math.sin(c * 1.7), .8 * math.sin(c * 1.3 + 1)]) * 2.2
+            ripple = knob["wind"] * 1.1 * np.sin(c * 5 + x[..., :1] * 25 + x[..., 1:2] * 18)
+            v = v * math.exp(-h * (3.2 + 5 * knob["stiff"])) + (lean + gust + ripple) * h * soft
+            p = x + v * h
             p += (want - p) * firm
-            for _ in range(3):
-                if self.grab is not None:
-                    g, k, w, to = self.grab
-                    p[g, k] += (to - p[g, k]) * w[:, None]
-                p[:, 1:] += (p[:, :-1] + rod - p[:, 1:]) * bend * .5
+            for _ in range(2):
+                if grab is not None:
+                    g, k, w, to = grab
+                    p[g, k] += (to - p[g, k]) * w
+                p[:, 1:] += (p[:, :-1] + rod - p[:, 1:]) * bend
                 q = p.reshape(-1, ROWS, POINTS, 3)                        # 이웃한 길잡이끼리 붙들어 묶음을 지킨다
-                d = (q[:, 1:] - q[:, :-1] - across) * .12
+                d = (q[:, 1:] - q[:, :-1] - across) * .16
                 q[:, 1:] -= d
                 q[:, :-1] += d
                 for a in (0, 1):                                          # 마디의 길이
                     d = p[:, a + 1::2] - p[:, a:-1:2]
-                    e = np.linalg.norm(d, axis=2, keepdims=True)
-                    d *= .5 * (1 - long[:, a::2] / np.maximum(e, 1e-6))
+                    d *= .5 * (1 - long[:, a::2] / np.sqrt(np.maximum((d * d).sum(2, keepdims=True), 1e-12)))
                     p[:, a:-1:2] += d
                     p[:, a + 1::2] -= d
                 p[:, 0] = want[:, 0]
-                for (c, s, bone), near in zip(self.balls, self.near):
-                    br, bt = frames[bone]
-                    far, nn = self.depth((p - bt) @ br, c, s)
-                    p += (nn @ br.T) * np.maximum(near - far, 0)[..., None]
-            self.v = (p - x) / h
-            speed = np.linalg.norm(self.v, axis=2, keepdims=True)
-            self.v *= np.minimum(1, 6 / np.maximum(speed, 1e-6))
-            self.x = p
-            t_ += h
-        self.goal = goal
+            for (c, s), (br, bt), near in walls:
+                q = ((p - bt) @ br - c) / s
+                k = np.sqrt((q * q).sum(2))
+                deep = near - (k - 1) * s.min()
+                hit = deep > 0
+                if hit.any():
+                    p[hit] += (unit(q[hit] / s) @ br.T) * deep[hit][:, None]
+            v = (p - x) / h
+            v *= np.minimum(1, 6 / np.sqrt(np.maximum((v * v).sum(2, keepdims=True), 1e-9)))
+            x = p
+        self.x[on], self.v[on] = x, v
         if knob["keep"] > 0 and self.grab is not None:                    # 빗은 모양을 기억한다
-            back = (self.x - t) @ r
             g = np.unique(self.grab[0])
-            self.home[g] += (back[g] - self.home[g]) * min(1, dt * 5 * knob["keep"]) * soft[g]
-        self.turn = turn
+            back = (self.x[g] - t) @ turn
+            self.home[g] += (back - self.home[g]) * min(1, dt * 5 * knob["keep"]) * np.maximum(self.free[g][..., None], .15)
 
     def sheet(self):
         """그래픽 카드에 보낼 표: 자리와 두께, 바깥 방향."""
