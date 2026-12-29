@@ -18,7 +18,7 @@ from .rig import skeleton, stand
 FILE = Path(__file__).parent / "clothes.npz"
 
 
-def drape(p, x, skin, gap, bones_at, seconds, hold=None, want=None, still=1.2, soft=(0, 4e-7, 6e-6), damp=1.6, tell=""):
+def drape(p, x, skin, gap, bones_at, seconds, hold=None, want=None, hem=None, still=1.2, soft=(0, 4e-7, 2.5e-5), damp=1.6, tell=""):
     """x 에서 시작해 seconds 동안 늘어뜨린다. bones_at(k) 는 k(0~1) 때의 뼈대. hold 는 want 를 따라가는 정도."""
     s = Solver(p.n, p.pairs, p.rest, p.sort, soft)
     h, steps = 1 / 600, int(seconds * 600)
@@ -41,6 +41,8 @@ def drape(p, x, skin, gap, bones_at, seconds, hold=None, want=None, still=1.2, s
         s.pull(q, h)
         if hold is not None:
             q += (aim - q) * hold[:, None]
+        if hem is not None:                                            # 밑단은 높이만 붙든다
+            q[hem, 1] += (aim[hem, 1] - q[hem, 1]) * .05
         at = skin.follow(q, at)
         n = skin.n[at]
         deep = gap - np.einsum("ij,ij->i", q - skin.x[at], n)
@@ -143,10 +145,30 @@ def sew(cut=CUT, tell=False):
     hold[ids] = step(0, 4, np.arange(len(ids)))[:, None] * .10
     want = np.zeros((kn.n, 3))
     want[ids] = goal
+    # 소맷부리는 손목에, 밑단은 골반 위에 걸린다. 그 사이에서 남는 옷감이 접혀 주름이 된다
+    cuffs = []
+    for _, name, s in ((0, "sleeveL", 1), (0, "sleeveR", -1)):
+        ring = next(i for n, i, _, _ in kn.panels if n == name)[SLEEVE:]
+        a, far = np.linspace(0, 2 * np.pi, ring.shape[1]), np.linspace(.462, .532, len(ring))[:, None]
+        r = .0315 - .002 * np.linspace(0, 1, len(ring))[:, None]
+        q = np.stack([np.broadcast_to(far * s, ring.shape), 1.296 - r * np.cos(a), .002 + r * np.sin(a)], -1)
+        cuffs.append((ring, q, names.index("left" + "LowerArm" if s > 0 else "rightLowerArm")))
+        hold[ring] = .04
+    for k in (0, 1):
+        ring = kn.panels[k][1][:4]
+        y = 1.012 + kn.panels[k][2][:4, :, 1]
+        want[ring] = np.stack([np.zeros(ring.shape), y, np.zeros(ring.shape)], -1)
+    hem = np.unique(np.concatenate([kn.panels[k][1][:4].ravel() for k in (0, 1)]))
+
+    def aim(k):
+        b = bones(k)
+        for ring, q, i in cuffs:
+            want[ring] = q @ b[i, :, :3].T + b[i, :, 3]
+        return want
     gap = np.full(kn.n, cut["knit"]["gap"])
     gap[kn.panels[0][1][:12]] = gap[kn.panels[1][1][:12]] = .012       # 치마 위로 겹치는 자리
     gap[ids[len(ids) // 2:]] = .013
-    x, at = drape(kn, x, skin, gap, bones, 5.0, hold, lambda k: want, still=2.0, tell="니트" if tell else "")
+    x, at = drape(kn, x, skin, gap, bones, 5.0, hold, aim, hem=hem, still=2.0, tell="니트" if tell else "")
     out["knit"] = x
     return out
 

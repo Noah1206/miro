@@ -10,7 +10,7 @@ import numpy as np
 from .mesh import normals, split, step, unit, weld
 
 CUT = dict(
-    knit=dict(width=.545, shoulder=.40, below=.205, armhole=.185, slope=.030, neck=.165, scoop=.042, back=.012, rib=.86, sleeve=.445, upper=.355, lower=.265, cuff=.172, collar=.118, gap=.0065),
+    knit=dict(width=.575, shoulder=.40, below=.262, armhole=.185, slope=.030, neck=.165, scoop=.042, back=.012, rib=.80, sleeve=.312, upper=.360, lower=.262, cuff=.178, collar=.118, gap=.0065),
     skirt=dict(waist=.705, hip=.95, hem=1.42, long=.560, top=1.050, gap=.004),
 )
 C, NECK, LOW, HIGH, SLEEVE, CUFF = 60, 18, 21, 21, 51, 9          # 칸 수. 거친 그물(3칸에 하나)과 맞도록 모두 3의 배수
