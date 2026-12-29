@@ -485,7 +485,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         if (!on) return
         void refreshProfile()   // 12/23 헤더의 무료권 티켓을 바로 띄운다
         // 12/28 사용자: 토스트 대신 팝업으로 — 이 화면은 곧 넘어가므로 화면 묶음 틀의 팝업(components/carbon-pass-popup)에 신호만 보낸다.
-        if (mode === 'create' || draft) window.dispatchEvent(new CustomEvent(CARBON_PASS_EVENT))
+        // 12/29: 이번 저장이 '공개'일 때만 — 무료권을 가진 사람이 새 작품을 비공개로 만들어도 '작품 공개 완료!'가 떴다(서버 답은 무료권이 있는지만 알려 준다).
+        if ((mode === 'create' || draft) && form.get('isPublic') === 'on') window.dispatchEvent(new CustomEvent(CARBON_PASS_EVENT))
       }).catch(() => {})
       let to = returnTo && form.get('intent') === 'draft' ? returnTo : destination
       if (trying && creationId) {
