@@ -425,6 +425,18 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   ].filter(([empty]) => empty).map(([, label]) => label as string), [name, personality, startingContext, hashtagCount, castMode, cast])
   const canSubmit = missing.length === 0
   const missingToTry = missing.filter(label => label !== '해시태그')   // 대화해 보기에는 태그가 필요 없다
+  // 12/29 게시가 막히면 빠진 첫 항목이 있는 탭을 열고 그 칸으로 데려간다 — 첫 화면의 세 칸을 채운 사람은 '해시태그'가 어느 탭에 있는지 몰랐다.
+  // 항목 → [탭, 칸 이름]. 칸 이름이 없는 항목(추가한 캐릭터·해시태그)은 탭까지만. 포커스는 PC 에서만 — 휴대폰은 키보드가 아래쪽 안내를 가린다.
+  const goMissing = () => {
+    const at: Record<string, [CreateTab, string?]> = { '이름': ['profile', 'name'], '캐릭터 소개': ['profile', 'characterIntro'], '추가한 캐릭터의 이름·소개': ['profile'], '첫 장면': ['intro', 'startingContext'], '해시태그': ['settings'] }
+    const [next, field] = at[missing[0] ?? ''] ?? ['profile']
+    openTab(next)
+    requestAnimationFrame(() => {
+      const el = field ? formRef.current?.querySelector<HTMLElement>(`[name="${field}"]`) : null
+      if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (desktop) el.focus({ preventScroll: true }) }
+      else if (next !== tab) window.scrollTo({ top: 0, behavior: 'smooth' })   // 탭이 바뀌면 '다음'(StepNav)처럼 맨 위로 — 해시태그는 등록 탭 맨 위에 있다
+    })
+  }
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (pendingRef.current) return
@@ -505,7 +517,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
       <form ref={formRef} data-basic={basic || undefined} onSubmit={submit} noValidate onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) e.preventDefault() }} className="stack" style={{ gap: 0 }}>
 
         <CreateHeader tab={tab} onTab={openTab} hidden={hiddenTabs} experienceType={experienceType} canSubmit={canSubmit}
-          onBlocked={() => { if (basic) showAll(); toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })) }} canDraft={!!name.trim()} pending={pending}
+          onBlocked={() => { if (basic) showAll(); goMissing(); toast(t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })) }} canDraft={!!name.trim()} pending={pending}
           missingHint={canSubmit ? t('공개 게시') : t('아직 필요: {items}', { items: missing.map(label => t(label)).join(' · ') })}
           buttons={mode === 'edit' && !draft ? 'save' : 'create'} closeHref={closeHref}
           onLeave={e => { const entries = unsaved(); if (entries) { e.preventDefault(); setLeaving({ photos: hadNewPhotos(entries) }) } }} />
