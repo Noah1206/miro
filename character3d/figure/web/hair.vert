@@ -40,9 +40,9 @@ void main() {
   float loose = o0.w > .5 ? 1. : .35, root = smoothstep(0., .12, t);
   vec3 p = c.xyz + o * max(c.w, .0) * v * mix(1., uStrand.w, root);
   // 가닥마다 조금씩 다르게 휘고, 곱슬이면 다발째 말린다
-  float turn = aTuft.z * 40. + t * 34. , curl = uStrand.z * .011 * loose * smoothstep(.12, .6, t);
+  float turn = aSeat.x * 1.7 + sin(aTuft.z * 40.) * .7 + t * 15., curl = uStrand.z * .010 * loose * smoothstep(.12, .6, t);
   p += curl * (side * cos(turn) + o * sin(turn));
-  along = normalize(along + curl * 42. * (o * cos(turn) - side * sin(turn)));
+  along = normalize(along + curl * 38. * (o * cos(turn) - side * sin(turn)));
   float wob = (.0009 + .0060 * uFray.x * stray * (rnd(7.) + .3)) * root * (.4 + .8 * t) * mix(.55, 1., loose);
   p += wob * (side * sin(t * (5. + 9. * rnd(2.)) + 6.28 * rnd(3.)) + o * (.35 + .65 * sin(t * (4. + 8. * rnd(4.)) + 6.28 * rnd(5.))));
   float thin = smoothstep(1.0, .72, t) * .85 + .15;

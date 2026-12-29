@@ -93,7 +93,7 @@ function draw(data) {
   const show = (d) => {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, textures[d.bump || spec.images[0]]);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, textures[d.art]);
-    gl.uniform1i(u.uKind, d.kind); gl.uniform3fv(u.uColor, d.color); gl.uniform3fv(u.uInk, d.ink); gl.uniform2fv(u.uGrain, d.grain);
+    gl.uniform1i(u.uKind, d.kind); gl.uniform1f(u.uNear, d.near); gl.uniform3fv(u.uColor, d.color); gl.uniform3fv(u.uInk, d.ink); gl.uniform2fv(u.uGrain, d.grain);
     gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_INT, d.first * 4);
   };
   // 1. 해가 보는 깊이

@@ -78,7 +78,7 @@ def build() -> dict:
             deltas.append(d)
         art = part["art"]
         draws.append(dict(name=name, art=art, bump=part.get("bump"), grain=part.get("grain", (1, 0)), kind=part["kind"], color=part.get("color", (1, 1, 1)), ink=INK.get(art, (0, 0, 0)),
-                          line=0 if part.get("clear") or part.get("hard") else WIDTH.get(art, 0), clear=bool(part.get("clear")), both=bool(part.get("both")),
+                          line=0 if part.get("clear") or part.get("hard") else WIDTH.get(art, 0), near=.009 if art == "knit" else 0, clear=bool(part.get("clear")), both=bool(part.get("both")),
                           casts=part["kind"] not in (3, 4, 5, 6), first=first, count=int(f.size), start=start, stop=start + len(p)))
         points.append(v)
         index.append((f + start).astype(np.uint32).ravel())
@@ -86,13 +86,13 @@ def build() -> dict:
         start += len(p)
     morph = np.concatenate(deltas, 1)
     # 방: 인물을 둘러싼 둥근 벽
-    a, y = np.meshgrid(np.linspace(0, 2 * np.pi, 49), np.linspace(3.4, -.6, 9))
+    a, y = np.meshgrid(np.linspace(0, 2 * np.pi, 49), np.linspace(7.0, -.6, 9))
     p = np.stack([3.6 * np.sin(a), y, 3.6 * np.cos(a)], -1)
     wall = np.zeros(p.shape[0] * p.shape[1], POINT)
-    wall["p"], wall["n"], wall["uv"], wall["c"] = p.reshape(-1, 3), (0, 1, 0), np.stack([a / (2 * np.pi), (3.4 - y) / 4], -1).reshape(-1, 2), 255
+    wall["p"], wall["n"], wall["uv"], wall["c"] = p.reshape(-1, 3), (0, 1, 0), np.stack([a / (2 * np.pi), np.clip((3.4 - y) / 4, 0, 1)], -1).reshape(-1, 2), 255
     wall["w"][:, 0], wall["j"][:, 0] = 255, len(names)
     f = grid(p)
-    draws.insert(0, dict(name="room", art="room", bump=None, grain=(1, 0), kind=10, color=(1, 1, 1), ink=(0, 0, 0), line=0, clear=False, both=True, casts=False, first=first, count=int(f.size), start=start, stop=start + len(wall)))
+    draws.insert(0, dict(name="room", art="room", bump=None, grain=(1, 0), kind=10, color=(1, 1, 1), ink=(0, 0, 0), line=0, near=0, clear=False, both=True, casts=False, first=first, count=int(f.size), start=start, stop=start + len(wall)))
     points.append(wall)
     index.append((f + start).astype(np.uint32).ravel())
     first += f.size
@@ -103,7 +103,7 @@ def build() -> dict:
     v["p"], v["n"], v["uv"], v["c"] = np.stack([x, 0 * x, z], -1).reshape(-1, 3), (0, 1, 0), np.stack([x, z], -1).reshape(-1, 2) / 1.0, 255
     v["w"][:, 0] = 255
     f = grid(np.stack([x, 0 * x, z], -1))
-    draws.append(dict(name="floor", art="floor", bump=None, grain=(1, 0), kind=9, color=(1, 1, 1), ink=(0, 0, 0), line=0, clear=True, both=True, casts=False, first=first, count=int(f.size), start=start, stop=start + 81))
+    draws.append(dict(name="floor", art="floor", bump=None, grain=(1, 0), kind=9, color=(1, 1, 1), ink=(0, 0, 0), line=0, near=0, clear=True, both=True, casts=False, first=first, count=int(f.size), start=start, stop=start + 81))
     points.append(v)
     index.append((f + start).astype(np.uint32).ravel())
     v = np.concatenate(points)

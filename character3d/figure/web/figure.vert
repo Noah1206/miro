@@ -19,7 +19,7 @@ uniform int uMorphPoints;
 uniform vec4 uPoke[2];                  // 누른 자리와 당긴 만큼
 uniform mat4 uView, uLightView;
 uniform vec3 uEye;
-uniform float uSwell, uTall;
+uniform float uSwell, uNear;
 uniform int uPass;                      // 0 그리기, 1 외곽선, 2 그림자
 out vec3 vAt, vNormal;
 out vec2 vUv;
@@ -27,6 +27,7 @@ out vec4 vPaint, vLit;
 
 void main() {
   vec3 p = aAt + aFold * uFold, n = normalize(aNormal + aCrease * 2. * uFold);
+  p += n * max(-dot(aFold, n) * uFold, 0.) * .7;                  // 깊은 골이 몸속으로 파고들지 않게
   if (gl_VertexID < uMorphPoints)
     for (int k = 0; k < 12 && uFaces[k].y != 0.; k++) {
       int i = int(uFaces[k].x) * uMorphPoints + gl_VertexID;
@@ -48,5 +49,5 @@ void main() {
   vLit = uLightView * vec4(vAt + vNormal * 0.004, 1);
   if (uPass == 2) { gl_Position = uLightView * vec4(vAt, 1); return; }
   if (uPass == 1) vAt += vNormal * uSwell * aPaint.y * clamp(distance(uEye, vAt), 0.3, 2.5);
-  gl_Position = uView * vec4(vAt, 1);
+  gl_Position = uView * vec4(vAt + normalize(uEye - vAt) * uNear, 1);      // 겉옷은 속옷감보다 조금 앞에 그린다
 }
