@@ -369,19 +369,33 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   const refreshSnap = () => { if (formRef.current) setSnap((prev) => { if (prev) [prev.photo, ...prev.gallery].forEach(url => { if (url?.startsWith('blob:')) URL.revokeObjectURL(url) }); return snapshot(formRef.current!) }) }
   const openTab = (next: CreateTab) => {
     if (next === 'preview' || next === 'voice') refreshSnap()   // 목소리 탭의 주인공 카드에 지금 사진을 보이려고
-    if (next !== tab) trail.current.push(tab)
+    if (next !== tab) {
+      depth.current++
+      // Next 의 상태(__NA·트리)를 그대로 품어야 뒤로 갈 때 새로고침되지 않는다. 주소는 그대로.
+      window.history.pushState({ ...window.history.state, createTab: next, createDepth: depth.current }, '')
+    }
     setTab(next)
   }
-  // 12/29 사용자: 위의 < 는 바로 나가지 않고 만들기 안에서 직전에 보던 탭으로 — 더 돌아갈 탭이 없을 때만 나간다. PC 에는 미리보기 탭이 없어 건너뛴다.
-  const trail = useRef<CreateTab[]>([])
-  const stepBack = () => {
-    let back = trail.current.pop()
-    while (back && (back === tab || (desktop && back === 'preview'))) back = trail.current.pop()
-    if (!back) return false
-    if (back === 'preview' || back === 'voice') refreshSnap()
-    setTab(back); window.scrollTo({ top: 0 })
-    return true
+  // 12/29 사용자: 위의 < 와 기기의 뒤로 가기 모두 만들기 안에서 직전에 보던 탭으로 — 탭을 옮길 때마다 방문 기록을 하나 쌓고, 뒤로 가면 그 기록의 탭을 연다. 더 돌아갈 탭이 없을 때만 나간다.
+  const depth = useRef(0)
+  const restoreTab = useRef<(next: CreateTab) => void>(() => {})
+  restoreTab.current = next => {
+    const to = desktop && next === 'preview' ? 'profile' : next
+    if (to === 'preview' || to === 'voice') refreshSnap()
+    setTab(to); window.scrollTo({ top: 0 })
   }
+  useEffect(() => {
+    const first = tab
+    const onPop = (e: PopStateEvent) => {
+      const state = e.state as { createTab?: CreateTab; createDepth?: number } | null
+      depth.current = state?.createDepth ?? 0
+      restoreTab.current(state?.createTab ?? first)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const stepBack = () => { if (!depth.current) return false; window.history.back(); return true }
   // 데스크톱(10/28, 위프·베이비챗식): 왼쪽 폼 + 오른쪽 고정 미리보기. 미리보기는 탭이 아니라 늘 보이고, 고칠 때마다(0.6초 뒤) 새로 그린다.
   const [desktop, setDesktop] = useState(false)
   useEffect(() => {
