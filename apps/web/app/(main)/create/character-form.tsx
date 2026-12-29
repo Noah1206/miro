@@ -576,7 +576,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
                     <input type="hidden" name="title" value={title} />
                     <input type="hidden" name="personality" value={personality} />
                     <LabeledField label={t('캐릭터 소개')} required hint={`${experienceType === 'reality' ? `${t('작품 페이지에 보여요.')} ` : ''}${t('첫 줄은 카드에 걸리는 한 줄 소개가 돼요(40자). 그 아래에 외모·성격·말투·가치관·배경 이야기를 자유롭게 적어 주세요. AI는 여기 적힌 대로 연기해요.')}`}>
-                      <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={basic ? 5 : 10} />
+                      {/* 12/29 사용자: 입력칸이 너무 높다 — 전체 화면의 소개 칸 10줄(약 244px)을 참고 화면의 소개 칸과 같은 6줄(약 150px)로. 세 칸 첫 화면은 5줄 그대로. */}
+                      <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={basic ? 5 : 6} />
                     </LabeledField>
                     {/* 12/26 사용자 승인: 소개는 작품 페이지에 공개되므로 숨길 글은 여기에. AI 에는 '유저는 모른다'는 지시와 함께 실린다(engine context.ts). */}
                     {i.secret !== undefined && <div data-more><LabeledField label={t('AI만 보는 설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.')}>
