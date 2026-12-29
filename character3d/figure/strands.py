@@ -41,7 +41,7 @@ def round_ear(p, half):
 def comb(parts) -> dict:
     """묶음의 뼈대 선에서 길잡이와 가닥의 씨앗을 뽑는다."""
     rng = np.random.default_rng(3)
-    rest, out, deep, free, sort, seeds, weight = [], [], [], [], [], [], []
+    rest, out, deep, free, sort, brow, seeds, weight = [], [], [], [], [], [], [], []
     for name, part in parts.items():
         if "line" not in part:
             continue
@@ -64,6 +64,7 @@ def comb(parts) -> dict:
             deep.append(h * max(round_, .3))
             free.append(loose)
             sort.append(kind)
+            brow.append(.3 if name.startswith("tuck") else 0)                    # 이마에서 난다는 표시: 뿌리를 가늘고 옅게 그린다
         weight.append(long * (w.mean() + .006) * (1.0 if kind == 0 else 2.6 if kind == 1 else 1.7))
         seeds.append((base, kind, long))
     count = np.round(np.array(weight) / np.sum(weight) * STRANDS).astype(int)
@@ -77,7 +78,7 @@ def comb(parts) -> dict:
         rows.append(np.stack([np.full(n, base), (u + 1) / 2 * (ROWS - 1), v, size, (cu[near] + 1) / 2 * (ROWS - 1), cv[near], near / tufts + rng.uniform(0, .02, n), rng.uniform(0, 1, n)], 1))
     seeds = np.concatenate(rows).astype(np.float32)
     rng.shuffle(seeds)                                                   # 앞에서부터 잘라도 고르게 줄어든다
-    return dict(rest=np.array(rest), out=np.array(out), deep=np.array(deep), free=np.array(free), sort=np.array(sort), seeds=seeds)
+    return dict(rest=np.array(rest), out=np.array(out), deep=np.array(deep), free=np.array(free), sort=np.array(sort), brow=np.array(brow), seeds=seeds)
 
 
 class Hair:
@@ -86,6 +87,7 @@ class Hair:
     def __init__(self, given):
         self.home = given["rest"].copy()                                 # 빗은 모양(머리에 붙은 좌표). 손으로 바꿀 수 있다
         self.out, self.deep, self.free, self.sort = given["out"], given["deep"], given["free"], given["sort"]
+        self.mark = given["sort"] + given["brow"]
         self.x, self.v = self.home.copy(), np.zeros_like(self.home)
         self.goal = self.home.copy()
         self.grab = None
@@ -184,5 +186,5 @@ class Hair:
         o = o * c + np.cross(v, o) + v * (v * o).sum(2, keepdims=True) / np.maximum(1 + c, .05)
         a = np.empty((len(self.x), 2, POINTS, 4), np.float32)
         a[:, 0, :, :3], a[:, 0, :, 3] = self.x, self.deep
-        a[:, 1, :, :3], a[:, 1, :, 3] = o, self.sort[:, None]
+        a[:, 1, :, :3], a[:, 1, :, 3] = o, self.mark[:, None]
         return a.reshape(-1, POINTS, 4)

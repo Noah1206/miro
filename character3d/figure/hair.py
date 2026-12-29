@@ -71,7 +71,7 @@ def cap():
     phi = np.linspace(-np.pi, np.pi, 72, endpoint=False)                       # 0 이 얼굴 쪽
     # 머리선까지의 각도(정수리에서): 이마는 M 자, 관자놀이와 귀 앞으로 내려간다
     front = np.abs(phi)
-    end = np.interp(front, [0, .10, .35, .62, .95, 1.25, 1.55, 1.9, 2.4, np.pi], [.98, .96, 1.02, 1.22, 1.52, 1.80, 1.95, 2.50, 2.66, 2.70])
+    end = np.interp(front, [0, .10, .35, .62, .95, 1.25, 1.55, 1.9, 2.4, np.pi], [.93, .91, .94, 1.12, 1.50, 1.80, 1.95, 2.50, 2.66, 2.70])
     rows = []
     for k in np.linspace(0, 1, 26):
         t = end * k
@@ -182,15 +182,16 @@ def build(face):
     p = np.stack([.063 * np.sin(b) * np.sin(a), 1.458 + .062 * np.cos(b), -.020 + .056 * np.sin(b) * np.cos(a)], -1)
     out["nape"] = dict(p=p.reshape(-1, 3), f=grid(p, True), uv=np.full((800, 2), .5), s=np.zeros(800), m={}, bone="head", art="skin", kind=0)
     # 머리끈
-    t = np.linspace(0, 2 * np.pi, 20, endpoint=False)
+    t = np.linspace(0, 2 * np.pi, 60, endpoint=False)
     axis = unit(main[1] - main[0])
     x = unit(np.cross(axis, [0, 0, 1]))
     y = np.cross(axis, x)
     rows = []
     for h, rad in ((-.010, .010), (-.009, .0185), (-.003, .021), (.003, .021), (.009, .0185), (.010, .010)):
+        rad = (rad * (1 + .07 * np.cos(t * 10 + h * 90)))[:, None]           # 고무줄에 모인 천의 주름
         rows.append(TIE + axis * (.010 + h) + rad * (np.cos(t)[:, None] * x + np.sin(t)[:, None] * y))
     p = np.stack(rows)
-    out["tie"] = dict(p=p.reshape(-1, 3), f=grid(p, True), uv=np.zeros((120, 2)), s=np.zeros(120), m={}, bone="head", art="plain", kind=1, color=(.03, .03, .035))
+    out["tie"] = dict(p=p.reshape(-1, 3), f=np.asarray(grid(p, True))[:, ::-1], uv=np.zeros((360, 2)), s=np.zeros(360), m={}, bone="head", art="plain", kind=1, color=(.085, .070, .078))
     for part in out.values():
         part.setdefault("art", "hair")
         part.setdefault("kind", 2)

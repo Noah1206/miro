@@ -24,7 +24,7 @@ void rail(int row, float s, out vec4 at, out vec3 along) {        // 길잡이�
 }
 void main() {
   float t = float(gl_VertexID >> 1) / uFray.w, sgn = float(gl_VertexID & 1) * 2. - 1.;
-  float s = (rnd(9.) * rnd(9.) * (texelFetch(uGuides, ivec2(0, int(aSeat.x) * 2 + 1), 0).w > .5 ? .085 : .035) * (1. - t) + t * min(aSeat.w * uFray.y, 1.)) * float(textureSize(uGuides, 0).x - 1);
+  float s = (rnd(9.) * (texelFetch(uGuides, ivec2(0, int(aSeat.x) * 2 + 1), 0).w > .2 ? .075 : .035 * rnd(9.)) * (1. - t) + t * min(aSeat.w * uFray.y, 1.)) * float(textureSize(uGuides, 0).x - 1);
   float grip = uStrand.y * smoothstep(.0, .85, t);                // 끝으로 갈수록 다발로 뭉친다
   float stray = step(1. - .16 * uFray.x, rnd(1.));
   float u = mix(aSeat.y, aTuft.x, grip * (1. - stray)), v = mix(aSeat.z, aTuft.y, grip * .8 * (1. - stray));
@@ -40,14 +40,15 @@ void main() {
   float loose = o0.w > .5 ? 1. : .35, root = smoothstep(0., .12, t);
   vec3 p = c.xyz + o * max(c.w, .0) * v * mix(1., uStrand.w, root);
   // 가닥마다 조금씩 다르게 휘고, 곱슬이면 다발째 말린다
-  float turn = aSeat.x * 1.7 + sin(aTuft.z * 40.) * .7 + t * 15., curl = uStrand.z * .010 * loose * smoothstep(.12, .6, t);
+  float turn = aSeat.x * 1.7 + sin(aTuft.z * 40.) * .7 + t * 15., curl = uStrand.z * (o0.w > .5 && o0.w < 1.5 ? .0045 : .010) * loose * smoothstep(.12, .6, t);
   p += curl * (side * cos(turn) + o * sin(turn));
   along = normalize(along + curl * 38. * (o * cos(turn) - side * sin(turn)));
   float wob = (.0009 + .0060 * uFray.x * stray * (rnd(7.) + .3)) * root * (.4 + .8 * t) * mix(.55, 1., loose);
   p += wob * (side * sin(t * (5. + 9. * rnd(2.)) + 6.28 * rnd(3.)) + o * (.35 + .65 * sin(t * (4. + 8. * rnd(4.)) + 6.28 * rnd(5.))));
   float thin = smoothstep(1.0, .72, t) * .85 + .15;
+  if (o0.w > .2 && o0.w < 1.5) thin *= mix(.25, 1., smoothstep(0., .07, t));      // 이마의 뿌리는 가늘게 돋는다
   float wide = uStrand.x * (.7 + .6 * rnd(6.)) * thin, least = uFray.z * distance(uEye, p) * .5;
-  vHair = vec4(t, v, aTuft.w, clamp(.55 + .8 * wide / least, .55, 1.));
+  vHair = vec4(t, v, aTuft.w, clamp(.55 + .8 * wide / least, .55, 1.) * (o0.w > .2 && o0.w < 1.5 ? smoothstep(-.012, .035, t) : 1.));
   if (uPass == 2) { wide *= 2.6; vec3 w = normalize(cross(along, vec3(uLightView[0][2], uLightView[1][2], uLightView[2][2]))); gl_Position = uLightView * vec4(p + w * sgn * wide, 1); return; }
   vec3 face = normalize(cross(along, uEye - p));
   p += face * sgn * max(wide, least);

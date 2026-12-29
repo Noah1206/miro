@@ -68,6 +68,7 @@ class Touch:
         self.warm: dict[str, float] = {}
         self.said: dict[str, int] = {}
         self.quiet, self.hover, self.out = 0.0, "", []
+        self.over = None                                            # 누르지 않은 손이 마지막으로 지나간 자리
         face = m["parts"]["face"]
         self.face_p, self.face_f = face["p"], np.asarray(face["f"])
         self.ears = len(self.face_p) and np.abs(self.face_p[self.face_f].mean(1)[:, 0]) > .0755
@@ -196,11 +197,7 @@ class Touch:
             her.gaze, her.interest = np.clip(np.array([x, y - .15]), -1, 1), 1.0
             hand = self.hands.get(who)
             if hand is None:
-                hit = self.find(x, y)
-                name = hit[0] if hit else ""
-                if name != self.hover:
-                    self.hover = name
-                    self.out.append({"hand": "grab" if name in ("머리카락", "머리", "손") or name in FABRIC else "pointer" if name else "default"})
+                self.over = (x, y)                                  # 한 장면에 움직임이 여럿 와도 step 에서 한 번만 찾는다
                 return
             dx, dy = x - hand["at"][0], y - hand["at"][1]
             hand["at"] = (x, y)
@@ -265,6 +262,13 @@ class Touch:
     def step(self, dt):
         her = self.her
         self.quiet = max(0.0, self.quiet - dt)
+        if self.over and not self.hands:
+            hit = self.find(*self.over)
+            name = hit[0] if hit else ""
+            if name != self.hover:
+                self.hover = name
+                self.out.append({"hand": "grab" if name in ("머리카락", "머리", "손") or name in FABRIC else "pointer" if name else "default"})
+        self.over = None
         hair, cloth = [], []
         push, touch = np.zeros(3), np.zeros(3)
         her.reach = {"left": np.zeros(3), "right": np.zeros(3)}
