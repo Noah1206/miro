@@ -9,7 +9,7 @@ import { BONDING_CURVES, loreLimit, normalizeLore, parseRelationshipProfile } fr
 import type { ArchiveDoc, CharacterCommand, SceneExtra, UiComponent } from '@miro/db'
 import { searchNeedle } from '@/lib/search-params'
 import { isOwnImageUrl } from '@/lib/storage/own-url'
-import { pullImageCodes } from '@/lib/image-codes'
+import { dropImageCodes, pullImageCodes } from '@/lib/image-codes'
 export { MOODS } from '@/lib/genres'
 import { RELATIONS } from '@/lib/genres'
 /** 생각 5단계(10/28) 중 기본(low)보다 깊은 것만 저장한다. */
@@ -217,7 +217,7 @@ export function parseCharacterForm(form: FormData, expectedType?: 'chat' | 'real
     startingContext: orNull(s('startingContext')),
     ...(startingTime ? { startingTime } : {}),
     // 11/12 인트로 상태창은 기본 도입부 첫 줄에 싣는다(새 칸 없이 같은 JSON).
-    // 12/8 옮겨 온 인트로 속 이미지 코드({{img::x}} 등)는 저장할 때 그 줄의 사진으로 바꾼다.
+    // 12/8 옮겨 온 인트로 속 이미지 코드({{img::x}} 등)는 저장할 때 그 줄의 사진으로 바꾼다(12/29 사진이 아직 없는 코드는 글에 그대로 둔다).
     // 12/29 코드만 있던 줄이 빠질 수 있어서, 상태창·장면 정보는 코드를 바꾼 뒤의 첫 줄에 붙인다(빠지는 줄에 붙으면 같이 사라진다).
     sampleDialogue: [...introImageCodes(sampleDialogue, situationImages), ...introImageCodes(parseIntroDialogue(s('introDialogue') || '[]'), situationImages).map((e, n) => (n === 0 && s('introStatus').trim() ? { ...e, status: s('introStatus').trim().slice(0, 2000) } : e)), ...extraScenes(form, situationImages)],
     lore, loreLimit: loreLimit(Number(s('loreLimit') || NaN)),
@@ -393,13 +393,16 @@ export function normalizeUi(raw: unknown): UiComponent[] {
 /**
  * 12/8 인트로 줄의 이미지 코드 → 그 줄의 사진(image). 줄에 이미 사진이 있으면 코드만 지운다.
  * 12/29 코드만 있던 줄: 인트로 줄이고 사진을 찾았으면 사진만 있는 줄(글 '')로 남기고, 아니면 버린다 — 전엔 글 ' ' 로 저장해 다음 저장이 INTRO_INVALID 로 막혔다.
+ * 12/29 사진을 못 찾은 코드는 지우지 않고 그 줄에 둔다 — 옮겨온 작품은 사진을 올리기 전에 먼저 저장돼 코드가 전부 지워졌고, 나중에 그 코드로 사진을 올려도 이어질 자리가 없었다.
+ *   같은 코드의 사진을 올리고 다시 저장하면 여기서 사진으로 바뀐다. 남아 있는 코드는 보여 줄 때·AI 에게 줄 때 지운다(lib/image-codes dropImageCodes).
  */
-function introImageCodes<T extends { text: string; image?: string; purpose?: 'intro' }>(lines: T[], images: Array<{ image: string; code?: string; keywords?: string[] }>): T[] {
+function introImageCodes<T extends { text: string; image?: string; purpose?: 'intro' }>(lines: T[], images: Array<{ image: string; code?: string; keywords?: string[]; situation?: string }>): T[] {
   return lines.flatMap(l => {
-    const p = pullImageCodes(l.text, images)
+    const p = pullImageCodes(l.text, images, true)
     if (p.text === l.text) return [l]
     if (!p.text && !(l.purpose === 'intro' && isStoredImageUrl(l.image || p.urls[0]))) return []
-    return [{ ...l, text: p.text, ...(!l.image && p.urls[0] ? { image: p.urls[0] } : {}) }]
+    // 글이 코드뿐인 줄(남겨 둔 코드 포함)에는 우리 저장소의 사진만 붙인다 — 못 찾은 코드가 글에 남게 되면서 '외부 주소 코드 + 못 찾은 코드'만 적은 줄이 위의 주소 검사를 지나갔다.
+    return [{ ...l, text: p.text, ...(!l.image && p.urls[0] && (dropImageCodes(p.text) || isStoredImageUrl(p.urls[0])) ? { image: p.urls[0] } : {}) }]
   })
 }
 

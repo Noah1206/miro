@@ -1,4 +1,5 @@
 import { isStoredImageUrl } from './situation-images'
+import { dropImageCodes } from './image-codes'
 
 /** Intro entries share the existing JSON storage, with an explicit discriminator.
  * Unmarked legacy samples stay samples; they never become chat history implicitly.
@@ -57,11 +58,15 @@ export function parseIntroDialogue(raw: string): DialogueEntry[] {
 export function introMessages(sessionId: string, entries: readonly DialogueEntry[], opening?: string, opts: { scene?: string; userName?: string | null } = {}) {
   if (opening) return [{ sessionId, role: 'character' as const, kind: 'text' as const, content: opening, blocks: [], turnIndex: 0 }]
   // 11/8 사용자: 상황 설명 글 다음에 그 장면 사진
-  const turns = introDialogue(entries, opts.scene).flatMap((t) => [
-    // 12/29 사진만 있는 줄(글이 빈 줄)은 글 메시지를 만들지 않는다 — 대화방에 빈 말풍선이 생긴다.
-    ...(t.text.trim() ? [{ role: t.role, kind: 'text' as const, content: t.text }] : []),
-    ...(t.image ? [{ role: t.role, kind: 'photo' as const, content: t.image }] : []),
-  ])
+  const turns = introDialogue(entries, opts.scene).flatMap((t) => {
+    // 12/29 사진을 아직 안 올린 이미지 코드는 저장 글에 남아 있다(만들기 저장) — 대화방·AI 로 가는 글에서는 지운다. 코드뿐이던 줄은 아래에서 빈 줄로 건너뛴다.
+    const text = dropImageCodes(t.text)
+    return [
+      // 12/29 사진만 있는 줄(글이 빈 줄)은 글 메시지를 만들지 않는다 — 대화방에 빈 말풍선이 생긴다.
+      ...(text.trim() ? [{ role: t.role, kind: 'text' as const, content: text }] : []),
+      ...(t.image ? [{ role: t.role, kind: 'photo' as const, content: t.image }] : []),
+    ]
+  })
   const status = introDialogue(entries, opts.scene).find((t) => t.status)?.status
   const last = turns.map((t) => t.kind).lastIndexOf('text')
   return turns.map((t, index) => ({ sessionId, ...t, blocks: status && index === last ? [{ type: 'status', text: status }] : [], turnIndex: index - turns.length }))

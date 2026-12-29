@@ -3,6 +3,7 @@ import { bondingCurveOf, localIso, parseRelationshipProfile, type CharacterCore 
 import type { RecentMessage } from '@miro/engine'
 import { officialAi, officialSamples, officialStartingContext } from '@/lib/editorial/official-copy'
 import { photoMessageText } from '@/lib/messenger/photo-context'
+import { dropImageCodes } from '@/lib/image-codes'
 
 const OPEN_PARTS = '(작품 페이지에 싣지 않은 설정이다. 이 가운데 외모·직업·말투·관계처럼 만나면 아는 것은 평소대로 드러내고, 비밀·속마음·숨은 사연으로 적힌 것만 숨긴다.)'
 
@@ -27,7 +28,8 @@ export function characterContext(
     },
     worldRole: {
       socialPosition: c.socialPosition, startingContext: ai?.startingContext ?? officialStartingContext(c),
-      sampleDialogue: officialSamples(c, c.sampleDialogue), lore: c.lore, loreLimit: c.loreLimit,
+      // 12/29 사진을 아직 안 올린 이미지 코드는 저장 글에 남아 있다(만들기 저장) — 말투 예시로 AI 에게 줄 때는 지운다(글이 빈 줄은 엔진이 뺀다).
+      sampleDialogue: officialSamples(c, c.sampleDialogue).map(t => ({ ...t, text: dropImageCodes(t.text) })), lore: c.lore, loreLimit: c.loreLimit,
       ...(c.statusFormat ? { statusFormat: c.statusFormat } : {}), ...(c.stats.length ? { stats: c.stats } : {}), ...(c.endings.length ? { endings: c.endings } : {}), ...(c.ensembleCast?.length ? { cast: c.ensembleCast } : {}),
       ...(c.intimacy?.trim() ? { intimacy: c.intimacy } : {}),
       ...(c.rules?.trim() ? { rules: c.rules } : {}),

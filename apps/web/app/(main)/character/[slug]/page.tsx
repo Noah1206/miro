@@ -1,6 +1,7 @@
 import { officialDescription, officialEntry, officialIntro, officialSamples } from '@/lib/editorial/official-copy'
 import { features } from '@miro/config'
 import { introDialogue, introScenes, sampleDialogue, sceneOpening } from '@/lib/intro-dialogue'
+import { dropImageCodes } from '@/lib/image-codes'
 import { explicitText, VEILED_LINE } from '@/lib/explicit-text'
 import { isUnveilPhoto, safePhotos, veilSrc, VEILED_SRC } from '@/lib/unveil-photo'
 import { creatorName } from '@/lib/creator-name'
@@ -49,7 +50,8 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   // 12/8 자동 번역 — 보는 사람 언어(영·일·중)의 번역이 있으면 제목·한 줄 소개·소개를 그걸로.
   const lang = await getLanguage()
   const tr = stored && lang !== 'ko' ? stored.translations?.[lang as 'en' | 'ja' | 'zh'] : undefined
-  const c = stored ? { ...stored, ...(tr ? { name: tr.title || stored.name, tagline: tr.tagline || stored.tagline, personality: tr.description || stored.personality } : {}), sampleDialogue: [...officialIntro(stored, stored.sampleDialogue).filter(d => d.purpose === 'intro'), ...officialSamples(stored, stored.sampleDialogue)] } : null
+  // 12/29 사진을 아직 안 올린 이미지 코드는 저장 글에 남아 있다(만들기 저장) — 작품 화면에서는 지우고, 그래서 글이 빈 예시 줄은 뺀다(인트로 줄은 장면 정보가 붙어 있을 수 있어 아래 lines 에서 건너뛴다).
+  const c = stored ? { ...stored, ...(tr ? { name: tr.title || stored.name, tagline: tr.tagline || stored.tagline, personality: tr.description || stored.personality } : {}), sampleDialogue: [...officialIntro(stored, stored.sampleDialogue).filter(d => d.purpose === 'intro'), ...officialSamples(stored, stored.sampleDialogue)].map(d => ({ ...d, text: dropImageCodes(d.text) })).filter(d => d.text || d.purpose === 'intro') } : null
   if (!c) notFound()
   // 12/28 사용자: 19 인증 전에는 고정 작품의 화면을 막는다 — 안내와 인증 버튼만.
   if (await pinnedBlocked(c, user?.id ?? null)) return <AdultGate slug={slug} signedIn={!!user} />
@@ -100,7 +102,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
       label: scene || t('처음부터'),
       meta: [opening?.time ?? c.startingTime, opening?.location ?? c.worldLocation].filter(Boolean).join(' | '),
       context: editedDescription ? '' : !unveil && explicitText(opening?.context ?? c.startingContext) ? t(VEILED_LINE) : me(opening?.context ?? c.startingContext),
-      lines: introDialogue(c.sampleDialogue, scene).map((d) => ({
+      lines: introDialogue(c.sampleDialogue, scene).filter(d => d.text || d.image).map((d) => ({
         role: d.role === 'character' ? 'character' as const : 'narrator' as const,
         text: !unveil && explicitText(d.text) ? t(VEILED_LINE) : d.role === 'narrator' ? me(d.text) : d.text,
         ...(d.image ? { image: d.image } : {}),

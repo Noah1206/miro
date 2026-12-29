@@ -31,6 +31,13 @@ describe('intro dialogue', () => {
     expect(intro).toEqual([{ role: 'narrator', text: '', purpose: 'intro', image: img }, { role: 'character', text: '왔어.', purpose: 'intro' }])
     expect(introMessages('session', intro).map(m => [m.kind, m.content, m.turnIndex])).toEqual([['photo', img, -2], ['text', '왔어.', -1]])
   })
+  // 12/29 사진을 아직 안 올린 이미지 코드는 저장 글에 남는다(편집기에 보이게) — 대화방 인트로에서는 지우고, 코드뿐인 줄은 말풍선을 만들지 않는다.
+  it('strips leftover image codes from intro messages and skips a code-only line', () => {
+    const img = '/media/character-images/owner/a.jpg'
+    const intro = parseIntroDialogue(JSON.stringify([{ role: 'narrator', text: '{{img::rain}}' }, { role: 'character', text: '왔어? img:[smile]', image: img }, { role: 'narrator', text: '<<이미지>> door\n문이 닫힌다. {img:3}' }]))
+    expect(introDialogue(intro)[0]!.text).toBe('{{img::rain}}')
+    expect(introMessages('session', intro).map(m => [m.kind, m.content, m.turnIndex])).toEqual([['text', '왔어?', -3], ['photo', img, -2], ['text', '문이 닫힌다.', -1]])
+  })
   it('enforces per-message, total and count limits on the server', () => {
     const turn = { role: 'character', text: 'a'.repeat(500) }
     expect(parseIntroDialogue(JSON.stringify(Array(4).fill(turn)))).toHaveLength(4)

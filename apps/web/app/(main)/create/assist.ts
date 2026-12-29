@@ -7,6 +7,7 @@ import { AIBudgetDeniedError, buildMockDraft, CharacterDraft, createAI, generate
 import { requireUser } from '@/lib/auth'
 import { msg } from '@/lib/i18n'
 import { introDialogue } from '@/lib/intro-dialogue'
+import { dropImageCodes } from '@/lib/image-codes'
 import { resolveRpLLM } from '@/lib/simulation/mock-llm'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
 import { parseCharacterForm, TEST_CHAT_LIMIT } from './parse'
@@ -86,6 +87,8 @@ export async function testTurn(entries: Array<[string, string]>, history: TestTu
   if (!String(form.get('name') ?? '').trim()) form.set('name', '이름')
   let p: ReturnType<typeof parseCharacterForm>
   try { p = parseCharacterForm(form) } catch { return { error: msg('설정을 읽지 못했어요. 칸을 확인해 주세요.') } }
+  // 12/29 사진을 아직 안 올린 이미지 코드는 파싱한 글에 남는다(만들기 저장) — AI 에게 가는 말투 예시·인트로에서는 지우고, 그래서 글이 빈 줄은 뺀다.
+  p.character.sampleDialogue = p.character.sampleDialogue.map(t => ({ ...t, text: dropImageCodes(t.text) })).filter(t => t.text)
   const name = p.character.name
   const now = new Date()
   const character: CharacterCore = {
