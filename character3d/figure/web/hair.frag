@@ -21,10 +21,10 @@ void main() {
   vec3 sky = mix(vec3(.30, .235, .21), vec3(.56, .55, .60), n.y * .5 + .5) * uTone.y;
   vec3 c = base * (vec3(1., .93, .84) * sun * wrap * sqrt(max(1. - tl * tl, 0.)) * .95 + sky * 1.05);
   float jit = (fract(id * 31.7) - .5) * .16, th = dot(a, h), front = smoothstep(-.1, .55, dot(n, uSun));
-  c += vec3(.62, .74, .80) * lobe(th, .10 + jit, 130.) * .17 * uShine * sun * front;
+  c += vec3(.34, .72, .78) * lobe(th, .10 + jit, 130.) * .11 * uShine * sun * front * smoothstep(.75, .2, vHair.x);
   c += (base * 2.6 + .02) * lobe(th, -.12 + jit * 1.3, 34.) * .55 * uShine * sun * front;
   vec3 up = normalize(vec3(.15, .9, .35) + e * .6);                                   // 방의 부드러운 빛이 만드는 넓은 윤기
-  c += (base * 1.4 + vec3(.02, .028, .032)) * lobe(dot(a, up), .05 + jit, 40.) * .26 * uShine * uTone.y * clamp(dot(n, up) + .2, 0., 1.);
+  c += (base * 1.4 + vec3(.02, .028, .032)) * lobe(dot(a, up), .05 + jit, 40.) * .13 * uShine * uTone.y * clamp(dot(n, up) + .2, 0., 1.);
   vec3 lamp = normalize(vec3(.75, .35, -.6));
   float rim = pow(1. - clamp(dot(n, e), 0., 1.), 2.5) * smoothstep(-.2, .6, dot(n, lamp));
   c += (vec3(1., .72, .48) * .30 + base * 2.) * rim * uTone.z * .55;
