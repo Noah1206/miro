@@ -79,10 +79,20 @@ describeDb('home unveil consent and isolated conversations', () => {
     const runs = await Promise.all([createRoleplaySession(userId, c.id), createRoleplaySession(userId, c.id)])
     expect(new Set(runs.map(r => r.sessionId)).size).toBe(1)
   })
-  it('cannot enter an underage character in unveil', async () => {
+  it('cannot enter an underage character in unveil — the home toggle alone opens a normal room instead of failing', async () => {
     const userId = await owner(), c = await character(userId)
     await db.update(characters).set({ age: '16' }).where(eq(characters.id, c.id))
     await setHomeUnveilFor(userId, true)
-    await expect(createRoleplaySession(userId, c.id)).rejects.toThrow('UNVEIL_UNAVAILABLE')
+    await expect(createRoleplaySession(userId, c.id, { unveil: true })).rejects.toThrow('UNVEIL_UNAVAILABLE')
+    const room = await createRoleplaySession(userId, c.id)
+    expect((await db.select().from(roleplaySessions).where(eq(roleplaySessions.id, room.sessionId)))[0]).toMatchObject({ adultMode: false, adultSince: null })
+  })
+  it('opens a normal room for a work without an age (user works) when the home toggle is on', async () => {
+    const userId = await owner(), c = await character(userId)
+    await db.update(characters).set({ age: null }).where(eq(characters.id, c.id))
+    await setHomeUnveilFor(userId, true)
+    const room = await createRoleplaySession(userId, c.id)
+    expect((await db.select().from(roleplaySessions).where(eq(roleplaySessions.id, room.sessionId)))[0]).toMatchObject({ adultMode: false, adultSince: null })
+    expect((await createRoleplaySession(userId, c.id)).sessionId).toBe(room.sessionId)
   })
 })
