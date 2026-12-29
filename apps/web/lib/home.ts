@@ -7,6 +7,7 @@ import { adultCharacter, mentionsMinor } from '@miro/domain'
 import { and, desc, eq, gt, inArray, isNull, lt, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { db, characters, roleplaySessions, contactProfiles, users } from '@miro/db'
 import { adultVerified } from './adult-valid'
+import { mixAudience } from './mix-audience'
 import { listOfficials, type ExperienceType, type OfficialCard } from './characters'
 import { indexedDiscoveryEnabled, rankedPopularIds } from './search-index'
 import { searchGenres, searchNeedle } from './search-params'
@@ -242,11 +243,6 @@ export const homeCatalog = async (userId: string | null, filter: CardFilter = {}
   const hiddenAdult = raw.items.filter(c => !listed(c))
   return { ...(filter.audience ? page : { ...page, items: mixAudience(page.items) }), hiddenAdult }
 }
-/** 11/27 사용자: 홈·탐색에서 남성향 무리·여성향 무리로 나뉘지 않게 — 여성향을 남성향 사이에 고르게 끼운다(어느 정렬이든). 각 쪽 안의 순서(고정 작품·정렬)는 그대로. */
-/** 12/4 사용자: 여성향은 홈·탐색 위쪽에 나오지 않게 — 고르게 끼우던 것을 뒤집어 맨 뒤로(각 쪽 안의 순서는 그대로). */
-export function mixAudience<T extends { audience?: Audience | null }>(items: T[]): T[] {
-  return [...items.filter(c => c.audience !== 'female'), ...items.filter(c => c.audience === 'female')]
-}
 /** 12/11 사용자: 전체 홈은 여성향을 맨 뒤가 아니라 섞어서 — 단 너무 번갈지 않게 세 칸에 하나만 여성향(각 쪽 안의 순서는 그대로), 한쪽이 떨어지면 나머지를 잇는다.
  *  femaleFirst: 첫 칸을 여성향(남자 캐릭터)으로 — 12/11 사용자: 인기 랭킹 1위는 남자 한 명. */
 export function interleaveAudience<T extends { audience?: Audience | null }>(items: T[], femaleFirst = false, every = 3): T[] {
@@ -256,7 +252,7 @@ export function interleaveAudience<T extends { audience?: Audience | null }>(ite
   return out
 }
 /** 탐색·검색 결과의 첫 목록 — 서버에서 한 번 섞어 넘긴다(10/27). 화면에서 섞으면 서버 HTML 과 순서가 달라 그릴 때 어긋난다. */
-/** 12/4 사용자: 검색 결과도 섞되 여성향은 홈·탐색처럼 맨 뒤(mixAudience). */
+/** 12/4 사용자: 검색 결과도 섞는다. 12/29 여성향도 맨 뒤가 아니라 고르게(mixAudience). */
 export function shuffledCards<T extends { audience?: Audience | null }>(items: readonly T[]): T[] {
   const out = [...items]
   for (let index = out.length - 1; index > 0; index--) {

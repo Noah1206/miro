@@ -1,4 +1,5 @@
 'use client'
+import { mixAudience } from '@/lib/mix-audience'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
@@ -113,8 +114,7 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
           const other = Math.floor(Math.random() * (index + 1))
           ;[incoming.items[index], incoming.items[other]] = [incoming.items[other]!, incoming.items[index]!]
         }
-        // 12/4 사용자: 섞어도 여성향은 맨 뒤(홈·탐색과 같게, lib/home mixAudience).
-        incoming.items = [...incoming.items.filter(c => c.audience !== 'female'), ...incoming.items.filter(c => c.audience === 'female')]
+        incoming.items = mixAudience(incoming.items)   // 12/29 여성향도 고르게(탐색 첫 목록과 같게)
       }
       setResult({ key, page: incoming })
     } catch { if (!controller.signal.aborted) setFailed(true) }
