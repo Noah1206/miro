@@ -4,6 +4,10 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { installAIUsageSink } = await import('./lib/usage/ai-usage')
     installAIUsageSink()
+    if (process.env.MIRO_VOICE_FREE) {
+      const { keepVoiceOn } = await import('./lib/speech/keep-on')
+      setInterval(() => { void keepVoiceOn().catch(() => {}) }, 60_000).unref()
+    }
   }
 }
 

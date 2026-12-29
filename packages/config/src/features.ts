@@ -61,6 +61,8 @@ export const voiceFreeWindow = (now = Date.now()): { from: number; until: number
   return from < until && now < until ? { from, until, open: now >= from } : null
 }
 export const voiceFreeNow = (now = Date.now()): boolean => !!voiceFreeWindow(now)?.open
+/** 무료 시간 15분 전부터 끝까지 — 이동안 음성 서버를 켜 둔다(lib/speech/keep-on). */
+export const voiceKeepOn = (now = Date.now()): boolean => { const w = voiceFreeWindow(now); return !!w && now >= w.from - 15 * 60_000 }
 
 export function currentMode(): Mode {
   return process.env.MIRO_MODE === 'alpha' ? 'alpha' : 'production'

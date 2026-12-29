@@ -8,7 +8,8 @@ import { submitSpeech, speechFailure, quoteSpeech } from '@/lib/speech/http'
 import { speechAmount, speechCreditsEnabled } from '@/lib/speech/credits-policy'
 import { betaOn, spendBetaMinute } from '@/lib/speech/beta'
 import { spokenSegments, type SpokenSegment } from '@/lib/voice-text'
-import { feature, MIN_TURN_BALANCE, voiceFreeNow, voicePaused } from '@miro/config'
+import { holdVoiceServer } from '@/lib/speech/keep-on'
+import { feature, MIN_TURN_BALANCE, voiceFreeNow, voiceKeepOn, voicePaused } from '@miro/config'
 import { voiceColumns } from '@/lib/voice'
 import { segmentVoice, speechSource } from '@/lib/speech/access'
 import { takeUserQuota, takeVoiceWake } from '@/lib/usage/user-quota'
@@ -41,10 +42,7 @@ const voice = { lastUse: 0, lastBeat: 0, lastWarm: 0, homeUntil: 0, released: tr
 // 다시 쓰려고 글을 쓰기 시작하면 화면이 깨운다(immersive.tsx wake).
 const keepVoiceUntil = () => Math.min(Math.max(voice.lastBeat + 3 * MIN, voice.lastUse + 3 * MIN, voice.homeUntil), voice.lastUse + 10 * MIN)
 function holdVoice(active: boolean) {
-  const url = process.env.MIRO_VOICE_UPLOAD_URL?.replace(/\/$/, ''), key = process.env.MIRO_TTS_API_KEY
-  if (!url) return
-  void fetch(`${url}/hold?active=${active ? 1 : 0}`, { method: 'POST', headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(30_000) })
-    .then(r => { if (r.ok) voice.released = !active }).catch(() => {})
+  void holdVoiceServer(active).then(ok => { if (ok) voice.released = !active })
 }
 /** 깨우기·합성 요청 — home: 방 없이 홈에서 깨운 것. */
 function voiceUsed(home = false) {
@@ -65,6 +63,7 @@ function leaveVoice(userId: string) {
   setTimeout(() => {
     const now = Date.now()
     for (const [id, at] of listeners) if (now - at > 10 * MIN) listeners.delete(id)
+    if (voiceKeepOn(now)) return   // 12/29 무료 시간에는 듣던 사람이 나가도 끄지 않는다 — 다음 사람이 몇 분씩 기다리지 않게
     if (voiceInflight > 0 || [...listeners.values()].some(at => now - at < 3 * MIN)) return
     voice.lastBeat = 0; voice.lastUse = 0; voice.homeUntil = 0
     // 12/29 이미 놓았으면 부르지 않는다 — 베타가 없어 켜지 못한 사람이 스위치를 누르기만 해도(402 → 화면이 leave) /hold 가 꺼진 Modal 관리 서버를 2분씩 깨웠다.
@@ -104,6 +103,7 @@ const balanceLow = () => Response.json({ error: 'voice_balance_low' }, { status:
 const g = globalThis as { miroVoiceTimer?: ReturnType<typeof setInterval> }
 g.miroVoiceTimer ??= setInterval(() => {
   const now = Date.now()
+  if (voiceKeepOn(now)) return   // 켜 두는 일은 lib/speech/keep-on 이 한다
   if (now > keepVoiceUntil()) { if (!voice.released) holdVoice(false); return }
   // Modal 대기 상한이 20분이라, 듣는 방이 있는 동안 10분마다 한 번 깨워 꺼지지 않게.
   if (now - voice.lastWarm > 10 * MIN) { voice.lastWarm = now; void resolveTts()?.warm?.(AbortSignal.timeout(60_000))?.catch(() => {}) }

@@ -3207,6 +3207,7 @@
   "12/31 밤 11시~새벽 1시 음성 무제한 무료": "Free unlimited voice, Dec 31 11 PM–1 AM KST",
   "여기서 AI 모델을 바꿀 수 있어요.": "You can change the AI model here.",
   "모델마다 글솜씨와 한 번에 드는 알파가 달라요.": "Each model writes differently and costs a different amount of Alpha.",
+  "목소리를 준비하고 있어요. 조금 걸릴 수 있어요": "Getting the voice ready. This may take a moment",
   "목소리를 만들지 못했어요. 이번 답은 글로 보여 드려요": "Couldn't create the voice. Showing this reply as text",
   "남은 베타 {n}분": "{n} min of Beta left",
   "이 기기는 알림이 켜져 있어요": "Notifications are on for this device",

@@ -70,6 +70,20 @@ describe('authenticated committed dialogue to TTS', () => {
       expect(call.mock.calls.map(c => c[0])).toEqual(['http://voice.test/hold?active=1', 'http://voice.test/hold?active=0'])
     } finally { vi.unstubAllGlobals(); vi.useRealTimers() }
   })
+  it('keeps the server up when a listener leaves during the free hours, and from 15 minutes before', async () => {
+    vi.useFakeTimers(); vi.stubEnv('MIRO_VOICE_UPLOAD_URL', 'http://voice.test')
+    const call = vi.fn(async (_url: string) => new Response(null)); vi.stubGlobal('fetch', call)
+    const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString()
+    try {
+      vi.stubEnv('MIRO_VOICE_FREE', `${at(14)},${at(60)}`)
+      expect((await POST(req({ wake: true }))).status).toBe(204)
+      await POST(req({ leave: true })); await vi.advanceTimersByTimeAsync(2100)
+      expect(call.mock.calls.map(c => c[0])).toEqual(['http://voice.test/hold?active=1'])
+      vi.stubEnv('MIRO_VOICE_FREE', `${at(-60)},${at(-1)}`)
+      await POST(req({ leave: true })); await vi.advanceTimersByTimeAsync(2100)
+      expect(call.mock.calls.at(-1)![0]).toBe('http://voice.test/hold?active=0')
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers() }
+  })
   it('blocks even legacy synchronous requests before database or provider work when voice is deferred',async()=>{
     vi.stubEnv('MIRO_FEATURE_CHARACTER_VOICE','0')
     expect((await POST(req({part:0}))).status).toBe(404)

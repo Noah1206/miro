@@ -187,10 +187,15 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // notice — 방에 들어올 때·켤 때만 알린다(글을 쓰는 중에 충전 시트가 뜨지 않게, 그때는 보내기가 알린다).
   const alphaLow=useRef(false),freeModel=freeModels.includes(useChatModel().model),free_=useRef(freeModel);free_.current=freeModel
   const outOfAlpha=(notice:boolean)=>{alphaLow.current=true;if(!notice||alphaNoticed)return;alphaNoticed=true;toast(t('알파가 부족해 음성 모드를 멈췄어요. 베타는 줄지 않아요'));openRecharge()}
-  const sendWake=(notice=false)=>{lastWake.current=Date.now();void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId,free:free_.current}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta();else if(r.ok)setWoken(true)}).catch(()=>{})}
+  // 12/29 꺼진 서버를 켜는 동안(20초~몇 분) 아무 말이 없어 고장처럼 보였다 — 5초 안에 답이 없으면 한 번 알린다(켜져 있으면 3초 안에 온다). 첫 안내 시트가 떠 있으면 닫은 뒤에 — 토스트가 시트의 버튼을 덮는다.
+  const introSeen=()=>{try{return !wallet||localStorage.getItem(`miro:voice-intro:${wallet.userId}`)==='1'}catch{return true/* 저장소를 막은 브라우저는 시트가 없다 */}}
+  const waiting=useRef<ReturnType<typeof setInterval>>(undefined)
+  const sendWake=(notice=false)=>{lastWake.current=Date.now();clearInterval(waiting.current)
+    if(notice)waiting.current=setInterval(()=>{if(!introSeen())return;clearInterval(waiting.current);toast(t('목소리를 준비하고 있어요. 조금 걸릴 수 있어요'))},5_000)
+    void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId,free:free_.current}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta();else if(r.ok)setWoken(true)}).catch(()=>{}).finally(()=>clearInterval(waiting.current))}
   const wake=()=>{if(on&&!soon&&Date.now()-lastWake.current>120_000)sendWake()}
   // 11/24 사용자: 토글을 끄거나 브라우저를 닫으면 Modal 을 유지하지 않는다 — 끌 때·방을 나갈 때·탭을 닫을 때 서버에 알린다(탭이 닫히는 중에도 가도록 sendBeacon).
-  const leave=()=>{lastWake.current=0;const body=JSON.stringify({leave:true})
+  const leave=()=>{lastWake.current=0;clearInterval(waiting.current);const body=JSON.stringify({leave:true})
     try{if(!navigator.sendBeacon('/api/tts',new Blob([body],{type:'application/json'})))throw new Error('beacon')}
     catch{void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{})}}
   useEffect(()=>{
@@ -217,11 +222,11 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   },[on])
   // 12/25 '베타가 줄어요' 안내와 첫 켬 소개 창(room-menu)은 음성이 정말 시작될 때만 — 알파·베타가 모자라 멈춘 사람에게 '켜졌어요'가 같이 떴다. 채워서 이어지면 그때 뜬다.
   // 깨우기 응답(woken)은 음성 서버가 켜질 때까지 최대 60초 걸려, 화면이 아는 잔액으로 먼저 정한다. 429(2분에 한 번 제한)는 베타를 확인하지 않은 응답이라 '켜짐'으로 세지 않는다.
-  const started=on&&!soon&&(woken||!!wallet&&enoughAlpha&&wallet.beta?.minutes!==0)
+  const started=on&&!soon&&(woken||!!wallet&&enoughAlpha&&(wallet.beta?.free||wallet.beta?.minutes!==0))   // 12/29 무료 시간에는 베타 0 이어도 시작이다 — 빠져 있어 첫 안내가 최대 1분 뒤에 떠 읽던 글을 가렸다
   useEffect(()=>{if(!started||betaLeft===null||priceNoticed.current)return
     priceNoticed.current=true
     // 12/29 처음 켠 사람에게는 안내 시트(room-menu)가 같은 내용을 알린다 — 토스트가 그 시트의 '좋아요' 버튼을 덮었다.
-    try{if(wallet&&localStorage.getItem(`miro:voice-intro:${wallet.userId}`)!=='1')return}catch{/* 저장소를 막은 브라우저는 시트가 없다 */}
+    if(!introSeen())return
     toast(t('음성 모드는 켜 둔 1분마다 베타 1분이 줄어요 (남은 베타 {n}분)').replace('{n}',(wallet?.beta?.minutes??betaLeft).toLocaleString()))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[started,betaLeft])
