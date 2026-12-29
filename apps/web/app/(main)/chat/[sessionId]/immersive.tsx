@@ -187,15 +187,15 @@ export function ImmersiveProvider({ sessionId, media, portrait, children, initia
   // notice — 방에 들어올 때·켤 때만 알린다(글을 쓰는 중에 충전 시트가 뜨지 않게, 그때는 보내기가 알린다).
   const alphaLow=useRef(false),freeModel=freeModels.includes(useChatModel().model),free_=useRef(freeModel);free_.current=freeModel
   const outOfAlpha=(notice:boolean)=>{alphaLow.current=true;if(!notice||alphaNoticed)return;alphaNoticed=true;toast(t('알파가 부족해 음성 모드를 멈췄어요. 베타는 줄지 않아요'));openRecharge()}
-  // 12/29 꺼진 서버를 켜는 동안(20초~몇 분) 아무 말이 없어 고장처럼 보였다 — 5초 안에 답이 없으면 한 번 알린다(켜져 있으면 3초 안에 온다). 첫 안내 시트가 떠 있으면 닫은 뒤에 — 토스트가 시트의 버튼을 덮는다.
+  // 12/29 꺼진 서버를 켜는 동안(20초~몇 분) 아무 말이 없어 고장처럼 보였다 — 4초 안에 답이 없으면(켜져 있으면 3초 안에 온다) 위에서 내려오는 토스트로 짧게 한 번. 첫 안내 시트는 아래라 겹치지 않는다.
   const introSeen=()=>{try{return !wallet||localStorage.getItem(`miro:voice-intro:${wallet.userId}`)==='1'}catch{return true/* 저장소를 막은 브라우저는 시트가 없다 */}}
-  const waiting=useRef<ReturnType<typeof setInterval>>(undefined)
-  const sendWake=(notice=false)=>{lastWake.current=Date.now();clearInterval(waiting.current)
-    if(notice)waiting.current=setInterval(()=>{if(!introSeen())return;clearInterval(waiting.current);toast(t('목소리를 준비하고 있어요. 조금 걸릴 수 있어요'))},5_000)
-    void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId,free:free_.current}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta();else if(r.ok)setWoken(true)}).catch(()=>{}).finally(()=>clearInterval(waiting.current))}
+  const waiting=useRef<ReturnType<typeof setTimeout>>(undefined)
+  const sendWake=(notice=false)=>{lastWake.current=Date.now();clearTimeout(waiting.current)
+    if(notice)waiting.current=setTimeout(()=>toast(t('목소리를 준비하고 있어요. 조금 걸릴 수 있어요'),'voice'),4_000)
+    void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({wake:true,sessionId,free:free_.current}),keepalive:true}).then(r=>{if(r.status===409)outOfAlpha(notice);else alphaLow.current=false;if(r.status===402)outOfBeta();else if(r.ok)setWoken(true)}).catch(()=>{}).finally(()=>clearTimeout(waiting.current))}
   const wake=()=>{if(on&&!soon&&Date.now()-lastWake.current>120_000)sendWake()}
   // 11/24 사용자: 토글을 끄거나 브라우저를 닫으면 Modal 을 유지하지 않는다 — 끌 때·방을 나갈 때·탭을 닫을 때 서버에 알린다(탭이 닫히는 중에도 가도록 sendBeacon).
-  const leave=()=>{lastWake.current=0;clearInterval(waiting.current);const body=JSON.stringify({leave:true})
+  const leave=()=>{lastWake.current=0;clearTimeout(waiting.current);const body=JSON.stringify({leave:true})
     try{if(!navigator.sendBeacon('/api/tts',new Blob([body],{type:'application/json'})))throw new Error('beacon')}
     catch{void fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{})}}
   useEffect(()=>{
