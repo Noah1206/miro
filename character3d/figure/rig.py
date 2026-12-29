@@ -106,7 +106,8 @@ class Figure:
             goal[self.m["moods"].index(k)] = v
         self.matrix = self.bones()
         frames = {n: (self.matrix[self.i[b], :, :3].astype(float), self.matrix[self.i[b], :, 3].astype(float)) for n, b in (("head", "head"), ("neck", "neck"), ("chest", "upperChest"))}
-        self.hair.step(dt, frames, self.knob)
+        for _ in range(max(1, round(min(dt, 1.5) / .04))):
+            self.hair.step(min(dt, .04), frames, self.knob)
         self.face += (goal - self.face) * (1 - math.exp(-12 * dt))
 
     def frame(self) -> bytes:
@@ -124,6 +125,6 @@ class Figure:
         box[2, 3] = -4 / 2.5
         light = box @ m
         head = np.concatenate([self.camera.view.T.ravel(), light.T.ravel(), self.camera.eye, sun, [.92 * k["bright"], .78 * k["glow"], k["rim"], 1], faces.ravel(),
-                               [.00017 * k["thick"], k["clump"], k["curl"], k["volume"]], [k["fray"], k["long"], 2 * math.tan(math.radians(15)), 0],
+                               [.00022 * k["thick"], k["clump"], k["curl"], k["volume"]], [k["fray"], k["long"], 2 * math.tan(math.radians(15)), 0],
                                np.array([.068, .046, .048]) * k["dye"], [k["shine"], k["bright"] ** .5], np.array([0, 0, 0, 1, 0, 0, 0, 0])])
         return np.concatenate([head, self.matrix.ravel(), self.hair.sheet().ravel(), [k["many"], .115, .085, .07]]).astype(np.float32).tobytes()

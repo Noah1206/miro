@@ -92,7 +92,7 @@ class Hair:
         turn = r
         self.t += dt
         n = max(1, min(6, math.ceil(dt / .009)))
-        h = dt / n
+        h = min(dt / n, .012)
         rod = np.diff(self.home, axis=1) @ turn.T
         long = np.linalg.norm(rod, axis=2, keepdims=True)
         across = np.diff(self.home.reshape(-1, ROWS, POINTS, 3), axis=1) @ turn.T

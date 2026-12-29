@@ -47,7 +47,7 @@ void main() {
   p += wob * (side * sin(t * (5. + 9. * rnd(2.)) + 6.28 * rnd(3.)) + o * (.35 + .65 * sin(t * (4. + 8. * rnd(4.)) + 6.28 * rnd(5.))));
   float thin = smoothstep(1.0, .72, t) * .85 + .15;
   float wide = uStrand.x * (.7 + .6 * rnd(6.)) * thin, least = uFray.z * distance(uEye, p) * .5;
-  vHair = vec4(t, v, aTuft.w, clamp(wide / least, .12, 1.));
+  vHair = vec4(t, v, aTuft.w, clamp(.30 + .9 * wide / least, .3, 1.));
   if (uPass == 2) { wide *= 2.6; vec3 w = normalize(cross(along, vec3(uLightView[0][2], uLightView[1][2], uLightView[2][2]))); gl_Position = uLightView * vec4(p + w * sgn * wide, 1); return; }
   vec3 face = normalize(cross(along, uEye - p));
   p += face * sgn * max(wide, least);
