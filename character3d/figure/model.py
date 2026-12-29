@@ -6,11 +6,14 @@ from pathlib import Path
 import numpy as np
 
 from . import hair, paint, strands
+from .cloth import Skin
+from .rig import skeleton, stand
+from .wear import Wardrobe
 from .body import Body
 from .head import EYE_Y, K, Head
 from .mesh import grid, normals
 
-POINT = np.dtype([("p", "<f4", 3), ("n", "<f4", 3), ("uv", "<f4", 2), ("j", "u1", 4), ("w", "u1", 4), ("c", "u1", 4)])
+POINT = np.dtype([("p", "<f4", 3), ("n", "<f4", 3), ("uv", "<f4", 2), ("j", "<u2", 4), ("w", "u1", 4), ("c", "u1", 4), ("fold", "<f4", 3), ("calm", "i1", 4)])
 INK = dict(face=(.30, .13, .11), skin=(.30, .13, .11), hair=(.07, .045, .05), knit=(.28, .22, .19), skirt=(.02, .02, .025), plain=(.02, .02, .02))
 WIDTH = dict(face=.0011, skin=.0010, hair=.0008, knit=.0011, skirt=.0011, plain=.0009)
 
@@ -24,7 +27,13 @@ def build() -> dict:
     base = Files(base)
     head, body = Head(base), Body(base)
     joints, parents, names = base["joints"].astype(float), list(base["parents"]), list(base["bones"])
-    parts = dict(body.parts(), **head.parts(), **hair.build(head))
+    pose = skeleton(stand(0), joints, parents, names)[0][:-1].astype(float)
+    middle = body.p[body.f].mean(1)
+    skin = Skin(body.p, body.f[(body.g != 3) & (np.abs(middle[:, 0]) < .56)], body.w)
+    with np.load(Path(__file__).parent / "clothes.npz") as f:
+        wear = Wardrobe({k: f[k] for k in f.files}, body, skin, pose)
+    many = len(names) + 1                                   # 뼈 다음에 움직이지 않는 뼈 하나, 그다음이 옷의 마디
+    parts = dict(body.parts(), **wear.parts, **head.parts(), **hair.build(head))
     guides = strands.comb(parts)
     parts = {k: v for k, v in parts.items() if "line" not in v}
     # 눈의 뼈는 새 눈동자의 자리로
@@ -45,7 +54,12 @@ def build() -> dict:
             n = normals(p, f)
         v = np.zeros(len(p), POINT)
         v["p"], v["n"], v["uv"] = p, n, part["uv"]
-        if "w" in part:
+        if "n" in part:
+            v["n"] = part["n"]
+        if "w4" in part:
+            j, w = part["j4"] + many, part["w4"]
+            v["fold"], v["calm"][:, :3] = part["fold"], np.round((v["n"] - part["calm"]) * 63)
+        elif "w" in part:
             w = np.pad(part["w"], ((0, 0), (0, len(names) - part["w"].shape[1])))
             j = np.argsort(-w, 1)[:, :4]
             w = np.take_along_axis(w, j, 1)
@@ -54,7 +68,7 @@ def build() -> dict:
             j[:, 0] = names.index(part["bone"])
             w = np.eye(4)[np.zeros(len(p), int)]
         w = np.round(w / w.sum(1, keepdims=True) * 255).astype(int)
-        w[:, 0] += 255 - w.sum(1)
+        w[np.arange(len(w)), w.argmax(1)] += 255 - w.sum(1)
         v["j"], v["w"] = j, w
         v["c"] = 255
         if part["m"]:
@@ -98,4 +112,4 @@ def build() -> dict:
     v["p"][-81:, 1] = low
     ears = head.ear
     images = paint.everything(parts["face"])
-    return dict(points=v, index=np.concatenate(index), draws=draws, morph=morph, moods=moods, joints=joints, parents=parents, names=names, images=images, floor=float(low), hair=guides, ears=ears, eye_y=EYE_Y)
+    return dict(points=v, index=np.concatenate(index), draws=draws, morph=morph, moods=moods, joints=joints, parents=parents, names=names, images=images, floor=float(low), hair=guides, wear=wear, ears=ears, eye_y=EYE_Y)

@@ -30,7 +30,7 @@ class Server(plain.Server):
             blobs.append(data)
             at += len(data)
         her = Figure(m)
-        spec = dict(points=places["points"], index=places["index"], strands=places["strands"], guides=[m["hair"]["rest"].shape[1], len(m["hair"]["rest"]) * 2], morph=dict(at=places["morph"], rows=size, count=d.shape[0], points=d.shape[1]), bones=len(m["names"]) + 1,
+        spec = dict(points=places["points"], index=places["index"], strands=places["strands"], guides=[m["hair"]["rest"].shape[1], len(m["hair"]["rest"]) * 2], morph=dict(at=places["morph"], rows=size, count=d.shape[0], points=d.shape[1]), bones=len(m["names"]) + 1 + len(m["wear"].x0),
                     draws=[{k: v for k, v in e.items() if k not in ("start", "stop")} for e in m["draws"]], images=list(m["images"]), uniforms=her.uniforms, sharp=sharp, moods=list(MOODS),
                     knobs=[dict(name=n, items=[dict(zip(("key", "label", "min", "max", "value"), k)) for k in items]) for n, items in KNOBS])
         self.files = {"/spec.json": json.dumps(spec).encode(), "/model.bin": b"".join(blobs)}

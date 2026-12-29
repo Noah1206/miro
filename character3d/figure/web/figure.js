@@ -26,9 +26,9 @@ gl.useProgram(her.program);
 // 모델: 한 번만 올린다
 const put = (kind, [from, size]) => { gl.bindBuffer(kind, gl.createBuffer()); gl.bufferData(kind, new Uint8Array(bytes, from, size), gl.STATIC_DRAW); };
 put(gl.ARRAY_BUFFER, spec.points);
-const S = 44, F = gl.FLOAT, B = gl.UNSIGNED_BYTE;
-[[0, 3, F, 0], [1, 3, F, 12], [2, 2, F, 24], [4, 4, B, 36], [5, 4, B, 40]].forEach(([slot, n, type, from]) => { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, n, type, type === B, S, from); });
-gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3, 4, B, S, 32);
+const S = 64, H = gl.UNSIGNED_SHORT, F = gl.FLOAT, B = gl.UNSIGNED_BYTE;
+[[0, 3, F, 0], [1, 3, F, 12], [2, 2, F, 24], [4, 4, B, 40], [5, 4, B, 44], [6, 3, F, 48], [7, 3, gl.BYTE, 60]].forEach(([slot, n, type, from]) => { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, n, type, type !== F, S, from); });
+gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3, 4, H, S, 32);
 put(gl.ELEMENT_ARRAY_BUFFER, spec.index);
 const strands = gl.createVertexArray(), SEG = 34;                // 가닥의 씨앗: 가닥마다 한 줄, 모양은 hair.vert 가 만든다
 gl.bindVertexArray(strands); put(gl.ARRAY_BUFFER, spec.strands);

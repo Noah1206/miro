@@ -25,7 +25,7 @@ def even(line, n):
 
 def round_ear(p, half):
     """귀를 덮는 길잡이를 귀 위와 뒤로 돌린다. 원본에서 귀는 머리카락 밖에 나와 있다."""
-    mid, size = np.array([1.487, -.018]), np.array([.026, .022]) + half * .9
+    mid, size = np.array([1.487, -.018]), np.array([.026, .022]) + half * .4
     d = (p[:, 1:] - mid) / size
     d[:, 1] = np.minimum(d[:, 1], .35 * np.maximum(d[:, 0], 0))                  # 앞으로는 보내지 않는다
     r = np.linalg.norm(d, axis=1)
@@ -64,7 +64,7 @@ def comb(parts) -> dict:
             deep.append(h * max(round_, .3))
             free.append(loose)
             sort.append(kind)
-        weight.append(long * (w.mean() + .006) * (1.0 if kind == 0 else 1.5 if kind == 1 else 1.7))
+        weight.append(long * (w.mean() + .006) * (1.0 if kind == 0 else 2.6 if kind == 1 else 1.7))
         seeds.append((base, kind, long))
     count = np.round(np.array(weight) / np.sum(weight) * STRANDS).astype(int)
     rows = []

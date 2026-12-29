@@ -9,6 +9,9 @@ layout(location=2) in vec2 aUv;
 layout(location=3) in uvec4 aJoint;
 layout(location=4) in vec4 aWeight;
 layout(location=5) in vec4 aPaint;      // 가려진 정도, 외곽선 굵기, 정점 색 두 칸
+layout(location=6) in vec3 aFold;       // 천의 주름: 매끈한 면에서 튀어나온 만큼
+layout(location=7) in vec3 aCrease;     // 주름이 기울인 법선
+uniform float uFold;
 uniform sampler2D uBones;               // 한 줄에 뼈 하나: 3x4 행렬
 uniform sampler2D uMorphs;
 uniform vec2 uFaces[12];                // 지금 쓰는 표정만: 번호, 세기
@@ -23,7 +26,7 @@ out vec2 vUv;
 out vec4 vPaint, vLit;
 
 void main() {
-  vec3 p = aAt;
+  vec3 p = aAt + aFold * uFold, n = normalize(aNormal + aCrease * 2. * uFold);
   if (gl_VertexID < uMorphPoints)
     for (int k = 0; k < 12 && uFaces[k].y != 0.; k++) {
       int i = int(uFaces[k].x) * uMorphPoints + gl_VertexID;
@@ -39,7 +42,7 @@ void main() {
   }
   vec4 h = vec4(p, 1);
   vAt = vec3(dot(a, h), dot(b, h), dot(c, h));
-  vNormal = normalize(vec3(dot(a.xyz, aNormal), dot(b.xyz, aNormal), dot(c.xyz, aNormal)));
+  vNormal = normalize(vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)));
   vUv = aUv;
   vPaint = aPaint;
   vLit = uLightView * vec4(vAt + vNormal * 0.004, 1);
