@@ -145,13 +145,20 @@ for (const group of spec.knobs) {
   }
   $("knobs").append(box);
 }
-for (const m of spec.moods) {
-  const b = document.createElement("button");
-  b.textContent = m; b.type = "button"; b.setAttribute("aria-pressed", m === spec.moods[0]);
-  b.onclick = () => { for (const o of $("moods").children) o.setAttribute("aria-pressed", o === b); tell("mood", m); };
-  $("moods").append(b);
+function row(id, names, key, first, value = (n) => n) {        // 하나만 고르는 단추 줄
+  const pick = (n) => { for (const o of $(id).children) o.setAttribute("aria-pressed", o.textContent === n); };
+  for (const n of names) {
+    const b = document.createElement("button");
+    b.textContent = n; b.type = "button"; b.onclick = () => { pick(n); tell(key, value(n)); };
+    $(id).append(b);
+  }
+  pick(first);
+  return pick;
 }
-$("reset").onclick = () => { for (const [key, [input, show, value]] of Object.entries(inputs)) { input.value = value; show(); tell(key, value); } $("moods").firstChild.click(); queue.push(["home", 0, 0, 0]); };
+row("views", ["얼굴", "상반신", "전신"], "view", "상반신");
+const pose = row("poses", ["편하게", "쉿"], "hush", "편하게", (n) => n === "쉿");
+row("moods", spec.moods, "mood", spec.moods[0]);
+$("reset").onclick = () => { for (const [key, [input, show, value]] of Object.entries(inputs)) { input.value = value; show(); tell(key, value); } $("moods").firstChild.click(); $("views").children[1].click(); queue.push(["home", 0, 0, 0]); };
 $("fold").onclick = () => { const shut = document.body.classList.toggle("shut"); $("fold").setAttribute("aria-expanded", !shut); };
 if (innerWidth < 760) $("fold").click();
 
@@ -164,6 +171,7 @@ line.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.say) { say.textContent = m.say; say.classList.add("on"); clearTimeout(hush); hush = setTimeout(() => say.classList.remove("on"), 2600); }
   if (m.hand) canvas.style.cursor = m.hand;
+  if ("hush" in m) pose(m.hush ? "쉿" : "편하게");
   if (m.set) { const [input, show] = inputs[m.set[0]]; input.value = m.set[1]; show(); }
 };
 line.onclose = () => { $("wait").textContent = "파이썬 프로그램이 멈췄습니다. 터미널에서 다시 실행한 뒤 새로 고쳐 주세요."; $("wait").hidden = false; };

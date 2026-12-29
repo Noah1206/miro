@@ -26,7 +26,7 @@
   button { font: inherit; color: inherit; background: none; cursor: pointer; border: 1px solid var(--line); border-radius: 5px; padding: 6px 11px; }
   button:hover { border-color: rgb(255 255 255 / .4); } button[aria-pressed=true] { background: var(--gold); color: #23150c; border-color: var(--gold); }
   :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  #moods { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  h2 { font-size: 14px; margin: 0 0 6px; } .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
   fieldset { border: 0; padding: 0; margin: 0 0 16px; } legend { padding: 0; font-weight: 600; margin-bottom: 4px; }
   fieldset label { display: grid; grid-template-columns: 88px 1fr 40px; gap: 8px; align-items: center; min-height: 32px; }
   fieldset span { color: var(--dim); font-size: 13px; } input[type=range] { width: 100%; accent-color: var(--gold); margin: 0; }
@@ -42,8 +42,8 @@
 <div id="say" role="status"></div>
 <aside>
   <button id="fold" type="button" aria-expanded="true">조정</button>
-  <header><span id="fps"></span><h1>윤미경</h1><p>머리·볼·코·귀·머리카락·손을 만져 보세요. 손은 잡아서 내릴 수 있고, 빈 곳을 끌면 360도 돌려 봅니다.</p></header>
-  <div id="scroll"><div id="moods" role="group" aria-label="표정"></div><div id="knobs"></div></div>
+  <header><span id="fps"></span><h1>윤미경</h1><p>머리카락과 소매, 옷깃을 잡아당겨 보세요. 얼굴과 손도 만질 수 있고, 빈 곳을 끌면 360도 돌아갑니다.</p></header>
+  <div id="scroll"><h2>보기</h2><div id="views" class="row" role="group" aria-label="보기"></div><h2>자세</h2><div id="poses" class="row" role="group" aria-label="자세"></div><h2>표정</h2><div id="moods" class="row" role="group" aria-label="표정"></div><div id="knobs"></div></div>
   <footer><span></span><button id="reset" type="button">처음 값으로</button></footer>
 </aside>
 <script type="module" src="figure.js"></script>

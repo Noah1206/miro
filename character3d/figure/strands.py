@@ -89,6 +89,7 @@ class Hair:
         self.x, self.v = self.home.copy(), np.zeros_like(self.home)
         self.goal = self.home.copy()
         self.grab = None
+        self.first = self.home.copy()
         self.awake = 0.0
         self.near = []
         for c, r, bone in ((MIDDLE, SIZE - .006, "head"), ((0, 1.40, -.012), (.050, .085, .052), "neck"), ((0, 1.22, -.004), (.165, .185, .118), "chest"), ((.10, 1.335, -.012), (.11, .045, .055), "chest"), ((-.10, 1.335, -.012), (.11, .045, .055), "chest")):
@@ -168,6 +169,10 @@ class Hair:
             g = np.unique(self.grab[0])
             back = (self.x[g] - t) @ turn
             self.home[g] += (back - self.home[g]) * min(1, dt * 5 * knob["keep"]) * np.maximum(self.free[g][..., None], .15)
+
+    def reset(self):
+        self.home = self.first.copy()
+        self.awake = 1.2
 
     def sheet(self):
         """그래픽 카드에 보낼 표: 자리와 두께, 바깥 방향."""

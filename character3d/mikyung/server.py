@@ -29,7 +29,7 @@ def png(image: np.ndarray) -> bytes:
 
 
 class Server:
-    web = WEB
+    web, figure, touch = WEB, Mikyung, Touch          # figure/server.py 가 바꿔 끼운다
 
     def __init__(self, sharp: float = 1.0, given: str | None = None):
         self.model = model.load(given)
@@ -91,8 +91,8 @@ class Server:
             writer.close()
 
     async def live(self, reader, writer) -> None:
-        her = Mikyung(self.model)
-        hand = Touch(her)
+        her = self.figure(self.model)
+        hand = self.touch(her)
         last = time.perf_counter()
         while True:
             code, data = await self.receive(reader)

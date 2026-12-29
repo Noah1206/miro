@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
 
 import numpy as np
@@ -11,12 +10,13 @@ from mikyung import server as plain
 
 from . import model
 from .rig import KNOBS, MOODS, Figure
+from .touch import Touch
 
 WEB = Path(__file__).parent / "web"
 
 
 class Server(plain.Server):
-    web = WEB
+    web, figure, touch = WEB, Figure, Touch
 
     def __init__(self, sharp: float = 1.0, given: str | None = None):
         m = self.model = model.build()
@@ -35,36 +35,6 @@ class Server(plain.Server):
                     knobs=[dict(name=n, items=[dict(zip(("key", "label", "min", "max", "value"), k)) for k in items]) for n, items in KNOBS])
         self.files = {"/spec.json": json.dumps(spec).encode(), "/model.bin": b"".join(blobs)}
         self.files.update({"/%s.png" % k: plain.png(v) for k, v in m["images"].items()})
-
-    async def live(self, reader, writer) -> None:
-        her = Figure(self.model)
-        last = time.perf_counter()
-        while True:
-            code, data = await self.receive(reader)
-            if code == 8:
-                return
-            if code == 9:
-                self.send(writer, 10, data)
-            if code != 1:
-                continue
-            ask = json.loads(data)
-            her.camera.size = tuple(max(1, int(v)) for v in ask["size"])
-            for event in ask["on"][:200]:
-                if event[0] == "set":
-                    if event[1] == "mood" and event[2] in MOODS:
-                        her.mood = event[2]
-                    elif event[1] in her.camera.goal:
-                        her.camera.goal[event[1]] = float(event[2])
-                    elif event[1] == "hush":
-                        her.hush = bool(event[2])
-                    elif event[1] in her.knob:
-                        her.knob[event[1]] = float(event[2])
-            now = time.perf_counter()
-            dt, last = ask.get("dt") or now - last, now
-            her.step(min(dt, .05) if not ask.get("dt") else dt)
-            self.send(writer, 2, her.frame())
-            await writer.drain()
-
 
 async def run(host, port, sharp, given=None, ready=None):
     await plain.run(host, port, sharp, given, ready, Server)
