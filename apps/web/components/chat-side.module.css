@@ -72,6 +72,8 @@
 @media (min-width: 768px) { :global(.app-shell):has(.mainNav) :global([data-desktop-header] > nav) { display: none; } }
 /* 12/16 사용자: 바로가기 줄은 배너 위(본문)로 돌아가고, 위 헤더엔 검색창만 — 1280 부터 보인다(사이드바 오른쪽 끝부터). */
 @media (min-width: 1280px) { :global(.app-shell):has(.mainNav) :global([data-desktop-header] > form) { display: flex; } }  /* 12/23 1280 아래는 펼친 사이드바 때문에 검색창 자리가 없어 돋보기로(home.module.css 와 같은 값) */
+/* 12/29 로그인 전에는 홈 말고는 오른쪽 도구(돋보기)가 없어, 768~1279 폭에서 검색이 아예 사라졌다 — 도구가 없는 화면은 자리가 있으니 검색창을 그대로 둔다. */
+@media (min-width: 768px) { :global(.app-shell):has(.mainNav):not(:has(:global([data-header-tools]))) :global([data-desktop-header] > form) { display: flex; flex: 0 1 clamp(300px, 100vw - 1000px, 520px); min-width: 180px; } }
 .navRow { display: flex; align-items: center; gap: 14px; min-height: 52px; /* 12/23 사용자: 더 높게 44 → 52 */ padding: 9px 14px; box-sizing: border-box; border-radius: 12px; color: var(--color-text-tertiary); /* 12/16 사용자: 더 옅은 회색 */ font-size: 16px; /* 12/16 사용자: 15 → 16 */ font-weight: 500; /* 12/16 사용자: 라이트하게 700 → 500 */ text-decoration: none; transition: color .15s, background .15s; }
 /* 12/16 사용자: 메뉴 줄 글씨(17 → 15)·아이콘(22 → 19)은 한 단계 작게 — 만들기 버튼은 그대로. */
 .navRow > svg { flex: none; width: 19px; height: 19px; }

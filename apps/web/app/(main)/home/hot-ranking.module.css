@@ -85,3 +85,6 @@
   /* 12/12 사용자: 창이 좁아져 넷째 카드가 잘릴 정도가 되면 옆으로 넘기지 않는다 — 들어가는 칸 수만큼만 놓고 그 칸들이 폭을 꽉 채우며 커지고, 나머지 카드는 아랫줄로 내려간다(본문 최대 폭에서 4칸). */
   .section .pager { grid-template-columns: repeat(auto-fill, minmax(min(260px, 45%), 1fr)); overflow: visible; }  /* 12/17 본문 양옆 여유로 폭이 줄어 한 줄 칸 수가 줄지 않게 280 → 260 */
 }
+/* 12/29 사용자: PC 는 창 폭과 상관없이 한 줄에 무조건 4개(폭에 따라 2·3·5개로 바뀌던 것) — 칸이 줄면 카드가 작아지고 글자도 한 단계 작게. */
+@media (min-width: 768px) { .section .pager { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 768px) and (max-width: 1279px) { .name { font-size: 16px; } .blurb, .creator, .stats { font-size: 13px; } .rank { font-size: 30px; } }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import { characterImageSources, ownImagePath, type ImageSize } from '@/lib/character-image'
+import styles from './character-visual.module.css'
 
 // 12/22 주소 계산은 서버 화면도 쓰게 lib/character-image 로 — 기존 가져오기(이 파일에서)는 그대로 된다.
 export { characterImageSources, ownImagePath }
@@ -31,20 +32,26 @@ export function CharacterPhoto({ src, alt, size, sizes, width, height, loading =
  * 호출부가 characters.images[0]에서 대표 사진을 정한다.
  * (Supabase Storage 의 공개 URL, 만들기에서 올린 사진).
  */
-export function CharacterVisual({ name, accent, slug, photo, photos, active = 0, onPhotoReady, ratio = '4 / 5', size = 'thumbnail', loading = 'lazy', shared = true, scrim = true, className, style }: {
+export function CharacterVisual({ name, accent, slug, photo, photos, active = 0, onPhotoReady, ratio = '4 / 5', size = 'thumbnail', loading = 'lazy', shared = true, scrim = true, whole = false, className, style }: {
   name: string; accent: string | null; slug: string
   /** 대표 사진 경로. 없으면 글자 자리표시. */
   photo?: string | null
   /** 11/6: 카드 자동 넘김 — 사진을 겹쳐 두고 active 장만 보인다(src 를 바꾸면 새로 받는 동안 깜빡였다). */
   photos?: string[]; active?: number; onPhotoReady?: (i: number) => void
-  ratio?: string; size?: ImageSize; loading?: 'eager' | 'lazy'; shared?: boolean; scrim?: boolean; className?: string; style?: React.CSSProperties
+  ratio?: string; size?: ImageSize; loading?: 'eager' | 'lazy'; shared?: boolean; scrim?: boolean; className?: string
+  /** 12/29 PC 에서 그림을 자르지 않고 전부 보인다 — 표지 비율이 1:1·4:5·2:3 으로 달라 그림 속 제목이 잘렸다. 남는 가장자리는 같은 그림을 흐리게 채운다. 휴대폰은 그대로. */
+  whole?: boolean; style?: React.CSSProperties
 }) {
+  const shown = photos?.[active] ?? photo
   return (
-    <div aria-hidden="true" className={className} style={{
+    <div aria-hidden="true" className={`${whole ? styles.whole : ''} ${className ?? ''}`.trim() || undefined} style={{
       position: 'relative', aspectRatio: ratio, width: '100%', overflow: 'hidden', borderRadius: 'var(--radius-lg)',
       background: 'var(--color-surface-1)',
       viewTransitionName: shared ? `hero-${slug}` : undefined, ...style,
     }}>
+      {whole && shown && <div className={styles.backdrop}>
+        <CharacterPhoto key={shown} src={shown} alt="" size={size} loading={loading} sizes="(max-width: 600px) 50vw, 320px" width={880} height={1168} />
+      </div>}
       {photos && photos.length > 1 ? photos.map((src, i) => (
         <CharacterPhoto key={src} src={src} alt="" size={size} loading={loading}
           sizes={size === 'detail' ? '(max-width: 768px) 100vw, 720px' : '(max-width: 600px) 50vw, 320px'}

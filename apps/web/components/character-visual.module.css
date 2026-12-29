@@ -1,0 +1,7 @@
+/* 12/29 표지를 자르지 않고 전부 보이기(PC) — 그림은 상자 안에 다 들어가게, 남는 자리는 같은 그림을 흐리게. */
+.backdrop { display: none; }
+@media (min-width: 768px) {
+  .whole > img { object-fit: contain !important; object-position: center !important; }
+  .backdrop { display: block; position: absolute; inset: 0; overflow: hidden; }
+  .backdrop img { position: absolute; inset: -8%; width: 116%; height: 116%; max-width: none; object-fit: cover; filter: blur(14px); }
+}

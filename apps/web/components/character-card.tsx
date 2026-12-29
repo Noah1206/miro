@@ -63,7 +63,7 @@ export function CharacterCard({ c, still, ratio = '2 / 3' }: { c: CardCharacter;
         style={{ display: 'block', minWidth: 0 }}>
         {/* 11/4: 사진 원본 비율(4:5)대로였다. 11/20 사용자: 홈·탐색·목록 모두 정사각형 그리드로(위아래가 잘린다). */}
         <div style={{ position: 'relative', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
-          <CharacterVisual name={c.name} accent={c.accentA} slug={slug} photo={photo} photos={photos} active={active} onPhotoReady={onPhotoReady} ratio={ratio} scrim={false} />
+          <CharacterVisual name={c.name} accent={c.accentA} slug={slug} photo={photo} photos={photos} active={active} onPhotoReady={onPhotoReady} ratio={ratio} scrim={false} whole />
           {/* 11/10 사용자: 흐림은 수위 있는 표지가 보일 때만 — 넘어간 다른 사진엔 안 씌운다 */}
           {c.coverUnveil && photo === c.images[0] && <UnveilCover veiled={c.veiled} label="언베일" hideLabel bleed />}
           {/* 11/21 사용자: 오른쪽 위에 분홍 하트 열쇠구멍 — 처음엔 언베일 작품만, 같은 날 모든 카드로. 흐린 표지 가운데의 19 스티커는 가린 것처럼 보여 카드에서는 뺐다(흐림만). */}

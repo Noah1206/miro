@@ -21,7 +21,7 @@ import styles from './home.module.css'
 /** 오른쪽 도구 — 잔액·테마·검색·언베일·프로필(11/20 사용자: 알림 종 삭제, 19 토글은 프로필 사진 옆, 그 왼쪽에 검색). */
 export async function HeaderTools({ signedIn, unveil, profile }: { signedIn: boolean; unveil: boolean; profile: AccountProfile | null }) {
   const t = await getT()
-  return <div className={styles.headerTools} style={{ display: 'flex', alignItems: 'center', gap: 4, marginRight: -8, marginLeft: 'auto' }}>
+  return <div data-header-tools className={styles.headerTools} style={{ display: 'flex', alignItems: 'center', gap: 4, marginRight: -8, marginLeft: 'auto' }}>
     <CarbonPassTicket profile={profile} />
     {signedIn && <HeaderWallet />}
     <ThemeSwitch />
