@@ -3171,5 +3171,9 @@
   "성인 이용자만으로 설정하면 언베일을 켠 성인 이용자에게만 보여요.": "If set to adults only, it is shown only to adult users who turned Unveil on.",
   "민감한 내용으로 판단되면 운영자가 상태를 바꿀 수 있어요.": "If the content is judged sensitive, the operator may change this setting.",
   "성인 이용자만은 성인 인증을 마치면 고를 수 있어요.": "You can choose adults only after completing adult verification.",
-  "등장인물은 모두 만 19세 이상 성인이어야 해요. 미성년 인물이 나오는 작품은 삭제될 수 있어요.": "Every character must be an adult aged 19 or older. Works with underage characters may be removed."
+  "등장인물은 모두 만 19세 이상 성인이어야 해요. 미성년 인물이 나오는 작품은 삭제될 수 있어요.": "Every character must be an adult aged 19 or older. Works with underage characters may be removed.",
+  "성인 이용자만으로 게시하면 전체 이용자로 바꿀 수 없어요.": "Once published as adults only, it can't be changed back to all users.",
+  "성인 이용자만으로 게시한 작품이라 전체 이용자로 바꿀 수 없어요.": "This work was published as adults only, so it can't be changed to all users.",
+  "성인 설정 적용": "Apply adult setting",
+  "성인 이용자만으로 설정하면 언베일을 켠 성인 이용자에게만 보이고, 게시한 뒤에는 전체 이용자로 바꿀 수 없어요. 이대로 진행할까요?": "Adults only means it is shown only to adult users who turned on Unveil, and after publishing it can't be changed back to all users. Continue?"
 }

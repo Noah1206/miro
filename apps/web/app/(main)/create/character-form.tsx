@@ -404,20 +404,24 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
     [])
   const [hashtags, setHashtags] = useState<string[]>(initialHashtags)
   const hashtagCount = hashtags.length
-  const [adultOnly, setAdultOnly] = useState<'0' | '1'>(i.adultOnly ? '1' : '0')
+  // 12/29 사용자: 이용 대상은 기본값 없이 직접 고른다. 게시 전(새 작품·임시저장)에는 '전체'로 저장돼 있어도 고르지 않은 것으로 본다 — 저장 칸이 참/거짓뿐이다.
+  // 성인 인증 전인 제작자는 고를 것이 '전체'뿐이라 묻지 않는다. 성인 이용자만으로 게시한 작품은 전체로 되돌리지 못한다(수정 액션도 막는다).
+  const adultLocked = mode === 'edit' && !draft && !!i.adultOnly
+  const [adultOnly, setAdultOnly] = useState<'' | '0' | '1'>(i.adultOnly ? '1' : mode === 'edit' && !draft ? '0' : '')
+  const [adultAsk, setAdultAsk] = useState(false)
   const personaRequired = i.personaRequired ? '1' : '0'
   const [recModel, setRecModel] = useState(i.recommendedModel ?? '')
   const [recLength, setRecLength] = useState<'short' | 'scene' | 'plus' | 'long' | 'saga'>(i.recommendedLength ?? 'scene')
   const [recThinking, setRecThinking] = useState<string>(i.recommendedThinking ?? 'low')
   const missing = useMemo(() => [
-    [!name.trim(), msg('이름')], [!personality.trim(), msg('캐릭터 소개')], [castMode === 'multi' && cast.some(c => !c.name.trim() || !c.intro?.trim()), msg('추가한 캐릭터의 이름·소개')], [!startingContext.trim(), msg('첫 장면')], [hashtagCount === 0, msg('해시태그')],
-  ].filter(([empty]) => empty).map(([, label]) => label as string), [name, personality, startingContext, hashtagCount, castMode, cast])
+    [!name.trim(), msg('이름')], [!personality.trim(), msg('캐릭터 소개')], [castMode === 'multi' && cast.some(c => !c.name.trim() || !c.intro?.trim()), msg('추가한 캐릭터의 이름·소개')], [!startingContext.trim(), msg('첫 장면')], [hashtagCount === 0, msg('해시태그')], [adultAllowed && adultOnly === '', msg('이용 대상 설정')],
+  ].filter(([empty]) => empty).map(([, label]) => label as string), [name, personality, startingContext, hashtagCount, castMode, cast, adultAllowed, adultOnly])
   const canSubmit = missing.length === 0
-  const missingToTry = missing.filter(label => label !== '해시태그')   // 대화해 보기에는 태그가 필요 없다
+  const missingToTry = missing.filter(label => label !== '해시태그' && label !== '이용 대상 설정')   // 대화해 보기에는 태그·이용 대상이 필요 없다
   // 12/29 게시가 막히면 빠진 첫 항목이 있는 탭을 열고 그 칸으로 데려간다 — 첫 화면의 세 칸을 채운 사람은 '해시태그'가 어느 탭에 있는지 몰랐다.
   // 항목 → [탭, 칸 이름]. 칸 이름이 없는 항목(추가한 캐릭터·해시태그)은 탭까지만. 포커스는 PC 에서만 — 휴대폰은 키보드가 아래쪽 안내를 가린다.
   const goMissing = () => {
-    const at: Record<string, [CreateTab, string?]> = { '이름': ['profile', 'name'], '캐릭터 소개': ['profile', 'characterIntro'], '추가한 캐릭터의 이름·소개': ['profile'], '첫 장면': ['intro', 'startingContext'], '해시태그': ['settings'] }
+    const at: Record<string, [CreateTab, string?]> = { '이름': ['profile', 'name'], '캐릭터 소개': ['profile', 'characterIntro'], '추가한 캐릭터의 이름·소개': ['profile'], '첫 장면': ['intro', 'startingContext'], '해시태그': ['settings'], '이용 대상 설정': ['settings'] }
     const [next, field] = at[missing[0] ?? ''] ?? ['profile']
     openTab(next)
     requestAnimationFrame(() => {
@@ -845,21 +849,22 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           {/* 이용 대상(10/28) — 성인 이용자만이면 언베일을 켠 사람의 홈·탐색에만 나온다.
               12/29 사용자: 반반 나눈 큰 버튼 두 개로(고른 쪽만 색이 찬다). 나이 칸이 화면에 없어 유저 작품은 언베일이 열리지 않았다 —
               '성인 이용자만'을 고르면 나이가 비어 있을 때 '만 19세 이상'으로 저장한다(create/parse). */}
-          <Section title={t('이용 대상 설정')}>
+          <Section title={t('이용 대상 설정')} required={adultAllowed}>
             <p className="t-caption" style={{ margin: '-8px 0 12px', color: 'var(--color-text-tertiary)', lineHeight: 1.5 }}>
-              {t('성인 이용자만으로 설정하면 언베일을 켠 성인 이용자에게만 보여요.')}<br />{t('민감한 내용으로 판단되면 운영자가 상태를 바꿀 수 있어요.')}
+              {t('성인 이용자만으로 게시하면 전체 이용자로 바꿀 수 없어요.')}<br />{t('민감한 내용으로 판단되면 운영자가 상태를 바꿀 수 있어요.')}
             </p>
-            <input type="hidden" name="adultOnly" value={adultAllowed ? adultOnly : '0'} />
+            <input type="hidden" name="adultOnly" value={adultLocked ? '1' : adultAllowed ? adultOnly : '0'} />
             <div role="radiogroup" aria-label={t('이용 대상 설정')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {([['0', t('전체 이용자 이용 가능')], ['1', t('성인 이용자만 이용 가능')]] as const).map(([value, label]) => {
-                const on = (adultAllowed ? adultOnly : '0') === value, locked = value === '1' && !adultAllowed
-                return <button key={value} type="button" role="radio" aria-checked={on} disabled={locked} onClick={() => setAdultOnly(value)}
+                const on = (adultLocked ? '1' : adultAllowed ? adultOnly : '0') === value, locked = adultLocked ? value === '0' : value === '1' && !adultAllowed
+                return <button key={value} type="button" role="radio" aria-checked={on} disabled={locked} onClick={() => { if (value === '1' && adultOnly !== '1') setAdultAsk(true); else setAdultOnly(value) }}
                   style={{ minHeight: 48, padding: 12, border: 0, borderRadius: 8, fontSize: fieldFont, fontWeight: 600, lineHeight: 1.3, wordBreak: 'keep-all', cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.5 : 1,
                     transition: 'background-color 150ms, color 150ms', color: on ? 'var(--color-white)' : 'var(--color-text-primary)',
                     background: !on ? 'var(--color-surface-3)' : value === '1' ? 'linear-gradient(115deg, #ff1f5a 0%, #e0119d 55%, #9b1cff 100%)' : 'var(--color-lavender-600)' }}>{label}</button>
               })}
             </div>
-            {!adultAllowed ? <p className="t-caption" style={{ marginTop: 8, color: 'var(--color-text-secondary)' }}>{t('성인 이용자만은 성인 인증을 마치면 고를 수 있어요.')}</p>
+            {adultLocked ? <p className="t-caption" style={{ marginTop: 8, color: 'var(--color-text-secondary)' }}>{t('성인 이용자만으로 게시한 작품이라 전체 이용자로 바꿀 수 없어요.')}</p>
+              : !adultAllowed ? <p className="t-caption" style={{ marginTop: 8, color: 'var(--color-text-secondary)' }}>{t('성인 이용자만은 성인 인증을 마치면 고를 수 있어요.')}</p>
               : adultOnly === '1' && <p className="t-caption" style={{ marginTop: 8, color: 'var(--color-text-secondary)' }}>{t('등장인물은 모두 만 19세 이상 성인이어야 해요. 미성년 인물이 나오는 작품은 삭제될 수 있어요.')}</p>}
           </Section>
           <More label={t('대화 기본값 (권장 모델·출력량)')}>
@@ -940,6 +945,15 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             {changed ? [savedButton, resumeButton] : [resumeButton, savedButton]}
           </div>
         })()}
+      </Sheet>
+      <Sheet open={adultAsk} onClose={() => setAdultAsk(false)} title={t('성인 설정 적용')}>
+        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
+            {t('성인 이용자만으로 설정하면 언베일을 켠 성인 이용자에게만 보이고, 게시한 뒤에는 전체 이용자로 바꿀 수 없어요. 이대로 진행할까요?')}
+          </p>
+          <Button type="button" variant="primary" full onClick={() => { setAdultOnly('1'); setAdultAsk(false) }}>{t('확인')}</Button>
+          <Button type="button" variant="secondary" full onClick={() => setAdultAsk(false)}>{t('취소')}</Button>
+        </div>
       </Sheet>
       <Sheet open={!!leaving} onClose={() => setLeaving(null)} title={t('저장하지 않은 변경이 있어요')}>
         <div style={{ display: 'grid', gap: 'var(--space-3)' }}>

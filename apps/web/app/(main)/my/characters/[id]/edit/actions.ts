@@ -78,6 +78,8 @@ export async function updateCharacter(characterId: string, form: FormData): Prom
       experienceType: owned.character.experienceType,
       // 12/29 사용자: 비공개는 없다 — 초안을 게시하면 공개. 이미 게시한 작품은 저장된 상태 그대로(운영자가 숨긴 작품이 저장만으로 다시 올라가지 않게). 초안은 절대 공개되지 않는다.
       isPublic: nowPublic,
+      // 12/29 성인 이용자만으로 게시한 작품은 전체 이용자로 되돌리지 못한다(운영자가 바꾼 상태도 제작자 저장에 풀리지 않는다).
+      ...(!wasDraft && owned.character.adultOnly ? { adultOnly: true } : {}),
       // 12/8 처음 공개하는 순간만 시각을 남긴다(이미 있으면 그대로).
       ...(nowPublic ? { publishedAt: sql`coalesce(${characters.publishedAt}, now())` } : {}),
     }).where(eq(characters.id, characterId))
