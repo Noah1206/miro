@@ -47,7 +47,7 @@ export function PopupFrame({ open, onClose, label, art, artWide, pop, children }
           exit={{ opacity: 0, transition: { duration: reduce ? 0 : duration.fast } }}
           transition={spring ? { type: 'spring', stiffness: 320, damping: 21, mass: 0.9 } : { duration: reduce ? 0 : duration.fast, ease: ease.enter }}>
           {/* 12/28 사용자: 글자는 그림 안에 딱 한 줄(캐릭터 위쪽, 제목 글씨까지 그림으로) — 화면에는 그림과 버튼만 둔다. */}
-          <picture><source media={WIDE} srcSet={artWide} /><img className={styles.art} src={art} alt="" decoding="async" /></picture>
+          <picture><source media={WIDE} srcSet={artWide} /><img className={styles.art} src={art} alt="" decoding="sync" /></picture>
           <div className={styles.actions}>{children}</div>
         </motion.div>
       </motion.div>}
