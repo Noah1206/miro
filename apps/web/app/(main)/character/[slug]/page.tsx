@@ -160,7 +160,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
 
         {/* 통계 — 대화한 사람 수·좋아요. 12/4 사용자: 댓글 수 대신 대화방을 연 사람 수, 칩이 아니라 아이콘 + 숫자 글자로. */}
         <DetailStats t={t} audience={c.audience}>
-          <Stat icon="comment" label={chatters >= MIN_SHOWN_CHATS ? new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(chatters) : 'NEW'} name={chatters >= MIN_SHOWN_CHATS ? t('대화 {n}', { n: chatters }) : t('새 작품')} />
+          {chatters >= MIN_SHOWN_CHATS && <Stat icon="comment" label={new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(chatters)} name={t('대화 {n}', { n: chatters })} />}
           <LikeButton slug={slug} signedIn={!!user} initial={likes} />
         </DetailStats>
 

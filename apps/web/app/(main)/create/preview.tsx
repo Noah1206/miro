@@ -15,7 +15,7 @@ import { AssetGallery } from '../character/[slug]/assets'
 import { ArchiveCardBody, CreatorComment, DetailHead, DetailLead, DetailMore, DetailStats, DetailTags, EndingBook, OfficialSite, ReportDots, archiveCard, creatorBox, ctaFade, detailScenes, detailTags, headIcon, profileLine, shownDialogue, splitDescription, startNowStyle, startStyle } from '../character/[slug]/detail-view'
 import { PhotoHero } from '../character/[slug]/hero'
 import { IntroPreview } from '../character/[slug]/intro-preview'
-import { CommentsPreview, LikeButton, Rule, Stat } from '../character/[slug]/sections'
+import { CommentsPreview, LikeButton, Rule } from '../character/[slug]/sections'
 import { CharacterSettingsView } from '../character/[slug]/settings-view'
 import { parseCharacterForm } from './parse'
 
@@ -82,7 +82,6 @@ export function DetailPreview({ d, can, experienceType, creator, slug = null }: 
           {creator && <div data-still style={creatorBox}><CreatorRow creator={{ ...creator, self: false }} signedIn /></div>}
           <p className="t-hero t-name" style={{ marginBottom: 8, color: d.name ? undefined : 'var(--color-text-tertiary)' }}>{coverTitle({ slug, name })}</p>
           <DetailStats t={t} audience={c.audience}>
-            <Stat icon="comment" label="NEW" name={t('새 작품')} />
             <LikeButton />
           </DetailStats>
           {reality && <DetailLead text={me(parts.lead) || t('성격을 아직 적지 않았어요.')} names={names} />}
