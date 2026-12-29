@@ -1,5 +1,8 @@
 'use client'
+import { useState, type MouseEvent } from 'react'
 import { useT } from '@/lib/i18n/client'
+import { externalBrowserUrl, oauthWebview, standaloneDisplay } from '@/lib/pwa'
+import { Button } from './button'
 import styles from './social-button.module.css'
 
 export type SocialProviderId = 'google' | 'kakao' | 'twitter'
@@ -8,12 +11,35 @@ export type LoginProvider = { id: SocialProviderId; label: string }
 /** Shared social entry for both the login page and login sheet. */
 export function SocialButton({ id, label, next, surface }: LoginProvider & { next?: string | null; surface?: 'sheet' }) {
   const t = useT()
-  return <a href={`/api/auth/${id}/start${next ? `?next=${encodeURIComponent(next)}` : ''}`}
-    onClick={() => { try { navigator.sendBeacon?.(`/api/funnel?e=login_provider_tapped&p=${id}&path=${encodeURIComponent(location.pathname)}`) } catch {} }}
-    data-login-provider={id} className={`${styles.button} ${styles[id]} ${surface === 'sheet' ? styles.sheet : ''}`}>
-    <span className={styles.icon}><Icon id={id} /></span>
-    <span>{id === 'kakao' ? t('카카오 계정으로 계속하기') : t('{label}로 계속하기', { label: t(label) })}</span>
-  </a>
+  const [notice, setNotice] = useState('')
+  /**
+   * 12/29 구글은 앱 안 브라우저(웹뷰)의 로그인을 막아, 누르면 돌아올 길이 없는 오류 화면에서 끝났다. 웹뷰가 확실하면 구글로 보내지 않고
+   * 지금 화면을 외부 브라우저로 연다. 여는 방법이 없는 앱과 열리지 않은 때를 위해 안내와 주소 복사를 함께 보인다.
+   * 판정은 누를 때 한다 — 서버 렌더와 브라우저의 첫 그림이 같다. 여는 주소는 지금 위치로만 만든다.
+   */
+  function leaveWebview(event: MouseEvent) {
+    if (id !== 'google' || !oauthWebview(navigator.userAgent, navigator.maxTouchPoints, standaloneDisplay())) return
+    event.preventDefault()
+    setNotice(t('Google 로그인은 앱 안의 브라우저에서 열 수 없어요. 메뉴에서 Safari 또는 Chrome으로 열기를 선택해 주세요.'))
+    const out = externalBrowserUrl(navigator.userAgent, location.href)
+    if (out) location.href = out
+  }
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(location.href); setNotice(t('주소를 복사했어요. 브라우저에서 열어 주세요.')) }
+    catch { setNotice(t('주소창의 주소를 복사해 브라우저에서 열어 주세요.')) }
+  }
+  return <>
+    <a href={`/api/auth/${id}/start${next ? `?next=${encodeURIComponent(next)}` : ''}`}
+      onClick={(event) => { try { navigator.sendBeacon?.(`/api/funnel?e=login_provider_tapped&p=${id}&path=${encodeURIComponent(location.pathname)}`) } catch {}; leaveWebview(event) }}
+      data-login-provider={id} className={`${styles.button} ${styles[id]} ${surface === 'sheet' ? styles.sheet : ''}`}>
+      <span className={styles.icon}><Icon id={id} /></span>
+      <span>{id === 'kakao' ? t('카카오 계정으로 계속하기') : t('{label}로 계속하기', { label: t(label) })}</span>
+    </a>
+    {notice && <>
+      <p role="status" className="t-caption" style={{ margin: 0, textAlign: 'center' }}>{notice}</p>
+      <Button type="button" variant="primary" size="sm" full onClick={() => void copyLink()}>{t('현재 주소 복사')}</Button>
+    </>}
+  </>
 }
 
 function Icon({ id }: { id: SocialProviderId }) {

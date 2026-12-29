@@ -1452,6 +1452,7 @@
  "주소를 복사했어요. 브라우저에서 열어 주세요.": "Address copied. Open it in your browser.",
  "주소창의 주소를 복사해 브라우저에서 열어 주세요.": "Copy the address from the address bar and open it in your browser.",
  "지금은 앱 안의 브라우저예요. 메뉴에서 Safari 또는 Chrome으로 열기를 먼저 선택해 주세요.": "You’re using an in-app browser. First choose Open in Safari or Chrome from its menu.",
+ "Google 로그인은 앱 안의 브라우저에서 열 수 없어요. 메뉴에서 Safari 또는 Chrome으로 열기를 선택해 주세요.": "Google sign-in can’t open in an in-app browser. Choose Open in Safari or Chrome from the menu.",
  "채팅 모드": "Text mode",
  "추가한 MIRO 아이콘으로 대화를 시작해 주세요.": "Start chatting from the MIRO icon you added.",
  "현재 주소 복사": "Copy current address",
