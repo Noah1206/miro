@@ -49,6 +49,15 @@ describe('chat model choice', () => {
     expect(['scene', 'plus'].map(l => choices.find(c => c.id === `model:gemini-hydrogen:${l}`)?.typicalTokens)).toEqual([143, 150])
     expect((await resolveChatModel('', 'model:gemini-hydrogen:plus')).capTokens).toBe(150)
   })
+
+  it("opens a room at the '기본' length whatever the work or the model list puts first (12/30)", async () => {
+    const { chatModelOptions, defaultLength } = await import('../chat-models')
+    const { choices } = await chatModelOptions('')
+    expect(choices.length).toBeGreaterThan(0)
+    for (const from of ['short', 'plus', 'long', 'saga']) expect(defaultLength(choices, choices[0]!.id.replace(/:[a-z]+$/, `:${from}`))).toBe(choices[0]!.id.replace(/:[a-z]+$/, ':scene'))
+    expect(defaultLength(choices, 'model:gone:plus')).toBe('model:gone:plus')
+    expect(defaultLength(choices, undefined)).toBeUndefined()
+  })
   it('serves MIRO and ECHO from the same model', async () => {
     plan.mockResolvedValue('pro')
     const miro = await resolveChatModel('u', 'miro')
