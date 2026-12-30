@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
-import { freeChatTurn, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
+import { freeChatTurn, resolveChatModel, slimContinuation, turnBudgetUSD } from '@/lib/ai/chat-models'
 import { argonPassTurn, CARBON_PASS_MODEL } from '@/lib/usage/creator-reward'
 import { draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { pullImageCodes } from '@/lib/image-codes'
@@ -271,6 +271,7 @@ async function executeTurn(opts: {
         () => runTurn({ llm, snapshot: prepared.snapshot, userInput: input, agency: prepared.agency, policy, stream,
           // 12/30 사용자: Gemini 는 옛 순서로(기억·지시 → 최근 대화 → 입력) — 자동 캐시가 거의 걸리지 않아(입력의 1~6%) 앞당겨 둔 이득이 없었다. Claude·GPT 는 최근 대화까지 캐시에서 읽으므로 그대로.
           cacheLayout: !/gemini/.test(dialogueModelId),
+          slimContinuation: slimContinuation(dialogueModelId, now.getTime()),
           auxiliaryLLM: reservation?.continuity ? undefined : auxiliaryLLM(loaded.characterName, context) }))
       // The fallback intent format has no clock tag; it cannot attest real contact from a dated scene.
       if (loaded.snapshot.world.narrativeCalendar && !prepared.agency) result.transition.realityIntent = null

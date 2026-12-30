@@ -58,6 +58,12 @@ describe('chat model choice', () => {
     expect(defaultLength(choices, 'model:gone:plus')).toBe('model:gone:plus')
     expect(defaultLength(choices, undefined)).toBeUndefined()
   })
+  it('trims the continuation only where the first request is not cached (12/30)', async () => {
+    const { slimContinuation } = await import('../chat-models')
+    const before = Date.parse('2027-01-11T12:00:00Z'), after = Date.parse('2027-01-12T12:00:00Z')
+    expect(['gemini-flash', 'shared-gemini-hydrogen', 'claude-sonnet', 'gpt-terra'].map(id => slimContinuation(id, before))).toEqual([true, true, false, false])
+    expect(['gemini-flash', 'gemini-37-flash', 'shared-gemini-hydrogen', 'gemini-carbon'].map(id => slimContinuation(id, after))).toEqual([true, true, false, false])
+  })
   it('serves MIRO and ECHO from the same model', async () => {
     plan.mockResolvedValue('pro')
     const miro = await resolveChatModel('u', 'miro')

@@ -415,6 +415,8 @@ export function buildContext(
   cacheLayout = false,
   /** 12/30 최근 대화를 닻까지 넉넉히 싣는다(6~10턴) — 옛 순서로 보내는 대화 턴도 싣는 양은 캐시 배치와 같게. */
   anchored = cacheLayout,
+  /** 12/30 최근 대화를 이 개수까지만 싣는다 — 이어 쓰기 요청용. 설정집·기억 고르기는 전체 대화로 그대로 한다. */
+  recentLimit = Infinity,
 ): BuiltContext {
   const template = prompts.select("dialogue", s.relationship.sessionId);
   // spoken: 실시간 음성 통화. 소리로 나가므로 JSON 계약·상태 변화 제안을 싣지 않는다.
@@ -531,9 +533,10 @@ export function buildContext(
     ];
     if (s.memories.length > memories.length)
       dropped.push(`memories(${s.memories.length - memories.length})`);
-    const recent = anchored && !plan.exact
+    const recent = (anchored && !plan.exact
       ? anchoredRecent(s.recentMessages, plan.messages, s.turnCount)
-      : s.recentMessages.slice(-plan.messages);
+      : s.recentMessages.slice(-plan.messages)
+    ).slice(-recentLimit);
     if (s.recentMessages.length > recent.length)
       dropped.push(`messages(${s.recentMessages.length - recent.length})`);
 
