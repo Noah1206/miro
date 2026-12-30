@@ -1,6 +1,7 @@
 import { POLICY } from '@miro/config'
 import { describe, expect, it } from 'vitest'
 import { anchoredRecent, buildContext, type RecentMessage } from '../context'
+import { runTurn } from '../orchestrator'
 import { snapshot } from './fixtures'
 
 /** n 턴의 대화(사용자·캐릭터 번갈아). 실제처럼 가장 최근 60개만 싣는다. */
@@ -14,6 +15,32 @@ describe('cache layout (11/16)', () => {
     const c = buildContext(snapshot({ recentMessages: room(8), turnCount: 8, userInput: '안녕' }))
     expect(c.history).toBeUndefined()
     expect(c.prompt).toContain('## 최근 대화')
+  })
+
+  it('shrinks to two messages instead of refusing the turn in the legacy layout too (12/30)', () => {
+    const long = room(4).map(m => m.role === 'character' ? { ...m, content: '가'.repeat(POLICY.context.maxTokens / 3) } : m)
+    const c = buildContext(snapshot({ recentMessages: long, turnCount: 4, userInput: '다음' }))
+    expect(c.approxTokens).toBeLessThanOrEqual(POLICY.context.maxTokens)
+    expect(c.prompt).toContain('가가')
+  })
+
+  it('sends the legacy order when asked: turn rules in the system text, recent talk last before the input', async () => {
+    for (const turns of [5, 9, 23]) {
+    const sent: Array<{ system: string; prompt: string; promptPrefix?: string[]; cacheSystemPrefix?: number }> = []
+    const llm = { info: { mode: 'live', name: 'test', notice: null }, generateStructured: async (o: (typeof sent)[number]) => { sent.push(o); return { rp: { blocks: [{ type: 'dialogue', speaker: '린', text: '응, 들었어.' }] } } } }
+    for (const cacheLayout of [false, true])
+      await runTurn({ llm: llm as never, snapshot: snapshot({ recentMessages: room(turns), turnCount: turns }), userInput: '안녕', cacheLayout })
+    const [old, now] = [sent[0]!, sent.at(-1)!]
+    expect(old.promptPrefix).toBeUndefined()
+    expect(old.system).toContain('## 이번 턴 지시')
+    expect(old.system.slice(0, old.cacheSystemPrefix)).not.toContain('## 이번 턴 지시')
+    expect(old.prompt.indexOf('## 현재 세계')).toBeLessThan(old.prompt.indexOf('## 최근 대화'))
+    expect(old.prompt.indexOf('## 최근 대화')).toBeLessThan(old.prompt.indexOf('## 사용자 입력'))
+    expect(now.promptPrefix![0]).toContain('## 최근 대화')
+    // 순서만 다르고 실리는 줄은 같다 — 긴 방에서도 최근 대화가 줄지 않는다.
+    const lines = (r: typeof old) => [r.system, ...(r.promptPrefix ?? []), r.prompt].join('\n').split('\n').filter(Boolean).sort()
+    expect(lines(old)).toEqual(lines(now))
+    }
   })
 
   it('moves the recent conversation in front and everything that changes per turn behind it', () => {
