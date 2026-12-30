@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
 import { Back, Page } from '@/components/ui'
 import { getT } from '@/lib/i18n/server'
-import { myPayouts, PAYOUT_KRW_PER_TOKEN, PAYOUT_MIN_KRW, payoutOpen, withdrawableTokens } from '@/lib/usage/creator-payout'
+import { myPayouts, PAYOUT_KRW_PER_TOKEN, PAYOUT_MIN_KRW, payoutClosed, payoutOpen, withdrawableTokens } from '@/lib/usage/creator-payout'
 import { PayoutForm } from './form'
 import styles from '../earnings.module.css'
 
@@ -31,7 +31,8 @@ export default async function PayoutPage() {
       </section>
       </div>
       <div>
-      {!payoutOpen() ? <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('출금 신청은 12월 22일부터 받아요(약관 개정 시행일).')}</p> : <PayoutForm withdrawable={withdrawable} krwPerToken={PAYOUT_KRW_PER_TOKEN} minTokens={Math.ceil(PAYOUT_MIN_KRW / PAYOUT_KRW_PER_TOKEN)} />}
+      {payoutClosed() ? <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('출금 신청은 2027년 1월 30일에 끝났어요. 수익은 지갑으로 옮겨서 쓸 수 있어요.')}</p>
+        : !payoutOpen() ? <p className="t-caption" style={{ color: 'var(--color-text-secondary)' }}>{t('출금 신청은 12월 22일부터 받아요(약관 개정 시행일).')}</p> : <><p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>{t('출금 신청은 2027년 1월 30일까지 받아요. 그 뒤에는 수익을 지갑으로 옮겨서 쓸 수 있어요.')}</p><PayoutForm withdrawable={withdrawable} krwPerToken={PAYOUT_KRW_PER_TOKEN} minTokens={Math.ceil(PAYOUT_MIN_KRW / PAYOUT_KRW_PER_TOKEN)} /></>}
       {history.length > 0 && (
         <section aria-label={t('신청 내역')} style={{ marginTop: 24 }}>
           <strong className="t-caption" style={{ display: 'block', color: 'var(--color-text-secondary)', marginBottom: 8 }}>{t('신청 내역')}</strong>

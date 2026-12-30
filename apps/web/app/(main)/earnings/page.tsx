@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { currentUser } from '@/lib/auth'
 import { Back, ButtonLink, Page } from '@/components/ui'
 import { getT } from '@/lib/i18n/server'
-import { earningsHistory, PAYOUT_KRW_PER_TOKEN, withdrawableTokens } from '@/lib/usage/creator-payout'
+import { earningsHistory, PAYOUT_KRW_PER_TOKEN, payoutClosed, withdrawableTokens } from '@/lib/usage/creator-payout'
 import styles from './earnings.module.css'
 
 /**
@@ -14,6 +14,7 @@ export default async function EarningsPage() {
   if (!user) redirect('/login')
   const t = await getT()
   const [balance, history] = await Promise.all([withdrawableTokens(user.id), earningsHistory(user.id)])
+  const closed = payoutClosed()   // 12/30 현금 출금은 2027-01-30 신청분까지
   return (
     <Page wide>
       <header className={styles.header}><Back href="/my/characters" /><h1>{t('수익')}</h1></header>
@@ -21,14 +22,14 @@ export default async function EarningsPage() {
       <section className={styles.card}>
         <span className={styles.caption}>{t('수익 잔액')}</span>
         <strong className={styles.balance}>{balance.toLocaleString('ko-KR')} <small>{t('알파')}</small></strong>
-        <span className={styles.caption}>≈ {t('{n}원', { n: (balance * PAYOUT_KRW_PER_TOKEN).toLocaleString('ko-KR') })}</span>
+        {!closed && <span className={styles.caption}>≈ {t('{n}원', { n: (balance * PAYOUT_KRW_PER_TOKEN).toLocaleString('ko-KR') })}</span>}
         <div className={styles.actions}>
           <ButtonLink href="/earnings/transfer" variant="primary" full>{t('지갑으로 옮기기')}</ButtonLink>
-          <ButtonLink href="/earnings/payout" full>{t('출금 신청')}</ButtonLink>
+          {!closed && <ButtonLink href="/earnings/payout" full>{t('출금 신청')}</ButtonLink>}
         </div>
         <p className={styles.caption} style={{ marginTop: 12, lineHeight: 1.6 }}>
           {t('다른 사람이 충전한 알파로 내 캐릭터와 대화하면 생긴 보상과 받은 응원이 여기에 쌓여요. 대화에 자동으로 쓰이지 않아요.')}<br />
-          {t('지갑으로 옮긴 알파는 대화 등에 쓸 수 있지만 다시 수익으로 돌아오지 않고 출금할 수 없어요.')}
+          {closed ? t('지갑으로 옮긴 알파는 대화 등에 쓸 수 있지만 다시 수익으로 돌아오지 않아요.') : <>{t('지갑으로 옮긴 알파는 대화 등에 쓸 수 있지만 다시 수익으로 돌아오지 않고 출금할 수 없어요.')}<br />{t('출금 신청은 2027년 1월 30일까지 받아요. 그 뒤에는 수익을 지갑으로 옮겨서 쓸 수 있어요.')}</>}
         </p>
       </section>
       <section aria-label={t('수익 내역')} className={styles.history}>

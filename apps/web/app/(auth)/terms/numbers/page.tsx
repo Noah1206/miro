@@ -3,7 +3,8 @@ import { ATTENDANCE_GRANT, POLICY, WELCOME_GRANT, rechargeCatalog } from '@miro/
 import { LegalShell } from '../legal-shell'
 import styles from '../legal.module.css'
 import { TURN_INCLUDED_OUTPUT, TURN_PROMO, WELCOME_DISCOUNT_DAYS, chatModelOptions } from '@/lib/ai/chat-models'
-import { CREATOR_REWARD_RATE } from '@/lib/usage/creator-reward'
+import { CREATOR_REWARD_RATES, creatorRewardRate } from '@/lib/usage/creator-reward'
+import { payoutClosed } from '@/lib/usage/creator-payout'
 import { getT } from '@/lib/i18n/server'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ export default async function NumbersPage() {
     [t('출석'), t('매일 {n} 알파 · 받은 날부터 {d}일', { n: n(ATTENDANCE_GRANT.daily), d: ATTENDANCE_GRANT.dailyValidDays })],
     [t('연속 출석'), t('{s}일 연속마다 {n} 알파 더 · 받은 날부터 {d}일', { s: ATTENDANCE_GRANT.streakDays, n: n(ATTENDANCE_GRANT.weeklyBonus), d: ATTENDANCE_GRANT.bonusValidDays })],
     [t('기억'), t('최근 대화 {n}턴은 원문 그대로 읽어요', { n: POLICY.context.recentMessageCount / 2 })],
-    [t('창작 보상'), t('내 작품과의 대화에 쓰인 알파의 {n}%', { n: Math.round(CREATOR_REWARD_RATE * 100) })],
+    [t('창작 보상'), t('내 작품과의 대화에 쓰인 알파의 {n}%', { n: Math.round(creatorRewardRate() * 100) }) + (payoutClosed() ? '' : ' · ' + t('창작 보상은 2027년 1월 31일 대화부터 {n}%로 바뀌고, 현금 출금은 1월 30일 신청분까지 받아요.', { n: Math.round(CREATOR_REWARD_RATES.after * 100) }))],
     [t('가입 할인'), t('가입한 날부터 {d}일 동안 모든 모델 {n}% 할인', { d: WELCOME_DISCOUNT_DAYS, n: Math.round(TURN_PROMO.rate * 100) })],
     [t('실패한 답'), t('답을 만들지 못한 턴은 알파를 깎지 않아요')],
   ]

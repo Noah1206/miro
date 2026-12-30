@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import { voicePaused } from '@miro/config'
 import { Back, Page, TransitionLink } from '@/components/ui'
-import { CHEER_SHARE, CREATOR_REWARD_RATE, VOICE_REWARD_RATE } from '@/lib/usage/creator-reward'
-import { PAYOUT_KRW_PER_TOKEN, PAYOUT_MIN_KRW, PAYOUT_OPENS, payoutOpen } from '@/lib/usage/creator-payout'
+import { CHEER_SHARE, CREATOR_REWARD_RATES, VOICE_REWARD_RATE } from '@/lib/usage/creator-reward'
+import { PAYOUT_KRW_PER_TOKEN, PAYOUT_MIN_KRW } from '@/lib/usage/creator-payout'
 
 /**
  * 11/13 제작자 안내(사용자: 제작자에게 조건을 보여 줄 페이지). 숫자는 전부 실제 상수에서 읽는다 — 문구와 지급이 어긋나지 않게.
@@ -10,7 +10,7 @@ import { PAYOUT_KRW_PER_TOKEN, PAYOUT_MIN_KRW, PAYOUT_OPENS, payoutOpen } from '
  */
 const TITLE = '제작자 안내 | 미로 AI 캐릭터챗'
 const pct = (n: number) => `${Math.round(n * 100)}%`
-const DESCRIPTION = `미로에서 캐릭터를 만들면 다른 사람이 내 캐릭터와 대화하며 쓴 알파의 ${pct(CREATOR_REWARD_RATE)}를 받습니다. 등급·독점 조건 없이 첫 작품부터, 수익은 계좌로 출금합니다.`
+const DESCRIPTION = `미로에서 캐릭터를 만들면 다른 사람이 내 캐릭터와 대화하며 쓴 충전 알파의 ${pct(CREATOR_REWARD_RATES.after)}를 받습니다. 등급·독점 조건 없이 첫 작품부터 받고, 받은 알파는 미로 안에서 씁니다.`
 export const metadata: Metadata = {
   title: { absolute: TITLE }, description: DESCRIPTION, alternates: { canonical: '/creators' },
   openGraph: { title: TITLE, description: DESCRIPTION, siteName: '미로 AI 캐릭터챗', locale: 'ko_KR' },
@@ -20,14 +20,14 @@ const card: React.CSSProperties = { padding: '18px 16px', borderRadius: 14, back
 const muted: React.CSSProperties = { margin: 0, color: 'var(--color-text-secondary)', lineHeight: 1.65 }
 
 export default function Creators() {
-  const opens = PAYOUT_OPENS.replace(/^(\d+)-(\d+)-(\d+)$/, (_, y, m, d) => `${y}년 ${+m}월 ${+d}일`)
+  // 12/30 이 화면은 빌드할 때 한 번 그려진다 — 2027-01-31 부터의 조건을 적고, 그 전 조건은 날짜와 함께 적는다(약관 제10조의2).
   const terms: [string, string, string][] = [
-    ['대화 보상', pct(CREATOR_REWARD_RATE), '다른 회원이 내 캐릭터와 대화하며 쓴 알파 기준. 등급도 독점도 없이 첫 작품부터 같은 비율입니다. 다른 곳에 함께 올린 작품도 같습니다.'],
+    ['대화 보상', pct(CREATOR_REWARD_RATES.after), `다른 회원이 내 캐릭터와 대화하며 쓴 충전 알파 기준. 등급도 독점도 없이 첫 작품부터 같은 비율입니다. 다른 곳에 함께 올린 작품도 같습니다. 2027년 1월 30일까지의 대화는 ${pct(CREATOR_REWARD_RATES.before)}입니다.`],
     ['응원', pct(CHEER_SHARE), '회원이 충전한 알파로 응원하면 그만큼을 만든 사람이 받습니다.'],
     ['목소리 보상', pct(VOICE_REWARD_RATE), `내가 녹음해 공개한 목소리로 다른 회원이 답을 들으면 받습니다.${voicePaused() ? ' 음성 기능은 지금 점검 중이라 다시 열리면 적립됩니다.' : ''}`],
   ]
   const points: [string, string][] = [
-    ['상품권이 아니라 계좌로', `유료 알파에서 생긴 보상은 "수익"으로 쌓이고, 1알파 ${PAYOUT_KRW_PER_TOKEN}원으로 계좌에 출금합니다. ${PAYOUT_MIN_KRW.toLocaleString()}원부터 신청할 수 있고 3.3%를 원천징수합니다.${payoutOpen() ? '' : ` 출금 신청은 ${opens}부터 받습니다(그 전에 쌓인 수익도 그대로 출금 대상).`}`],
+    ['받은 보상은 미로 안에서', `충전 알파에서 생긴 보상은 "수익"으로 쌓이고, 지갑으로 옮겨 대화에 씁니다. 계좌 출금은 2027년 1월 30일 신청분까지만 받습니다(1알파 ${PAYOUT_KRW_PER_TOKEN}원, ${PAYOUT_MIN_KRW.toLocaleString()}원부터, 3.3% 원천징수).`],
     ['어른의 이야기를 막지 않습니다', '성인 인증을 마친 회원이 언베일을 켠 방에서는 수위 때문에 장면이 끊기지 않습니다. 작품을 수위에 맞춰 고쳐 쓰지 않아도 됩니다.'],
     ['다시 받기는 무료', '마음에 안 드는 답을 다시 받아도 알파가 나가지 않습니다. 회원이 한 작품에 오래 머뭅니다.'],
     ['만들기 도구', '세계관·등장인물·첫 장면·상황별 사진·명령어·엔딩까지 한 화면에서 만들고, 올리기 전에 테스트 채팅으로 확인합니다.'],
@@ -38,7 +38,7 @@ export default function Creators() {
       <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'var(--space-2) var(--gutter)' }}><Back href="/" /></header>
       <div lang="ko" style={{ padding: '0 var(--gutter) var(--space-7)', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
         <section>
-          <h1 className="t-title-1" style={{ margin: '0 0 10px' }}>독점 없이, 첫 작품부터 {pct(CREATOR_REWARD_RATE)}</h1>
+          <h1 className="t-title-1" style={{ margin: '0 0 10px' }}>독점 없이, 첫 작품부터 {pct(CREATOR_REWARD_RATES.after)}</h1>
           <p style={muted}>미로는 캐릭터를 만든 사람에게 대화 보상을 가장 먼저 돌려줍니다. 채워야 할 등급도, 묶이는 계약도 없습니다.</p>
         </section>
         <section aria-labelledby="c-terms">

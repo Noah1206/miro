@@ -10,7 +10,7 @@ const SEEN_KEY = 'miro:creator-invite-seen'
 /**
  * 11/13 사용자: 처음 온 사람에게 제작자 모집을 한 번 알린다(이 브라우저에서 한 번만). 홈에서만 뜬다 — 작품 상세로 바로 온 사람의 '대화 시작'을 가로막지 않는다.
  * 다른 시트(방문자 동의·로그인·알림·가입 선물)가 떠 있으면 그게 닫힐 때까지 기다린다 — 겹쳐 띄우지 않는다.
- * 비율은 서버가 실제 상수(CREATOR_REWARD_RATE)에서 넘긴다 — 문구와 지급이 어긋나지 않게.
+ * 비율은 서버가 실제 값(creatorRewardRate)에서 넘긴다 — 문구와 지급이 어긋나지 않게.
  */
 export function CreatorInvite({ ratePercent }: { ratePercent: number }) {
   const t = useT()

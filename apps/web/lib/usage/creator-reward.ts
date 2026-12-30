@@ -11,7 +11,10 @@ import { isUuid } from '@/lib/uuid'
  */
 // 11/12 사용자: "업계 최고로, 지금은 원가를 따질 때가 아니다 — 30% 고정"(베이비챗 일반 10~13%·독점 28~37%, 제타는 정산 제도 확인 안 됨). 등급·독점 조건 없이 누구나.
 // 내리는 건 회원에게 불리한 변경(30일 전 공지)이라 쉽게 못 내린다.
-export const CREATOR_REWARD_RATE = 0.3
+// 12/30 사용자: 현금 출금을 없애고 비율도 낮춘다(30 → 10%) — 약관 개정 시행일(2027-01-31, 30일 전 공지)의 대화부터. 그 전 대화는 30%.
+export const REWARD_CHANGE = '2027-01-31'
+export const CREATOR_REWARD_RATES = { before: 0.3, after: 0.1 } as const
+export const creatorRewardRate = (now = new Date()) => revisionEffective('service', REWARD_CHANGE, now) ? CREATOR_REWARD_RATES.after : CREATOR_REWARD_RATES.before
 export const CREATOR_REWARD_PROVIDER = 'creator_reward'
 /** 무료 토큰(월간 제공·출석·가입 선물)으로 한 대화의 보상 — 출금이 안 되니 수익이 아니라 일반 지갑으로 바로 들어간다. */
 export const CREATOR_REWARD_FREE_PROVIDER = 'creator_reward_free'
@@ -60,13 +63,14 @@ async function accrueOwnerReward(tx: UsageTransaction, opts: { reservationId: st
   const [today] = await tx.execute<{ sum: number }>(sql`select coalesce(sum(g.amount), 0)::int as sum from ${rechargeGrants} g
     join ${usageLedger} l on l.id::text = split_part(g.external_ref, '|', 1)
     where g.user_id = ${c.ownerId} and g.provider in (${CREATOR_REWARD_PROVIDER}, ${CREATOR_REWARD_FREE_PROVIDER}) and g.status = 'active' and l.user_id = ${opts.payerId} and g.created_at >= ${KST_DAY_START}`)
-  const amount = Math.min(Math.floor(l.amount * CREATOR_REWARD_RATE), REWARD_DAILY_CAP_PER_PAYER - (today?.sum ?? 0))
+  const rate = creatorRewardRate()
+  const amount = Math.min(Math.floor(l.amount * rate), REWARD_DAILY_CAP_PER_PAYER - (today?.sum ?? 0))
   if (amount <= 0) return
-  // 이 턴에서 충전 토큰으로 낸 몫의 30%(CREATOR_REWARD_RATE) 까지만 수익(출금 가능), 나머지는 일반 지갑.
+  // 이 턴에서 충전 토큰으로 낸 몫의 보상 비율(creatorRewardRate) 까지만 수익, 나머지는 일반 지갑.
   const [paid] = await tx.select({ n: sql<number>`coalesce(sum(${rechargeLedger.amount}), 0)::int` }).from(rechargeLedger)
     .innerJoin(rechargeGrants, and(eq(rechargeGrants.id, rechargeLedger.grantId), eq(rechargeGrants.source, 'purchase')))
     .where(eq(rechargeLedger.ledgerId, opts.reservationId))
-  const earned = Math.min(amount, Math.floor((paid?.n ?? 0) * CREATOR_REWARD_RATE))
+  const earned = Math.min(amount, Math.floor((paid?.n ?? 0) * rate))
   // 11/14 사용자: 무료 토큰으로 한 대화는 보상 없음(베이비챗과 같은 방식) — 약관 개정(2026-12-14 시행, 30일 전 공지)부터. 그 전엔 일반 지갑으로.
   const free = revisionEffective('service', '2026-12-14') ? 0 : amount - earned
   const ref = refOf(opts.reservationId, opts.key)

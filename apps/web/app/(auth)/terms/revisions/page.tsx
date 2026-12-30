@@ -16,7 +16,7 @@ export default async function RevisionsPage() {
   const t = await getT()
   const today = kstDate()
   const list = [...REVISIONS].sort((a, b) => (a.to < b.to ? 1 : -1))
-  const id = (r: (typeof list)[number]) => `r-${r.doc}-${r.to}`
+  const id = (r: (typeof list)[number]) => `r-${r.doc}-${r.to}-${r.announcedAt}`
   return (
     <LegalShell current="revisions" title={t('약관 개정 안내')} back="/"
       toc={list.map((r) => ({ id: id(r), title: `${t(LEGAL_TITLES[r.doc])} · ${r.to}` }))}>
@@ -26,7 +26,7 @@ export default async function RevisionsPage() {
       </p>
       {list.length === 0 && <p>{t('지금 예정된 개정은 없어요.')}</p>}
       {list.map((r) => (
-        <section key={`${r.doc}-${r.to}`}>
+        <section key={id(r)}>
           <h2 id={id(r)}>
             <TransitionLink href={`/terms/${r.doc}`} className="hit">{t(LEGAL_TITLES[r.doc])}</TransitionLink>
             {' '}<span style={{ fontSize: 13, color: r.to > today ? 'var(--color-accent-text)' : 'var(--color-text-tertiary)' }}>{r.to > today ? t('적용 예정') : t('시행됨')}</span>

@@ -19,7 +19,10 @@ export const PAYOUT_MIN_KRW = 30_000
 const PAYOUT_PRIVACY = '2026-12-11'
 /** 11/22 출금 단가 5원 → 0.5원 약관 개정 시행일(불리한 변경, 30일 전 공지). 옛 단가로 새 단위 미로가 나가지 않게 출금도 이날부터 연다. */
 export const PAYOUT_OPENS = '2026-12-22'
-export const payoutOpen = (now = new Date()) => revisionEffective('privacy', PAYOUT_PRIVACY, now) && revisionEffective('service', PAYOUT_OPENS, now)
+/** 12/30 사용자: 현금 출금 종료 — 약관 개정 시행일(30일 전 공지)부터 신청을 받지 않는다. 그 전날까지 접수한 신청은 관리자 /payouts 에서 그대로 처리한다. */
+export const PAYOUT_CLOSES = '2027-01-31'
+export const payoutClosed = (now = new Date()) => revisionEffective('service', PAYOUT_CLOSES, now)
+export const payoutOpen = (now = new Date()) => revisionEffective('privacy', PAYOUT_PRIVACY, now) && revisionEffective('service', PAYOUT_OPENS, now) && !payoutClosed(now)
 
 /** 사업소득 원천징수 3.3%(소득세 3% + 지방소득세 0.3%, 10원 미만 버림). 소득세가 1,000원 미만이면 소액부징수로 0. */
 export function payoutQuote(tokens: number) {
