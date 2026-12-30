@@ -47,6 +47,10 @@ describe('chat model choice', () => {
     expect((await resolveChatModel('', 'model:m1:saga')).expectTokens).toBe(85 + 5 * 70)
     const starts = (balance: number) => new TurnMeter(turnBudgetUSD(flash, balance), flash.quote.maxInputTokens, flash.quote.maxOutputTokens).reserve({ system: '가'.repeat(47_000), prompt: '', maxTokens: flash.tier.maxOutputTokens } as never, definition) !== null
     expect([starts(500), starts(160), starts(50)]).toEqual([true, true, false])
+    // 턴마다 30%: 원가가 더 든 턴은 원가 ÷ 0.7 까지, 그래도 답 길이 값의 20% 는 넘기지 않는다(1달러 1,500원, 1알파 1원).
+    const { guardedTurnAlpha } = await import('../chat-models')
+    const charge = (out: number, krw: number) => guardedTurnAlpha(flash.rate!, out, krw / 1500, flash.pricing)
+    expect([charge(1700, 60), charge(1700, 80), charge(1700, 91), charge(1700, 200), charge(1000, 70)]).toEqual([120, 120, 130, 144, 100])
     // 더 싼 충전 상품(1알파 0.5원)이 생기면 같은 답에 알파를 두 배 받는다.
     vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify([{ id: 'sale', name: 'sale', units: 2000, priceMinor: 1000, currency: 'KRW' }]))
     expect((await resolveChatModel('', 'model:m1:scene')).floorTokens).toBe(170)

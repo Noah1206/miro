@@ -52,6 +52,17 @@ const EXPECTED_OUTPUT: Record<ChatLength, number> = { short: 2000, scene: 2500, 
 const EXTRA_CALLS: Partial<Record<ChatLength, number>> = { plus: 1, long: 1, saga: 2 }
 export type TurnRate = { base: number; per100: number; included: number; /** 가입 1년 뒤 정가 배수 × 가장 싼 충전 상품의 알파 값 보정 */ scale: number }
 export const turnAlpha = (rate: TurnRate, outputTokens: number) => Math.round((rate.base + rate.per100 * Math.max(0, Math.ceil((outputTokens - rate.included) / 100))) * rate.scale)
+/**
+ * 12/30 밤 사용자: 턴마다 마진 30% — 실제 원가(받은 대사·이어 쓴 부분·분석)가 답 길이 값으로 모자란 턴은 원가 ÷ 0.7 까지 올려 받는다.
+ * 다만 답에 견줘 많이 빠졌다는 느낌이 들지 않게 답 길이 값의 20% 를 넘기지 않는다(지난 118턴에 대 보면 10% 의 턴이 평균 8% 더 낸다).
+ * 그래서 입력이 아주 큰 턴은 30% 에 못 미칠 수 있다 — 관리자 /live/margin 에서 턴마다 본다.
+ */
+export const TURN_MARGIN = 0.3, TURN_TOPUP_MAX = 0.2
+export function guardedTurnAlpha(rate: TurnRate, outputTokens: number, costUSD: number, pricing: Pick<ReturnType<typeof tokenPricing>, 'fxKRWPerUSD' | 'revenueKRWPerToken'>) {
+  const byLength = turnAlpha(rate, outputTokens)
+  const needed = Math.ceil(costUSD * pricing.fxKRWPerUSD / (pricing.revenueKRWPerToken * (1 - TURN_MARGIN)))
+  return Math.min(Math.max(byLength, needed), Math.ceil(byLength * (1 + TURN_TOPUP_MAX)))
+}
 function turnRate(model: ModelDefinition, discounted: boolean): TurnRate | undefined {
   const listed = TURN_RATES[displayName(model.providerModelId)]
   return listed && { base: listed[0], per100: listed[1], included: TURN_INCLUDED_OUTPUT, scale: promoScale(discounted) / tokenPricing().revenueKRWPerToken }

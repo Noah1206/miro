@@ -316,3 +316,41 @@ export async function usageAnalytics() {
   ])
   return { daily, tasks, messages, today: today[0] ?? {} }
 }
+
+/**
+ * 12/30 실시간 마진(/live/margin) — 알파를 받은 대화 턴마다 받은 알파와 그 턴에 실제로 든 AI 원가(대사·이어 쓰기·분석·다시 쓴 호출 모두)를 견준다.
+ * 알파 1개 = 1원으로 본다(12/30 부터 충전은 모두 1알파 = 1원, 무료로 준 알파도 같은 값으로 셈) · 1달러 = 1,500원. 운영자 계정은 뺀다.
+ * 제작자 보상·결제 수수료·세금은 들어 있지 않다. '구글과 맞춰 보기'는 구글 콘솔의 28일 숫자와 눈으로 견주는 용도(청구서를 자동으로 읽지는 못한다).
+ */
+const MARGIN_FX = 1500
+export async function marginAnalytics() {
+  const ops = uuidArray(await opsIds())
+  const turns = sql`with t as (select l.id, l.amount, l.created_at, substr(l.idempotency_key, 6) as rid from usage_ledger l
+      where l.status = 'committed' and l.idempotency_key like 'turn:%' and l.amount > 0 and l.created_at > now() - interval '30 days' and not (l.user_id = any(${ops}::uuid[]))),
+    c as (select a.request_id::text as rid, max(a.model) filter (where a.task = 'dialogue' and a.ok) as model,
+        max(substring(a.prompt_version from 'scene-[a-z]+')) filter (where a.task = 'dialogue') as len,
+        coalesce(sum(a.input_tokens) filter (where a.task = 'dialogue' and a.ok), 0)::int as input, coalesce(sum(a.output_tokens) filter (where a.task = 'dialogue' and a.ok), 0)::int as output,
+        coalesce(sum(coalesce(a.actual_cost, a.estimated_cost, 0)), 0)::float8 * ${MARGIN_FX} as cost
+      from ai_usage a where a.created_at > now() - interval '31 days' and a.request_id is not null group by 1),
+    paid as (select rl.ledger_id, sum(rl.amount)::int as n from recharge_ledger rl join recharge_grants g on g.id = rl.grant_id and g.source = 'purchase' group by 1),
+    j as (select t.id, t.created_at, t.amount, coalesce(paid.n, 0) as paid, coalesce(c.model, '(기록 없음)') as model, c.len, coalesce(c.input, 0) as input, coalesce(c.output, 0) as output, coalesce(c.cost, 0) as cost
+      from t left join c using (rid) left join paid on paid.ledger_id = t.id)`
+  const sum = sql`count(*)::int as turns, coalesce(sum(amount), 0)::int as alpha, coalesce(sum(paid), 0)::int as paid, coalesce(sum(cost), 0)::float8 as cost,
+      count(*) filter (where cost > amount * 0.7)::int as low, coalesce(min(1 - cost / amount), 0)::float8 as worst`
+  const [today, models, recent, untied, google] = await Promise.all([
+    rowsOf(sql`${turns} select ${sum} from j where created_at >= ${KST_TODAY}`),
+    rowsOf(sql`${turns} select model, ${sum}, count(*) filter (where created_at > now() - interval '7 days')::int as turns7,
+        coalesce(sum(amount) filter (where created_at > now() - interval '7 days'), 0)::int as alpha7, coalesce(sum(cost) filter (where created_at > now() - interval '7 days'), 0)::float8 as cost7
+      from j group by model order by turns desc`),
+    rowsOf(sql`${turns} select to_char(created_at at time zone 'Asia/Seoul', 'MM-DD HH24:MI:SS') as at, model, len, input, output, amount, paid, cost from j order by created_at desc limit 40`),
+    // 알파를 받지 않은 AI 비용: 무료 턴(이용권·이벤트)·실패한 턴·턴과 따로 도는 작업.
+    rowsOf(sql`select coalesce(sum(coalesce(a.actual_cost, a.estimated_cost, 0)) filter (where a.created_at >= ${KST_TODAY}), 0)::float8 * ${MARGIN_FX} as today,
+        coalesce(sum(coalesce(a.actual_cost, a.estimated_cost, 0)), 0)::float8 * ${MARGIN_FX} as month
+      from ai_usage a where a.created_at > now() - interval '30 days'
+        and not exists (select 1 from usage_ledger l where l.status = 'committed' and l.amount > 0 and l.idempotency_key = 'turn:' || a.request_id::text)`),
+    rowsOf(sql`select model, count(*)::int as calls, coalesce(sum(input_tokens), 0)::bigint as input, coalesce(sum(output_tokens), 0)::bigint as output,
+        coalesce(sum(coalesce(actual_cost, estimated_cost, 0)), 0)::float8 as usd, count(*) filter (where ok and actual_cost is null and estimated_cost is null)::int as unknown
+      from ai_usage where created_at > now() - interval '28 days' group by model order by usd desc`),
+  ])
+  return { today: today[0] ?? {}, models, recent, untied: untied[0] ?? {}, google }
+}

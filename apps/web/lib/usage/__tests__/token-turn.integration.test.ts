@@ -6,7 +6,7 @@ import { AIOrchestrator, ModelRegistry, type AIContext, type GenerationRequest }
 import { createRoleplaySession } from '@/lib/simulation/start'
 import { runConversationTurn } from '@/lib/simulation/turn'
 import { grantRecharge, rechargeBalance } from '../guard'
-const fake = vi.hoisted(() => ({ calls: 0, fail: false, out: 100 }))
+const fake = vi.hoisted(() => ({ calls: 0, fail: false, out: 100, input: 100 }))
 const definition = { id: 'priced', provider: 'openai', providerModelId: 'test-priced', tier: 'standard', capabilities: ['dialogue', 'memory_extraction', 'memory_summary', 'semantic_event'], inputCost: 0.1, outputCost: 0.2, maxContextTokens: 100000, maxOutputTokens: 4096 }
 vi.mock('@/lib/simulation/mock-llm', () => {
   const llm = (name: string, context: AIContext) => {
@@ -17,7 +17,7 @@ vi.mock('@/lib/simulation/mock-llm', () => {
         if (fake.fail) throw new Error('provider_http_400')
         const value = req.task === 'agency_verify' ? { complete: true, blocks: JSON.parse(req.prompt).blocks.map((block: { index: number }) => ({ blockIndex: block.index, noUserClaims: true, boundaryViolation: false, claims: [] })) } : req.task.startsWith('memory_') ? { memories: [] } : req.task === 'semantic_event' ? { events: [] }
           : { rp: { blocks: [{ type: 'dialogue', speaker: name, text: '안녕. 오늘 하루는 어땠어?' }] } }
-        return { text: JSON.stringify(value), provider: 'openai', model: 'test-priced', inputTokens: 100, outputTokens: req.task === 'dialogue' ? fake.out : 100, latencyMs: 1 }
+        return { text: JSON.stringify(value), provider: 'openai', model: 'test-priced', inputTokens: req.task === 'dialogue' ? fake.input : 100, outputTokens: req.task === 'dialogue' ? fake.out : 100, latencyMs: 1 }
       } }] })
   }
   return { resolveRpLLM: llm, auxiliaryLLM: llm }
@@ -31,7 +31,7 @@ async function fixture(balance: number) {
   const { sessionId } = await createRoleplaySession(u!.id, 'thomas')
   return { userId: u!.id, sessionId, input: '안녕', requestId: randomUUID() }
 }
-beforeEach(() => { fake.calls = 0; fake.fail = false; fake.out = 100; vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify([definition])); vi.stubEnv('MIRO_CHAT_MODEL_ID', '') })
+beforeEach(() => { fake.calls = 0; fake.fail = false; fake.out = 100; fake.input = 100; vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify([definition])); vi.stubEnv('MIRO_CHAT_MODEL_ID', '') })
 afterEach(() => vi.unstubAllEnvs())
 afterAll(async () => { for (const id of ids) await db.delete(users).where(eq(users.id, id)) })
 describeDb('priced dialogue delivery', () => {
@@ -62,6 +62,11 @@ describeDb('priced dialogue delivery', () => {
       expect([out, r.ok && r.tokensCharged]).toEqual([out, alpha])
       expect(await rechargeBalance(opts.userId)).toBe(1000 - alpha)
     }
+    // 원가가 더 든 턴(시험 모델 단가로 입력 60만 토큰 = 90원 → 30% 남기려면 129)은 더 받되, 답 길이 값(85)의 20% 까지만.
+    fake.out = 800; fake.input = 600_000
+    const heavy = await fixture(1000), topped = await runConversationTurn({ ...heavy, chatModel: 'model:priced:scene' })
+    expect(topped.ok && topped.tokensCharged).toBe(102)
+    fake.input = 100
     // 그 길이의 예상 값(Fable 기본 길이 1,678)만큼 없으면 AI 를 부르기 전에 막는다.
     listed('claude-fable-5-2')
     const calls = fake.calls, poor = await fixture(1000), blocked = await runConversationTurn({ ...poor, chatModel: 'model:priced:scene' })

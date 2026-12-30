@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import type { Category, Kpi, LiveEvent, LivePerson } from '@/lib/live'
 import s from './live.module.css'
 
@@ -71,11 +71,18 @@ function useNow() {
   return now
 }
 
+/** 서버가 그린 화면을 몇 초마다 다시 읽는다(12/30 마진 화면) — 화면이 가려져 있으면 쉰다. */
+export function AutoRefresh({ seconds = 5 }: { seconds?: number }) {
+  const router = useRouter()
+  useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible') router.refresh() }, seconds * 1000); return () => clearInterval(t) }, [router, seconds])
+  return null
+}
+
 export function Tabs() {
   const path = usePathname()
   const { conn, at, problem } = useLive()
   const now = useNow()
-  const tabs = [['/live', 'Overview'], ['/live/users', 'Live Users'], ['/live/feed', 'Activity Feed'], ['/live/analytics', 'User Analytics'], ['/live/usage', 'Usage Analytics']]
+  const tabs = [['/live', 'Overview'], ['/live/users', 'Live Users'], ['/live/feed', 'Activity Feed'], ['/live/analytics', 'User Analytics'], ['/live/usage', 'Usage Analytics'], ['/live/margin', 'Margin']]
   return <nav className={s.top}>
     {tabs.map(([href, label]) => <Link key={href} href={href!} className={(href === '/live' ? path === href : path.startsWith(href!)) ? s.tabOn : s.tab}>{label}</Link>)}
     <span className={s.conn} title={problem ?? undefined}>

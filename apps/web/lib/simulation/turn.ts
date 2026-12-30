@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
-import { freeChatTurn, resolveChatModel, turnAlpha, turnBudgetUSD } from '@/lib/ai/chat-models'
+import { freeChatTurn, guardedTurnAlpha, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
 import { argonPassTurn, CARBON_PASS_MODEL } from '@/lib/usage/creator-reward'
 import { draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { pullImageCodes } from '@/lib/image-codes'
@@ -352,8 +352,8 @@ async function executeTurn(opts: {
     // 답 길이로 매기는 모델은 원가를 알파로 바꾼 값과 견주지 않는다 — 원가 한도는 위 turnMeter(maximumUSD)가 이미 지켰다.
     if (!(model.rate && (reservation || free)) && costTokens > (reservation || free ? maximumTokens : 0)) { await refund(); return { ok: false, reason: 'generation' } }
     // 11/14 사용자: 한 턴 최소 차감은 모델별(floorTokens) — 검증 없는 언베일 방도 같은 모델이면 일반 방과 같은 최소(예약 안에서만).
-    // 12/30 밤: 표에 있는 모델은 기본값 + 답 길이(마지막으로 받은 대사와 이어 쓴 부분의 출력 토큰)만큼. 사용량을 못 받았으면 그 길이의 예상 값.
-    const turnTokens = model.rate ? (turnMeter.dialogueOutputTokens > 0 ? turnAlpha(model.rate, turnMeter.dialogueOutputTokens) : model.expectTokens ?? model.floorTokens)
+    // 12/30 밤: 표에 있는 모델은 기본값 + 답 길이(마지막으로 받은 대사와 이어 쓴 부분의 출력 토큰)만큼, 원가가 더 든 턴은 30% 남게 최대 20% 더(guardedTurnAlpha). 사용량을 못 받았으면 그 길이의 예상 값.
+    const turnTokens = model.rate ? (turnMeter.dialogueOutputTokens > 0 ? guardedTurnAlpha(model.rate, turnMeter.dialogueOutputTokens, turnMeter.customerCostUSD, model.pricing) : model.expectTokens ?? model.floorTokens)
       : Math.min(Math.max(costTokens, model.floorTokens), (model.capTokens ?? Infinity) * thinkScale, maximumTokens)
     const actualTokens = reservation ? Math.min(turnTokens + (voiceCharged ? voiceTokens(transition.blocks as Array<Record<string, unknown>>) : 0), reservation.cost) : free ? 0 : costTokens
     // 11/21 사용자: 1:1 공식 작품은 인물 이름 칸이 작품 제목이라 저장 글이 '작품 제목: 대사' 였다 — 작품 안 인물 이름(leadName)이 따로 있으면

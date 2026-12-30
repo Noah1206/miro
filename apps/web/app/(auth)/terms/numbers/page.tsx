@@ -61,7 +61,7 @@ export default async function NumbersPage() {
       </section>
       <section>
         <h2 id="price">{t('모델별 한 턴 가격')}</h2>
-        <p>{t('한 턴 알파는 기본값에 답이 길어진 만큼 더해져요. 기본값에는 답 {n}토큰(한글 약 700자)까지 들어 있고, 그보다 길면 100토큰마다 아래 값이 더해져요. 가입 후 1년 동안의 값이에요. 대화방에서 답을 길게 누르면 그 답에 빠진 알파를 볼 수 있어요.', { n: n(TURN_INCLUDED_OUTPUT) })}</p>
+        <p>{t('한 턴 알파는 기본값에 답이 길어진 만큼 더해져요. 기본값에는 답 {n}토큰(한글 약 700자)까지 들어 있고, 그보다 길면 100토큰마다 아래 값이 더해져요. 대화가 아주 길어져 AI 사용료가 더 든 턴은 최대 20% 더 들 수 있어요. 가입 후 1년 동안의 값이에요. 대화방에서 답을 길게 누르면 그 답에 빠진 알파를 볼 수 있어요.', { n: n(TURN_INCLUDED_OUTPUT) })}</p>
         <div className={styles.tableWrap}>
           <table style={{ minWidth: 360 }}>
             <thead><tr>{[t('모델'), t('기본 알파'), t('넘는 100토큰마다')].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>

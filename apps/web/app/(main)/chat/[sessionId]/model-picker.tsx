@@ -115,7 +115,7 @@ export function ChatModelOptions({ choices, onSelect }: { choices: ChatModelChoi
     {/* 12/19 사용자: '20%'·줄 그은 정가만 보이면 무슨 할인인지 알 수 없다 — 조건(가입 후 1년)과 그 뒤 값을 적는다. */}
     {choices.some(c => c.listTokens) && <p className={sheet.description}>{t('가입 후 1년 동안 {n}% 할인된 값이에요. 그 뒤에는 줄 그은 정가가 적용돼요.', { n: Math.round((choices.find(c => c.discountRate)?.discountRate ?? 0) * 100) })}</p>}
     {/* 12/30 '부터'가 무슨 뜻인지 — 기본값에 든 답 길이와, 길면 더 든다는 것. */}
-    {choices.some(c => c.baseTokens != null) && <p className={sheet.description}>{t('값은 답 {n}토큰(한글 약 700자)까지예요. 답이 더 길면 그만큼 알파가 더 들어요.', { n: TURN_INCLUDED_OUTPUT.toLocaleString(locale) })}</p>}
+    {choices.some(c => c.baseTokens != null) && <p className={sheet.description}>{t('값은 답 {n}토큰(한글 약 700자)까지예요. 답이 더 길면 그만큼 알파가 더 들어요. 대화가 아주 길어지면 최대 20% 더 들 수 있어요.', { n: TURN_INCLUDED_OUTPUT.toLocaleString(locale) })}</p>}
     {!choices.length && <p className={sheet.description}>{t('준비 중')}</p>}
   </div>
 }
