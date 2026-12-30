@@ -220,8 +220,10 @@ export async function carbonPassUntil(userId: string, now = Date.now()): Promise
   return row?.at ? new Date(row.at.getTime() + ARGON_PASS.days * 86_400_000) : null
 }
 /** 이 시각 뒤에 공개하면 무료권이 없다 — 홈 이벤트 배너도 같은 시각에 내려간다(12/27). */
-/** 12/28 사용자: 이벤트는 시작 시각(ARGON_PASS.from)에 시작 — 홈 배너·팝업은 시작부터 끝까지만 보인다(시작 전에 공개하면 무료권이 안 나오므로 미리 띄우지 않는다). */
+/** 12/28 사용자: 이벤트는 시작 시각(ARGON_PASS.from)에 시작 — 팝업은 시작부터 끝까지만 보인다(날짜가 없는 그림이라, 시작 전에 보고 공개하면 무료권이 안 나온다). */
 export const carbonEventOn = (now = Date.now()) => now >= ARGON_PASS.from && now < ARGON_PASS.until
+/** 12/30 사용자: 홈 배너는 시작 전부터 예고로 걸고(기간이 그림에 적혀 있다) 끝나면 내린다. */
+export const carbonEventOver = (now = Date.now()) => now >= ARGON_PASS.until
 /** 12/29 사용자: 이번 이벤트에서 무료권을 한 번이라도 받았는지 — 이벤트 기간에 처음 공개한 작품이 있으면 받은 사람이다(무료 7일이 지났거나 그 뒤 비공개·삭제해도 그대로). 홈 이벤트 팝업을 다시 띄우지 않는 데 쓴다. */
 export async function carbonPassEver(userId: string): Promise<boolean> {
   const rows = await db.execute<{ ok: boolean }>(sql`select exists(select 1 from ${characters} where owner_id = ${userId}
