@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModelRegistry, AIOrchestrator, TurnMeter } from '@miro/providers'
 import { POLICY } from '@miro/config'
-import { JANUARY_PRICE_UP, chatModelOptions, resolveChatModel, turnBudgetUSD } from '../chat-models'
+import { chatModelOptions, resolveChatModel, turnBudgetUSD } from '../chat-models'
 const plan = vi.hoisted(() => vi.fn(async () => 'free'))
 const pass = vi.hoisted(() => vi.fn(async () => false))
 vi.mock('@/lib/usage/creator-reward', () => ({ CARBON_PASS_MODEL: 'basic', carbonPassActive: pass }))
@@ -18,36 +18,34 @@ const models = [
 beforeEach(() => { plan.mockResolvedValue('free'); vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify(models)); vi.stubEnv('MIRO_CHAT_MODEL_ID', ''); vi.stubEnv('MIRO_AGENCY_VERIFY_MODEL_ID', '') })
 afterEach(() => vi.unstubAllEnvs())
 describe('chat model choice', () => {
-  it('raises 3.8 Flash and Carbon only from the announced day (the home notice says 66 → 91, 114 → 233), and 500 Alpha still starts a turn', async () => {
+  it('prices Gemini turns at a 30% margin on 1 Alpha = 1 won, exactly as the 12/30 notice says', async () => {
     vi.stubEnv('GEMINI_API_KEY', 'k')
-    // 값은 가장 싼 충전 상품의 알파당 가격에도 달렸다 — 운영에서 가장 싼 상품(70,000알파 46,500원)을 넣어야 화면에 나오는 값이 된다(빼고 계산해 공지에 64 로 잘못 적었다).
-    vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify([{ id: 'krw_max', name: '최대 충전', units: 70000, priceMinor: 46500, currency: 'KRW' }]))
-    const big = { maxContextTokens: 1048576, maxOutputTokens: 8192, provider: 'gemini' as const }
+    const { NOTICES } = await import('@/lib/notices')
+    const tables = NOTICES.find(n => n.id === 'alpha-2026-12-30')!.body!.flatMap(b => typeof b === 'object' && 'table' in b ? [b.table] : [])
+    const num = (v: string) => Number(v.replace(/[^0-9]/g, ''))
+    // 운영 충전 상품과 같은 1알파 = 1원. 더 싸게 파는 상품을 넣으면 한 턴 알파도 그만큼 오른다.
+    vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify(tables[0]!.slice(1).map((row, i) => ({ id: `krw_${i}`, name: row[0], units: num(row[2]!), priceMinor: num(row[0]!), currency: 'KRW' }))))
+    expect(tables[0]!.slice(1).every(row => num(row[0]!) === num(row[2]!))).toBe(true)
+    const big = { ...models[0], maxContextTokens: 1048576, maxOutputTokens: 8192, provider: 'gemini' as const }
+    const g = (id: string, providerModelId: string, inputCost: number) => ({ ...big, id, providerModelId, inputCost, outputCost: inputCost * 5 })
     vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify([
-      { ...models[0], ...big, id: 'gemini-flash', providerModelId: 'gemini-3.8-flash', inputCost: 0.75, outputCost: 3.75, cachedInputCost: 0.075, priceChanges: [{ effectiveAt: '2027-01-01T00:00:00Z', inputCost: 1.5, outputCost: 7.5, cachedInputCost: 0.15 }] },
-      { ...models[0], ...big, id: 'gemini-carbon', providerModelId: 'gemini-4-carbon', inputCost: 4, outputCost: 20, cachedInputCost: 0.2 }]))
-    const at = async <T>(now: number, run: () => Promise<T>) => { vi.useFakeTimers({ now, toFake: ['Date'] }); try { return await run() } finally { vi.useRealTimers() } }
-    const typical = async () => { const { choices } = await chatModelOptions(''); return ['scene', 'plus'].flatMap(l => ['gemini-flash', 'gemini-carbon'].map(k => choices.find(c => c.id === `model:${k}:${l}`)?.typicalTokens)) }
-    expect(await at(JANUARY_PRICE_UP - 1, typical)).toEqual([62, 108, 66, 114])
-    expect(await at(JANUARY_PRICE_UP + 10 * 3_600_000, typical)).toEqual([86, 221, 91, 233])
-    // 긴 방(지시문·대화 4만 7천 자)도 잔액 500 이면 시작한다. 잔액이 한 턴 상한보다 적으면 예전처럼 잔액만큼만.
-    await at(JANUARY_PRICE_UP + 10 * 3_600_000, async () => {
-      for (const key of ['gemini-flash', 'gemini-carbon']) {
-        const m = await resolveChatModel('', `model:${key}:plus`)
-        const definition = new ModelRegistry(JSON.parse(process.env.MIRO_MODEL_REGISTRY!)).get(key)
+      { ...g('f38', 'gemini-3.8-flash', 0.75), priceChanges: [{ effectiveAt: '2027-01-01T00:00:00Z', inputCost: 1.5, outputCost: 7.5 }] },
+      g('f37', 'gemini-3.7-flash', 0.75), g('hydrogen', 'gemini-4-hydrogen', 1.5), g('neon', 'gemini-4-neon', 3), g('carbon', 'gemini-4-carbon', 4), g('argon', 'gemini-4-argon', 4)]))
+    const at = async <T>(now: string, run: () => Promise<T>) => { vi.useFakeTimers({ now: Date.parse(now), toFake: ['Date'] }); try { return await run() } finally { vi.useRealTimers() } }
+    for (const now of ['2026-12-30T21:00:00+09:00', '2027-01-02T00:00:00+09:00']) await at(now, async () => {
+      const { choices } = await chatModelOptions('')
+      const row = (name: string) => ['short', 'scene', 'plus', 'long', 'saga'].map(l => choices.find(c => c.name === name && c.length === l)?.typicalTokens)
+      for (const line of tables[2]!.slice(1)) for (const name of line[0] === 'Gemini 4 Carbon·Argon' ? ['Gemini 4 Carbon', 'Gemini 4 Argon'] : [line[0]!]) expect([name, ...row(name)]).toEqual([name, ...line.slice(1).map(num)])
+      for (const line of tables[1]!.slice(1)) expect([line[0], row(line[0]!)[1]]).toEqual([line[0], num(line[2]!)])
+      // 실제로 빠지는 상한 = 화면에 보이는 값. 그만큼 있으면 긴 방(4만 7천 자)도 시작한다.
+      for (const key of ['f38', 'carbon']) {
+        const m = await resolveChatModel('', `model:${key}:plus`), definition = new ModelRegistry(JSON.parse(process.env.MIRO_MODEL_REGISTRY!)).get(key)
+        expect(m.capTokens).toBe(choices.find(c => c.id === `model:${key}:plus`)!.typicalTokens)
         const starts = (balance: number) => new TurnMeter(turnBudgetUSD(m, balance), m.quote.maxInputTokens, m.quote.maxOutputTokens).reserve({ system: '가'.repeat(47_000), prompt: '', maxTokens: m.tier.maxOutputTokens } as never, definition) !== null
-        expect(starts(500)).toBe(true)
+        expect(starts(m.capTokens!)).toBe(true)
         expect(starts(50)).toBe(false)
       }
     })
-  })
-  it('charges Hydrogen what the 12/30 notice says (91 → 150)', async () => {
-    vi.stubEnv('GEMINI_API_KEY', 'k')
-    vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify([{ id: 'krw_max', name: '최대 충전', units: 70000, priceMinor: 46500, currency: 'KRW' }]))
-    vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify([{ ...models[0], maxContextTokens: 1048576, provider: 'gemini', id: 'gemini-hydrogen', providerModelId: 'gemini-4-hydrogen', inputCost: 1.5, outputCost: 7.5, cachedInputCost: 0.075 }]))
-    const { choices } = await chatModelOptions('')
-    expect(['scene', 'plus'].map(l => choices.find(c => c.id === `model:gemini-hydrogen:${l}`)?.typicalTokens)).toEqual([143, 150])
-    expect((await resolveChatModel('', 'model:gemini-hydrogen:plus')).capTokens).toBe(150)
   })
 
   it("opens a room at the '기본' length whatever the work or the model list puts first (12/30)", async () => {

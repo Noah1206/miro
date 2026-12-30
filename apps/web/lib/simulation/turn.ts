@@ -183,7 +183,9 @@ async function executeTurn(opts: {
     // 11/19 오픈 이벤트 무료 턴 — 잔액 검사·예약·차감 없이(잔액 0 이어도 대화). 사용자별 하루 AI 호출 한도(AI_USER_DAILY_LIMIT)는 그대로 걸린다.
     const free = !voiceCharged && (freeChatTurn(dialogueModelId, now.getTime()) || argonPass)   // 11/25 창작자 아르곤 무료(11/26 3단계까지)
     // 11/10 사용자: 잔액이 500 미만이면 대화를 시작하지 않는다(하루 무료 1,500 은 자정에 다시 채워진다).
-    if (!free && availableTokens < MIN_TURN_BALANCE && model.quote.maximumTokens > 0) return { ok: false, reason: 'usage', error: new UsageExceededError(balance.plan, balance.resetsAt ?? new Date()) }
+    // 12/30 한 턴 상한이 500 을 넘는 모델·길이가 생겼다 — 그만큼 없으면 원가 한도에 걸려 실패하므로, 시작 전에 '알파가 모자라다'로 알린다.
+    const needTokens = Math.max(MIN_TURN_BALANCE, Number.isFinite(model.capTokens ?? Infinity) ? model.capTokens! * thinkScale : 0)
+    if (!free && availableTokens < needTokens && model.quote.maximumTokens > 0) return { ok: false, reason: 'usage', error: new UsageExceededError(balance.plan, balance.resetsAt ?? new Date()) }
     // A small positive balance may still fund a short actual turn. Reserve only the smaller ceiling.
     if (opts.tokenCeiling !== undefined && (!Number.isSafeInteger(opts.tokenCeiling) || opts.tokenCeiling < 0)) return { ok: false, reason: 'model_unavailable' }
     // 12/4 보안: 브라우저가 보낸 상한(tokenCeiling)은 이 모델의 서버 견적 아래로 내릴 수 없다 — 숨은 폼 값을 낮게 고쳐 보내면 최소 차감 대신 그 값만 냈다. 잔액이 견적보다 적으면 잔액이 상한(바로 옆 availableTokens).

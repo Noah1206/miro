@@ -2,14 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { tokenPricing, tokenQuote, tokensForCost, tokenRates } from '../token-pricing'
 afterEach(() => vi.unstubAllEnvs())
 describe('purchase token pricing', () => {
-  it('uses the cheapest bonus pack and limits provider cost to 40% of its revenue', () => {
+  it('sells every pack at 1 Alpha = 1 won (12/30) and limits provider cost to 40% of its revenue', () => {
     vi.stubEnv('MIRO_RECHARGE_PRODUCTS', '')
     const p = tokenPricing()
-    // 11/22 1워든 = 1원: 가장 싼 상품은 50,000원에 70,000(1개 약 0.71원).
-    expect(p.revenueKRWPerToken).toBe(50000 / 70000)
+    expect(p.revenueKRWPerToken).toBe(1)
     expect(p.costShare).toBe(.4)
-    expect(tokensForCost(.04448, p)).toBe(234)
-    expect(234 * p.revenueKRWPerToken * .4).toBeGreaterThanOrEqual(.04448 * p.fxKRWPerUSD)
+    expect(tokensForCost(.04448, p)).toBe(167)
+    expect(167 * p.revenueKRWPerToken * .4).toBeGreaterThanOrEqual(.04448 * p.fxKRWPerUSD)
   })
   it('accounts for an even cheaper configured product', () => {
     vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify([{ id: 'sale', name: 'sale', units: 2000, priceMinor: 1000, currency: 'KRW' }]))

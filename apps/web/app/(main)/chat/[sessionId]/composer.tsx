@@ -128,10 +128,12 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
     if (await canAttendToday().catch(() => false)) setState({ error: null, notice: null, limit: { plan: 'free', resetsAt: '', attend: true } })
     else openRecharge()
   }
-  const lowBalanceToast = () => toast(t('알파가 {amount}개 이상 있어야 보낼 수 있어요', { amount: MIN_TURN_BALANCE.toLocaleString() }), 'error')
+  const lowBalanceToast = () => toast(t('알파가 {amount}개 이상 있어야 보낼 수 있어요', { amount: needAlpha.toLocaleString() }), 'error')
   const choice = modelOptions.choices?.find(c => c.id === model) ?? modelOptions.choices?.find(c => c.length === (model === 'pro' ? 'long' : 'scene'))
   // 11/19 오픈 이벤트 무료 모델은 잔액과 상관없이 보낸다(음성 턴은 서버가 평소대로 막는다).
-  const lowBalance = wallet && !choice?.free ? wallet.available < MIN_TURN_BALANCE : false
+  // 12/30 한 턴 값이 500 을 넘는 모델·길이는 그만큼 있어야 한다(서버와 같은 기준).
+  const needAlpha = Math.max(MIN_TURN_BALANCE, choice?.typicalTokens ?? 0)
+  const lowBalance = wallet && !choice?.free ? wallet.available < needAlpha : false
   // 11/10 생각 강도 — 서버가 강도만큼 턴 한도를 늘리므로(turn.ts thinkScale) 보내는 상한도 같이 늘린다.
   // 11/10: 고른 적이 없으면 보내지 않는다 — 전엔 화면 기본값(high)이 매 턴 실려 모든 턴이 깊은 생각(느림·비용)으로 돌았다.
   const thinking = useChosenThinking()

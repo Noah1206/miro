@@ -31,28 +31,24 @@ const nudge = (providerModelId: string) => TURN_TOKEN_NUDGE.find(([re]) => re.te
  * 없는 모델은 원가가 비슷한 모델 값에 맞췄다. 표에 없는 새 모델은 예전 계산 그대로.
  */
 const SCENE_TURN_TOKENS: Record<string, number> = {
-  'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Neon': 184,
-  // 12/30 사용자: 95 → 158(조금 길게 91 → 150알파, 바로 적용) — 한 턴 원가가 약 134원이었다(운영 46턴 평균 $0.089: 지시문·대화 약 2만 5천 토큰을 거의 할인 없이 냈고, 짧은 답을 이어 쓰느라 63%가 두 번 불렀다).
-  'Gemini 4 Hydrogen': 158,
-  'Gemini 3.8 Flash': 68, 'Gemini 3.7 Flash': 67, 'Gemini 3 Flash': 31, 'Gemini 3.1 Pro': 111,
   // 12/7 사용자: Claude 는 원가 아래였다(30일: Sonnet 턴당 원가 약 140원·차감 63, Fable 첫 턴 1,262원·차감 372) — 최저가 충전(1워든 ≈ 0.66원)에서도 남게 올림(옛 값 196·392·120).
   'Claude Opus 5.5': 700, 'Claude Fable 5.2': 2100, 'Claude Sonnet 5.5': 300,
   'GPT 6.1 Sol': 214, 'GPT 6.1 Terra': 70, 'GPT 6 Astra': 330,
 }
+const sceneTokens = (name: string): number | undefined => SCENE_TURN_TOKENS[name]
 /**
- * 11/30 사용자: Argon 은 12/1 09:00(KST)부터 공급 원가가 두 배(레지스트리 priceChanges) — 표 값 120(그 플랫폼의 51% 할인가)으로는 상한이 원가 아래다.
- * 그 시각부터 그 플랫폼 정가 245 를 쓴다(최소 172 · 상한 220). ponytail: 그 플랫폼이 할인가를 바꾸면 여기 값을 다시 맞춘다.
+ * 12/30 사용자: "최소 판매금액의 마진을 30%" — Gemini 는 한 턴 알파를 원가에서 바로 셈한다: (토큰 원가 + 보조 작업) ÷ 0.7, 충전은 모두 1알파 = 1원.
+ * 토큰 수는 운영 평균(12/8~30: 보통 18턴·조금 길게 55턴, 길게는 어림) — 기본보다 긴 답은 짧으면 이어 써서 앞 대화를 다시 보내므로 입력이 는다.
+ * 할인(캐시)은 거의 걸리지 않아 넣지 않는다. 3.8 Flash 는 1/1 09:00 두 배가 되는 단가로 미리 셈한다(이틀 사이 두 번 올리지 않게).
+ * ponytail: 평균값이라 아주 긴 방은 20%대까지 내려간다. 1/12 구글 캐시 보장 뒤 실제 원가를 재서 숫자를 고친다.
  */
-const ARGON_PRICE_UP = Date.parse('2026-12-01T00:00:00Z')
-/**
- * 12/27 사용자: 2027-01-01(KST)부터 두 모델을 원가에 맞춘다(홈 공지로 미리 알림) — 원가가 같은 모델과 같은 표 값.
- * Carbon = Argon 과 같은 $4/$20(청구서로 확인, 설정에는 절반으로 적혀 있었다) → 245. 3.8 Flash = 그날부터 공급 단가 두 배, Hydrogen 과 같은 $1.5/$7.5 → 95
- * (운영 118턴을 1월 단가로 다시 셈: 한 턴 일반 약 68원 · 언베일 약 104원).
- */
-export const JANUARY_PRICE_UP = Date.parse('2027-01-01T00:00:00+09:00')
-const JANUARY_TURN_TOKENS: Record<string, number> = { 'Gemini 4 Carbon': 245, 'Gemini 3.8 Flash': 95 }
-const sceneTokens = (name: string, now = Date.now()) => name === 'Gemini 4 Argon' && now >= ARGON_PRICE_UP ? 245
-  : (now >= JANUARY_PRICE_UP ? JANUARY_TURN_TOKENS[name] : undefined) ?? SCENE_TURN_TOKENS[name]
+const TURN_MARGIN = 0.3, SIDE_WORK_KRW = 16, PRICED_AT = Date.parse('2027-01-01T00:00:00Z')
+const TURN_USAGE: Record<ChatLength, [input: number, output: number]> = { short: [25_000, 2200], scene: [25_500, 2500], plus: [40_000, 4500], long: [48_000, 5500], saga: [54_500, 8000] }
+export function marginTurnAlpha(model: ModelDefinition, length: ChatLength): number | undefined {
+  if (!/gemini/.test(model.providerModelId)) return undefined
+  const [input, output] = TURN_USAGE[length], rates = tokenRates(model, input, Math.max(Date.now(), PRICED_AT)), { fxKRWPerUSD, revenueKRWPerToken } = tokenPricing()
+  return Math.round((Math.round((input * rates.inputCost + output * rates.outputCost) / 1e6 * fxKRWPerUSD) + SIDE_WORK_KRW) / (1 - TURN_MARGIN) / revenueKRWPerToken)
+}
 /** 11/21 사용자: 그 플랫폼보다 낮게, 거부감 들지 않게 — 표 값의 70%.
  *  11/22 1미로 = 1원 개편: 표 값(그 플랫폼의 원 단위)이 이제 미로와 같은 단위라 그대로 최소 차감이 된다. 예전 계산이 9배 커졌으므로 '예전 값보다 낮으면 예전 값' 하한은 없앴다.
  *  실제 차감 = max(원가 기반, 이 최소) 라 원가 보호는 그대로다. */
@@ -64,13 +60,19 @@ const TURN_TOKEN_RATIO = 0.7
  */
 const TURN_CAP_RATIO = 0.9
 const turnCap = (model: ModelDefinition, floorTokens: number) => sceneTokens(displayName(model.providerModelId)) ? Math.round(floorTokens * TURN_CAP_RATIO / TURN_TOKEN_RATIO) : Infinity
+/** 한 턴의 최소·상한 — Gemini 는 marginTurnAlpha 가 상한이고 최소는 같은 비율(70/90), 나머지는 표 값에서. */
+function turnRange(model: ModelDefinition, length: ChatLength, output: number, pricing: ReturnType<typeof tokenPricing>, discounted: boolean, named = model) {
+  const fixed = marginTurnAlpha(model, length)
+  if (fixed !== undefined) { const cap = Math.round(fixed * promoScale(discounted)); return { floor: Math.round(cap * TURN_TOKEN_RATIO / TURN_CAP_RATIO), cap, fixed: true } }
+  const floor = Math.round((liftTurnTokens(tokenQuote(model, output, pricing).maximumTokens * MIN_TURN_SHARE) + nudge(named.providerModelId)) * turnScale(model, pricing) * promoScale(discounted))
+  return { floor, cap: turnCap(model, floor), fixed: false }
+}
 /** 예전 계산의 '보통 장면' 최소 차감 대비 표 값(× 비율)의 배수 — 표에 없으면 1. */
 function turnScale(model: ModelDefinition, pricing: ReturnType<typeof tokenPricing>) {
   const name = displayName(model.providerModelId)
   const listed = sceneTokens(name)
   if (!listed) return 1
-  // 3.8 Flash 는 3.7 Flash 보다 늘 1 높게(비율을 곱한 뒤에도) — 1월 인상 전까지.
-  const target = name === 'Gemini 3.8 Flash' && listed === SCENE_TURN_TOKENS[name] ? Math.round(SCENE_TURN_TOKENS['Gemini 3.7 Flash']! * TURN_TOKEN_RATIO) + 1 : Math.round(listed * TURN_TOKEN_RATIO)
+  const target = Math.round(listed * TURN_TOKEN_RATIO)
   const scene = liftTurnTokens(tokenQuote(model, POLICY.chatTier.miro.maxOutputTokens, pricing).maximumTokens * MIN_TURN_SHARE) + nudge(model.providerModelId)
   return target / scene
 }
@@ -236,9 +238,8 @@ export async function chatModelOptions(userId: string, adult = false, draftFree 
       const tier = POLICY.chatTier[TIER_OF[length]]
       const quote = chatQuote(model, tier.maxOutputTokens, pricing, adult)
       const floorTypical = Math.round(Math.round((liftTurnTokens(tokenQuote(model, tier.maxOutputTokens, pricing).maximumTokens * TYPICAL_TURN_SHARE) + nudge(model.providerModelId)) * turnScale(model, pricing)) * promoScale(discounted))
-      const floor = Math.round((liftTurnTokens(tokenQuote(model, tier.maxOutputTokens, pricing).maximumTokens * MIN_TURN_SHARE) + nudge(model.providerModelId)) * turnScale(model, pricing) * promoScale(discounted))
-      const cap = turnCap(model, floor)
-      const typical = Math.min(quote.maximumTokens, cap, Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
+      const { floor, cap, fixed } = turnRange(model, length, tier.maxOutputTokens, pricing, discounted)
+      const typical = Math.min(quote.maximumTokens, cap, fixed ? cap : Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
       return { id: choiceId(key, length), name: displayName(model.providerModelId) + (freeChatTurn(model.id) ? ' · 무료' : ''), provider: model.provider, length: tier.replyLength,
         maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && key === CARBON_PASS_MODEL,
         ...(discounted ? { listTokens: Math.round(typical / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}),
@@ -269,9 +270,9 @@ export async function resolveChatModel(userId: string, choice: string, adult = f
   const quote = chatQuote(model, tier.maxOutputTokens, pricing, adult)
   // 11/14 사용자: 한 턴 최소 차감은 모델별로 — 일반 방 견적(검증 포함)의 MIN_TURN_SHARE. 언베일 방도 같은 모델이면 같은 최소를 받는다.
   const main = adult ? availableModels(false).find(m => m.id === key) : model
-  const floorTokens = Math.round((liftTurnTokens(tokenQuote(main ?? model, tier.maxOutputTokens, pricing).maximumTokens * MIN_TURN_SHARE) + nudge(model.providerModelId)) * turnScale(main ?? model, pricing) * promoScale(discounted))
+  const { floor: floorTokens, cap: capTokens } = turnRange(main ?? model, length, tier.maxOutputTokens, pricing, discounted, model)
   // thinking 은 선택 칸으로 — 이 반환형을 흉내 내는 시험 자료를 깨지 않는다.
-  return Object.assign({ modelId: model.id, metered: true, tier, tierName, pricing, quote, floorTokens }, { thinking: modelThinks(model.providerModelId), capTokens: turnCap(main ?? model, floorTokens), choiceKey: key } as { thinking?: boolean; capTokens?: number; /** 고른 모델(일반 목록의 id) — 언베일 턴에서도 같다. modelId 는 실제로 부르는 쪽(언베일 턴이면 짝 모델). */ choiceKey?: string })
+  return Object.assign({ modelId: model.id, metered: true, tier, tierName, pricing, quote, floorTokens }, { thinking: modelThinks(model.providerModelId), capTokens, choiceKey: key } as { thinking?: boolean; capTokens?: number; /** 고른 모델(일반 목록의 id) — 언베일 턴에서도 같다. modelId 는 실제로 부르는 쪽(언베일 턴이면 짝 모델). */ choiceKey?: string })
 }
 
 /**

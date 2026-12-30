@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ATTENDANCE_GRANT, POLICY, WELCOME_GRANT, rechargeCatalog } from '@miro/config'
 import { LegalShell } from '../legal-shell'
 import styles from '../legal.module.css'
-import { JANUARY_PRICE_UP, TURN_PROMO, WELCOME_DISCOUNT_DAYS, chatModelOptions } from '@/lib/ai/chat-models'
+import { TURN_PROMO, WELCOME_DISCOUNT_DAYS, chatModelOptions } from '@/lib/ai/chat-models'
 import { CREATOR_REWARD_RATE } from '@/lib/usage/creator-reward'
 import { getT } from '@/lib/i18n/server'
 
@@ -36,7 +36,7 @@ export default async function NumbersPage() {
       <p className={styles.lead}>{t('이 화면의 숫자는 서비스가 실제로 쓰는 설정값을 그대로 읽어 보여 줘요. 값을 바꾸면 이 화면도 같이 바뀌어요.')}</p>
       <section>
         <h2 id="recharge">{t('충전 상품')}</h2>
-        <p>{t('알파는 미로에서 AI 캐릭터와 대화하고 사진을 받을 때 쓰는 디지털 이용권이에요. 결제하면 바로 계정에 들어오고, 유효기간 없이 쓸 수 있어요. 처음 사는 상품은 한 번 할인돼요.')}</p>
+        <p>{t('알파는 미로에서 AI 캐릭터와 대화하고 사진을 받을 때 쓰는 디지털 이용권이에요. 결제하면 바로 계정에 들어오고, 유효기간 없이 쓸 수 있어요. 모든 상품이 1알파 = 1원이에요.')}</p>
         <div className={styles.tableWrap}>
           <table style={{ minWidth: 360 }}>
             <thead><tr>{[t('상품'), t('제공량'), t('가격')].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -62,8 +62,6 @@ export default async function NumbersPage() {
       <section>
         <h2 id="price">{t('모델별 한 턴 가격')}</h2>
         <p>{t('보통 길이의 답 하나에 보통 빠지는 알파예요. 실제 차감은 답마다 다르고, 대화방에서 답을 길게 누르면 그 답에 빠진 알파를 볼 수 있어요.')}</p>
-        {/* 12/27 홈 공지와 같은 인상을 여기서도 미리 알린다 — 오르는 날부터는 아래 표가 새 값이라 저절로 사라진다. */}
-        {Date.now() < JANUARY_PRICE_UP && <p>{t("보통 길이 답(채팅방 기본) 기준으로 1월 1일부터 3.8 Flash는 62 → 86알파, 카본은 108 → 221알파로 올라요. '조금 길게'로는 66 → 91알파, 114 → 233알파예요.")}</p>}
         <div className={styles.tableWrap}>
           <table style={{ minWidth: 360 }}>
             <thead><tr>{[t('모델'), t('가입 할인가'), t('정가')].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>

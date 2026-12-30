@@ -4,12 +4,13 @@
  * 11/22 사용자: 1미로 = 1원(기본) — 지급량을 28/3배로(2,800원 = 2,800미로), 큰 상품 보너스 비율은 그대로. 안내용이며
  * 실제 판매는 여전히 MIRO_RECHARGE_PRODUCTS 가 채워져야 열린다(운영 값도 같은 배수로 바꿨다). 기존 잔액은 숫자 그대로 둔다(사용자 결정).
  */
+// 12/30 사용자: 가장 싸게 팔 때도 30% 남게 — 큰 상품 보너스를 없애고 모두 1알파 = 1원(그 전엔 46,500원에 70,000알파라 1알파가 0.66원, 첫 구매면 0.57원).
 export const PLANNED_RECHARGE_TIERS = [
-  { priceKRW: 3000, units: 2800 },
-  { priceKRW: 7000, units: 7500 },
-  { priceKRW: 14000, units: 16800 },
-  { priceKRW: 30000, units: 39200 },
-  { priceKRW: 50000, units: 70000 },
+  { priceKRW: 2800, units: 2800 },
+  { priceKRW: 6500, units: 6500 },
+  { priceKRW: 13000, units: 13000 },
+  { priceKRW: 28000, units: 28000 },
+  { priceKRW: 46500, units: 46500 },
 ] as const
 
 /** 가입 보상 — 2026-10-16: 첫 가입 설정을 마치면 1,000토큰, 7일 뒤 소멸. 계정당 한 번. */
@@ -46,8 +47,8 @@ export type RechargeProduct = {
 }
 
 /** 11/12 사용자 결정: 상품마다 첫 구매 한 번은 정가의 6/7(2,800→2,400원, 약 14.3% 할인), 100원 단위(6,500→5,600 · 13,000→11,100 · 28,000→24,000 · 46,500→39,900).
- *  12/24 100원 단위로 맞추면 0원이 되는 작은 금액(결제 확인용 1원)은 정가 그대로. */
-export const firstPurchasePrice = (priceMinor: number) => Math.round(priceMinor * 6 / 7 / 100) * 100 || priceMinor
+ *  12/30 사용자: 할인 끝 — 정가 그대로 돌려준다(할인가가 정가와 같으면 화면도 할인 표시를 하지 않는다). 다시 열려면 여기만 바꾼다. */
+export const firstPurchasePrice = (priceMinor: number) => priceMinor
 
 export type RechargeCatalog = { products: RechargeProduct[] }
 
