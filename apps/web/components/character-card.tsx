@@ -7,7 +7,7 @@ import { UnveilCover, UnveilHeart } from '@/components/unveil-badge'
 import { characterTags } from '@/lib/character-card-copy'
 import { press, spring } from '@/lib/motion/tokens'
 import { coverTitle } from '@/lib/editorial/cover-title'
-import { stillCover, useRotatingPhoto } from '@/components/rotating-photo'
+import { isUnveilPhoto } from '@/lib/unveil-photo'
 import { AfterMount } from '@/components/after-mount'
 import { MIN_SHOWN_CHATS } from '@/lib/count-display'
 
@@ -50,12 +50,13 @@ export type CardCharacter = {
 /** 11/7: 카드 소개 2줄 = 상세 화면 소개 글의 앞부분([프로필] 같은 머리말은 뺀다). 없으면 한 줄 대사. */
 export const cardBlurb = (c: CardCharacter) => c.blurb?.replace(/\[[^\]\n]*\]/g, ' ').replace(/[*_#]/g, '').replace(/\s+/g, ' ').trim() || (c.tagline ? `“${c.tagline}”` : '')
 
-export function CharacterCard({ c, still, ratio = '2 / 3' }: { c: CardCharacter; tagsBelow?: boolean; /** 11/10: 표지에 고정(홈 '미로 오리지널' 줄) */ still?: boolean; /** 11/27 사용자: 모든 작품 카드는 세로가 기준(2 / 3 = 표지 원본 비율). 11/20~26 은 정사각형, 그 전 4 / 5 */ ratio?: string }) {
+export function CharacterCard({ c, ratio = '2 / 3' }: { c: CardCharacter; tagsBelow?: boolean; /** 11/27 사용자: 모든 작품 카드는 세로가 기준(2 / 3 = 표지 원본 비율). 11/20~26 은 정사각형, 그 전 4 / 5 */ ratio?: string }) {
   const reduce = useReducedMotion()
   const slug = c.slug ?? c.id
   const tags = characterTags(c)
   const language = useLanguage()
-  const { photo, photos, active, onPhotoReady } = useRotatingPhoto(c.images, c.veiled, still || stillCover(c.slug), c.slug)
+  // 12/30 사용자: 카드 사진은 저절로 넘어가지 않는다 — 대표 한 장만. 언베일 사진은 카드에 안 보인다(11/9 사용자).
+  const photo = c.images.find(src => !isUnveilPhoto(src)) ?? c.images[0] ?? null
   return (
     <motion.div whileTap={reduce ? undefined : { scale: press.scale }} transition={spring.quick}>
       <TransitionLink href={c.href ?? `/character/${slug}`}
@@ -63,8 +64,8 @@ export function CharacterCard({ c, still, ratio = '2 / 3' }: { c: CardCharacter;
         style={{ display: 'block', minWidth: 0 }}>
         {/* 11/4: 사진 원본 비율(4:5)대로였다. 11/20 사용자: 홈·탐색·목록 모두 정사각형 그리드로(위아래가 잘린다). */}
         <div style={{ position: 'relative', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
-          <CharacterVisual name={c.name} accent={c.accentA} slug={slug} photo={photo} photos={photos} active={active} onPhotoReady={onPhotoReady} ratio={ratio} scrim={false} whole />
-          {/* 11/10 사용자: 흐림은 수위 있는 표지가 보일 때만 — 넘어간 다른 사진엔 안 씌운다 */}
+          <CharacterVisual name={c.name} accent={c.accentA} slug={slug} photo={photo} ratio={ratio} scrim={false} whole />
+          {/* 11/10 사용자: 흐림은 수위 있는 표지가 보일 때만 */}
           {c.coverUnveil && photo === c.images[0] && <UnveilCover veiled={c.veiled} label="언베일" hideLabel bleed />}
           {/* 11/21 사용자: 오른쪽 위에 분홍 하트 열쇠구멍 — 처음엔 언베일 작품만, 같은 날 모든 카드로. 흐린 표지 가운데의 19 스티커는 가린 것처럼 보여 카드에서는 뺐다(흐림만). */}
           <UnveilHeart />
