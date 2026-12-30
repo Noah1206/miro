@@ -20,7 +20,8 @@ export function DiscoveryFilters({ groups, selected, onChange, counts, defaultEx
             {tags.map(tag => <button type="button" key={tag} className={styles.rowChip} aria-pressed={selected.includes(tag)} disabled={!selected.includes(tag) && selected.length >= 32}
               data-empty={counts?.[tag] === 0 || undefined}
               title={counts?.[tag] !== undefined ? t('결과 {count}개', { count: counts[tag] }) : undefined}
-              onClick={() => toggle(tag)}>{t(discoveryTagLabel(tag))}</button>)}
+              /* 12/30 사용자: 고른 칩은 줄 맨 앞으로 가므로 줄도 앞으로 민다 — 옆으로 밀어 둔 줄에서는 고른 칩이 가려졌다. */
+              onClick={e => { e.currentTarget.parentElement?.scrollTo({ left: 0 }); toggle(tag) }}>{t(discoveryTagLabel(tag))}</button>)}
           </div>
           <button type="button" className={styles.rowMore} aria-expanded={open} aria-controls={`discovery-tags-${group.id}`}
             aria-label={t(open ? '{name} 접기' : '{name} 더 보기', { name: t(group.title) })}
