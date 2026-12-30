@@ -53,7 +53,7 @@ export default function Creators() {
               </div>
             ))}
           </div>
-          <p className="t-caption" style={{ ...muted, marginTop: 10 }}>무료 알파(출석·가입 선물)으로 한 대화의 보상은 앱 안에서 쓰는 알파로 받습니다. 부정 이용을 막기 위해 하루 상한이 있고, 가입 3일이 안 된 계정·게스트·자기 캐릭터와의 대화는 보상에서 빠집니다. 자세한 조건은 <TransitionLink href="/terms/service" style={{ textDecoration: 'underline' }}>이용약관 제10조의2</TransitionLink>에 있습니다.</p>
+          <p className="t-caption" style={{ ...muted, marginTop: 10 }}>무료 알파(출석·가입 선물)로 한 대화에는 보상이 없습니다. 부정 이용을 막기 위해 하루 상한이 있고, 가입 3일이 안 된 계정·게스트·자기 캐릭터와의 대화는 보상에서 빠집니다. 자세한 조건은 <TransitionLink href="/terms/service" style={{ textDecoration: 'underline' }}>이용약관 제10조의2</TransitionLink>에 있습니다.</p>
         </section>
         <section aria-labelledby="c-why">
           <h2 id="c-why" className="t-title-3" style={{ margin: '0 0 12px' }}>미로에서 만들면</h2>
