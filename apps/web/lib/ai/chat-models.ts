@@ -98,12 +98,6 @@ const promoScale = (discounted: boolean) => discounted ? 1 : 1 / (1 - TURN_PROMO
 // GPT 6 Luna·Gemma 4·DeepSeek 도 뺀다. 예전에 골라 둔 방은 기본 모델로 이어진다.
 // 11/21 사용자: Haiku 도 사용자가 고르지 못하게 뺀다(일반·언베일 방 모두). 전에 Haiku 를 골라 둔 방은 기본 모델로 이어진다.
 const HIDDEN_CHAT_MODELS = /(^|\/)(gpt-(5\.4(-(mini|nano))?|5\.6-(luna|sol|terra)|6-luna|6-sol)$|claude-opus-(4[.-]6|5)$|claude-haiku-|gemma-4-|deepseek-)/
-/**
- * 12/30 사용자: 긴 답을 이어 쓸 때 다시 보내는 글을 줄인다 — 자동 캐시가 거의 걸리지 않는 Gemini 만(Claude·GPT 는 앞 요청을 캐시에서 읽어 그대로가 싸다).
- * Gemini 4 는 2027-01-12 부터 앞 요청을 5분 동안 보장해 95% 할인하므로 그날부터는 그대로 보내는 쪽이 싸다.
- */
-const GEMINI4_CACHE_FROM = Date.parse('2027-01-12T00:00:00Z')
-export const slimContinuation = (modelId: string, now = Date.now()) => /gemini/.test(modelId) && !(/argon|carbon|neon|hydrogen/.test(modelId) && now >= GEMINI4_CACHE_FROM)
 export type ChatTier = (typeof POLICY.chatTier)[keyof typeof POLICY.chatTier]
 export type ChatLength = 'short' | 'scene' | 'plus' | 'long' | 'saga'
 /** 답 길이 → 등급(10/28 saga: 아주 긴 대화). */

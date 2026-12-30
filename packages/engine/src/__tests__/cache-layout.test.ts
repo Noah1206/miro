@@ -2,7 +2,6 @@ import { POLICY } from '@miro/config'
 import { describe, expect, it } from 'vitest'
 import { anchoredRecent, buildContext, type RecentMessage } from '../context'
 import { runTurn } from '../orchestrator'
-import { SimulationProposal } from '../proposal.schema'
 import { snapshot } from './fixtures'
 
 /** n 턴의 대화(사용자·캐릭터 번갈아). 실제처럼 가장 최근 60개만 싣는다. */
@@ -42,25 +41,6 @@ describe('cache layout (11/16)', () => {
     const lines = (r: typeof old) => [r.system, ...(r.promptPrefix ?? []), r.prompt].join('\n').split('\n').filter(Boolean).sort()
     expect(lines(old)).toEqual(lines(now))
     }
-  })
-
-  it('continues a long reply without old talk and the photo list, keeping rules, settings and memory (12/30)', async () => {
-    const base = snapshot({ recentMessages: room(9), turnCount: 9, adultMode: false, memories: [{ id: 'm1', sessionId: snapshot().relationship.sessionId, type: 'user_fact', content: '사용자는 땅콩 알레르기가 있다.', importance: 0.9, persistence: 0.9, confidence: 1, createdAt: new Date('2026-11-16T00:00:00Z') }], userNote: '나를 대장이라고 부른다' } as never)
-    base.character.worldRole = { ...base.character.worldRole, situationImages: Array.from({ length: 12 }, (_, i) => ({ code: `p${i + 1}`, situation: `창가에 서 있는 사진 ${i}`, image: `/x/${i}.webp` })) } as never
-    const run = async (slimContinuation: boolean) => {
-      const sent: Array<{ system: string; prompt: string; promptVersion?: string }> = []
-      const llm = { info: { mode: 'live', name: 'test', notice: null }, generateStructured: async (o: (typeof sent)[number]) => { sent.push(o); return SimulationProposal.parse({ rp: { blocks: [{ type: 'narrative', text: sent.length === 1 ? '창밖으로 비가 내렸다.' : '찻잔에서 김이 올랐다.' }] } }) } }
-      const r = await runTurn({ llm: llm as never, snapshot: base, userInput: '안녕', replyLength: 'plus', cacheLayout: false, slimContinuation })
-      expect(r.transition.blocks.map(b => b.text)).toEqual(['창밖으로 비가 내렸다.', '찻잔에서 김이 올랐다.'])
-      expect(sent.map(o => !!o.promptVersion?.endsWith('+cont'))).toEqual([false, true])
-      return sent.map(o => `${o.system}\n${o.prompt}`)
-    }
-    const [first, slim] = await run(true) as [string, string], [same, full] = await run(false) as [string, string]
-    expect(first).toBe(same)
-    expect(full.startsWith(first)).toBe(true)
-    for (const kept of ['땅콩 알레르기', '대장이라고', '사용자 말 8', '캐릭터 답 8', '캐릭터 답 6', '이미 쓴 이번 응답의 앞부분', '최상위 안전 규칙', 'JSON contract', '## 사용자 입력']) expect(slim).toContain(kept)
-    expect(first).toContain('창가에 서 있는 사진')
-    for (const cut of ['창가에 서 있는 사진', '사용자 말 7', '캐릭터 답 5', '캐릭터 답 0']) expect(slim).not.toContain(cut)
   })
 
   it('moves the recent conversation in front and everything that changes per turn behind it', () => {
