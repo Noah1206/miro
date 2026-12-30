@@ -14,19 +14,31 @@ import { startNavigation } from '@/lib/motion/view-transition'
 import cards from '../home/home.module.css'
 import styles from './search.module.css'
 import { msg } from '@/lib/i18n'
-import { isPeriod, type Period } from '@/lib/period-order'
+import { isPeriod, periodList, type Period, type PeriodCounts } from '@/lib/period-order'
 
 /** 11/21 사용자: 검색 화면의 추천 검색어 — 많이 찾는 분위기 태그 5개. */
 const SUGGESTED = [msg('현대물'), msg('하렘'), msg('순애'), msg('판타지'), msg('로맨스')]
 
+/** Shuffle the complete visible catalog once per load, keeping its order stable while browsing. 12/29 여성향도 고르게(탐색 첫 목록과 같게). */
+function shuffled<T extends { audience?: 'male' | 'female' | null }>(cards: T[]): T[] {
+  const items = [...cards]
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1))
+    ;[items[index], items[other]] = [items[other]!, items[index]!]
+  }
+  return mixAudience(items)
+}
+
 const PERIOD_LABELS: Array<[Period, string]> = [['live', msg('실시간')], ['day', msg('일간')], ['week', msg('주간')], ['month', msg('월간')]]
 
-export function SearchScreen({ groups = [], filterCatalog, initialPage, initialKey = '', isResults = false, resultsPath = '/search/results' }: {
+export function SearchScreen({ groups = [], filterCatalog, initialPage, initialKey = '', periods, isResults = false, resultsPath = '/search/results' }: {
   groups?: DiscoveryGroup[]; filterCatalog?: DiscoveryCard[]; isResults?: boolean; resultsPath?: '/search/results' | '/explore'
   /** 필터·검색어 없는 첫 목록(서버가 섞어 넘긴다, 10/27) — 있으면 화면이 같은 목록을 다시 받지 않는다. */
   initialPage?: CardPage
   /** 첫 목록이 어떤 정렬·필터의 목록인지(탐색 = 'sort=ranking'). */
   initialKey?: string
+  /** 12/30 기간별 대화 인원·랭킹 고정 작품 — 있으면 신작·전체·기간을 서버에 다녀오지 않고 첫 목록으로 바로 줄 세운다. */
+  periods?: { counts: PeriodCounts; pins: string[] }
 }) {
   const t = useT()
   const router = useRouter()
@@ -100,8 +112,16 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
   const [retry, setRetry] = useState(0)
   const request = useRef<AbortController | null>(null)
   // 12/30 사용자: 기간·탭을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 둔다(목록이 비었다가 나왔다). 실패하면 전처럼 비우고 안내만.
-  const stale = !!result && result.key !== key
-  const page = result && !(stale && failed) ? result.page : null
+  // 태그·검색어가 없으면 첫 목록(보이는 작품 전부)만으로 줄 세울 수 있다. 고정 작품이 많은 누적 랭킹만 서버가 준 것을 쓴다.
+  const local = useMemo((): CardPage | null => {
+    if (!isResults || !initialPage || !periods || query || genres.length || relations.length || tags.length) return null
+    const items = initialPage.items
+    if (period) return { items: periodList(items, periods.counts, period, { latest, pins: rank ? periods.pins : [] }), nextCursor: null }
+    if (rank) return null
+    return { items: latest ? mixAudience([...items].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))) : shuffled(items), nextCursor: null }
+  }, [key, initialPage, periods, isResults])
+  const stale = !local && !!result && result.key !== key
+  const page = local ?? (result && !(stale && failed) ? result.page : null)
   function update(next: URLSearchParams) {
     window.history.replaceState(null, '', `${resultsPath}${next.size ? `?${next}` : ''}`)
   }
@@ -130,12 +150,7 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
       const incoming: CardPage = await response.json()
       if (controller.signal.aborted) return
       if (!next.size) {
-        // Shuffle the complete visible catalog once per load, keeping its order stable while browsing.
-        for (let index = incoming.items.length - 1; index > 0; index--) {
-          const other = Math.floor(Math.random() * (index + 1))
-          ;[incoming.items[index], incoming.items[other]] = [incoming.items[other]!, incoming.items[index]!]
-        }
-        incoming.items = mixAudience(incoming.items)   // 12/29 여성향도 고르게(탐색 첫 목록과 같게)
+        incoming.items = shuffled(incoming.items)
       }
       setResult({ key, page: incoming })
     } catch { if (!controller.signal.aborted) setFailed(true) }
@@ -145,6 +160,11 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
     if (!isResults) {
       request.current?.abort()
       setResult(null); setBusy(false); setFailed(false)
+      return
+    }
+    if (local) {
+      request.current?.abort()
+      setResult({ key, page: local }); setBusy(false); setFailed(false)
       return
     }
     // 필터·검색어가 없으면 서버가 넘긴 첫 목록을 쓴다 — 같은 목록을 다시 받지 않는다(10/27). '다시 시도'는 예전처럼 받는다.

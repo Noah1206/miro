@@ -9,7 +9,7 @@ import { and, desc, eq, gt, inArray, isNull, lt, ne, or, sql, type SQL, type SQL
 import { db, characters, roleplaySessions, contactProfiles, users } from '@miro/db'
 import { adultVerified } from './adult-valid'
 import { mixAudience } from './mix-audience'
-import { orderByPeriod, type Period } from './period-order'
+import { periodList, type Period, type PeriodCounts } from './period-order'
 import { listOfficials, type ExperienceType, type OfficialCard } from './characters'
 import { indexedDiscoveryEnabled, rankedPopularIds } from './search-index'
 import { searchGenres, searchNeedle, searchNeedles } from './search-params'
@@ -248,13 +248,17 @@ export const homeCatalog = async (userId: string | null, filter: CardFilter = {}
   // 12/17 사용자: 홈 배너만은 19 토글과 상관없이 성인 작품도 — 목록에서 뺀 것을 따로 넘긴다(배너가 고른다).
   const hiddenAdult = raw.items.filter(c => !listed(c))
   // 12/30 사용자: 탐색에서 기간을 고르면 그 기간에 대화한 사람 순. 랭킹은 홈 순위와 같은 고정 작품을 맨 앞에 둔다(누적 랭킹의 고정 5개는 기간 순위엔 쓰지 않는다).
-  if (filter.period) page.items = orderByPeriod(page.items, await hotCounts(page.items.map(c => c.id)), filter.period, filter.sort === 'latest')
   let items = filter.audience ? page.items : mixAudience(page.items)
-  if (filter.period && filter.sort === 'ranking') items = pinnedFirst(items, await homeUnveilEnabled(userId) || await viewerVerified(userId))
+  if (filter.period) { const { counts, pins } = await periodData(userId, page.items); items = periodList(page.items, counts, filter.period, { latest: filter.sort === 'latest', pins: filter.sort === 'ranking' ? pins : [] }) }
   const needles = searchNeedles(filter.query ?? '')
   if (!needles.length) return { ...page, items, hiddenAdult }
   const direct = (c: HomeCard) => { const text = searchText([c.name, c.role, c.tagline, c.genre, ...c.relationshipKeywords]); return needles.some(n => text.includes(n)) }
   return { ...page, items: [...items.filter(direct), ...items.filter(c => !direct(c))], hiddenAdult }
+}
+/** 탐색 화면이 기간을 스스로 줄 세우는 데 쓰는 것 — 기간별 대화 인원과 랭킹 맨 앞 고정 작품(19 인증 여부에 따라). 화면이 이미 목록 전체를 갖고 있어 누를 때마다 서버에 다녀오지 않게 한다. */
+export async function periodData(userId: string | null, items: HomeCard[]): Promise<{ counts: PeriodCounts; pins: string[] }> {
+  const [hot, unveil, verified] = await Promise.all([hotCounts(items.map(c => c.id)), homeUnveilEnabled(userId), viewerVerified(userId)])
+  return { counts: Object.fromEntries([...hot].map(([id, { live, day, week, month }]) => [id, { live, day, week, month }])), pins: unveil || verified ? PINNED_TOP : PINNED_TOP_UNVERIFIED }
 }
 /** 12/11 사용자: 전체 홈은 여성향을 맨 뒤가 아니라 섞어서 — 단 너무 번갈지 않게 세 칸에 하나만 여성향(각 쪽 안의 순서는 그대로), 한쪽이 떨어지면 나머지를 잇는다.
  *  femaleFirst: 첫 칸을 여성향(남자 캐릭터)으로 — 12/11 사용자: 인기 랭킹 1위는 남자 한 명. */
