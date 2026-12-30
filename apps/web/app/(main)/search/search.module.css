@@ -127,6 +127,8 @@
 .periods button[aria-pressed='true'] { background: var(--color-lavender-700); color: var(--color-white); font-weight: 700; }
 @media (hover: hover) { .periods button:not([aria-pressed='true']):hover { color: var(--color-text-primary); } }
 @media (prefers-reduced-motion: reduce) { .sortTabs svg { transition: none; } }
+.list { transition: opacity .15s; }
+.list[data-stale] { opacity: .5; }
 .nothing { display: grid; gap: 14px; }
 .nothing .status { padding: 36px 0 8px; }
 .nothing h2 { margin: 12px 0 0; font-size: 18px; font-weight: 600; color: var(--color-text-primary); }

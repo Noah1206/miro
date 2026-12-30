@@ -99,7 +99,9 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const request = useRef<AbortController | null>(null)
-  const page = result?.key === key ? result.page : null
+  // 12/30 사용자: 기간·탭을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 둔다(목록이 비었다가 나왔다). 실패하면 전처럼 비우고 안내만.
+  const stale = !!result && result.key !== key
+  const page = result && !(stale && failed) ? result.page : null
   function update(next: URLSearchParams) {
     window.history.replaceState(null, '', `${resultsPath}${next.size ? `?${next}` : ''}`)
   }
@@ -214,13 +216,13 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
       </li>)}</ul>
     </section>}
     {isResults && <section className={styles.results} aria-label={t('검색 결과')} aria-busy={busy}>
-      <div className={styles.resultHeading}><span role="status" className={styles.resultCount}>{busy || !page ? t('결과 확인 중') : t('결과 {count}개', { count: page.items.length })}</span><SortMenu value={latest ? 'latest' : rank ? 'ranking' : ''} onChange={value => { const next = new URLSearchParams(key); next.set('sort', value); update(next) }} /></div>
+      <div className={styles.resultHeading}><span role="status" className={styles.resultCount}>{busy || stale || !page ? t('결과 확인 중') : t('결과 {count}개', { count: page.items.length })}</span><SortMenu value={latest ? 'latest' : rank ? 'ranking' : ''} onChange={value => { const next = new URLSearchParams(key); next.set('sort', value); update(next) }} /></div>
       {/* 11/7 사용자: 탐색 카드도 홈 줄 카드와 같은 내용(제목·두 줄 소개·해시태그 칩)으로. */}
-      <div className={`${cards.grid} ${cards.homeGrid}`}>{page?.items.map(c => <CharacterCard key={c.id} c={{ ...c, caption: c.role }} />)}</div>
-      {busy && <p className={styles.status} role="status">{t('불러오는 중')}</p>}
+      <div className={`${cards.grid} ${cards.homeGrid} ${styles.list}`} data-stale={stale || undefined}>{page?.items.map(c => <CharacterCard key={c.id} c={{ ...c, caption: c.role }} />)}</div>
+      {busy && !page?.items.length && <p className={styles.status} role="status">{t('불러오는 중')}</p>}
       {failed && <div className={styles.status} role="alert"><p>{t('목록을 불러오지 못했어요.')}</p><Button variant="ghost" onClick={() => setRetry(n => n + 1)}>{t('다시 시도')}</Button></div>}
       {/* 12/29 결과가 없으면 빈 화면으로 끝내지 않는다 — 다른 검색어와 볼 만한 작품. */}
-      {!busy && !failed && page?.items.length === 0 && <div className={styles.nothing}>
+      {!busy && !stale && !failed && page?.items.length === 0 && <div className={styles.nothing}>
         <p className={styles.status}>{query ? t("'{query}'에 맞는 작품이 없어요", { query }) : t('고른 조건에 맞는 이야기가 아직 없어요')}</p>
         <h2>{t('이런 검색어는 어때요?')}</h2>
         <div className={styles.chips}>{SUGGESTED.map(word => <button key={word} type="button" onClick={() => { const next = new URLSearchParams(); next.set('q', t(word)); remember(t(word)); update(next) }}>{t(word)}</button>)}</div>
