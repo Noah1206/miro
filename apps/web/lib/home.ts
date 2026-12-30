@@ -49,8 +49,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 // 12/4: 성인 전용(언세이프)은 언베일을 안 켠 사람에게 사진을 넘기지 않는다 — 넘어간 사진엔 흐림이 안 씌워져(11/10 규칙) 몇 초 뒤 그대로 보였다.
 // 12/4 사용자: 언세이프도 통째로 가리지 않는다 — 대표사진 한 장만 보이고 넘기지 않음. 가림(coverUnveil)은 표지 그림 자체가 노출인 작품만(11/12 의 '성인 전용도 가림'을 뒤집음).
 // 12/23 사용자: 작품은 다 보이고 19 로 분류된 사진만 뺀다 — 성인 전용도 일반 사진은 모두 넘기고, 표지가 19 면 다음 일반 사진이 표지. 가림은 일반 사진이 하나도 없는 작품만.
-const card = (c: OfficialCard, over: Partial<HomeCard> = {}): HomeCard => {
-  const images = over.veiled ? safePhotos(c.images, c.coverUnveil) : c.images
+/** 12/30 사용자: 고정 작품(PINNED_TOP)은 19 토글을 꺼도 원래 표지(제목 그림)가 맨 앞 — 19 인증을 한 사람(또는 만든 사람)에게만 부를 것. 나머지 19 사진은 그대로 뺀다. */
+export const verifiedPhotos = (c: { slug?: string | null; images: string[]; coverUnveil?: boolean | null }) =>
+  [...(PINNED_TOP.includes(c.slug ?? '') ? c.images.slice(0, 1) : []), ...safePhotos(c.images, c.coverUnveil)]
+const card = (c: OfficialCard, over: Partial<HomeCard> = {}, verified = false): HomeCard => {
+  const images = !over.veiled ? c.images : verified ? verifiedPhotos(c) : safePhotos(c.images, c.coverUnveil)
   return { ...c, creator: creatorName(c, (c as { ownerName?: string | null }).ownerName), images, coverExplicit: !!c.coverUnveil, coverUnveil: !!c.coverUnveil && (!over.veiled || images[0] === VEILED_SRC), startingContext: officialStartingContext(c), caption: c.role, plays: 0, ...over }
 }
 
@@ -150,6 +153,7 @@ function listMinor(fields: Array<string | null>): boolean {
 
 async function cardPage(type: ExperienceType | null, userId: string | null, cursorValue: string | null, includeOwned = false, filter: CardFilter = {}, contactOnly = false, all = false): Promise<CardPage> {
   const unveil = await homeUnveilEnabled(userId)
+  const verified = !unveil && await viewerVerified(userId)
   const sort = filter.sort ?? 'latest'
   const cursor = decodeCursor(cursorValue, sort)
   // 랭킹은 중복 없는 대화 인원, 후기는 공개된 원글 수(답글·숨김 제외)로 집계한다.
@@ -209,7 +213,7 @@ async function cardPage(type: ExperienceType | null, userId: string | null, curs
   return {
     // 11/6: veiled = 언베일을 안 켠 사람 — 표지 흐림(coverUnveil 카드만 그림)과 카드 사진 자동 넘김의 언베일 사진 제외에 같이 쓴다.
     // 12/29: 19 토글을 켠 사람이라도 나이를 판정할 수 없는 작품의 카드는 일반 모드 그대로(adult 는 토글을 안 켠 사람에겐 비어 있다).
-    items: await withChats(pageRows.map(({ createdAtKey, sortScore: _sortScore, ...row }) => card({ ...row, slug: row.slug ?? row.id }, { plays: plays.get(row.id) ?? 0, veiled: !adult.has(row.id), createdAt: createdAtKey }))),
+    items: await withChats(pageRows.map(({ createdAtKey, sortScore: _sortScore, ...row }) => card({ ...row, slug: row.slug ?? row.id }, { plays: plays.get(row.id) ?? 0, veiled: !adult.has(row.id), createdAt: createdAtKey }, verified))),
     nextCursor: !all && rows.length > PAGE_SIZE && last ? Buffer.from(JSON.stringify(sort === 'latest' ? [last.createdAtKey, last.id] : [last.createdAtKey, last.id, sort, last.sortScore])).toString('base64url') : null,
   }
 }
@@ -469,5 +473,5 @@ export async function creatorCards(key: string, viewerId: string | null): Promis
   const verified = unveil || await viewerVerified(viewerId)
   const mine = (pen ? rows.filter(r => creatorName({ slug: r.slug, audience: r.audience }) === pen) : rows).filter(r => verified || !PINNED_TOP.includes(r.slug ?? ''))
   const plays = await playCounts(mine.map(r => r.id))
-  return withChats(mine.map(({ createdAtKey, ...row }) => card({ ...row, slug: row.slug ?? row.id }, { plays: plays.get(row.id) ?? 0, veiled: !unveil, createdAt: createdAtKey })))
+  return withChats(mine.map(({ createdAtKey, ...row }) => card({ ...row, slug: row.slug ?? row.id }, { plays: plays.get(row.id) ?? 0, veiled: !unveil, createdAt: createdAtKey }, verified)))
 }

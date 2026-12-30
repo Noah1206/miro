@@ -27,7 +27,7 @@ import { CreatorRow } from '@/components/creator-row'
 import { creatorKeyOf, creatorOf } from '@/lib/creators'
 import { UnveilCover } from '@/components/unveil-badge'
 import { homeUnveilEnabled } from '@/lib/home-mode'
-import { pinnedBlocked } from '@/lib/home'
+import { pinnedBlocked, verifiedPhotos } from '@/lib/home'
 import { AdultGate } from './adult-gate'
 import { coverTitle } from '@/lib/editorial/cover-title'
 import { hasActiveRun, reachedEndings } from '@/lib/ending-collection'
@@ -58,7 +58,7 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   // 11/25: 언베일을 안 켠 사람에겐 표지·인트로의 언베일 사진 주소를 자리표시로 바꿔 보낸다(전엔 주소를 보내고 화면에서만 흐렸다).
   if (!unveil) {
     // 12/23 사용자: 19 로 분류된 사진만 빼고 나머지는 다 보인다(12/4 의 '성인 전용은 대표사진 한 장만'을 뒤집음).
-    c.images = safePhotos(c.images, c.coverUnveil)
+    c.images = verifiedPhotos(c)   // 12/30 고정 작품은 원래 표지부터 — 인증 전에는 위의 AdultGate 에서 끝난다
     c.sampleDialogue = c.sampleDialogue.map(d => d.image ? { ...d, image: veilSrc(d.image, false) } : d)
   }
   // 11/12 사용자: 성인 전용 작품도 상세는 보인다(표지·인트로는 흐림). 언베일을 안 켰으면 '대화하기'가 본인인증·언베일 켜기로 바뀐다.
