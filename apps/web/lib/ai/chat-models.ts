@@ -39,11 +39,12 @@ const sceneTokens = (name: string): number | undefined => SCENE_TURN_TOKENS[name
 /**
  * 12/30 사용자: "최소 판매금액의 마진을 30%" — Gemini 는 한 턴 알파를 원가에서 바로 셈한다: (토큰 원가 + 보조 작업) ÷ 0.7, 충전은 모두 1알파 = 1원.
  * 토큰 수는 운영 평균(12/8~30: 보통 18턴·조금 길게 55턴, 길게는 어림) — 기본보다 긴 답은 짧으면 이어 써서 앞 대화를 다시 보내므로 입력이 는다.
+ * 12/30 밤: 중복 답·메시지 번호를 안 보내게 되어 부를 때마다 약 3,700토큰을 뺐다(이어 쓰는 길이는 부르는 횟수만큼) — 줄인 뒤의 실제 대화로는 아직 재지 않았다.
  * 할인(캐시)은 거의 걸리지 않아 넣지 않는다. 3.8 Flash 는 1/1 09:00 두 배가 되는 단가로 미리 셈한다(이틀 사이 두 번 올리지 않게).
  * ponytail: 평균값이라 아주 긴 방은 20%대까지 내려간다. 1/12 구글 캐시 보장 뒤 실제 원가를 재서 숫자를 고친다.
  */
 const TURN_MARGIN = 0.3, SIDE_WORK_KRW = 16, PRICED_AT = Date.parse('2027-01-01T00:00:00Z')
-const TURN_USAGE: Record<ChatLength, [input: number, output: number]> = { short: [25_000, 2200], scene: [25_500, 2500], plus: [40_000, 4500], long: [48_000, 5500], saga: [54_500, 8000] }
+const TURN_USAGE: Record<ChatLength, [input: number, output: number]> = { short: [21_300, 2200], scene: [21_800, 2500], plus: [34_000, 4500], long: [40_600, 5500], saga: [45_900, 8000] }
 export function marginTurnAlpha(model: ModelDefinition, length: ChatLength): number | undefined {
   if (!/gemini/.test(model.providerModelId)) return undefined
   const [input, output] = TURN_USAGE[length], rates = tokenRates(model, input, Math.max(Date.now(), PRICED_AT)), { fxKRWPerUSD, revenueKRWPerToken } = tokenPricing()
