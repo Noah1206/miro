@@ -56,14 +56,14 @@ export function PopupFrame({ open, onClose, label, art, artWide, pop, children }
 }
 
 /**
- * 12/28 사용자: 이벤트 팝업 — 홈에서 이 기기에 한 번, 화면 가운데에 뜬다(사용자가 고른 모양: 제목 한 줄이 그려진 그림 · 폭을 꽉 채운 버튼 두 줄, PC 는 가로로 넓게).
+ * 12/28 사용자: 이벤트 팝업 — 홈에서 화면 가운데에 뜬다(12/30 사용자: 이 기기에 한 번 → 브라우저를 껐다 다시 들어오면 다시. 닫은 표시를 sessionStorage 에 둔다 — 탭마다 따로라 새 탭에서도 한 번 뜬다. 무료권을 받은 사람에게는 서버가 아예 안 띄운다)(사용자가 고른 모양: 제목 한 줄이 그려진 그림 · 폭을 꽉 채운 버튼 두 줄, PC 는 가로로 넓게).
  * '닫기'는 닫기만, '작품 만들기'는 만들기 화면으로 바로 간다. 바깥·Esc 로도 닫힌다. 다른 팝업(가입 선물·알림 등)이 떠 있으면 이번엔 건너뛰고 다음 방문 때 뜬다.
  */
 export function EventPopup() {
   const t = useT()
   const [open, setOpen] = useState(false)
   useEffect(() => {
-    try { if (localStorage.getItem(SEEN)) return } catch { return }
+    try { if (sessionStorage.getItem(SEEN)) return } catch { return }
     // 그림을 먼저 받아 둔다 — 팝업이 뜬 뒤에 그림이 내려오면 2초쯤 윗부분이 비어 보였다(12/28 운영 확인).
     const art = new Image()
     art.src = matchMedia(WIDE).matches ? ART_WIDE : ART
@@ -71,7 +71,7 @@ export function EventPopup() {
     const timer = setTimeout(() => { if (art.complete) show(); else art.onload = show }, 1200)
     return () => { clearTimeout(timer); art.onload = null }
   }, [])
-  const close = () => { try { localStorage.setItem(SEEN, '1') } catch { /* 이번 화면에서만 */ } setOpen(false) }
+  const close = () => { try { sessionStorage.setItem(SEEN, '1') } catch { /* 이번 화면에서만 */ } setOpen(false) }
   return (
     <PopupFrame open={open} onClose={close} label={t('작품을 공개하면 Carbon 7일 무료')} art={ART} artWide={ART_WIDE}>
       <ButtonLink href="/create" variant="primary" full onClick={close}>{t('작품 만들러 가기')}{POPUP_ARROW}</ButtonLink>
