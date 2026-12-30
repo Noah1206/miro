@@ -3,6 +3,8 @@ import { POLICY, tokenPricing, tokenQuote, tokenRates, tokensForCost, production
 import { db, users } from '@miro/db'
 import { eq } from 'drizzle-orm'
 import { CARBON_PASS_MODEL, carbonPassActive } from '@/lib/usage/creator-reward'
+import { TURN_INCLUDED_OUTPUT } from './model-presentation'
+export { TURN_INCLUDED_OUTPUT }
 
 export type ChatModel = string
 /** 11/19 사용자: 오픈 이벤트 — 11/20~11/26(KST) 채팅방 Haiku 대화는 토큰을 깎지 않는다(음성 턴은 평소대로). ponytail: 날짜 고정, 다음 이벤트 때 env 로. */
@@ -31,24 +33,28 @@ const nudge = (providerModelId: string) => TURN_TOKEN_NUDGE.find(([re]) => re.te
  * 없는 모델은 원가가 비슷한 모델 값에 맞췄다. 표에 없는 새 모델은 예전 계산 그대로.
  */
 const SCENE_TURN_TOKENS: Record<string, number> = {
-  // 12/7 사용자: Claude 는 원가 아래였다(30일: Sonnet 턴당 원가 약 140원·차감 63, Fable 첫 턴 1,262원·차감 372) — 최저가 충전(1워든 ≈ 0.66원)에서도 남게 올림(옛 값 196·392·120).
-  'Claude Opus 5.5': 700, 'Claude Fable 5.2': 2100, 'Claude Sonnet 5.5': 300,
   'GPT 6.1 Sol': 214, 'GPT 6.1 Terra': 70, 'GPT 6 Astra': 330,
 }
 const sceneTokens = (name: string): number | undefined => SCENE_TURN_TOKENS[name]
 /**
- * 12/30 사용자: "최소 판매금액의 마진을 30%" — Gemini 는 한 턴 알파를 원가에서 바로 셈한다: (토큰 원가 + 보조 작업) ÷ 0.7, 충전은 모두 1알파 = 1원.
- * 토큰 수는 운영 평균(12/8~30: 보통 18턴·조금 길게 55턴, 길게는 어림) — 기본보다 긴 답은 짧으면 이어 써서 앞 대화를 다시 보내므로 입력이 는다.
- * 12/30 밤: 중복 답·메시지 번호를 안 보내게 되어 부를 때마다 약 3,700토큰을 뺐다(이어 쓰는 길이는 부르는 횟수만큼) — 줄인 뒤의 실제 대화로는 아직 재지 않았다.
- * 할인(캐시)은 거의 걸리지 않아 넣지 않는다. 3.8 Flash 는 1/1 09:00 두 배가 되는 단가로 미리 셈한다(이틀 사이 두 번 올리지 않게).
- * ponytail: 평균값이라 아주 긴 방은 20%대까지 내려간다. 1/12 구글 캐시 보장 뒤 실제 원가를 재서 숫자를 고친다.
+ * 12/30 밤 사용자: 한 턴 알파 = 기본값 + 답이 길어진 만큼 — 기본값에 출력 1,000토큰(한글 약 700자)까지 들어 있고, 넘으면 100토큰마다 더 받는다.
+ * 답이 길수록 더 남는다. 값은 충전이 모두 1알파 = 1원일 때 약 1,700토큰 답에서 30% 남게 잡았다(입력 약 21,800토큰 + 보조 작업 16원, 12/8~30 운영 평균).
+ * 넘는 값은 출력 100토큰 원가의 약 4.4배. 3.8 Flash 는 1/1 두 배가 되는 단가로 미리 셈했다. Claude 는 원가 기록이 적어 전과 같은 수준(약 1,700토큰에서 210·490·1,470)으로 형식만 맞췄다.
+ * 출력 토큰에는 생각 토큰과 답의 형식(JSON) 글자가 들어 있다. 공지(lib/notices alpha-2026-12-30)의 표와 같아야 한다(chat-models.test.ts 가 맞춰 본다).
+ * ponytail: 손으로 정한 표 — 1/12 구글 캐시 보장 뒤 실제 원가를 재서 고친다. 더 싼 충전 상품이 생기면 그만큼 저절로 오른다(turnRate 의 scale).
  */
-const TURN_MARGIN = 0.3, SIDE_WORK_KRW = 16, PRICED_AT = Date.parse('2027-01-01T00:00:00Z')
-const TURN_USAGE: Record<ChatLength, [input: number, output: number]> = { short: [21_300, 2200], scene: [21_800, 2500], plus: [34_000, 4500], long: [40_600, 5500], saga: [45_900, 8000] }
-export function marginTurnAlpha(model: ModelDefinition, length: ChatLength): number | undefined {
-  if (!/gemini/.test(model.providerModelId)) return undefined
-  const [input, output] = TURN_USAGE[length], rates = tokenRates(model, input, Math.max(Date.now(), PRICED_AT)), { fxKRWPerUSD, revenueKRWPerToken } = tokenPricing()
-  return Math.round((Math.round((input * rates.inputCost + output * rates.outputCost) / 1e6 * fxKRWPerUSD) + SIDE_WORK_KRW) / (1 - TURN_MARGIN) / revenueKRWPerToken)
+const TURN_RATES: Record<string, [base: number, per100: number]> = {
+  'Gemini 3.8 Flash': [85, 5], 'Gemini 3.7 Flash': [51, 3], 'Gemini 4 Hydrogen': [86, 5], 'Gemini 4 Neon': [148, 10], 'Gemini 4 Carbon': [192, 13], 'Gemini 4 Argon': [192, 13],
+  'Claude Sonnet 5.5': [161, 7], 'Claude Opus 5.5': [399, 13], 'Claude Fable 5.2': [1288, 26],
+}
+/** 화면의 '보통'과 보낼 수 있는 최소 잔액에 쓰는 길이별 예상 출력 토큰(운영 평균), 길이별 이어 쓰기 횟수(engine long-reply 와 같게). */
+const EXPECTED_OUTPUT: Record<ChatLength, number> = { short: 2000, scene: 2500, plus: 4500, long: 5500, saga: 8000 }
+const EXTRA_CALLS: Partial<Record<ChatLength, number>> = { plus: 1, long: 1, saga: 2 }
+export type TurnRate = { base: number; per100: number; included: number; /** 가입 1년 뒤 정가 배수 × 가장 싼 충전 상품의 알파 값 보정 */ scale: number }
+export const turnAlpha = (rate: TurnRate, outputTokens: number) => Math.round((rate.base + rate.per100 * Math.max(0, Math.ceil((outputTokens - rate.included) / 100))) * rate.scale)
+function turnRate(model: ModelDefinition, discounted: boolean): TurnRate | undefined {
+  const listed = TURN_RATES[displayName(model.providerModelId)]
+  return listed && { base: listed[0], per100: listed[1], included: TURN_INCLUDED_OUTPUT, scale: promoScale(discounted) / tokenPricing().revenueKRWPerToken }
 }
 /** 11/21 사용자: 그 플랫폼보다 낮게, 거부감 들지 않게 — 표 값의 70%.
  *  11/22 1미로 = 1원 개편: 표 값(그 플랫폼의 원 단위)이 이제 미로와 같은 단위라 그대로 최소 차감이 된다. 예전 계산이 9배 커졌으므로 '예전 값보다 낮으면 예전 값' 하한은 없앴다.
@@ -61,12 +67,12 @@ const TURN_TOKEN_RATIO = 0.7
  */
 const TURN_CAP_RATIO = 0.9
 const turnCap = (model: ModelDefinition, floorTokens: number) => sceneTokens(displayName(model.providerModelId)) ? Math.round(floorTokens * TURN_CAP_RATIO / TURN_TOKEN_RATIO) : Infinity
-/** 한 턴의 최소·상한 — Gemini 는 marginTurnAlpha 가 상한이고 최소는 같은 비율(70/90), 나머지는 표 값에서. */
+/** 한 턴의 최소·상한·예상 — 표(TURN_RATES)에 있는 모델은 답 길이로, 나머지는 예전처럼 원가 기반 값을 최소~상한 사이로. */
 function turnRange(model: ModelDefinition, length: ChatLength, output: number, pricing: ReturnType<typeof tokenPricing>, discounted: boolean, named = model) {
-  const fixed = marginTurnAlpha(model, length)
-  if (fixed !== undefined) { const cap = Math.round(fixed * promoScale(discounted)); return { floor: Math.round(cap * TURN_TOKEN_RATIO / TURN_CAP_RATIO), cap, fixed: true } }
+  const rate = turnRate(model, discounted)
+  if (rate) return { rate, floor: turnAlpha(rate, 0), cap: turnAlpha(rate, output * (1 + (EXTRA_CALLS[length] ?? 0))), expect: turnAlpha(rate, EXPECTED_OUTPUT[length]) }
   const floor = Math.round((liftTurnTokens(tokenQuote(model, output, pricing).maximumTokens * MIN_TURN_SHARE) + nudge(named.providerModelId)) * turnScale(model, pricing) * promoScale(discounted))
-  return { floor, cap: turnCap(model, floor), fixed: false }
+  return { floor, cap: turnCap(model, floor) }
 }
 /** 예전 계산의 '보통 장면' 최소 차감 대비 표 값(× 비율)의 배수 — 표에 없으면 1. */
 function turnScale(model: ModelDefinition, pricing: ReturnType<typeof tokenPricing>) {
@@ -106,7 +112,7 @@ export type ChatLength = 'short' | 'scene' | 'plus' | 'long' | 'saga'
 /** 답 길이 → 등급(10/28 saga: 아주 긴 대화). */
 const TIER_OF = { short: 'short', scene: 'miro', plus: 'plus', long: 'echo', saga: 'saga' } as const
 const LENGTHS = ['short', 'scene', 'plus', 'long', 'saga'] as const
-export type ChatModelChoice = { id: string; name: string; provider?: string; providerLabel?: string; length: ChatLength; maximumTokens: number; typicalTokens: number; maxOutputTokens: number; thinking?: boolean; free?: boolean
+export type ChatModelChoice = { id: string; name: string; provider?: string; providerLabel?: string; length: ChatLength; maximumTokens: number; typicalTokens: number; maxOutputTokens: number; /** 12/30 답 길이로 매기는 모델: 기본값(출력 TURN_INCLUDED_OUTPUT 토큰까지)과 넘는 100토큰마다의 값. 이때 typicalTokens 는 그 길이의 예상 값. */ baseTokens?: number; per100Tokens?: number; thinking?: boolean; free?: boolean
   /** 11/21 기간 한정 할인 중이면 정가(보통 한 턴)와 할인율. */
   listTokens?: number; discountRate?: number
   /** 12/26 카본 무료권으로는 못 쓰는 출력량('길게'·'아주 길게') — 화면이 이 선택지(조금 길게)로 바꾸고 안내한다. 서버도 같은 기준으로 낮춘다(turn.ts). */
@@ -239,11 +245,12 @@ export async function chatModelOptions(userId: string, adult = false, draftFree 
       const tier = POLICY.chatTier[TIER_OF[length]]
       const quote = chatQuote(model, tier.maxOutputTokens, pricing, adult)
       const floorTypical = Math.round(Math.round((liftTurnTokens(tokenQuote(model, tier.maxOutputTokens, pricing).maximumTokens * TYPICAL_TURN_SHARE) + nudge(model.providerModelId)) * turnScale(model, pricing)) * promoScale(discounted))
-      const { floor, cap, fixed } = turnRange(model, length, tier.maxOutputTokens, pricing, discounted)
-      const typical = Math.min(quote.maximumTokens, cap, fixed ? cap : Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
+      const { floor, cap, expect, rate } = turnRange(model, length, tier.maxOutputTokens, pricing, discounted)
+      const typical = expect ?? Math.min(quote.maximumTokens, cap, Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
       return { id: choiceId(key, length), name: displayName(model.providerModelId) + (freeChatTurn(model.id) ? ' · 무료' : ''), provider: model.provider, length: tier.replyLength,
         maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && key === CARBON_PASS_MODEL,
-        ...(discounted ? { listTokens: Math.round(typical / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}),
+        ...(rate ? { baseTokens: floor, per100Tokens: Math.round(rate.per100 * rate.scale * 100) / 100 } : {}),
+        ...(discounted ? { listTokens: Math.round((rate ? floor : typical) / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}),
         ...(pass && key === CARBON_PASS_MODEL && (length === 'long' || length === 'saga') ? { capTo: choiceId(key, 'plus') } : {}) }
     }))
     return { freeReady: choices.length > 0, proReady: choices.length > 0, choices }
@@ -271,18 +278,19 @@ export async function resolveChatModel(userId: string, choice: string, adult = f
   const quote = chatQuote(model, tier.maxOutputTokens, pricing, adult)
   // 11/14 사용자: 한 턴 최소 차감은 모델별로 — 일반 방 견적(검증 포함)의 MIN_TURN_SHARE. 언베일 방도 같은 모델이면 같은 최소를 받는다.
   const main = adult ? availableModels(false).find(m => m.id === key) : model
-  const { floor: floorTokens, cap: capTokens } = turnRange(main ?? model, length, tier.maxOutputTokens, pricing, discounted, model)
+  const { floor: floorTokens, cap: capTokens, expect: expectTokens, rate } = turnRange(main ?? model, length, tier.maxOutputTokens, pricing, discounted, model)
   // thinking 은 선택 칸으로 — 이 반환형을 흉내 내는 시험 자료를 깨지 않는다.
-  return Object.assign({ modelId: model.id, metered: true, tier, tierName, pricing, quote, floorTokens }, { thinking: modelThinks(model.providerModelId), capTokens, choiceKey: key } as { thinking?: boolean; capTokens?: number; /** 고른 모델(일반 목록의 id) — 언베일 턴에서도 같다. modelId 는 실제로 부르는 쪽(언베일 턴이면 짝 모델). */ choiceKey?: string })
+  return Object.assign({ modelId: model.id, metered: true, tier, tierName, pricing, quote, floorTokens }, { thinking: modelThinks(model.providerModelId), capTokens, expectTokens, rate, choiceKey: key } as { thinking?: boolean; capTokens?: number; /** 답 길이로 매기는 모델만 — 값 규칙과 그 길이의 예상 값(보내려면 이만큼은 있어야 한다). */ rate?: TurnRate; expectTokens?: number; /** 고른 모델(일반 목록의 id) — 언베일 턴에서도 같다. modelId 는 실제로 부르는 쪽(언베일 턴이면 짝 모델). */ choiceKey?: string })
 }
 
 /**
  * 이 턴에 쓸 수 있는 공급 원가 한도. 잔액이 적으면 그만큼만 — 단, 차감은 상한(capTokens)에서 멈추므로 잔액이 그 상한을 넘으면 잔액에 묶지 않는다.
  * 12/27: 원가가 두 배가 되면 91알파만 빠지는 턴도 잔액 600 이 없으면 시작에서 거절됐다(출석 500 으로 시작할 수 있어야 한다 — MIN_TURN_BALANCE).
  */
-export function turnBudgetUSD(model: Pick<Awaited<ReturnType<typeof resolveChatModel>>, 'quote' | 'pricing' | 'capTokens'>, maximumTokens: number, thinkScale = 1): number {
+export function turnBudgetUSD(model: Pick<Awaited<ReturnType<typeof resolveChatModel>>, 'quote' | 'pricing' | 'capTokens' | 'expectTokens'>, maximumTokens: number, thinkScale = 1): number {
   const full = model.quote.maximumUSD * thinkScale
-  if (maximumTokens >= (model.capTokens ?? Infinity) * thinkScale) return full
+  // 12/30 답 길이로 매기는 모델은 그 길이의 예상 값만큼 있으면 한도를 다 준다 — 상한(가장 긴 답)까지 요구하면 '아주 길게'는 1,000알파가 넘게 있어야 시작했다.
+  if (maximumTokens >= (model.expectTokens ?? (model.capTokens ?? Infinity) * thinkScale)) return full
   return Math.min(full, maximumTokens * model.pricing.revenueKRWPerToken * model.pricing.costShare / model.pricing.fxKRWPerUSD)
 }
 

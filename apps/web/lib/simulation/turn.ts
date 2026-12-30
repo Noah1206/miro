@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
-import { freeChatTurn, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
+import { freeChatTurn, resolveChatModel, turnAlpha, turnBudgetUSD } from '@/lib/ai/chat-models'
 import { argonPassTurn, CARBON_PASS_MODEL } from '@/lib/usage/creator-reward'
 import { draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { pullImageCodes } from '@/lib/image-codes'
@@ -183,8 +183,8 @@ async function executeTurn(opts: {
     // 11/19 오픈 이벤트 무료 턴 — 잔액 검사·예약·차감 없이(잔액 0 이어도 대화). 사용자별 하루 AI 호출 한도(AI_USER_DAILY_LIMIT)는 그대로 걸린다.
     const free = !voiceCharged && (freeChatTurn(dialogueModelId, now.getTime()) || argonPass)   // 11/25 창작자 아르곤 무료(11/26 3단계까지)
     // 11/10 사용자: 잔액이 500 미만이면 대화를 시작하지 않는다(하루 무료 1,500 은 자정에 다시 채워진다).
-    // 12/30 한 턴 상한이 500 을 넘는 모델·길이가 생겼다 — 그만큼 없으면 원가 한도에 걸려 실패하므로, 시작 전에 '알파가 모자라다'로 알린다.
-    const needTokens = Math.max(MIN_TURN_BALANCE, Number.isFinite(model.capTokens ?? Infinity) ? model.capTokens! * thinkScale : 0)
+    // 12/30 한 턴 값이 500 을 넘는 모델·길이가 있다 — 그 길이의 예상 값(답 길이로 매기는 모델) 또는 상한만큼 없으면 원가 한도에 걸려 실패하므로, 시작 전에 '알파가 모자라다'로 알린다.
+    const needTokens = Math.max(MIN_TURN_BALANCE, model.expectTokens ?? (Number.isFinite(model.capTokens ?? Infinity) ? model.capTokens! * thinkScale : 0))
     if (!free && availableTokens < needTokens && model.quote.maximumTokens > 0) return { ok: false, reason: 'usage', error: new UsageExceededError(balance.plan, balance.resetsAt ?? new Date()) }
     // A small positive balance may still fund a short actual turn. Reserve only the smaller ceiling.
     if (opts.tokenCeiling !== undefined && (!Number.isSafeInteger(opts.tokenCeiling) || opts.tokenCeiling < 0)) return { ok: false, reason: 'model_unavailable' }
@@ -349,9 +349,13 @@ async function executeTurn(opts: {
 
     turnMeter.closed = true
     const costTokens = tokensForCost(turnMeter.customerCostUSD, model.pricing)
-    if (costTokens > (reservation || free ? maximumTokens : 0)) { await refund(); return { ok: false, reason: 'generation' } }
+    // 답 길이로 매기는 모델은 원가를 알파로 바꾼 값과 견주지 않는다 — 원가 한도는 위 turnMeter(maximumUSD)가 이미 지켰다.
+    if (!(model.rate && (reservation || free)) && costTokens > (reservation || free ? maximumTokens : 0)) { await refund(); return { ok: false, reason: 'generation' } }
     // 11/14 사용자: 한 턴 최소 차감은 모델별(floorTokens) — 검증 없는 언베일 방도 같은 모델이면 일반 방과 같은 최소(예약 안에서만).
-    const actualTokens = reservation ? Math.min(Math.min(Math.max(costTokens, model.floorTokens), (model.capTokens ?? Infinity) * thinkScale, maximumTokens) + (voiceCharged ? voiceTokens(transition.blocks as Array<Record<string, unknown>>) : 0), reservation.cost) : free ? 0 : costTokens
+    // 12/30 밤: 표에 있는 모델은 기본값 + 답 길이(마지막으로 받은 대사와 이어 쓴 부분의 출력 토큰)만큼. 사용량을 못 받았으면 그 길이의 예상 값.
+    const turnTokens = model.rate ? (turnMeter.dialogueOutputTokens > 0 ? turnAlpha(model.rate, turnMeter.dialogueOutputTokens) : model.expectTokens ?? model.floorTokens)
+      : Math.min(Math.max(costTokens, model.floorTokens), (model.capTokens ?? Infinity) * thinkScale, maximumTokens)
+    const actualTokens = reservation ? Math.min(turnTokens + (voiceCharged ? voiceTokens(transition.blocks as Array<Record<string, unknown>>) : 0), reservation.cost) : free ? 0 : costTokens
     // 11/21 사용자: 1:1 공식 작품은 인물 이름 칸이 작품 제목이라 저장 글이 '작품 제목: 대사' 였다 — 작품 안 인물 이름(leadName)이 따로 있으면
     // 주인공 대사 앞의 제목을 뗀다(화면 말풍선은 블록으로 그려 원래 인물 이름, 이 글은 목록 미리보기·알림·기록용).
     // 12/8 다른 플랫폼에서 옮겨 온 작품: AI 가 글 속에 쓴 이미지 코드({{img::x}}·img:[x]·{img:N}·<<이미지>> x)를 그 작품 상황 사진으로 — 코드는 글에서 지우고 그 블록 뒤에 띄운다.

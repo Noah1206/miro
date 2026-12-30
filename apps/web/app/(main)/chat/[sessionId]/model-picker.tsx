@@ -14,7 +14,7 @@ import { ease, spring } from '@/lib/motion/tokens'
 import { Outfit } from 'next/font/google'
 import { RoomControlsProvider, useRoomControls } from '@/components/room-controls'
 import { ModelBrandIcon } from '@/components/model-brand-icon'
-import { chatModelFamily, modelPresentation, selectedChatChoice } from '@/lib/ai/model-presentation'
+import { chatModelFamily, modelPresentation, selectedChatChoice, TURN_INCLUDED_OUTPUT } from '@/lib/ai/model-presentation'
 import { useToast } from '@/components/ui'
 
 /** 11/21 사용자: 모델 버튼을 누르면 먼저 보이는 추천 모델. */
@@ -102,9 +102,9 @@ export function ChatModelOptions({ choices, onSelect }: { choices: ChatModelChoi
               {/* 11/21 사용자(시안 B): 이름은 굵게·아래 옅은 흰 소개, 값은 오른쪽 세로 칸 — 한 턴 토큰(흰색), 할인 모델은 그 아래 '−20%'·옅은 정가(줄 그음). */}
               <span className={sheet.copy}><span className={sheet.heading} data-model-brand={presentation.icon ?? 'other'}><ModelBrandIcon brand={presentation.icon} className={sheet.icon}/><strong>{choice.name}</strong>{selected?.id === choice.id && <span className={sheet.check} aria-hidden="true">✓</span>}</span>
                 <span className={sheet.description}>{t(presentation.description)}</span></span>
-              <span className={sheet.side} aria-label={choice.listTokens ? t('보통 {typical} 알파/턴, 정가 {list}에서 {rate}% 할인', { typical: choice.typicalTokens.toLocaleString(locale), list: choice.listTokens.toLocaleString(locale), rate: Math.round((choice.discountRate ?? 0) * 100) }) : t('보통 {typical} 알파/턴', { typical: choice.typicalTokens.toLocaleString(locale) })}>
+              <span className={sheet.side} aria-label={choice.baseTokens != null ? t('{base} 알파부터, 답이 길면 더 들어요', { base: choice.baseTokens.toLocaleString(locale) }) : choice.listTokens ? t('보통 {typical} 알파/턴, 정가 {list}에서 {rate}% 할인', { typical: choice.typicalTokens.toLocaleString(locale), list: choice.listTokens.toLocaleString(locale), rate: Math.round((choice.discountRate ?? 0) * 100) }) : t('보통 {typical} 알파/턴', { typical: choice.typicalTokens.toLocaleString(locale) })}>
                 {/* 11/26 사용자: 한 줄 — [20% 딱지] 줄 그은 정가 · 토큰 아이콘 · 할인가 */}
-                <span className={sheet.sidePrice}>{choice.listTokens && <><span className={sheet.sideOff} aria-hidden="true">{Math.round((choice.discountRate ?? 0) * 100)}%</span><s className={sheet.sideList}>{choice.listTokens.toLocaleString(locale)}</s></>}<img src="/miro-token.svg" alt="" aria-hidden="true" width={16} height={16} decoding="async"/>{choice.typicalTokens.toLocaleString(locale)}</span>
+                <span className={sheet.sidePrice}>{choice.listTokens && <><span className={sheet.sideOff} aria-hidden="true">{Math.round((choice.discountRate ?? 0) * 100)}%</span><s className={sheet.sideList}>{choice.listTokens.toLocaleString(locale)}</s></>}<img src="/miro-token.svg" alt="" aria-hidden="true" width={16} height={16} decoding="async"/>{choice.baseTokens != null ? t('{n}부터', { n: choice.baseTokens.toLocaleString(locale) }) : choice.typicalTokens.toLocaleString(locale)}</span>
               </span>
             </button>
           })}
@@ -114,6 +114,8 @@ export function ChatModelOptions({ choices, onSelect }: { choices: ChatModelChoi
     </AnimatePresence>
     {/* 12/19 사용자: '20%'·줄 그은 정가만 보이면 무슨 할인인지 알 수 없다 — 조건(가입 후 1년)과 그 뒤 값을 적는다. */}
     {choices.some(c => c.listTokens) && <p className={sheet.description}>{t('가입 후 1년 동안 {n}% 할인된 값이에요. 그 뒤에는 줄 그은 정가가 적용돼요.', { n: Math.round((choices.find(c => c.discountRate)?.discountRate ?? 0) * 100) })}</p>}
+    {/* 12/30 '부터'가 무슨 뜻인지 — 기본값에 든 답 길이와, 길면 더 든다는 것. */}
+    {choices.some(c => c.baseTokens != null) && <p className={sheet.description}>{t('값은 답 {n}토큰(한글 약 700자)까지예요. 답이 더 길면 그만큼 알파가 더 들어요.', { n: TURN_INCLUDED_OUTPUT.toLocaleString(locale) })}</p>}
     {!choices.length && <p className={sheet.description}>{t('준비 중')}</p>}
   </div>
 }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ATTENDANCE_GRANT, POLICY, WELCOME_GRANT, rechargeCatalog } from '@miro/config'
 import { LegalShell } from '../legal-shell'
 import styles from '../legal.module.css'
-import { TURN_PROMO, WELCOME_DISCOUNT_DAYS, chatModelOptions } from '@/lib/ai/chat-models'
+import { TURN_INCLUDED_OUTPUT, TURN_PROMO, WELCOME_DISCOUNT_DAYS, chatModelOptions } from '@/lib/ai/chat-models'
 import { CREATOR_REWARD_RATE } from '@/lib/usage/creator-reward'
 import { getT } from '@/lib/i18n/server'
 
@@ -61,16 +61,16 @@ export default async function NumbersPage() {
       </section>
       <section>
         <h2 id="price">{t('모델별 한 턴 가격')}</h2>
-        <p>{t('보통 길이의 답 하나에 보통 빠지는 알파예요. 실제 차감은 답마다 다르고, 대화방에서 답을 길게 누르면 그 답에 빠진 알파를 볼 수 있어요.')}</p>
+        <p>{t('한 턴 알파는 기본값에 답이 길어진 만큼 더해져요. 기본값에는 답 {n}토큰(한글 약 700자)까지 들어 있고, 그보다 길면 100토큰마다 아래 값이 더해져요. 가입 후 1년 동안의 값이에요. 대화방에서 답을 길게 누르면 그 답에 빠진 알파를 볼 수 있어요.', { n: n(TURN_INCLUDED_OUTPUT) })}</p>
         <div className={styles.tableWrap}>
           <table style={{ minWidth: 360 }}>
-            <thead><tr>{[t('모델'), t('가입 할인가'), t('정가')].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <thead><tr>{[t('모델'), t('기본 알파'), t('넘는 100토큰마다')].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>
               {models.map(m => (
                 <tr key={m.id}>
                   <td>{m.name}</td>
-                  <td style={{ color: 'var(--color-text-primary)' }}>{n(m.typicalTokens)}</td>
-                  <td>{n(m.listTokens ?? m.typicalTokens)}</td>
+                  <td style={{ color: 'var(--color-text-primary)' }}>{n(m.baseTokens ?? m.typicalTokens)}</td>
+                  <td>{m.per100Tokens != null ? `+${n(m.per100Tokens)}` : '–'}</td>
                 </tr>
               ))}
             </tbody>

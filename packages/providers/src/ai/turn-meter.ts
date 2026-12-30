@@ -15,6 +15,8 @@ export class TurnMeter {
   customerCostUSD = 0
   /** 11/26 사용자: 다시 받은 대사·검사 호출은 미로 부담 — 사용자에게는 마지막으로 받은 대사(이어 쓴 '+cont' 포함)와 나머지 분석만 매긴다. */
   private dialogueUSD = 0
+  /** 12/30 같은 범위(마지막으로 받은 대사 + 이어 쓴 부분)의 출력 토큰 — 답 길이에 따라 알파를 매기는 모델이 쓴다(생각 토큰 포함). 사용량을 못 받은 호출은 0. */
+  dialogueOutputTokens = 0
   private otherUSD = 0
   missingSuccessfulUsage = false
   closed = false
@@ -41,7 +43,7 @@ export class TurnMeter {
       this.settled += known ? cost : record.ok ? estimate : 0
       if (known) {
         const task = request.task ?? 'dialogue'
-        if (task === 'dialogue') { if (!/\+cont$/.test(request.promptVersion ?? '')) this.dialogueUSD = 0; this.dialogueUSD += cost }
+        if (task === 'dialogue') { if (!/\+cont$/.test(request.promptVersion ?? '')) { this.dialogueUSD = 0; this.dialogueOutputTokens = 0 } this.dialogueUSD += cost; this.dialogueOutputTokens += record.outputTokens ?? 0 }
         else if (task !== 'agency_verify') this.otherUSD += cost
         this.customerCostUSD = this.dialogueUSD + this.otherUSD
       }

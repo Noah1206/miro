@@ -55,3 +55,6 @@ function basePresentation(choice: ChatModelChoice) {
   }
   return { provider: choice.providerLabel ?? 'AI', icon: null, label: name, description: msg('대화용 AI 모델') }
 }
+
+/** 12/30 한 턴 기본값에 들어 있는 출력 토큰(한글 약 700자) — 넘으면 100토큰마다 더 받는다(chat-models TURN_RATES). 화면(클라이언트)도 읽어야 해서 여기 둔다. */
+export const TURN_INCLUDED_OUTPUT = 1000
