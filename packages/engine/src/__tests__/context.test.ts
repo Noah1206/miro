@@ -77,7 +77,7 @@ describe('context builder', () => {
     expect(prompt).toContain('NPC (서연): 문은 잠겼어요.')
     expect(prompt).not.toContain('토마스: 그가 모르는 곳')
     expect(prompt).not.toContain('토마스: 문은 잠겼어요.')
-    expect(prompt).toContain('narration-1')
+    expect(prompt).toContain('"knowledgeScope":"omniscient"')
     expect(prompt).toContain('2026-09-24T01:00:00Z')
     expect(prompt).toContain('reality_message')
     expect(prompt).toContain('내레이터 (장면 서술 · 캐릭터 지식 아님): MIXED_NARRATION')

@@ -1512,8 +1512,8 @@ function buildPrompt(
             : m.role === "npc"
               ? `NPC (${m.npcName ?? "이름 미상"})`
               : s.character.identity.name;
+      // 12/30 메시지 번호(uuid)는 싣지 않는다 — 답을 쓰는 데 안 쓰이고 한 턴에 약 700토큰이었다. 기억 추출은 자기 자료(task-router)에 번호를 따로 싣는다.
       const source = {
-        id: m.id,
         kind: m.kind,
         at: m.at,
         knowledgeScope: m.knowledgeScope,

@@ -49,6 +49,8 @@ describe('cache layout (11/16)', () => {
       const llm = { info: { mode: 'live', name: 'test', notice: null }, generateStructured: async (o: { system: string; prompt: string; promptPrefix?: string[] }) => { sent ||= [o.system, ...(o.promptPrefix ?? []), o.prompt].join('\n'); return { rp: { blocks: [{ type: 'narrative', text: '창밖으로 비가 내렸다.' }] } } } }
       await runTurn({ llm: llm as never, snapshot: snapshot({ recentMessages: room(9), turnCount: 9 }), userInput: '안녕', cacheLayout })
       expect(sent.split('캐릭터 답 8').length - 1).toBe(1)
+      expect(sent).toMatch(/출처: \{"at":/)
+      expect(sent).not.toMatch(/"id":"[uc]\d/)   // 메시지 번호는 보내지 않는다
       expect(sent).toContain('마지막 세 개의 문장·질문·몸짓을 다시 쓰지 않습니다')
     }
   })
