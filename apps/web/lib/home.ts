@@ -9,6 +9,7 @@ import { and, desc, eq, gt, inArray, isNull, lt, ne, or, sql, type SQL, type SQL
 import { db, characters, roleplaySessions, contactProfiles, users } from '@miro/db'
 import { adultVerified } from './adult-valid'
 import { mixAudience } from './mix-audience'
+import { orderByPeriod, type Period } from './period-order'
 import { listOfficials, type ExperienceType, type OfficialCard } from './characters'
 import { indexedDiscoveryEnabled, rankedPopularIds } from './search-index'
 import { searchGenres, searchNeedle, searchNeedles } from './search-params'
@@ -101,7 +102,7 @@ function decodeCursor(value: string | null, sort: HomeSort) {
 
 /** 홈 칩(장르·관계)으로 거르기. 한 종류 안에서는 하나라도, 두 종류를 같이 고르면 둘 다 맞아야 한다. */
 export type HomeSort = 'latest' | 'ranking' | 'reviews'
-export type CardFilter = { genres?: string[]; relations?: string[]; tags?: string[]; query?: string; sort?: HomeSort; audience?: Audience }
+export type CardFilter = { genres?: string[]; relations?: string[]; tags?: string[]; query?: string; sort?: HomeSort; audience?: Audience; /** 12/30 탐색의 기간(실시간~월간) — homeCatalog 만 쓴다 */ period?: Period }
 /** 홈 위 고르기(10/20). 없으면 전체. */
 export type Audience = 'female' | 'male'
 
@@ -246,7 +247,10 @@ export const homeCatalog = async (userId: string | null, filter: CardFilter = {}
   const page = { ...raw, items: raw.items.filter(listed) }
   // 12/17 사용자: 홈 배너만은 19 토글과 상관없이 성인 작품도 — 목록에서 뺀 것을 따로 넘긴다(배너가 고른다).
   const hiddenAdult = raw.items.filter(c => !listed(c))
-  const items = filter.audience ? page.items : mixAudience(page.items)
+  // 12/30 사용자: 탐색에서 기간을 고르면 그 기간에 대화한 사람 순. 랭킹은 홈 순위와 같은 고정 작품을 맨 앞에 둔다(누적 랭킹의 고정 5개는 기간 순위엔 쓰지 않는다).
+  if (filter.period) page.items = orderByPeriod(page.items, await hotCounts(page.items.map(c => c.id)), filter.period, filter.sort === 'latest')
+  let items = filter.audience ? page.items : mixAudience(page.items)
+  if (filter.period && filter.sort === 'ranking') items = pinnedFirst(items, await homeUnveilEnabled(userId) || await viewerVerified(userId))
   const needles = searchNeedles(filter.query ?? '')
   if (!needles.length) return { ...page, items, hiddenAdult }
   const direct = (c: HomeCard) => { const text = searchText([c.name, c.role, c.tagline, c.genre, ...c.relationshipKeywords]); return needles.some(n => text.includes(n)) }

@@ -14,9 +14,12 @@ import { startNavigation } from '@/lib/motion/view-transition'
 import cards from '../home/home.module.css'
 import styles from './search.module.css'
 import { msg } from '@/lib/i18n'
+import { isPeriod, type Period } from '@/lib/period-order'
 
 /** 11/21 사용자: 검색 화면의 추천 검색어 — 많이 찾는 분위기 태그 5개. */
 const SUGGESTED = [msg('현대물'), msg('하렘'), msg('순애'), msg('판타지'), msg('로맨스')]
+
+const PERIOD_LABELS: Array<[Period, string]> = [['live', msg('실시간')], ['day', msg('일간')], ['week', msg('주간')], ['month', msg('월간')]]
 
 export function SearchScreen({ groups = [], filterCatalog, initialPage, initialKey = '', isResults = false, resultsPath = '/search/results' }: {
   groups?: DiscoveryGroup[]; filterCatalog?: DiscoveryCard[]; isResults?: boolean; resultsPath?: '/search/results' | '/explore'
@@ -48,6 +51,12 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
   if (latest) canonical.set('sort', 'latest')
   else if (rank) canonical.set('sort', 'ranking')
   else if (rankDefault) canonical.set('sort', 'all')
+  const [boxOpen, setBoxOpen] = useState(tags.length > 0)
+  /** 12/30 카테고리 탭이 켜졌는지 — 상자를 열었거나 고른 태그가 있으면. 그동안 다른 탭은 꺼져 보이고 기간은 쓰지 않는다. */
+  const category = boxOpen || tags.length > 0
+  const periodParam = params.get('period')
+  const period = !category && isPeriod(periodParam) ? periodParam : null
+  if (period) canonical.set('period', period)
   const key = canonical.toString()
   const optionCounts = useMemo(() => filterCatalog && !query && !genres.length && !relations.length ? discoveryOptionCounts(filterCatalog, groups, tags) : undefined /* 검색어는 서버가 소개 글까지 찾아 화면이 셀 수 없다 */, [filterCatalog, groups, key])
   const [draft, setDraft] = useState(query)
@@ -88,12 +97,21 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
   const [result, setResult] = useState<{ key: string; page: CardPage } | null>(() => initialPage ? { key: initialKey, page: initialPage } : null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [filterOpen, setFilterOpen] = useState(false)   // 휴대폰에서만 접힌다(css)
   const [retry, setRetry] = useState(0)
   const request = useRef<AbortController | null>(null)
   const page = result?.key === key ? result.page : null
   function update(next: URLSearchParams) {
     window.history.replaceState(null, '', `${resultsPath}${next.size ? `?${next}` : ''}`)
+  }
+  function pickSort(sort: 'latest' | 'ranking' | 'all' | null) {
+    const next = new URLSearchParams(key)
+    next.delete('tag')
+    if (sort) next.set('sort', sort); else next.delete('sort')
+    setBoxOpen(false); update(next)
+  }
+  function toggleCategory() {
+    if (period) { const next = new URLSearchParams(key); next.delete('period'); update(next) }
+    setBoxOpen(open => !open)
   }
   useEffect(() => { setDraft(query) }, [query])
 
@@ -154,20 +172,22 @@ export function SearchScreen({ groups = [], filterCatalog, initialPage, initialK
     <h1 className="sr-only">{t(resultsPath === '/explore' ? '탐색' : isResults ? '검색 결과' : '검색')}</h1>
     {isResults && <section className={styles.filters} aria-labelledby="search-filters">
       <h2 id="search-filters" className="sr-only">{t('검색 필터')}</h2>
-      <div className={styles.sortRow}>
-      <div className={styles.sortTabs} role="tablist" aria-label={t('정렬')}>
+      <div className={styles.sortTabs} role="group" aria-label={t('정렬')}>
         {/* 11/26 사용자: 맨 앞에 '신작' — 방금 올라온 작품이 맨 앞(최신순과 같은 sort=latest). */}
-        <button type="button" role="tab" aria-selected={latest} onClick={() => { const next = new URLSearchParams(key); next.set('sort', 'latest'); update(next) }}>{t('신작')}</button>
-        <button type="button" role="tab" aria-selected={!rank && !latest} onClick={() => { const next = new URLSearchParams(key); if (rankDefault) next.set('sort', 'all'); else next.delete('sort'); update(next) }}>{t('전체')}</button>
-        <button type="button" role="tab" aria-selected={rank} onClick={() => { const next = new URLSearchParams(key); next.set('sort', 'ranking'); update(next) }}>{t('랭킹')}</button>
+        <button type="button" className="hit" aria-pressed={!category && latest} onClick={() => pickSort('latest')}>{t('신작')}</button>
+        <button type="button" className="hit" aria-pressed={!category && !rank && !latest} onClick={() => pickSort(rankDefault ? 'all' : null)}>{t('전체')}</button>
+        <button type="button" className="hit" aria-pressed={!category && rank} onClick={() => pickSort('ranking')}>{t('랭킹')}</button>
+        {/* 12/30 사용자: 태그 상자는 랭킹 옆 '카테고리'를 눌러야 나온다(PC 도 — 12/29 의 휴대폰 '필터' 버튼을 대신한다). 다른 탭을 누르면 고른 태그까지 풀린다. */}
+        <button type="button" className="hit" aria-pressed={category} aria-expanded={boxOpen} aria-controls="discovery-box" onClick={toggleCategory}>
+          {t('카테고리')}{tags.length > 0 && ` ${tags.length}`}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
       </div>
-      {/* 12/29 휴대폰: 태그 상자가 첫 화면을 다 차지해 검색 결과가 하나도 안 보였다 — '필터'를 눌러야 펼친다. PC 는 늘 펼쳐 둔다. */}
-      <button type="button" className={styles.filterToggle} data-active={tags.length > 0 || undefined} aria-expanded={filterOpen} aria-controls="discovery-box" onClick={() => setFilterOpen(v => !v)}>
-        {t('필터')}{tags.length > 0 && ` ${tags.length}`}
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-      </button>
-      </div>
-      <div id="discovery-box" className={styles.filterBox} data-open={filterOpen || undefined}><DiscoveryFilters appearance="search" groups={groups} selected={tags} counts={optionCounts} onChange={values => { const next = new URLSearchParams(key); next.delete('tag'); values.forEach(value => next.append('tag', value)); update(next) }} /></div>
+      {/* 12/30 사용자: 신작·전체·랭킹 밑에 기간 — 그 기간에 대화한 사람이 많은 순. 고른 것을 다시 누르면 풀린다. */}
+      {!category && <div className={styles.periods} role="group" aria-label={t('기간')}>
+        {PERIOD_LABELS.map(([value, label]) => <button key={value} type="button" className="hit" aria-pressed={period === value} onClick={() => { const next = new URLSearchParams(key); if (period === value) next.delete('period'); else next.set('period', value); update(next) }}>{t(label)}</button>)}
+      </div>}
+      <div id="discovery-box" hidden={!boxOpen}><DiscoveryFilters appearance="search" groups={groups} selected={tags} counts={optionCounts} onChange={values => { const next = new URLSearchParams(key); next.delete('tag'); values.forEach(value => next.append('tag', value)); update(next) }} /></div>
     </section>}
     <AnimatePresence initial={false}>
       {isResults && (query || tags.length > 0) && <motion.div key="conditions" className={`${styles.chips} ${styles.queryChips}`} role="group" aria-label={t('검색 조건')}
