@@ -31,7 +31,9 @@ const nudge = (providerModelId: string) => TURN_TOKEN_NUDGE.find(([re]) => re.te
  * 없는 모델은 원가가 비슷한 모델 값에 맞췄다. 표에 없는 새 모델은 예전 계산 그대로.
  */
 const SCENE_TURN_TOKENS: Record<string, number> = {
-  'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Hydrogen': 95, 'Gemini 4 Neon': 184,
+  'Gemini 4 Argon': 120, 'Gemini 4 Carbon': 120, 'Gemini 4 Neon': 184,
+  // 12/30 사용자: 95 → 158(조금 길게 91 → 150알파, 바로 적용) — 한 턴 원가가 약 134원이었다(운영 46턴 평균 $0.089: 지시문·대화 약 2만 5천 토큰을 거의 할인 없이 냈고, 짧은 답을 이어 쓰느라 63%가 두 번 불렀다).
+  'Gemini 4 Hydrogen': 158,
   'Gemini 3.8 Flash': 68, 'Gemini 3.7 Flash': 67, 'Gemini 3 Flash': 31, 'Gemini 3.1 Pro': 111,
   // 12/7 사용자: Claude 는 원가 아래였다(30일: Sonnet 턴당 원가 약 140원·차감 63, Fable 첫 턴 1,262원·차감 372) — 최저가 충전(1워든 ≈ 0.66원)에서도 남게 올림(옛 값 196·392·120).
   'Claude Opus 5.5': 700, 'Claude Fable 5.2': 2100, 'Claude Sonnet 5.5': 300,

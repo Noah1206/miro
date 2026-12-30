@@ -11,6 +11,15 @@ export type Notice = { id: string; title: string; /** 올린 날(한국 날짜) 
 
 export const NOTICES: Notice[] = [
   {
+    id: 'alpha-hydrogen', title: msg('Gemini 4 Hydrogen의 한 턴 알파가 바뀌었어요'), date: '2026-12-30', pinUntil: '2027-01-07T00:00:00+09:00',
+    body: [
+      '오늘(12월 30일)부터 Gemini 4 Hydrogen의 한 턴 알파가 바뀌었어요. 모델 원가에 맞춘 조정이에요.',
+      { table: [['모델', '전', '12월 30일부터'], ['Gemini 4 Hydrogen', '91알파', '150알파']] },
+      "답 길이 '조금 길게'에서 한 턴 기준으로 표시되는 값이에요. 실제로 드는 알파는 답의 길이에 따라 달라질 수 있어요.",
+      '더 적은 알파로 대화하고 싶다면 Gemini 3.8 Flash를 골라 보세요. 12월 31일까지 66알파, 1월 1일부터 91알파예요.',
+    ],
+  },
+  {
     id: 'voice-fever', title: msg('12/31 밤 11시~새벽 1시 음성 무제한 무료'), date: '2026-12-28', pinUntil: '2027-01-01T01:00:00+09:00',
     body: [
       '안녕하세요, 미로입니다. 음성 모드 출시를 기념해, 새해로 넘어가는 2시간 동안 음성 모드를 무제한 무료로 엽니다.',

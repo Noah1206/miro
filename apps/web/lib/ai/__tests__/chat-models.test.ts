@@ -41,6 +41,14 @@ describe('chat model choice', () => {
       }
     })
   })
+  it('charges Hydrogen what the 12/30 notice says (91 → 150)', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'k')
+    vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify([{ id: 'krw_max', name: '최대 충전', units: 70000, priceMinor: 46500, currency: 'KRW' }]))
+    vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify([{ ...models[0], maxContextTokens: 1048576, provider: 'gemini', id: 'gemini-hydrogen', providerModelId: 'gemini-4-hydrogen', inputCost: 1.5, outputCost: 7.5, cachedInputCost: 0.075 }]))
+    const { choices } = await chatModelOptions('')
+    expect(['scene', 'plus'].map(l => choices.find(c => c.id === `model:gemini-hydrogen:${l}`)?.typicalTokens)).toEqual([143, 150])
+    expect((await resolveChatModel('', 'model:gemini-hydrogen:plus')).capTokens).toBe(150)
+  })
   it('serves MIRO and ECHO from the same model', async () => {
     plan.mockResolvedValue('pro')
     const miro = await resolveChatModel('u', 'miro')
