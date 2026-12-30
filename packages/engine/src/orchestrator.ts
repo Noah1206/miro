@@ -140,7 +140,7 @@ export async function runTurn(opts: {
   const context = buildContext({ ...snapshot, relationship: early.relationship, characterState: early.characterState, semanticEvents, userInput: opts.userInput, communicationPreferences }, opts.contextScale, false, opts.replyLength ?? 'scene', opts.cacheLayout ?? true, true)
   // 11/16 캐시 배치: 지시문(+근거 규칙)과 최근 대화는 턴마다 그대로라 앞에, 반복 금지 자료·이번 턴 지시·입력은 뒤에 — 앞부분을 공급자가 캐시한다.
   // 옛 순서(cacheLayout=false)에서는 반복 금지 자료도 지시문 끝에 두고, 캐시 자리는 턴마다 바뀌지 않는 지시문까지만 잡는다.
-  const variation = conversationVariationDirective(snapshot.recentMessages, snapshot.character.identity.name)
+  const variation = conversationVariationDirective(snapshot.recentMessages, snapshot.character.identity.name, false)
   const system = context.system + '\n' + USER_GROUNDING_RULE + (context.history ? '' : variation)
   const cacheSystemPrefix = context.history ? system.length : context.cachePrefix
 

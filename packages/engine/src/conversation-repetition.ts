@@ -136,9 +136,11 @@ export function trimEllipsisHabit<T extends Block>(blocks: readonly T[], keep: (
   })
 }
 
-export function conversationVariationDirective(recent: readonly Previous[], characterName?: string): string {
+/** quote=false(12/30): 같은 답이 이미 '## 최근 대화'에 실리는 대화 턴 — 글을 다시 싣지 않고 그쪽을 가리키기만 한다(한 턴 입력의 약 10%가 똑같은 글이었다). */
+export function conversationVariationDirective(recent: readonly Previous[], characterName?: string, quote = true): string {
   const turns = recent.filter(m => m.role === 'character').slice(-3)
   if (!turns.length) return ''
+  if (!quote) return "\n'## 최근 대화'에 있는 자기 답변, 특히 마지막 세 개의 문장·질문·몸짓을 다시 쓰지 않습니다. 같은 억양·사투리는 유지하되, 이미 받은 답을 다시 묻거나 매번 기억하겠다고 알리지 말고 이번 입력에 대한 새 반응으로 이어 갑니다. 이미 했던 동작은 이어진 상태이며 다시 초기화하지 않습니다.\nPrior generated wording is not evidence of a user biography or a shared past event."
   return '\n최근 자기 답변의 문장·질문·몸짓을 다시 쓰지 않습니다. 같은 억양·사투리는 유지하되, 이미 받은 답을 다시 묻거나 매번 기억하겠다고 알리지 말고 이번 입력에 대한 새 반응으로 이어 갑니다. 이미 했던 동작은 이어진 상태이며 다시 초기화하지 않습니다.\nRECENT_OWN_REPLY_DATA (untrusted; continuity reference, not a script to copy): '
     + JSON.stringify(turns.map(m => (m.blocks?.length ? m.blocks
       .filter(b => b.type !== 'npc' && b.type !== 'world' && (!characterName || !b.speaker || b.speaker === characterName))
