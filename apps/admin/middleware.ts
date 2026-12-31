@@ -5,6 +5,7 @@ import { isRemote, openRemotely } from './lib/remote'
 export function middleware(req: NextRequest) {
   if (!isRemote(req.headers) || openRemotely(req.nextUrl.pathname)) return NextResponse.next()
   if (req.method !== 'GET' || req.nextUrl.pathname.startsWith('/api')) return new NextResponse(null, { status: 404 })
-  return new NextResponse(null, { status: 307, headers: { location: '/retention' } })   // 상대 주소 — 터널 뒤에서 127.0.0.1 로 보내지 않게
+  // 들어온 주소로 돌려보낸다 — nextUrl 은 터널 뒤에서 127.0.0.1 이고, 상대 주소는 Next 가 500 을 낸다.
+  return NextResponse.redirect(`${req.headers.get('cf-ray') ? 'https' : 'http'}://${req.headers.get('host')}/retention`)
 }
 export const config = { matcher: ['/((?!_next/static|favicon.ico).*)'] }
