@@ -6,3 +6,6 @@ th { color: var(--muted); font-weight: 500; font-size: 11px; letter-spacing: .08
 .btn-danger { color: #E65A5A } .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px }
 .tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted) }
 input, textarea, select { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px; font: inherit; width: 100% } input:focus, textarea:focus { outline: none; border-color: #fff }
+
+/* 12/31 휴대폰 — 넓은 표는 옆으로 민다. */
+@media (max-width: 640px) { main { padding: 14px !important } table { display: block; overflow-x: auto } th, td { padding: 8px; white-space: nowrap } }

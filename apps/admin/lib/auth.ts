@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers'
 import { and, eq, gt, isNull } from 'drizzle-orm'
 import { db, adminSessions, adminUsers, verifyPassword } from '@miro/db'
 import { can, type AdminPermission, type AdminRole } from '@miro/domain'
+import { isRemote } from './remote'
 
 /** 사용자 앱과 다른 쿠키·테이블. 두 인증은 어떤 경로로도 섞이지 않는다. */
 const COOKIE = 'miro_admin'
@@ -18,7 +19,7 @@ async function trustedOperator(): Promise<Admin | null> {
   if (process.env.ADMIN_TRUST_VERCEL_AUTH !== '1') return null
   // 12/4 보안: 콘솔이 이 맥(127.0.0.1:3200)으로 옮겨 온 뒤로는 Vercel 보호가 없다 — 로그인 생략은 주소가 127.0.0.1·localhost 인 요청에만.
   // 다른 Host 로 온 요청(악성 웹페이지가 자기 도메인을 127.0.0.1 로 돌려 부르는 DNS 리바인딩)은 쿠키 로그인이 필요하다. Vercel 배포(VERCEL=1)는 예전 그대로.
-  if (!process.env.VERCEL && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test((await headers()).get('host') ?? '')) return null
+  if (isRemote(await headers())) return null
   const rows = await db.select({ id: adminUsers.id, email: adminUsers.email, role: adminUsers.role })
     .from(adminUsers).where(and(eq(adminUsers.role, 'superadmin'), isNull(adminUsers.disabledAt))).orderBy(adminUsers.createdAt).limit(1)
   return rows[0] ?? null
@@ -37,6 +38,8 @@ export async function currentAdmin(): Promise<Admin | null> {
 export async function requireAdmin(permission?: AdminPermission): Promise<Admin> {
   const admin = await currentAdmin()
   if (!admin) throw new Error('UNAUTHORIZED')
+  // 12/31 휴대폰(외부 주소)에서는 보기만 — 로그인했어도 입금 승인·출금·신고 처리 같은 조치는 맥에서만.
+  if (isRemote(await headers())) throw new Error('FORBIDDEN')
   if (permission && !can(admin.role, permission)) throw new Error('FORBIDDEN')
   return admin
 }
