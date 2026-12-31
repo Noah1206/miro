@@ -11,7 +11,8 @@ const LOOKBACK = 70
 const kstDay = (t: number) => new Date(t + KST).toISOString().slice(0, 10)
 const ref = (userId: string, day: string) => `${userId}:${day}`
 
-export type Attendance = { checkedToday: boolean; streak: number }
+/** week: 이번 주 월~일에 출석했는지, today: 오늘이 그중 몇 번째 칸(월 = 0)인지 — 12/31 사용자: 1~7 대신 요일로. */
+export type Attendance = { checkedToday: boolean; streak: number; week: boolean[]; today: number }
 export type CheckIn = Attendance & { granted: number; bonus: boolean }
 
 /** 연속 출석 일수 — 오늘 출석했으면 오늘부터, 아니면 어제부터 거꾸로 센다(오늘 아직 안 눌렀다고 끊긴 게 아니다). */
@@ -23,7 +24,9 @@ export async function attendanceStatus(userId: string, now = new Date()): Promis
   const checkedToday = seen.has(ref(userId, days[0]!))
   let streak = 0
   for (const day of days.slice(checkedToday ? 0 : 1)) { if (!seen.has(ref(userId, day))) break; streak++ }
-  return { checkedToday, streak }
+  const today = (new Date(now.getTime() + KST).getUTCDay() + 6) % 7
+  const week = Array.from({ length: 7 }, (_, i) => i <= today && seen.has(ref(userId, days[today - i]!)))
+  return { checkedToday, streak, week, today }
 }
 
 export async function checkIn(userId: string, now = new Date()): Promise<CheckIn> {

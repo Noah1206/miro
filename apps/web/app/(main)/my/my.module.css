@@ -194,7 +194,8 @@
 .dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 /* 12/31 사용자: 점 줄이 아래 출석하기 버튼보다 너무 짧던 것 — 일곱 칸이 버튼 폭을 똑같이 나눠 채운다(동그라미 → 버튼과 같은 모서리의 칸). */
 .dot { flex: 1; min-width: 0; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 650; background: var(--profile-control); color: var(--profile-muted); }
-.dot[data-on] { background: var(--color-accent); color: #fff; }
+.dot[data-today] { box-shadow: inset 0 0 0 1.5px var(--color-text-tertiary); color: var(--color-text-primary); }
+.dot[data-on] { box-shadow: none; background: var(--color-accent); color: #fff; }
 /* 버튼 컴포넌트가 글자 크기를 인라인으로 넣어 !important 로 덮는다. */
 .credit .attendButton { height: 60px; font-size: 18px !important; }
 .creditNote { margin: 0; color: var(--profile-muted); font-size: 12px; line-height: 1.5; }

@@ -10,6 +10,7 @@ import { MenuRow, MenuSection } from './menu'
 import { ChargeTile, CreditCard } from './credit-card'
 import { AttendanceCard } from './attendance-card'
 import { attendanceStatus } from '@/lib/attendance'
+import { weekdayLabels } from '@/lib/weekdays'
 import { carbonPassUntil } from '@/lib/usage/creator-reward'
 import { INTL_LOCALE } from '@/lib/i18n'
 import { ProfileIdentity } from './profile-editor'
@@ -67,7 +68,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <div className={styles.creditHeader}><h2>{t('출석 체크')}</h2><span className={styles.creditNote}>{t('{days}일 연속', { days: 0 })}</span></div>
             <div className={styles.creditMain} style={{ marginBottom: 10, flexDirection: 'column', alignItems: 'stretch' }}>
               <ol aria-hidden className={styles.dots}>
-                {Array.from({ length: week }, (_, i) => <li key={i} className={styles.dot}>{i + 1}</li>)}
+                {weekdayLabels(INTL_LOCALE[await getLanguage()]).map((day, i) => <li key={i} className={styles.dot}>{day}</li>)}
               </ol>
               <Button type="button" variant="primary" size="sm" className={`${styles.chargeButton} ${styles.attendButton}`} style={{ borderRadius: 8, width: '100%', background: 'var(--color-text-primary)', color: 'var(--color-bg)', borderColor: 'var(--color-text-primary)' }} tabIndex={-1}>{t('출석하기')}</Button>
             </div>
