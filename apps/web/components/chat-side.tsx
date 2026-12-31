@@ -11,9 +11,8 @@ import { SideResizer } from './side-resizer'
 /** 만들기는 메뉴 줄이 아니라 따로 버튼으로(12/23 사용자: 메뉴 맨 위, 홈 위). */
 const MAKE_HREF = '/my/characters'
 const make = NAV_ITEMS.find(it => it.href === MAKE_HREF)
-/** 12/31 사용자: 메뉴에는 홈·탐색만(대화·팔로우 줄 삭제), 내 프로필과 토큰 충전하기는 사이드바 맨 밑에(휴대폰 하단 탭은 그대로). */
-const profile = NAV_ITEMS.find(it => it.href === '/my')!
-const SIDE_ITEMS = NAV_ITEMS.filter(it => it.href === '/' || it.href === '/explore')
+/** 12/31 사용자: 메뉴는 홈·탐색·내 프로필, 바로 이어서 토큰 충전하기(대화·팔로우 줄 삭제)(휴대폰 하단 탭은 그대로). */
+const SIDE_ITEMS = NAV_ITEMS.filter(it => ['/', '/explore', '/my'].includes(it.href))
 import styles from './chat-side.module.css'
 
 /**
@@ -33,7 +32,7 @@ export async function ChatSide({ userId, current, children, list: wantList = tru
       {/* 12/16 사용자: 로고는 사이드바 맨 위로 — 위 헤더는 사이드바 오른쪽부터(chat-side.module.css). */}
       {!children && <SideResizer />}
       {!children && <div className={styles.top}><TransitionLink href="/" className={styles.brand} aria-label={t('홈')}><LogoMark size={22} /><span>MIRO</span></TransitionLink></div>}
-      {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(만들기 버튼, 홈·탐색)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
+      {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(만들기 버튼, 홈·탐색·내 프로필·토큰 충전하기)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
         {/* 12/23 사용자: 만들기는 홈 위, 메뉴 맨 위로 — 진한 보라 바탕, 로고를 닮은 흰 네 잎 안의 보라 +(옅은 바탕은 사용자가 바꾸라고 함). */}
         {make && (() => {
@@ -43,8 +42,9 @@ export async function ChatSide({ userId, current, children, list: wantList = tru
         })()}
         {SIDE_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
-          <span>{t(it.label)}</span>
+          <span>{it.href === '/my' ? t('내 프로필') : t(it.label)}</span>
         </TransitionLink>)}
+        <SideRecharge signedIn={!!userId} className={styles.navRow} />
       </nav>}
       {/* 12/16 사용자: 채팅 내역은 선 아래 따로 '최근 대화' 섹션 — 접기(⌄), 없으면 빈 안내(12/17 오른쪽 '전체' 링크는 지움). */}
       {list && <details className={styles.recent} open>
@@ -67,14 +67,6 @@ export async function ChatSide({ userId, current, children, list: wantList = tru
           ))}
         </ul>}
       </details>}
-      {/* 12/31 사용자: 맨 밑에 내 프로필, 그 아래 토큰 충전하기 — 채팅 목록이 길어도 늘 보이게 바닥에 붙인다. */}
-      {!children && <div className={styles.foot}>
-        <TransitionLink href={profile.href} className={styles.navRow} aria-current={profile.href === active ? 'page' : undefined}>
-          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{profile.icon}</svg>
-          <span>{t('내 프로필')}</span>
-        </TransitionLink>
-        <SideRecharge signedIn={!!userId} className={styles.navRow} />
-      </div>}
     </aside>
   )
 }

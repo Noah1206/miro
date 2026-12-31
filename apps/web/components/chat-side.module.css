@@ -50,11 +50,11 @@
 @media (min-width: 768px) {
   /* 12/8 사용자: 좀 더 넓게(232 → 272), 덜 꽉 차게(줄 사이·안쪽 여백). 사진 왼쪽 끝 = 머리 로고 왼쪽 끝(24px). */
   /* 12/16 사용자: 사이드바 폭 272 → 236, 안쪽 요소는 양옆 여백 16 → 20 으로 더 좁게(240 → 196). */
-  .side.narrow { width: var(--side-w, 252px); padding: 24px 12px 0; /* 12/23 사용자: 메뉴 줄을 더 넓게 — 양옆 20 → 12 */ }   /* 12/16 사용자: 폭은 오른쪽 끝을 끌어 바꾼다(--side-w, side-resizer.tsx) */   /* 12/16 사용자: 236 → 252 로 조금 넓게 */
+  .side.narrow { width: var(--side-w, 252px); padding: 24px 12px 32px; /* 12/23 사용자: 메뉴 줄을 더 넓게 — 양옆 20 → 12 */ }   /* 12/16 사용자: 폭은 오른쪽 끝을 끌어 바꾼다(--side-w, side-resizer.tsx) */   /* 12/16 사용자: 236 → 252 로 조금 넓게 */
   :global(.app-shell):has(.side.narrow) > :global(div:last-child) { margin-left: var(--side-w, 252px); }
   /* 12/17 사용자: 본문이 꽉 차 보여 양옆에 여유 — 본문 틀만 안쪽으로(창 폭의 2.5%, 12~40px, 헤더는 그대로). */
   :global(.app-shell):has(.side.narrow) > :global(div:last-child) { padding-inline: clamp(12px, 2.5vw, 40px); }
-  .narrow .list { gap: 6px; padding-bottom: 12px; }
+  .narrow .list { gap: 6px; }
   .narrow .avatar { width: 44px; height: 44px; }
   /* 12/16 사용자: 선택·hover 때 칠해지는 칸 높이를 조금 낮게(메뉴 줄 52 → 44, 채팅 목록 위아래 10 → 7). */
   .narrow .item { gap: 12px; padding: 7px 14px; }
@@ -78,8 +78,6 @@
 /* 12/31 사용자: 메뉴 줄 아이콘 크게 19 → 22. */
 .navRow > svg { flex: none; width: 22px; height: 22px; color: var(--color-text-tertiary); transition: color .15s; }
 .navRow:is(:hover, [aria-current='page']) > svg { color: inherit; }
-/* 12/31 사용자: 내 프로필·토큰 충전하기는 사이드바 맨 밑 — 목록이 길면 그 위로 지나가게 바닥에 붙인다. */
-.foot { display: flex; flex-direction: column; flex: none; gap: 2px; margin-top: auto; position: sticky; bottom: 0; padding: 8px 0 12px; border-top: 1px solid var(--color-border); background: var(--color-bg); }
 /* 12/16 사용자: 메뉴 줄에 마우스를 올리면 바탕은 그대로, 글씨·아이콘만 다크 모드 흰색·라이트 모드 검정. */
 .navRow:hover { color: #ffffff; }
 :global(html[data-theme='light']) .navRow:hover { color: #000000; }
