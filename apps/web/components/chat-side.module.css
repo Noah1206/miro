@@ -84,11 +84,12 @@
 .navRow[aria-current='page'] { color: var(--color-text-primary); background: var(--color-surface-2); }
 /* 12/23 사용자: 만들기 — 메뉴 맨 위로, 단정하게. 연한 라벤더 바탕·얇은 라벤더 테두리·보라 굵은 글씨, 아이콘은 MIRO 로고를 닮은 네 잎 안의 흰 +.
    아이콘 가운데·글자 시작 위치는 아래 메뉴 줄과 같다. 올리면 바탕이 한 단계 진해지고 네 잎이 90° 돈다. */
-.makeButton { display: flex; align-items: center; gap: 11px; min-height: 48px; margin-block: 4px; /* 12/31 사용자: 위아래 공백 줄임 56 → 48 */ padding: 0 14px 0 11px; box-sizing: border-box; border-radius: 14px;
+.makeButton { display: flex; align-items: center; gap: 11px; min-height: 48px; margin-block: 4px; /* 12/31 사용자: 위아래 공백 줄임 56 → 48 */ padding: 0 4px 0 11px; box-sizing: border-box; border-radius: 14px;
   background: var(--color-lavender-600); color: var(--color-accent-on); font-size: 18px; font-weight: 700; letter-spacing: -.02em; text-decoration: none; transition: background .15s; }
 /* 12/28 로그인 전에는 로그인이 필요한 칸이 버튼(로그인 시트)이다 — 링크와 같은 모양으로. */
 button:is(.navRow, .makeButton) { width: 100%; border: 0; text-align: left; }
 button.navRow { background: none; }
+:is(.navRow, .makeButton) > span { white-space: nowrap; } /* 12/31 사용자: 사이드바를 좁혀도(최소 220px) 글자는 한 줄 */
 .makeButton > svg { flex: none; transition: rotate var(--motion-normal) var(--ease-standard); }
 .makeButton:hover, .makeButton[aria-current='page'] { background: var(--color-lavender-700); }
 .makeButton:hover > svg { rotate: 90deg; }
@@ -100,8 +101,8 @@ button.navRow { background: none; }
   :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { border-bottom: 1px solid var(--color-border); }
   .side.narrow { top: 0; bottom: 0; padding-top: 0; border-right: 1px solid var(--color-border); }
   /* 12/16 사용자: 사이드바가 화면 맨 위부터(로고는 사이드바 맨 위 줄), 위 헤더는 사이드바 오른쪽부터 — 헤더의 로고는 숨긴다. */
-  .narrow .top { flex: none; /* 채팅이 많아 사이드바가 넘치면 0 으로 눌리던 것 */ height: 56px; min-height: 0; margin: 0 0 4px; padding: 0 12px; }
-  .narrow .brand { font-size: 19px; }   /* 12/31 사용자: 로고·MIRO 조금 작게(26 → 22, 22 → 19), 위아래 여백도 줄임(높이 72 → 56, 아래 16 → 4) */
+  .narrow .top { flex: none; /* 채팅이 많아 사이드바가 넘치면 0 으로 눌리던 것 */ height: 56px; min-height: 0; margin: 0 0 4px; padding: 0 14px; }
+  .narrow .brand { gap: 14px; /* 12/31 사용자: 로고·MIRO 를 아래 메뉴의 아이콘·글자와 같은 세로줄에 */ font-size: 19px; }   /* 12/31 사용자: 로고·MIRO 조금 작게(26 → 22, 22 → 19), 위아래 여백도 줄임(높이 72 → 56, 아래 16 → 4) */
   :global(.app-shell):has(.mainNav) :global([data-desktop-header]) { left: var(--side-w, 252px); }
   :global(.app-shell):has(.mainNav) :global([data-desktop-header] > a) { display: none; }
 }
