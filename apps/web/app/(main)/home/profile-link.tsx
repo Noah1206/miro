@@ -53,6 +53,8 @@ export function HeaderProfile({ initial }: { initial: AccountProfile }) {
           <motion.div ref={panel} role="menu" aria-label={t('내 프로필')} tabIndex={-1} onKeyDown={onArrow} className={menu.menu}
             initial={{ opacity: 0, scale: 0.97, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: -4, transition: tween.exit }} transition={tween.fast}>
             <TransitionLink href="/my" prefetch={true} role="menuitem" onClick={() => setOpen(false)} className={menu.item}><ProfileIcon name="persona" size={18} />{t('프로필')}</TransitionLink>
+            {/* 12/31 사용자: 사이드바에서 뺀 팔로우(크리에이터 작품 모음)를 여기에. */}
+            <TransitionLink href="/following" role="menuitem" onClick={() => setOpen(false)} className={menu.item}><ProfileIcon name="follow" size={18} />{t('팔로우')}</TransitionLink>
             {/* 12/16 사용자: 프로필 메뉴에 다크 모드 토글 칸(누르면 바로 바뀌고 메뉴는 열린 채). */}
             <button type="button" role="menuitemcheckbox" aria-checked={!light} onClick={toggleTheme} className={`${menu.item} ${menu.theme}`}>
               <ProfileIcon name="moon" size={18} />{t('다크 모드')}<span aria-hidden className={menu.switch} />
