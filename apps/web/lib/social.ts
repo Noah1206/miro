@@ -1,6 +1,7 @@
 import { cardImages } from '@/lib/card-images'
 import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import { characterLikes, characterBookmarks, characterCommentLikes, characterComments, characters, db, opsAlerts, rechargeGrants, roleplaySessions, users, worlds } from '@miro/db'
+import { notOfficialFemale } from './home'
 import { genreKeywords } from './genres'
 import { msg } from '@/lib/i18n'
 import { isUuid } from '@/lib/uuid'
@@ -216,6 +217,8 @@ export async function similarCharacters(characterId: string, genre: string | nul
       eq(characters.experienceType, type),
       eq(characters.isDraft, false),
       isNull(characters.deletedAt),
+      // 12/31 공식 여성향은 여성향 작품을 보고 있을 때만 권한다(홈과 같은 규칙).
+      or(notOfficialFemale, sql`exists (select 1 from characters me where me.id = ${characterId} and me.audience = 'female')`),
       // 11/10 성인 전용은 언베일을 켠 사람에게만(홈과 같은 규칙).
       ...(unveil ? [] : [eq(characters.adultOnly, false)]),
     ))

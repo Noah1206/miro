@@ -60,7 +60,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   const params = await searchParams
   const raw = params.audience
   // 11/27 사용자: 비공개했던 여성향(남자 캐릭터)을 다시 연다(11/13 뺌 → 11/15 되살림 → 11/20 뺌 → 11/24 되살렸다 뺌 → 11/27 되살림) — 공식 여성향 38개 재공개(목록 output/ads/hidden-female-2026-11-20.txt).
-  // 12/9 뺐다가 12/11 사용자: 여성향 다시 — 공식 여성향 8개 재공개(output/ads/hidden-female-2026-12-09.txt).
+  // 12/9 뺐다가 12/11 사용자: 여성향 다시 — 공식 여성향 8개 재공개(output/ads/hidden-female-2026-12-09.txt). 12/31 사용자: 기본 화면에서는 빼고 여성향을 고른 사람에게만(lib/home notOfficialFemale).
   const audience = raw === 'male' || raw === 'female' ? raw : undefined
   // 11/20 사용자: 알림 종을 뺐다 — 안 읽은 연락 수도 더는 읽지 않는다.
   const [sections, unveil, profile, minor] = await Promise.all([
@@ -130,14 +130,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 12/23 사용자: 작품 배너도 제목까지 넣은 그림 한 장(레퍼런스) — 크리스마스 이벤트 + 일반 작품 4 + 19 작품 4. 19 작품 그림은 노출 없이 잘라 19 토글과 상관없이 넣되, 미성년으로 확인된 회원에게는 뺀다(12/19). */}
       <BannerSlider events={[
         ...(!carbonEventOver() ? [{ href: '/create', src: '/events/creator-carbon-bow-4.webp', mobileSrc: '/events/creator-carbon-bow-mobile-4.webp', label: t('제작자 이벤트: 1월 28일까지 작품을 공개하면 카본 7일 무제한 무료') }] : []),
-        ...WORK_BANNERS.filter(w => !(minor && w.adult)).map(w => ({ href: `/character/${w.slug}`, src: `/events/work-${w.slug}.webp`, mobileSrc: `/events/work-${w.slug}-mobile.webp`, label: w.title })),
+        ...(audience === 'female' ? [] : WORK_BANNERS).filter(w => !(minor && w.adult)).map(w => ({ href: `/character/${w.slug}`, src: `/events/work-${w.slug}.webp`, mobileSrc: `/events/work-${w.slug}-mobile.webp`, label: w.title })),
       ]} />
-      <HotRanking lists={hotLists} />
+      {/* 12/31 사용자: 남자 캐릭터는 기본 화면에서 빼고, 남성향을 원하지 않는 사람이 여성향을 고르면 그때만 보인다. 11/25 에 뺀 '전체' 버튼 창 대신 글자 두 개. */}
+      <nav className={styles.audienceTabs} aria-label={t('대상')}>
+        <TransitionLink href="/" className="hit" aria-current={audience === 'female' ? undefined : 'page'}>{t('남성향')}</TransitionLink>
+        <TransitionLink href="/?audience=female" className="hit" aria-current={audience === 'female' ? 'page' : undefined}>{t('여성향')}</TransitionLink>
+      </nav>
+      <HotRanking key={audience ?? 'all'} lists={hotLists} />
       {/* 11/26 사용자: 그 밑은 탐색 탭처럼 작품 카드 격자(대화량 순). */}
+      {/* 12/31 여성향은 작품이 적어 위 순위에 다 나온다 — 빈 격자와 남성향 목록으로 가는 '더 보기'를 그리지 않는다. */}
+      {audience !== 'female' && <>
       <h2 className={styles.exploreTitle}>{t('탐색')}</h2>
       <div className={`${styles.grid} ${styles.homeGrid} ${styles.peekGrid}`} style={{ padding: '0 var(--gutter)' }}>{/* 11/27 사용자: 남성향 무리·여성향 무리로 나뉘지 않게 고르게 섞는다(각 쪽 안의 순서는 그대로). *//* 11/27 사용자: 위 순위(전체·신작)에 나온 작품은 이 격자에서 뺀다. *//* 12/28 순위에서 뺀 고정 작품이 이 격자로 내려오지 않게 같은 기준으로 거른다(탐색 탭·검색에는 그대로 있다). */interleaveAudience(pinnedFirst(pool, verified).filter(c => !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).sort((a, b) => b.plays - a.plays)).slice(0, 10).map(c => <CharacterCard key={c.id} c={c} />)}</div>
       {/* 11/27 사용자: 홈에는 한 줄 + 흐리게 비치는 둘째 줄까지, 나머지는 탐색 탭으로 가는 버튼. */}
       <TransitionLink href="/search/results" className={styles.more}>{t('더 보기')}</TransitionLink>
+      </>}
       {/* 11/25 사용자: 휴대폰·컴퓨터 모두 검색칸·전체 버튼·섹션 줄·작품 격자 없이 배너·지금 가장 핫한·신작만. 검색은 헤더 아이콘, 전체 목록은 탐색 탭. */}
       <h1 className="sr-only">{t('미로 AI 캐릭터챗')}</h1>
       {/* 11/13 SEO·AEO: 검색엔진·AI 답변용 구조화 데이터(사이트·운영 주체·앱). */}

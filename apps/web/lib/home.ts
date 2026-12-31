@@ -152,6 +152,9 @@ function listMinor(fields: Array<string | null>): boolean {
   return mentionsMinor(text) || LIST_STUDENT.test(text) || [...text.matchAll(LIST_AGE)].some(m => !m[1] || Number(m[1]) < 19)
 }
 
+/** 12/31 사용자: 공식 여성향(남자 캐릭터)은 여성향을 고른 사람에게만 — 홈·탐색·검색·추천의 기본 목록에서는 뺀다. 유저가 올린 여성향과 성향 '전체' 작품은 그대로 보인다(11/20). */
+export const notOfficialFemale = sql`not (${characters.audience} = 'female' and not coalesce(${characters.audienceAll}, false) and coalesce(${characters.slug}, '') like 'official-%')`
+
 async function cardPage(type: ExperienceType | null, userId: string | null, cursorValue: string | null, includeOwned = false, filter: CardFilter = {}, contactOnly = false, all = false): Promise<CardPage> {
   const unveil = await homeUnveilEnabled(userId)
   const verified = !unveil && await viewerVerified(userId)
@@ -186,7 +189,7 @@ async function cardPage(type: ExperienceType | null, userId: string | null, curs
       relationMatch(filter.relations),
       discoveryMatch(filter.tags),
       // 12/8 성향 '전체' 작품은 남성향·여성향 둘 다에.
-      ...(filter.audience ? [or(eq(characters.audience, filter.audience), eq(characters.audienceAll, true))] : []),
+      ...(filter.audience ? [or(eq(characters.audience, filter.audience), eq(characters.audienceAll, true))] : [notOfficialFemale]),
       // 이용 대상(10/28): 성인(언베일)만 캐릭터는 언베일을 켠 사람에게만.
       // 12/29 소개 글(작품 화면에 보이는 글)도 찾는다 — 제목이 작품 이름이라 그 안의 인물 이름으로는 하나도 안 나왔다. 제목·태그에 맞은 것이 앞에 온다(homeCatalog).
       ...(searchNeedles(filter.query ?? '').length ? [sql`(${containsAny(sql`concat_ws(' ', ${characters.name}, ${characters.role}, ${characters.tagline}, ${characters.relationshipKeywords}::text, ${selectedWorldGenre}, ${characters.personality})`, searchNeedles(filter.query ?? ''))})`] : []),
@@ -361,7 +364,7 @@ export async function popularHomeCards(genres: string[] = [], veiled = true): Pr
       .where(and(
         inArray(characters.id, ranked.map(row => row.character_id)),
         or(eq(characters.isOfficial, true), eq(characters.isPublic, true)),
-        eq(characters.isDraft, false), isNull(characters.deletedAt),
+        eq(characters.isDraft, false), isNull(characters.deletedAt), notOfficialFemale,
       ))
     const byId = new Map(rows.map(row => [row.id, row]))
     return withChats(ranked.flatMap(({ character_id, plays }) => {
@@ -377,7 +380,7 @@ export async function popularHomeCards(genres: string[] = [], veiled = true): Pr
     .from(characters)
     .innerJoin(counts, eq(counts.characterId, characters.id))
     .leftJoin(contactProfiles, eq(contactProfiles.characterId, characters.id))
-    .where(and(or(eq(characters.isOfficial, true), eq(characters.isPublic, true)), eq(characters.isDraft, false), isNull(characters.deletedAt), gt(counts.plays, 0), genreMatch(characters.id, genres)))
+    .where(and(or(eq(characters.isOfficial, true), eq(characters.isPublic, true)), eq(characters.isDraft, false), isNull(characters.deletedAt), gt(counts.plays, 0), notOfficialFemale, genreMatch(characters.id, genres)))
     .orderBy(desc(counts.plays), desc(characters.createdAt), desc(characters.id))
     .limit(6)
   return withChats(rows.map(({ createdAtKey: _createdAtKey, plays, ...row }) => card({ ...row, slug: row.slug ?? row.id }, { plays, veiled })))

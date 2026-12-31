@@ -289,3 +289,8 @@
   :global(.app-shell.app-shell):has(:global([data-side-nav])):has(.header) :global([data-desktop-header]) { --edge: calc(var(--home-pad) + 24px); } /* .app-shell 두 번 = chat-side 의 --edge: 24px 보다 세게(예전엔 :has(.nav) 가 그 몫) */
   :global(.app-shell):has(:global([data-side-nav])) .header { right: calc(var(--home-pad, 0px) + 24px); }
 }
+
+/* 12/31 남성향·여성향 — 배너 아래 글자 두 개(순위 탭과 같은 모양). */
+.audienceTabs { display: flex; gap: 14px; width: calc(100% - 2 * var(--gutter)); margin: 0 auto var(--space-2); }
+.audienceTabs a { color: var(--color-text-secondary); font-size: 15px; font-weight: 700; }
+.audienceTabs a[aria-current='page'] { color: var(--color-text-primary); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
