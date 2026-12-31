@@ -93,6 +93,9 @@ button.navRow { background: none; }
 .makeButton > svg { flex: none; transition: rotate var(--motion-normal) var(--ease-standard); }
 .makeButton:hover, .makeButton[aria-current='page'] { background: var(--color-lavender-700); }
 .makeButton:hover > svg { rotate: 90deg; }
+/* 12/31 사용자: 로그인 전 '로그인하고 시작하기'는 배경 없이 글자만 — 아이콘은 글자가 숨는 좁은 사이드바에서만(아래 .narrow). */
+.loginText, .loginText:hover { background: none; color: var(--color-text-primary); }
+.loginText > svg { display: none; }
 @media (prefers-reduced-motion: reduce) { .makeButton > svg { transition: none; } .makeButton:hover > svg { rotate: none; } }
 
 /* 12/8 사용자: 채팅 목록 위쪽 선 삭제 — 홈은 위 메뉴 줄의 아래 선을 지운다(사이드바가 있을 때만). */
@@ -136,6 +139,7 @@ button.navRow { background: none; }
   .side.narrow { padding-inline: 8px; overflow-x: hidden; }
   .narrow :is(.brand span, .navRow span, .makeButton span, .recentHead, .empty, .copy, .dot) { display: none; }
   .narrow :is(.brand, .navRow, .makeButton, .item) { justify-content: center; padding-inline: 0; }
+  .narrow .loginText > svg { display: block; }
   .narrow .top { justify-content: center; padding: 0; }
   .narrow .recent { padding-top: 16px; }
   .narrow .resizer { display: none; }

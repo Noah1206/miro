@@ -34,7 +34,7 @@ export async function ChatSide({ userId, current, children, list: wantList = tru
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
         {/* 12/23 사용자: 만들기는 홈 위, 메뉴 맨 위로 — 진한 보라 바탕, 로고를 닮은 흰 네 잎 안의 보라 +(옅은 바탕은 사용자가 바꾸라고 함). */}
         {/* 12/31 사용자: 로그인 전에는 만들기 자리에 '로그인하고 시작하기' — 시트로 묻고 보던 화면으로 돌아온다. */}
-        {!userId ? <LoginGate className={styles.makeButton}>
+        {!userId ? <LoginGate className={`${styles.makeButton} ${styles.loginText}`}>
           <svg aria-hidden width="28" height="28" viewBox="-3 -3 30 30" fill="currentColor" style={{ rotate: 'none' }}>{NAV_ITEMS.find(it => it.href === '/my')?.icon}</svg>
           <span>{t('로그인하고 시작하기')}</span>
         </LoginGate> : make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
