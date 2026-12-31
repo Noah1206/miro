@@ -6,13 +6,13 @@
   :global(.app-shell):has(.side) { --shell-w: 100%; }
   :global(.app-shell):has(.side) > :global(div:last-child) { margin-left: 256px; max-width: none; }
 }
-/* 12/16 사용자: 채팅 내역은 위 메뉴와 선으로 나눈 '최근 대화' 섹션(<details> 로 접고 편다). */
-.recent { border-top: 1px solid var(--color-border); padding-top: 24px; }
+/* 12/16 사용자: 채팅 내역은 '최근 대화' 섹션(<details> 로 접고 편다). 12/31 사용자: 위 메뉴와 나누던 선 삭제, 화살표는 오른쪽 끝. */
+.recent { padding-top: 12px; }
 .recentHead { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 16px; list-style: none; cursor: pointer; }
 .recentHead::-webkit-details-marker { display: none; }
-.recentTitle { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 500; color: var(--color-text-primary); }
-.recentTitle > svg { width: 16px; height: 16px; transition: transform .15s; }
-.recent:not([open]) .recentTitle > svg { transform: rotate(-90deg); }
+.recentTitle { font-size: 16px; font-weight: 600; color: var(--color-text-primary); }
+.recentHead > svg { flex: none; width: 18px; height: 18px; color: var(--color-text-tertiary); transition: transform .15s; }
+.recent:not([open]) .recentHead > svg { transform: rotate(-90deg); }
 .empty { margin: 0; padding: 0 8px; font-size: 15px; color: var(--color-text-tertiary); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .item { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; text-decoration: none; color: var(--color-text-primary); }
