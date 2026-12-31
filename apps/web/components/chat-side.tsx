@@ -18,13 +18,11 @@ import styles from './chat-side.module.css'
 /**
  * 12/8 사용자: PC 왼쪽 사이드바 — 홈은 채팅 목록만(크랙식), 대화방은 위에 방 메뉴(children)를 두고 아래 채팅 목록(에덴식).
  * 휴대폰(768px 아래)에선 CSS 로 숨긴다.
- * 12/28 사용자: 로그인 전에도 나온다(userId 없이) — 최근 대화는 없고, 로그인이 필요한 칸(충전·만들기)은 누르면 로그인 시트.
+ * 12/28 사용자: 로그인 전에도 나온다(userId 없이) — 최근 대화는 없고, 만들기 자리는 '로그인하고 시작하기', 토큰 충전하기는 누르면 로그인 시트.
  */
 export async function ChatSide({ userId, current, children, list: wantList = true, active = '/' }: { userId?: string; current?: string; children?: ReactNode; /** 12/8 사용자: 대화방 사이드바엔 채팅 목록 없이 메뉴만. */ list?: boolean; /** 12/16 주요 메뉴에서 진하게 보일 칸(홈·탐색). */ active?: string }) {
   const list = wantList && !!userId
   const [{ items }, t] = await Promise.all([userId && list ? listSessions(userId, { channel: 'chat' }) : { items: [] }, getT()])
-  /** 로그인 전에 로그인이 필요한 칸은 링크 대신 시트를 여는 버튼. */
-  const gated = (it: { auth?: boolean }) => !userId && !!it.auth
   return (
     <aside className={`${styles.side} ${children ? '' : styles.narrow}`} aria-label={t('채팅 목록')} data-chrome>
       {children && <ChatSideTop />}
@@ -35,11 +33,14 @@ export async function ChatSide({ userId, current, children, list: wantList = tru
       {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(만들기 버튼, 홈·탐색·내 프로필·토큰 충전하기)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
         {/* 12/23 사용자: 만들기는 홈 위, 메뉴 맨 위로 — 진한 보라 바탕, 로고를 닮은 흰 네 잎 안의 보라 +(옅은 바탕은 사용자가 바꾸라고 함). */}
-        {make && (() => {
-          const inner = <><svg aria-hidden width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6a5.6 5.6 0 0 1 8.4 8.4 5.6 5.6 0 0 1-8.4 8.4A5.6 5.6 0 0 1 3.6 12 5.6 5.6 0 0 1 12 3.6Z" /><path d="M12 8.4v7.2M8.4 12h7.2" stroke="var(--color-lavender-600)" strokeWidth="2" strokeLinecap="round" /></svg><span>{t(make.label)}</span></>
-          return gated(make) ? <LoginGate next={make.href} className={styles.makeButton}>{inner}</LoginGate>
-            : <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>{inner}</TransitionLink>
-        })()}
+        {/* 12/31 사용자: 로그인 전에는 만들기 자리에 '로그인하고 시작하기' — 시트로 묻고 보던 화면으로 돌아온다. */}
+        {!userId ? <LoginGate className={styles.makeButton}>
+          <svg aria-hidden width="28" height="28" viewBox="-3 -3 30 30" fill="currentColor" style={{ rotate: 'none' }}>{NAV_ITEMS.find(it => it.href === '/my')?.icon}</svg>
+          <span>{t('로그인하고 시작하기')}</span>
+        </LoginGate> : make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
+          <svg aria-hidden width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6a5.6 5.6 0 0 1 8.4 8.4 5.6 5.6 0 0 1-8.4 8.4A5.6 5.6 0 0 1 3.6 12 5.6 5.6 0 0 1 12 3.6Z" /><path d="M12 8.4v7.2M8.4 12h7.2" stroke="var(--color-lavender-600)" strokeWidth="2" strokeLinecap="round" /></svg>
+          <span>{t(make.label)}</span>
+        </TransitionLink>}
         {SIDE_ITEMS.map(it => <TransitionLink key={it.href} href={it.href} className={styles.navRow} aria-current={it.href === active ? 'page' : undefined}>
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">{it.icon}</svg>
           <span>{it.href === '/my' ? t('내 프로필') : t(it.label)}</span>
