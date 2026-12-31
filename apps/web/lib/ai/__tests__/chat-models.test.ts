@@ -64,6 +64,14 @@ describe('chat model choice', () => {
     expect(defaultLength(choices, 'model:gone:plus')).toBe('model:gone:plus')
     expect(defaultLength(choices, undefined)).toBeUndefined()
   })
+  it('marks only the default model as alpha-free during the voice event, and never as plainly free (12/31)', async () => {
+    vi.stubEnv('MIRO_CHAT_MODEL_ID', 'advanced')
+    const { choices } = await chatModelOptions('u')
+    expect([...new Set(choices.filter(c => c.voiceFree).map(c => c.name))]).toEqual(['advanced'])
+    expect(choices.some(c => c.free)).toBe(false)
+    vi.stubEnv('MIRO_CHAT_MODEL_ID', '')
+    expect((await chatModelOptions('u')).choices.some(c => c.voiceFree)).toBe(false)
+  })
   it('serves MIRO and ECHO from the same model', async () => {
     plan.mockResolvedValue('pro')
     const miro = await resolveChatModel('u', 'miro')

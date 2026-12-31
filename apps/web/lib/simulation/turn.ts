@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
-import { freeChatTurn, guardedTurnAlpha, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
+import { freeChatTurn, voiceFreeModel, guardedTurnAlpha, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
 import { argonPassTurn, CARBON_PASS_MODEL } from '@/lib/usage/creator-reward'
 import { draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { pullImageCodes } from '@/lib/image-codes'
@@ -11,7 +11,7 @@ import { captureEvaluation } from '@/lib/ai/evaluation'
 import { randomUUID } from 'node:crypto'
 import { AIBudgetDeniedError, TurnMeter, importanceScore, interactionImportance } from '@miro/providers'
 import { beginRequest, failRequest, SessionUnavailableError } from '@/lib/ai/gateway'
-import { characterAgencyMode, feature, tokensForCost, voicePaused, POLICY, MIN_TURN_BALANCE, REFERRAL_GRANT } from '@miro/config'
+import { characterAgencyMode, feature, tokensForCost, voiceFreeNow, voicePaused, POLICY, MIN_TURN_BALANCE, REFERRAL_GRANT } from '@miro/config'
 import { VOICE_TOKENS_MAX, voiceTokens } from '../voice-text'
 import { betaOn } from '../speech/beta'
 import { contactBoundaryActive, contactBoundaryDirective, firstMeetingDirective, firstPromiseAt, momentHint, PROMISE_REASON, promisedContact, type CharacterState, type ContactChannel, type RealityIntent } from '@miro/domain'
@@ -181,7 +181,9 @@ async function executeTurn(opts: {
     const balance = await usageStatus(userId)
     const availableTokens = balance.remaining + balance.rechargeRemaining
     // 11/19 오픈 이벤트 무료 턴 — 잔액 검사·예약·차감 없이(잔액 0 이어도 대화). 사용자별 하루 AI 호출 한도(AI_USER_DAILY_LIMIT)는 그대로 걸린다.
-    const free = !voiceCharged && (freeChatTurn(dialogueModelId, now.getTime()) || argonPass)   // 11/25 창작자 아르곤 무료(11/26 3단계까지)
+    // 12/31 사용자: 음성 무료 시간에는 알파가 없어도 — 음성을 켠 대화는 기본 모델(3.8 Flash)이면 알파도 받지 않는다. 길이·생각은 고른 그대로.
+    const voicePass = voiceOn && voiceFreeNow(now.getTime()) && voiceFreeModel(model.choiceKey ?? model.modelId)
+    const free = !voiceCharged && (freeChatTurn(dialogueModelId, now.getTime()) || argonPass || voicePass)   // 11/25 창작자 아르곤 무료(11/26 3단계까지)
     // 11/10 사용자: 잔액이 최소 잔액(MIN_TURN_BALANCE, 12/31 부터 200) 미만이면 대화를 시작하지 않는다.
     // 12/30 한 턴 값이 500 을 넘는 모델·길이가 있다 — 그 길이의 예상 값(답 길이로 매기는 모델) 또는 상한만큼 없으면 원가 한도에 걸려 실패하므로, 시작 전에 '알파가 모자라다'로 알린다.
     const needTokens = Math.max(MIN_TURN_BALANCE, model.expectTokens ?? (Number.isFinite(model.capTokens ?? Infinity) ? model.capTokens! * thinkScale : 0))

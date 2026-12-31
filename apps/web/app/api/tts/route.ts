@@ -104,6 +104,7 @@ async function chargeVoiceMinute(userId: string, heard: boolean): Promise<boolea
  */
 async function canGetReply(userId: string, body: object): Promise<boolean> {
   if (turnInProgress(userId)) return true
+  if (voiceFreeNow() && (body as { free?: unknown }).free === true) return true   // 12/31 음성 무료 시간 — 알파 없이 기본 모델로 대화하는 사람(화면이 free 로 알린다). 이 시간에는 서버를 어차피 켜 둔다
   const s = await usageStatus(userId)
   return s.remaining + s.rechargeRemaining >= MIN_TURN_BALANCE || (body as { free?: unknown }).free !== false && carbonPassActive(userId)
 }

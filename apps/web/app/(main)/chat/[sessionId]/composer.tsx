@@ -133,13 +133,14 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   // 11/19 오픈 이벤트 무료 모델은 잔액과 상관없이 보낸다(음성 턴은 서버가 평소대로 막는다).
   // 12/30 한 턴 값이 500 을 넘는 모델·길이는 그만큼 있어야 한다(서버와 같은 기준).
   const needAlpha = Math.max(MIN_TURN_BALANCE, choice?.typicalTokens ?? 0)
-  const lowBalance = wallet && !choice?.free ? wallet.available < needAlpha : false
+  const freeTurn = !!choice?.free || !!choice?.voiceFree && voice.on && !!wallet?.beta?.free   // 12/31 음성 무료 시간에 음성을 켜면 기본 모델은 알파도 무료(turn.ts voicePass)
+  const lowBalance = wallet && !freeTurn ? wallet.available < needAlpha : false
   // 11/10 생각 강도 — 서버가 강도만큼 턴 한도를 늘리므로(turn.ts thinkScale) 보내는 상한도 같이 늘린다.
   // 11/10: 고른 적이 없으면 보내지 않는다 — 전엔 화면 기본값(high)이 매 턴 실려 모든 턴이 깊은 생각(느림·비용)으로 돌았다.
   const thinking = useChosenThinking()
   const [pacing] = useChatPace()   // 11/24 전개 설정 — 이 기기에서 고른 값을 턴마다 싣는다
   const thinkScale = thinking ? ({ low: 1, medium: 2, high: 3, xhigh: 4, max: 5 } as const)[thinking] : 1
-  const tokenCeiling = choice ? Math.min(choice.maximumTokens * thinkScale, choice.free ? Infinity : wallet?.available ?? Infinity) : undefined
+  const tokenCeiling = choice ? Math.min(choice.maximumTokens * thinkScale, freeTurn ? Infinity : wallet?.available ?? Infinity) : undefined
   const previousModel = useRef(model)
   useEffect(() => { if (previousModel.current !== model) { setRequestId(crypto.randomUUID()); previousModel.current = model } }, [model])
   const [requestId, setRequestId] = useState('')

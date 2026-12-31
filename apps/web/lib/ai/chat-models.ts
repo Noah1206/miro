@@ -9,6 +9,8 @@ export { TURN_INCLUDED_OUTPUT }
 export type ChatModel = string
 /** 11/19 사용자: 오픈 이벤트 — 11/20~11/26(KST) 채팅방 Haiku 대화는 토큰을 깎지 않는다(음성 턴은 평소대로). ponytail: 날짜 고정, 다음 이벤트 때 env 로. */
 const FREE_CHAT = { modelId: 'claude-haiku', from: Date.parse('2026-11-20T00:00:00+09:00'), until: Date.parse('2026-11-27T00:00:00+09:00') }
+/** 12/31 사용자: 음성 무료 시간(MIRO_VOICE_FREE)에 음성을 켠 대화는 이 모델(운영 기본 모델)만 알파도 무료 — 비싼 모델은 평소대로 받아 비용이 커지지 않게. 언베일 방도 고른 모델 키가 같다. */
+export const voiceFreeModel = (key: string) => key === process.env.MIRO_CHAT_MODEL_ID
 export const freeChatTurn = (modelId: string, now = Date.now()) => modelId === FREE_CHAT.modelId && now >= FREE_CHAT.from && now < FREE_CHAT.until
 /**
  * 한 턴 최소 차감 = 그 모델·길이의 자기 견적(검증 모델 몫을 뺀 것) × 이 비율.
@@ -127,7 +129,9 @@ export type ChatModelChoice = { id: string; name: string; provider?: string; pro
   /** 11/21 기간 한정 할인 중이면 정가(보통 한 턴)와 할인율. */
   listTokens?: number; discountRate?: number
   /** 12/26 카본 무료권으로는 못 쓰는 출력량('길게'·'아주 길게') — 화면이 이 선택지(조금 길게)로 바꾸고 안내한다. 서버도 같은 기준으로 낮춘다(turn.ts). */
-  capTo?: string }
+  capTo?: string
+  /** 음성 무료 시간에 음성을 켜면 알파도 무료인 모델(12/31). */
+  voiceFree?: boolean }
 /** 11/16 생각 강도가 실제로 먹는 모델만 — Claude·GPT 5/6·Gemini 3/4(3.5 Flash 는 생각을 끈 모델). DeepSeek·Grok·Gemma 는 화면에서 막대를 숨기고 서버도 무시한다. */
 export const modelThinks = (providerModelId: string) => /(^|\/)(claude-|gpt-[56]|gemini-(3-|3\.[1678]|4-))/.test(providerModelId)
 function availableModels(adult: boolean) {
@@ -259,7 +263,7 @@ export async function chatModelOptions(userId: string, adult = false, draftFree 
       const { floor, cap, expect, rate } = turnRange(model, length, tier.maxOutputTokens, pricing, discounted)
       const typical = expect ?? Math.min(quote.maximumTokens, cap, Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
       return { id: choiceId(key, length), name: displayName(model.providerModelId) + (freeChatTurn(model.id) ? ' · 무료' : ''), provider: model.provider, length: tier.replyLength,
-        maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && key === CARBON_PASS_MODEL,
+        maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && key === CARBON_PASS_MODEL, ...(voiceFreeModel(key) ? { voiceFree: true } : {}),
         ...(rate ? { baseTokens: floor, per100Tokens: Math.round(rate.per100 * rate.scale * 100) / 100 } : {}),
         ...(discounted ? { listTokens: Math.round((rate ? floor : typical) / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}),
         ...(pass && key === CARBON_PASS_MODEL && (length === 'long' || length === 'saga') ? { capTo: choiceId(key, 'plus') } : {}) }
