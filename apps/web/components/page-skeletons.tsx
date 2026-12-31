@@ -36,7 +36,7 @@ export function HomePageSkeleton() {
         </div>
       </div>)}
     </div>
-    <CardGridSkeleton ratio="2 / 3" />
+    <CardGridSkeleton ratio="3 / 4" />
   </Status>
 }
 
@@ -135,6 +135,6 @@ export function ExplorePageSkeleton() {
         {[72, 64, 80, 56, 68].map((width, index) => <Block key={index} width={width} height={34} style={{ flexShrink: 0, borderRadius: 16 }} />)}
       </div>
     </div>
-    <CardGridSkeleton ratio="2 / 3" />
+    <CardGridSkeleton ratio="3 / 4" />
   </Status>
 }

@@ -46,7 +46,7 @@ export function HotRanking({ lists }: { lists: Record<HotTab, HomeCard[]> }) {
           {col.map((c, i) => { const tags = characterTags(c); return <li key={c.id}>
             <TransitionLink href={`/character/${c.slug ?? c.id}`} className={styles.item}>
               <div className={styles.cover}>
-                <CharacterVisual name={c.name} accent={c.accentA} slug={c.slug ?? c.id} photo={c.images[0]} ratio="2 / 3" scrim={false} whole />
+                <CharacterVisual name={c.name} accent={c.accentA} slug={c.slug ?? c.id} photo={c.images[0]} ratio="3 / 4" scrim={false} whole />
                 {c.coverUnveil && <UnveilCover veiled={c.veiled} label="언베일" hideLabel bleed />}
                 <span className={styles.rank}>{ci * 3 + i + 1}</span>
               </div>

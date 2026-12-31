@@ -50,7 +50,7 @@ export type CardCharacter = {
 /** 11/7: 카드 소개 2줄 = 상세 화면 소개 글의 앞부분([프로필] 같은 머리말은 뺀다). 없으면 한 줄 대사. */
 export const cardBlurb = (c: CardCharacter) => c.blurb?.replace(/\[[^\]\n]*\]/g, ' ').replace(/[*_#]/g, '').replace(/\s+/g, ' ').trim() || (c.tagline ? `“${c.tagline}”` : '')
 
-export function CharacterCard({ c, ratio = '2 / 3' }: { c: CardCharacter; tagsBelow?: boolean; /** 11/27 사용자: 모든 작품 카드는 세로가 기준(2 / 3 = 표지 원본 비율). 11/20~26 은 정사각형, 그 전 4 / 5 */ ratio?: string }) {
+export function CharacterCard({ c, ratio = '3 / 4' }: { c: CardCharacter; tagsBelow?: boolean; /** 12/31 사용자: 표지를 모두 3:4 로 맞추면서 휴대폰 카드도 PC 와 같은 3 / 4. 11/27 사용자: 모든 작품 카드는 세로가 기준(그때는 2 / 3). 11/20~26 은 정사각형, 그 전 4 / 5 */ ratio?: string }) {
   const reduce = useReducedMotion()
   const slug = c.slug ?? c.id
   const tags = characterTags(c)
