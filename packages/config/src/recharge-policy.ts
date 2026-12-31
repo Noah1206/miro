@@ -16,12 +16,13 @@ export const PLANNED_RECHARGE_TIERS = [
 /** 가입 보상 — 2026-10-16: 첫 가입 설정을 마치면 1,000토큰, 7일 뒤 소멸. 계정당 한 번. */
 export const WELCOME_GRANT = { units: 1500, validDays: 7 } as const
 /** 11/10 사용자: 출석 체크(프로필 버튼)로 하루 1,500토큰(그날 KST 자정에 소멸), 7일 연속 출석마다 1,500 추가(7일 유효).
- *  11/14 사용자: 둘 다 1,500→500(쌀먹 비용) — 최소 잔액 MIN_TURN_BALANCE 와 같아 출석만으로도 대화를 시작할 수 있다. */
+ *  11/14 사용자: 둘 다 1,500→500(쌀먹 비용) — 최소 잔액 MIN_TURN_BALANCE 보다 많아 출석만으로도 대화를 시작할 수 있다. */
 export const ATTENDANCE_GRANT = { daily: 500, weeklyBonus: 500, streakDays: 7, dailyValidDays: 7, bonusValidDays: 7 } as const
 /** 11/18 사용자: 추천인 코드 — 친구는 코드를 넣으면 바로 1,000, 추천인은 친구가 대화 3턴을 하면 2,000(상한 없음). 가입 7일 안의 계정만 코드를 넣을 수 있다. */
 export const REFERRAL_GRANT = { referee: 1000, referrer: 2000, afterTurns: 3, validDays: 7, joinWindowDays: 7 } as const
-/** 대화를 시작하려면 잔액이 이만큼 있어야 한다(11/18 사용자: 1,000 으로 올렸다가 같은 날 500 으로 되돌림). */
-export const MIN_TURN_BALANCE = 500
+/** 대화를 시작하려면 잔액이 이만큼 있어야 한다(11/18 사용자: 1,000 으로 올렸다가 같은 날 500 으로 되돌림).
+ *  12/31 사용자: 500 → 200 — 출석 500 만 받은 첫날 한 턴 쓰면 340 이 남는데도 막혔다. 한 턴 예상 값이 200 을 넘는 모델·길이는 그 값이 있어야 한다(turn.ts needTokens). */
+export const MIN_TURN_BALANCE = 200
 
 /**
  * 충전 상품 카탈로그. 가격·제공량·유효기간은 Product Decision 이라 코드에 박지 않는다.

@@ -182,7 +182,7 @@ async function executeTurn(opts: {
     const availableTokens = balance.remaining + balance.rechargeRemaining
     // 11/19 오픈 이벤트 무료 턴 — 잔액 검사·예약·차감 없이(잔액 0 이어도 대화). 사용자별 하루 AI 호출 한도(AI_USER_DAILY_LIMIT)는 그대로 걸린다.
     const free = !voiceCharged && (freeChatTurn(dialogueModelId, now.getTime()) || argonPass)   // 11/25 창작자 아르곤 무료(11/26 3단계까지)
-    // 11/10 사용자: 잔액이 500 미만이면 대화를 시작하지 않는다(하루 무료 1,500 은 자정에 다시 채워진다).
+    // 11/10 사용자: 잔액이 최소 잔액(MIN_TURN_BALANCE, 12/31 부터 200) 미만이면 대화를 시작하지 않는다.
     // 12/30 한 턴 값이 500 을 넘는 모델·길이가 있다 — 그 길이의 예상 값(답 길이로 매기는 모델) 또는 상한만큼 없으면 원가 한도에 걸려 실패하므로, 시작 전에 '알파가 모자라다'로 알린다.
     const needTokens = Math.max(MIN_TURN_BALANCE, model.expectTokens ?? (Number.isFinite(model.capTokens ?? Infinity) ? model.capTokens! * thinkScale : 0))
     if (!free && availableTokens < needTokens && model.quote.maximumTokens > 0) return { ok: false, reason: 'usage', error: new UsageExceededError(balance.plan, balance.resetsAt ?? new Date()) }
