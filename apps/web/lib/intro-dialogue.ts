@@ -16,6 +16,26 @@ export type DialogueEntry = {
   role: 'character' | 'user' | 'narrator'; text: string; purpose?: 'intro'; image?: string; scene?: string
   context?: string; time?: string; location?: string; status?: string
 }
+/** 1/1 사용자: 인트로는 시작 상황마다 50,000자까지, 통째로 붙여 넣을 수 있게 한 줄 한도도 없앴다(전에는 20줄·줄당 500자·합 2,000자). */
+export const INTRO_LIMITS = { lines: 100, total: 50_000 } as const
+/**
+ * 1/1 AI 가 읽는 인트로 — 화면·저장은 전부 그대로, AI 로 가는 기록에서만 긴 인트로의 앞 1,500자와 끝 4,500자를 남긴다.
+ * 한 턴 맥락 예산이 46,000자(POLICY.context.maxTokens)라 전부 실으면 그 방의 모든 턴이 거절된다. 6,000자 이하는 글 그대로.
+ */
+const AI_HEAD = 1500, AI_TAIL = 4500
+export function clipIntro<T extends { content: string }>(rows: readonly T[], isIntroText: (row: T) => boolean): T[] {
+  const total = rows.reduce((n, r) => n + (isIntroText(r) ? r.content.length : 0), 0)
+  if (total <= AI_HEAD + AI_TAIL) return [...rows]
+  let at = 0
+  return rows.flatMap(r => {
+    if (!isIntroText(r)) return [r]
+    const start = at, end = at += r.content.length
+    const head = r.content.slice(0, Math.max(0, AI_HEAD - start)), tail = end > total - AI_TAIL ? r.content.slice(Math.max(0, total - AI_TAIL - start)) : ''
+    if (head.length === r.content.length || tail.length === r.content.length) return [r]
+    const content = [head, tail].filter(Boolean).join('\n(중략)\n')
+    return content ? [{ ...r, content }] : []
+  })
+}
 const isIntro = (t: DialogueEntry) => t.purpose === 'intro' && (t.role === 'character' || t.role === 'narrator')
 /** 도입부 이름들 — 인트로 줄에 나온 순서대로. 첫 번째가 기본. */
 export function introScenes(entries: readonly DialogueEntry[]): string[] {
@@ -40,16 +60,16 @@ export function sampleDialogue(entries: readonly DialogueEntry[]) {
 export function parseIntroDialogue(raw: string): DialogueEntry[] {
   let entries: unknown
   try { entries = JSON.parse(raw) } catch { throw new Error('INTRO_INVALID') }
-  if (!Array.isArray(entries) || entries.length > 20) throw new Error('INTRO_INVALID')
+  if (!Array.isArray(entries) || entries.length > INTRO_LIMITS.lines) throw new Error('INTRO_INVALID')
   let total = 0
   return entries.flatMap((entry: unknown): DialogueEntry[] => {
     if (!entry || typeof entry !== 'object') throw new Error('INTRO_INVALID')
     const { role, text, image } = entry as Record<string, unknown>
-    if ((role !== 'character' && role !== 'narrator') || typeof text !== 'string' || text.trim().length > 500) throw new Error('INTRO_INVALID')
+    if ((role !== 'character' && role !== 'narrator') || typeof text !== 'string') throw new Error('INTRO_INVALID')
     // 12/29 글이 빈 줄: 사진이 있으면 '사진만 있는 줄'로 받고, 없으면 던지지 않고 뺀다 — 이미지 코드만 있던 줄이 글 ' ' 로 저장돼 그 작품의 다음 저장이 전부 막혔다.
     if (!text.trim() && !isStoredImageUrl(image)) return []
     total += text.trim().length
-    if (total > 2000) throw new Error('INTRO_TOO_LONG')
+    if (total > INTRO_LIMITS.total) throw new Error('INTRO_TOO_LONG')
     // 편집기를 거쳐도 시드가 붙인 장면 사진이 사라지지 않게 — https 또는 우리 공개 사진 주소(11/20: /media/… 도)만 받는다.
     return [{ role, text: text.trim(), purpose: 'intro', ...(isStoredImageUrl(image) ? { image } : {}) }]
   })

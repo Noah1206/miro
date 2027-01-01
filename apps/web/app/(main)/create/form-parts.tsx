@@ -1,4 +1,5 @@
 'use client'
+import { INTRO_LIMITS } from '@/lib/intro-dialogue'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, Reorder, motion, useDragControls, useReducedMotion } from 'motion/react'
 import { LogoMark, Rows, Switch, useToast } from '@/components/ui'
@@ -443,22 +444,23 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
   const keepFocus = (e: React.MouseEvent) => e.preventDefault()
   const label = (r: Turn['role']) => (r === 'narrator' ? t('내레이터') : r === 'user' ? t('유저') : who)
   const totalCharacters = turns.reduce((sum, turn) => sum + turn.text.length, 0)
-  const remaining = intro ? Math.max(0, 2000 - totalCharacters) : 500
-  const full = turns.length >= MAX_TURNS || remaining === 0
+  const remaining = intro ? Math.max(0, INTRO_LIMITS.total - totalCharacters) : 500
+  const maxTurns = intro ? INTRO_LIMITS.lines : MAX_TURNS, lineMax = intro ? INTRO_LIMITS.total : 500
+  const full = turns.length >= maxTurns || remaining === 0
 
   const add = () => {
     const el = draftRef.current
     if (el) commit(el)
     const text = (el?.value ?? draft).trim()
     if (!text || full || (intro && text.length > remaining)) return
-    setTurns([...turns, { role, text: text.slice(0, 500) }]); setDraft('')
+    setTurns([...turns, { role, text: text.slice(0, lineMax) }]); setDraft('')
   }
   const remove = (i: number) => { setTurns(turns.filter((_, j) => j !== i)); if (editing === i) setEditing(null) }
   const startEdit = (i: number) => { setEditing(i); setEditText(turns[i]!.text) }
   const commitEdit = () => {
     if (editing === null) return
     const text = editText.trim()
-    if (intro && totalCharacters - turns[editing]!.text.length + text.length > 2000) return
+    if (intro && totalCharacters - turns[editing]!.text.length + text.length > INTRO_LIMITS.total) return
     setTurns(text ? turns.map((turn, j) => (j === editing ? { ...turn, text } : turn)) : turns.filter((_, j) => j !== editing))
     setEditing(null)
   }
@@ -470,7 +472,7 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
   return (
     <div className="stack" style={{ gap: 12, ...(fill ? { height: '100%' } : {}) }}>
       {/* 12/19 입력창에 적고 올리기(↑)를 안 누른 글도 저장값에 싣는다 — 전에는 말없이 빠졌고, 그 줄뿐인 추가 시작 설정은 통째로 사라졌다. */}
-      <input type="hidden" name={name} value={JSON.stringify(draft.trim() && !full && !(intro && draft.trim().length > remaining) ? [...turns, { role, text: draft.trim().slice(0, 500) }] : turns)} />
+      <input type="hidden" name={name} value={JSON.stringify(draft.trim() && !full && !(intro && draft.trim().length > remaining) ? [...turns, { role, text: draft.trim().slice(0, lineMax) }] : turns)} />
       <div style={fill ? { flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehaviorY: 'contain', paddingBottom: 8 } : undefined}>
       {header}
       {emptyHint && turns.length === 0 && !draft.trim() && <p role="note" className="t-caption" style={{ margin: '0 0 8px', color: 'var(--color-danger)' }}>{emptyHint}</p>}
@@ -491,7 +493,7 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
             </span>
           )
           const body = isEditing
-            ? <textarea enterKeyHint="enter" autoFocus value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={(e) => onEnter(e, commitEdit)} rows={2} maxLength={intro ? Math.min(500, 2000 - totalCharacters + turns[i]!.text.length) : 500}
+            ? <textarea enterKeyHint="enter" autoFocus value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={(e) => onEnter(e, commitEdit)} rows={intro && turn.text.length > 200 ? 12 : 2} maxLength={intro ? INTRO_LIMITS.total - totalCharacters + turn.text.length : 500}
                 style={{ width: '100%', background: 'none', border: 0, outline: 'none', resize: 'none', color: 'var(--color-text-primary)', fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit' }} />
             // 12/29 사진만 있는 인트로 줄(이미지 코드에서 온 줄)은 빈 말풍선 대신 그 사진을 보여 준다 — 휴지통으로 뺄 수 있게 줄은 그대로 둔다.
             // eslint-disable-next-line @next/next/no-img-element
@@ -547,10 +549,10 @@ export function DialogueEditor({ name, characterName, defaultValue = [], fill = 
               </button>
             )
           })}
-          <span className="t-micro" style={{ marginLeft: 'auto', alignSelf: 'center', textTransform: 'none', letterSpacing: 0, color: full ? 'var(--color-danger)' : 'var(--color-text-secondary)' }}>{turns.length}/{MAX_TURNS}</span>
+          <span className="t-micro" style={{ marginLeft: 'auto', alignSelf: 'center', textTransform: 'none', letterSpacing: 0, color: full ? 'var(--color-danger)' : 'var(--color-text-secondary)' }}>{intro ? `${totalCharacters.toLocaleString()}/${INTRO_LIMITS.total.toLocaleString()} · ` : ''}{turns.length}/{maxTurns}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 8 }}>
-          <textarea enterKeyHint="enter" ref={draftRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => onEnter(e, add)} rows={2} maxLength={Math.min(500, remaining)}
+          <textarea enterKeyHint="enter" ref={draftRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => onEnter(e, add)} rows={intro && draft.length > 200 ? 8 : 2} maxLength={Math.min(lineMax, remaining)}
             placeholder={full ? t('입력 한도에 도달했어요.') : role === 'narrator' ? t('장면을 서술해요.') : t('{name}의 메시지 입력', { name: label(role) })} disabled={full} aria-label={t('{name}의 메시지', { name: label(role) })}
             style={{ flex: 1, minWidth: 0, padding: '8px 10px', outline: 'none', resize: 'none', color: 'var(--color-text-primary)', fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', ...box(false) }} />
           <button type="button" onClick={add} disabled={!draft.trim() || full} aria-label={t('올리기')} onMouseDown={keepFocus}
@@ -586,11 +588,10 @@ export function introToText(turns: readonly IntroInput[]): string {
   return turns.map(t => t.role === 'narrator' ? `*${t.text}*` : t.text).join('\n\n')
 }
 export function textToIntro(text: string, previous: readonly IntroInput[] = []): IntroTurn[] {
-  return text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).slice(0, MAX_TURNS).map((p, i) => {
+  return text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).slice(0, INTRO_LIMITS.lines).map((p, i) => {
     const narration = /^\*[^*]+\*$/.test(p)
     const image = previous[i]?.image
-    // 한 줄은 500자까지(parseIntroDialogue) — 넘치면 자른다.
-    return { role: narration ? 'narrator' as const : 'character' as const, text: (narration ? p.slice(1, -1).trim() : p).slice(0, 500), purpose: 'intro' as const, ...(image ? { image } : {}) }
+    return { role: narration ? 'narrator' as const : 'character' as const, text: narration ? p.slice(1, -1).trim() : p, purpose: 'intro' as const, ...(image ? { image } : {}) }
   })
 }
 
@@ -605,11 +606,11 @@ export function IntroText({ name, characterName, defaultValue = [] }: { name: st
     <div className="stack" style={{ gap: 6 }}>
       <input type="hidden" name={name} value={JSON.stringify(turns)} />
       <div style={{ padding: fieldPad, paddingBottom: 'var(--field-pad-b, 3px)', ...box(focused) }}>
-        <textarea aria-label={t('인트로 대화')} value={text} onChange={e => setText(e.target.value)} rows={5} maxLength={2200}
+        <textarea aria-label={t('인트로 대화')} value={text} onChange={e => setText(e.target.value)} rows={5} maxLength={INTRO_LIMITS.total}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           placeholder={t('{name}이(가) 먼저 건네는 말을 적어 주세요. 빈 줄로 나누면 말풍선이 나뉘어요.', { name: characterName || t('캐릭터') })}
           style={{ width: '100%', background: 'none', border: 0, outline: 'none', resize: 'none', color: 'var(--color-text-primary)', fontSize: fieldFont, lineHeight: 1.5, fontFamily: 'inherit' }} />
-        <div style={{ display: 'flex', justifyContent: 'flex-end', minHeight: 14 }}><Counter length={length} max={2000} /></div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', minHeight: 14 }}><Counter length={length} max={INTRO_LIMITS.total} /></div>
       </div>
       <span className="t-micro" style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--color-text-tertiary)' }}>{t('*별표*로 감싼 문단은 옅은 서술로 보여요. 예) *비가 내리는 저녁, 문이 열린다.*')}</span>
     </div>

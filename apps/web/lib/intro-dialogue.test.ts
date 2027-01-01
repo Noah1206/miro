@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { introDialogue, sampleDialogue, parseIntroDialogue, introMessages, sceneOpening } from './intro-dialogue'
+import { clipIntro, introDialogue, sampleDialogue, parseIntroDialogue, introMessages, sceneOpening } from './intro-dialogue'
 import { parseCharacterForm } from '@/app/(main)/create/parse'
 
 describe('intro dialogue', () => {
@@ -39,11 +39,23 @@ describe('intro dialogue', () => {
     expect(introMessages('session', intro).map(m => [m.kind, m.content, m.turnIndex])).toEqual([['text', '왔어?', -3], ['photo', img, -2], ['text', '문이 닫힌다.', -1]])
   })
   it('enforces per-message, total and count limits on the server', () => {
-    const turn = { role: 'character', text: 'a'.repeat(500) }
-    expect(parseIntroDialogue(JSON.stringify(Array(4).fill(turn)))).toHaveLength(4)
-    expect(() => parseIntroDialogue(JSON.stringify(Array(5).fill(turn)))).toThrow('INTRO_TOO_LONG')
-    expect(() => parseIntroDialogue(JSON.stringify([{ ...turn, text: 'a'.repeat(501) }]))).toThrow('INTRO_INVALID')
-    expect(() => parseIntroDialogue(JSON.stringify(Array(21).fill({ ...turn, text: 'a' })))).toThrow('INTRO_INVALID')
+    const line = (n: number) => ({ role: 'character', text: '가'.repeat(n) })
+    expect(parseIntroDialogue(JSON.stringify([line(50_000)]))[0]!.text).toHaveLength(50_000)
+    expect(() => parseIntroDialogue(JSON.stringify([line(50_000), line(1)]))).toThrow('INTRO_TOO_LONG')
+    expect(() => parseIntroDialogue(JSON.stringify(Array(101).fill(line(1))))).toThrow('INTRO_INVALID')
+  })
+  it('1/1 긴 인트로는 AI 로 가는 기록에서만 앞·끝을 남기고, 짧으면 그대로 둔다', () => {
+    const all = () => true
+    const short = [{ content: '가'.repeat(2000) }, { content: '나'.repeat(4000) }]
+    expect(clipIntro(short, all)).toEqual(short)
+    const [one] = clipIntro([{ content: `시작${'가'.repeat(49_996)}끝끝` }], all)
+    expect(one!.content.startsWith('시작') && one!.content.endsWith('끝끝')).toBe(true)
+    expect(one!.content.length).toBeLessThan(6100)
+    const many = clipIntro([...Array.from({ length: 100 }, (_, i) => ({ content: `${i}`.padEnd(500, '.') })), { content: '유저', user: true }] as Array<{ content: string; user?: boolean }>, r => !r.user)
+    expect(many[0]!.content).toBe('0'.padEnd(500, '.'))
+    expect(many.at(-2)!.content).toBe('99'.padEnd(500, '.'))
+    expect(many.at(-1)).toEqual({ content: '유저', user: true })
+    expect(many.reduce((n, r) => n + r.content.length, 0)).toBeLessThan(6100)
   })
   it('round-trips independent samples and intro through the create/edit parser', () => {
     const f = new FormData()

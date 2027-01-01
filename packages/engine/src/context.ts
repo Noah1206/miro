@@ -472,7 +472,7 @@ export function buildContext(
   const messageCount = Math.ceil(POLICY.context.recentMessageCount * scale);
 
   // 예산 안에 들 때까지 단계적으로 줄인다: 기억 → 최근 대화 순. 정체성(system)은 줄이지 않는다.
-  const plans: Array<{ memories: number; messages: number; exact?: boolean }> = [
+  const plans: Array<{ memories: number; messages: number; exact?: boolean; clip?: number }> = [
     ...(scale > 1 ? [{ memories: memoryCount, messages: messageCount }] : []),
     {
       memories: POLICY.context.relevantMemoryCount,
@@ -494,6 +494,8 @@ export function buildContext(
       messages,
       exact: true,
     })),
+    // 1/1 그래도 넘치면(설정이 꽉 찬 작품 + 긴 인트로·긴 답) 남은 메시지를 끝 1,500자만 — 턴을 거절하지 않는다.
+    { memories: 1, messages: 2, exact: true, clip: 1500 },
   ];
   // 11/23 사용자 결정: 사진이 많은 작품은 AI 가 사진 목록 전체를 본다 — 그 목록(지시문에 실림)만큼은 맥락 예산 밖으로 쳐서 최근 대화·기억이 줄지 않게 한다(입력 비용은 그만큼 는다).
   // 30장 이하는 예전부터 예산 안이라 그대로. 상한 12,000자: 한 턴 입력 한도(token-pricing maxInputTokens 64,000 글자)를 넘기면 턴이 거절된다 — 46,000 + 12,000 + 여유.
@@ -533,7 +535,11 @@ export function buildContext(
       dropped.push(`memories(${s.memories.length - memories.length})`);
     const recent = anchored && !plan.exact
       ? anchoredRecent(s.recentMessages, plan.messages, s.turnCount)
-      : s.recentMessages.slice(-plan.messages);
+      : s.recentMessages.slice(-plan.messages).map((m) =>
+          plan.clip && m.content.length > plan.clip
+            ? { ...m, content: `…${m.content.slice(-plan.clip)}`, blocks: undefined }
+            : m,
+        );
     if (s.recentMessages.length > recent.length)
       dropped.push(`messages(${s.recentMessages.length - recent.length})`);
 

@@ -6,7 +6,7 @@ import { responseJsonSchema, runTurn, UnsafeContentError, type RecentMessage, ty
 import { AIBudgetDeniedError, buildMockDraft, CharacterDraft, createAI, generateCharacterDraft } from '@miro/providers'
 import { requireUser } from '@/lib/auth'
 import { msg } from '@/lib/i18n'
-import { introDialogue } from '@/lib/intro-dialogue'
+import { clipIntro, introDialogue } from '@/lib/intro-dialogue'
 import { dropImageCodes } from '@/lib/image-codes'
 import { resolveRpLLM } from '@/lib/simulation/mock-llm'
 import { installAIUsageSink } from '@/lib/usage/ai-usage'
@@ -111,7 +111,7 @@ export async function testTurn(entries: Array<[string, string]>, history: TestTu
   const { bonding: _bonding, ...dims } = p.initialRelationship
   const relationship: RelationshipState = { id: 'preview', sessionId: 'preview', version: 0, ...dims, unresolvedEventIds: [], updatedAt: now }
   const recentMessages: RecentMessage[] = [
-    ...introDialogue(p.character.sampleDialogue).map(t => ({ role: t.role, content: t.text } as RecentMessage)),
+    ...clipIntro(introDialogue(p.character.sampleDialogue).map(t => ({ role: t.role, content: t.text } as RecentMessage)), () => true),
     ...history.slice(-20).map(m => ({ role: m.role, content: m.text.slice(0, 2000) } as RecentMessage)),
   ]
   const snapshot: SimulationSnapshot = {

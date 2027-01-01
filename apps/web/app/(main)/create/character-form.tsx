@@ -211,8 +211,8 @@ const footButton = { minHeight: 44, padding: '8px 16px', border: 0, background: 
 /** 저장 실패 코드 → 무엇을 고칠지(12/19). */
 const SAVE_ERROR_COPY: Record<SaveError, string> = {
   CHARACTER_FIELD_TOO_LONG: msg('글자 수가 넘는 칸이 있어요. 캐릭터 소개는 10,000자, 첫 장면은 1,000자까지예요.'),
-  INTRO_INVALID: msg('인트로 대화에 비어 있거나 500자를 넘는 줄이 있어요.'),
-  INTRO_TOO_LONG: msg('인트로 대화는 모두 합쳐 2,000자까지예요.'),
+  INTRO_INVALID: msg('인트로 대화를 읽지 못했어요. 줄은 100개까지예요.'),
+  INTRO_TOO_LONG: msg('인트로 대화는 모두 합쳐 50,000자까지예요.'),
   IMAGE_UPLOAD_FAILED: msg('사진을 올리지 못했어요. 20MB 이하 사진으로 다시 골라 주세요.'),
   NAME_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),
   TITLE_REQUIRED: msg('필수 칸이 비어 있어요. 이름·소개·첫 장면을 확인해 주세요.'),

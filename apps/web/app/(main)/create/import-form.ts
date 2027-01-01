@@ -1,3 +1,4 @@
+import { INTRO_LIMITS } from '@/lib/intro-dialogue'
 import { z } from 'zod'
 import { LORE_LIMITS } from '@miro/domain'
 import { msg } from '@/lib/i18n'
@@ -50,13 +51,13 @@ export function mergePorts(parts: Array<z.infer<typeof Port>>): z.infer<typeof P
   }
 }
 
-/** 인트로는 줄 20개·줄당 500자·합 2,000자(parseIntroDialogue) — 넘치면 앞에서부터 담고 자른다. */
+/** 인트로는 INTRO_LIMITS(줄 수·합계 글자 수, parseIntroDialogue) — 넘치면 앞에서부터 담고 자른다. */
 function fit(lines: Array<{ role: 'narrator' | 'character'; text: string }>) {
   const out: typeof lines = []
   let total = 0
   for (const l of lines) {
-    const text = l.text.trim().slice(0, 500)
-    if (!text || out.length >= 20 || total + text.length > 2000) continue
+    const text = l.text.trim()
+    if (!text || out.length >= INTRO_LIMITS.lines || total + text.length > INTRO_LIMITS.total) continue
     out.push({ role: l.role, text }); total += text.length
   }
   return out

@@ -172,6 +172,8 @@ export async function loadSession(
   // 12/8 에덴 템플릿 변수({{random:1-100}}·{{pick:A|B}}) — 지시문에 들어가는 작가 글마다 매 턴 새로 뽑는다.
   const wr = character.worldRole
   character.personality.personality = expandRandomMacros(character.personality.personality)
+  // 1/1 비밀설정도 — 옮겨온 원고는 대부분 이 칸에 들어간다.
+  if (character.personality.secret) character.personality.secret = expandRandomMacros(character.personality.secret)
   for (const k of ['rules', 'scenePrompt', 'startingContext', 'statusFormat'] as const) if (wr[k]) wr[k] = expandRandomMacros(wr[k]!)
   if (wr.lore) wr.lore = wr.lore.map(e => (e.content.includes('{{') ? { ...e, content: expandRandomMacros(e.content) } : e))
   // 11/19 상태창이 있는 작품: 직전 상태창을 AI 에 넘겨 값이 턴마다 이어지게(빠뜨린 턴엔 turn.ts 가 이걸 그대로 붙인다).

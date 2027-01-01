@@ -278,6 +278,21 @@ describe('call mode context', () => {
     expect(echo.approxTokens).toBeGreaterThan(miro.approxTokens)
   })
 
+  it('1/1 설정이 꽉 찬 작품에 아주 긴 인트로·답이 있어도 턴을 거절하지 않고, 남은 메시지의 끝부분은 남긴다', () => {
+    const base = snapshot()
+    const s = snapshot({
+      character: { ...base.character, personality: { ...base.character.personality, personality: '소'.repeat(10_000), secret: '비'.repeat(10_000) },
+        worldRole: { ...base.character.worldRole, rules: '규'.repeat(5_000) } },
+      worldSetting: '세'.repeat(4_000),
+      recentMessages: [{ role: 'narrator' as const, content: `${'가'.repeat(49_990)}문이열렸다` }, { role: 'user' as const, content: '안녕' }],
+    })
+    for (const cache of [false, true]) {
+      const c = buildContext(s, 1, false, 'scene', cache)
+      expect(c.approxTokens).toBeLessThanOrEqual(POLICY.context.maxTokens)
+      expect((c.history ?? []).join('') + c.prompt).toContain('문이열렸다')
+    }
+  })
+
   it('a larger ECHO context still respects the token budget', () => {
     // 예산을 넘길 만큼 긴 대화에서도 단계적 축소가 그대로 동작한다.
     const recentMessages = Array.from({ length: 200 }, (_, i) => ({ role: 'user' as const, content: `아주 긴 대화 내용입니다 ${i} `.repeat(20) }))

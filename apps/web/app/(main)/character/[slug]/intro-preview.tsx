@@ -35,7 +35,9 @@ export function IntroPreview({ scenes, names, portrait, turns, veil, start }: {
 }) {
   const t = useT()
   const [index, setIndex] = useState(0)
-  const [expanded, setExpanded] = useState(true)
+  // 1/1 인트로가 50,000자까지 — 아주 길면(3,000자 초과) 접힌 채로 시작한다. 그 이하는 전처럼 펼쳐 둔다.
+  const opens = (k: number) => (scenes[k]?.lines.reduce((n, l) => n + l.text.length, 0) ?? 0) <= 3000
+  const [expanded, setExpanded] = useState(() => opens(0))
   const contentId = useId()
   const scene = scenes[index]
   if (!scene) return null
@@ -44,7 +46,7 @@ export function IntroPreview({ scenes, names, portrait, turns, veil, start }: {
   const longIntro = sceneLines.reduce((length, line) => length + line.text.length, 0) > 500
   const firstNarration = sceneLines.find(line => line.role === 'narrator')
   const firstSpeech = sceneLines.find(line => line.role === 'character')
-  const lines = longIntro && !expanded ? sceneLines.filter(line => line === firstNarration || line === firstSpeech) : sceneLines
+  const lines = longIntro && !expanded ? sceneLines.filter(line => line === firstNarration || line === firstSpeech).map(line => line.text.length > 600 ? { ...line, text: `${line.text.slice(0, 600)}…` } : line) : sceneLines
   return (
     <>
     <Rule label={t('시작 설정')}>
@@ -52,7 +54,7 @@ export function IntroPreview({ scenes, names, portrait, turns, veil, start }: {
       {scenes.length > 1 && (
         // 11/5 사용자: 시작 상황 탭 → 드롭다운.
         <div style={{ position: 'relative', marginBottom: 12 }}>
-          <ScenePicker scenes={scenes} index={index} label={t('시작 상황')} onPick={k => { setIndex(k); setExpanded(true) }} />
+          <ScenePicker scenes={scenes} index={index} label={t('시작 상황')} onPick={k => { setIndex(k); setExpanded(opens(k)) }} />
         </div>
       )}
       {scene.briefing && <CharacterBriefing entry={scene.briefing} />}
