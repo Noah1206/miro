@@ -1,16 +1,14 @@
 'use client'
 import { useWallet } from '@/components/wallet/provider'
-import { useLoginSheet } from '@/components/ui/login-sheet'
 import { useT } from '@/lib/i18n/client'
 
-/** 12/31 사용자: PC 사이드바 메뉴의 '토큰 충전하기'(알파·베타) — 누르면 헤더 잔액과 같은 충전 시트, 로그인 전에는 로그인 시트. */
-export function SideRecharge({ signedIn, className }: { signedIn: boolean; className?: string }) {
+/** 12/31 사용자: PC 사이드바 메뉴의 '토큰 충전하기'(알파·베타) — 누르면 헤더 잔액과 같은 충전 시트. 로그인 전에는 그리지 않는다. */
+export function SideRecharge({ className }: { className?: string }) {
   const t = useT()
   const { openRecharge } = useWallet()
-  const ask = useLoginSheet()
   const label = t('토큰 충전하기')
   return (
-    <button type="button" className={className} onClick={() => signedIn ? openRecharge() : ask()} aria-label={label}>
+    <button type="button" className={className} onClick={() => openRecharge()} aria-label={label}>
       {/* 노란 동전 — 다크·라이트 어디서나 같은 색인 그림이라 색 토큰을 쓰지 않는다. */}
       <svg aria-hidden width="22" height="22" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10" fill="#E9A100" />

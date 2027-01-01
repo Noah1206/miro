@@ -28,12 +28,6 @@ export function LoginButton({ next, ...rest }: Omit<React.ComponentProps<typeof 
   return <Button type="button" onClick={() => ask(next)} {...rest} />
 }
 
-/** 로그인 전 PC 사이드바의 메뉴 줄 — 로그인이 필요한 칸은 화면을 옮기지 않고 시트로 묻는다. 로그인 뒤 next 로(없으면 보던 화면). */
-export function LoginGate({ next, className, children }: { next?: string; className?: string; children: ReactNode }) {
-  const ask = useLoginSheet()
-  return <button type="button" className={className} onClick={() => ask(next)}>{children}</button>
-}
-
 /** 1/1 사용자: 로그인 전 PC 사이드바 — 시트를 열지 않고 바로 누르는 소셜 로그인 바를 세로로. 로그인 뒤 보던 화면으로. */
 export function SideLogin({ className }: { className?: string }) {
   const providers = useContext(ProvidersCtx)

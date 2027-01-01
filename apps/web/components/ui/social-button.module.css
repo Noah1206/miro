@@ -21,7 +21,7 @@
 .kakao { background: #212121; border-color: #3D3D3D; }
 .button.sheet { background: var(--color-surface-2); border-color: var(--color-border); }
 /* 1/1 PC 사이드바(폭 220px 부터)의 로그인 바 — 좁아서 글자·여백을 줄이고, 아이콘 자리를 24px 로 맞춰 세로줄을 세운다. */
-.button.side { justify-content: flex-start; min-height: 44px; padding: 7px 12px; font-size: 14px; }
+.button.side { justify-content: flex-start; min-height: 44px; padding: 7px 12px; background: transparent; /* 1/1 사용자: 사이드바 바탕색 그대로 */ font-size: 14px; }
 .button.side .icon { flex-basis: 24px; width: 24px; height: 24px; }
 .icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 18px; width: 18px; height: 18px; }
 .kakao .icon { flex-basis: 24px; width: 24px; height: 24px; }
