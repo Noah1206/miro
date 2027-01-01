@@ -11,8 +11,8 @@ import styles from './carbon-pass-popup.module.css'
 /** 작품을 공개로 마친 폼이 무료권을 받았을 때 보내는 신호(create/character-form). */
 export const CARBON_PASS_EVENT = 'miro:carbon-pass'
 /** 제목 '작품 공개 완료! Carbon 7일 무료'가 그려진 그림(원본 output/event-banner-light/cream-home.html). */
-const ART = '/events/creator-opus-pass-1.webp'
-const ART_WIDE = '/events/creator-opus-pass-wide-1.webp'
+const ART = '/events/creator-opus-pass-3.webp'
+const ART_WIDE = '/events/creator-opus-pass-wide-3.webp'
 
 /** 절취선(왼쪽에서 31%)을 따라 내려가는 톱니 — 두 조각이 같은 선을 나눠 가져 붙어 있을 때는 한 장으로 보인다. */
 const TEETH = 14
