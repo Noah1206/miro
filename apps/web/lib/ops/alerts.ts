@@ -119,7 +119,7 @@ export async function noteCarbonPass(userId: string, characterId: string, name: 
     const until = await carbonPassUntil(userId)
     if (!until || until.getTime() < Date.now() + 6 * 86_400_000) return   // 이벤트가 끝난 뒤 공개한 작품 — 남아 있는 예전 무료권을 새로 받은 것으로 알리지 않는다
     const end = until.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-    if (!(await postOperatorNote(`**카본 7일 무료권 받음**\n작품: ${name}\n${end}까지\nhttps://miroapp.app/character/${characterId}`))) observe('ops.alert_failed', { key: 'carbon_pass' })
+    if (!(await postOperatorNote(`**Opus 7일 무료권 받음**\n작품: ${name}\n${end}까지\nhttps://miroapp.app/character/${characterId}`))) observe('ops.alert_failed', { key: 'carbon_pass' })
   } catch (e) { observe('ops.alert_failed', { key: 'carbon_pass', error: e instanceof Error ? e.message.slice(0, 120) : 'unknown' }) }
 }
 

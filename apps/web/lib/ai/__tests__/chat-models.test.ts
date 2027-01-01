@@ -4,7 +4,7 @@ import { POLICY } from '@miro/config'
 import { chatModelOptions, resolveChatModel, turnBudgetUSD } from '../chat-models'
 const plan = vi.hoisted(() => vi.fn(async () => 'free'))
 const pass = vi.hoisted(() => vi.fn(async () => false))
-vi.mock('@/lib/usage/creator-reward', () => ({ CARBON_PASS_MODEL: 'basic', carbonPassActive: pass }))
+vi.mock('@/lib/usage/creator-reward', () => ({ PASS_MODEL: 'basic', carbonPassActive: pass }))
 vi.mock('@/lib/usage/guard', () => ({ effectivePlan: plan }))
 // 11/26 가입 1년 할인: 값을 낼 때 가입일을 DB 에서 읽는다 — 단위 테스트는 DB 없이, '회원 없음'(= 할인 받는 사람, 방문자와 같은 값)으로 답하는 가짜 조회를 쓴다.
 vi.mock('@miro/db', async original => {
@@ -150,6 +150,8 @@ describe('chat model choice', () => {
     const free = (await chatModelOptions('u')).choices.filter(c => c.free)
     expect(free.length).toBeGreaterThan(0)
     expect(free.every(c => c.id.startsWith('model:basic:'))).toBe(true)
+    // 초안 무료 대화는 이벤트 무료권 모델과 따로다(1/1) — 무료권 모델까지 열리지 않는다.
+    expect((await chatModelOptions('u', false, true)).choices.some(c => c.free)).toBe(false)
   })
   it('both are ready together, and neither without a dialogue model', async () => {
     expect(await chatModelOptions('u')).toMatchObject({ freeReady: true, proReady: true })

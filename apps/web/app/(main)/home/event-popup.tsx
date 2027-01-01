@@ -9,10 +9,10 @@ import { lockScroll } from '@/lib/scroll-lock'
 import styles from './event-popup.module.css'
 
 /** 이벤트가 바뀌면 이름을 바꾼다 — 본 사람에게도 새 이벤트는 다시 한 번 뜬다. */
-const SEEN = 'miro:event-popup:creator-carbon:v1'
-const ART = '/events/creator-carbon-popup-3.webp'
+const SEEN = 'miro:event-popup:creator-opus:v1'
+const ART = '/events/creator-opus-popup-1.webp'
 /** PC 는 가로로 넓은 팝업이라 그림도 가로형. 두 그림 모두 맨 위에 제목 한 줄이 그려져 있다(원본 output/event-banner-light/popup-title-*.png). */
-const ART_WIDE = '/events/creator-carbon-popup-wide-3.webp'
+const ART_WIDE = '/events/creator-opus-popup-wide-1.webp'
 export const WIDE = '(min-width: 768px)'
 /** 글자 옆 → (12/28 사용자). */
 export const POPUP_ARROW = <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -73,7 +73,7 @@ export function EventPopup() {
   }, [])
   const close = () => { try { sessionStorage.setItem(SEEN, '1') } catch { /* 이번 화면에서만 */ } setOpen(false) }
   return (
-    <PopupFrame open={open} onClose={close} label={t('작품을 공개하면 Carbon 7일 무료')} art={ART} artWide={ART_WIDE}>
+    <PopupFrame open={open} onClose={close} label={t('작품을 공개하면 Opus 7일 무료')} art={ART} artWide={ART_WIDE}>
       <ButtonLink href="/create" variant="primary" full onClick={close}>{t('작품 만들러 가기')}{POPUP_ARROW}</ButtonLink>
       <Button full onClick={close}>{t('닫기')}</Button>
     </PopupFrame>

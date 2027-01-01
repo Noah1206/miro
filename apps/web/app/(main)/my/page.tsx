@@ -113,7 +113,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <h1 className="sr-only">{t('프로필')}</h1>
             <p className={styles.pass}>
               <img src="/carbon-pass.png" alt="" aria-hidden width={22} height={22} decoding="async" />
-              <span><b>{t('Carbon 무료 이용권')}</b> · {t('{date}까지', { date: passUntil.toLocaleString(INTL_LOCALE[language], { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}</span>
+              <span><b>{t('Opus 무료 이용권')}</b> · {t('{date}까지', { date: passUntil.toLocaleString(INTL_LOCALE[language], { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}</span>
             </p>
           </>
         ) : <h1>{t('프로필')}</h1>}

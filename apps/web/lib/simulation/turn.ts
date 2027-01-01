@@ -1,8 +1,8 @@
 import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
 import { freeChatTurn, voiceFreeModel, guardedTurnAlpha, backupTurnAlpha, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
-import { argonPassTurn, CARBON_PASS_MODEL } from '@/lib/usage/creator-reward'
-import { draftTurnsLeft } from '@/lib/usage/draft-turns'
+import { argonPassTurn } from '@/lib/usage/creator-reward'
+import { DRAFT_MODEL, draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { pullImageCodes } from '@/lib/image-codes'
 import { rankSituationImages } from '@/lib/situation-ranking'
 import { eq, and, desc, sql } from 'drizzle-orm'
@@ -152,7 +152,7 @@ async function executeTurn(opts: {
     // 11/26 사용자: 아르곤 무제한권으로 쓰는 턴은 출력량·생각을 3단계('조금 길게'·'보통')까지만 — 더 높게 골라도 3단계로 낮춰 무료로 돌린다. 다른 모델은 원래대로 차감.
     // 12/26 사용자: 무료권은 일반 방·언베일 방 똑같이 — 고른 모델(choiceKey)로 본다. 전엔 실제로 부르는 모델 id 로 봐서, 언베일 턴(짝 모델 shared-…)은 화면에 무료로 보이는데도 알파가 빠졌다.
     // 12/26 초안으로 대화해 보기 — 작품마다 처음 몇 턴은 카본으로 무료(draft-turns DRAFT_FREE)(무료권과 같은 규칙).
-    const draftPass = loaded.draft && (model.choiceKey ?? model.modelId) === CARBON_PASS_MODEL && await draftTurnsLeft(userId, loaded.characterId) > 0
+    const draftPass = loaded.draft && (model.choiceKey ?? model.modelId) === DRAFT_MODEL && await draftTurnsLeft(userId, loaded.characterId) > 0
     const argonPass = !voiceCharged && (draftPass || await argonPassTurn(userId, model.choiceKey ?? model.modelId, now.getTime()))
     if (argonPass && /:(long|saga)$/.test(opts.chatModel ?? '')) model = await resolveChatModel(userId, opts.chatModel!.replace(/:(long|saga)$/, ':plus'), loaded.adult.turn).catch(() => model!)
     const dialogueModelId = model.modelId

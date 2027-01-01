@@ -2,7 +2,8 @@ import { adultRegistry, registryFromEnv, providerFromEnv, type ModelDefinition }
 import { POLICY, tokenPricing, tokenQuote, tokenRates, tokensForCost, productionRuntime } from '@miro/config'
 import { db, users } from '@miro/db'
 import { eq } from 'drizzle-orm'
-import { CARBON_PASS_MODEL, carbonPassActive } from '@/lib/usage/creator-reward'
+import { PASS_MODEL, carbonPassActive } from '@/lib/usage/creator-reward'
+import { DRAFT_MODEL } from '@/lib/usage/draft-turns'
 import { TURN_INCLUDED_OUTPUT } from './model-presentation'
 export { TURN_INCLUDED_OUTPUT }
 
@@ -259,7 +260,8 @@ export async function chatModelOptions(userId: string, adult = false, draftFree 
     const discounted = await welcomeDiscount(userId)
     // 12/25 카본 무료권 — 서버는 알파가 없어도 받는데 화면이 무료인 줄 몰라 보내기를 막았다. 방문자(빈 id)는 없음, 조회가 실패하면 평소대로 알파로.
     // 12/26 초안 방의 무료 턴도 같은 길 — 카본만, 출력량은 '조금 길게'까지.
-    const pass = draftFree || !!userId && await carbonPassActive(userId).catch(() => false)
+    const pass = !!userId && await carbonPassActive(userId).catch(() => false)
+    const passed = (key: string) => pass && key === PASS_MODEL || draftFree && key === DRAFT_MODEL
     const choices: ChatModelChoice[] = choiceModels(adult).flatMap(({ key, model }) => LENGTHS.map(length => {
       const pricing = pricingFor(model, discounted, base)
       const tier = POLICY.chatTier[TIER_OF[length]]
@@ -268,10 +270,10 @@ export async function chatModelOptions(userId: string, adult = false, draftFree 
       const { floor, cap, expect, rate } = turnRange(model, length, tier.maxOutputTokens, pricing, discounted)
       const typical = expect ?? Math.min(quote.maximumTokens, cap, Math.max(Number.isFinite(cap) ? floor : floorTypical, typicalCostTokens(model, length, pricing, adult)))
       return { id: choiceId(key, length), name: displayName(model.providerModelId) + (freeChatTurn(model.id) ? ' · 무료' : ''), provider: model.provider, length: tier.replyLength,
-        maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || pass && key === CARBON_PASS_MODEL, ...(voiceFreeModel(key) ? { voiceFree: true } : {}),
+        maximumTokens: quote.maximumTokens, typicalTokens: typical, maxOutputTokens: quote.maxOutputTokens, thinking: modelThinks(model.providerModelId), free: freeChatTurn(model.id) || passed(key), ...(voiceFreeModel(key) ? { voiceFree: true } : {}),
         ...(rate ? { baseTokens: floor, per100Tokens: Math.round(rate.per100 * rate.scale * 100) / 100 } : {}),
         ...(discounted ? { listTokens: Math.round((rate ? floor : typical) / (1 - TURN_PROMO.rate)), discountRate: TURN_PROMO.rate } : {}),
-        ...(pass && key === CARBON_PASS_MODEL && (length === 'long' || length === 'saga') ? { capTo: choiceId(key, 'plus') } : {}) }
+        ...(passed(key) && (length === 'long' || length === 'saga') ? { capTo: choiceId(key, 'plus') } : {}) }
     }))
     return { freeReady: choices.length > 0, proReady: choices.length > 0, choices }
   } catch { return { freeReady: false, proReady: false, choices: [] as ChatModelChoice[] } }

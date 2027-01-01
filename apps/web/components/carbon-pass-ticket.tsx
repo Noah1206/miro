@@ -17,7 +17,7 @@ export function CarbonPassTicket({ profile: initial = null }: { profile?: Accoun
   const days = profile?.passUntil ? Math.ceil((Date.parse(profile.passUntil) - Date.now()) / 86_400_000) : 0
   if (days < 1) return null
   const left = t('{days}일 남음', { days })
-  const label = `${t('Carbon 무료 이용권')} · ${left}`
+  const label = `${t('Opus 무료 이용권')} · ${left}`
   return (
     <TransitionLink href="/my" aria-label={label} title={label} className={`hit ${styles.link}`}>
       <span aria-hidden data-carbon-ticket className={styles.ticket}>

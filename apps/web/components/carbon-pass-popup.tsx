@@ -11,8 +11,8 @@ import styles from './carbon-pass-popup.module.css'
 /** 작품을 공개로 마친 폼이 무료권을 받았을 때 보내는 신호(create/character-form). */
 export const CARBON_PASS_EVENT = 'miro:carbon-pass'
 /** 제목 '작품 공개 완료! Carbon 7일 무료'가 그려진 그림(원본 output/event-banner-light/pass-title-*.png). */
-const ART = '/events/creator-carbon-pass.webp'
-const ART_WIDE = '/events/creator-carbon-pass-wide.webp'
+const ART = '/events/creator-opus-pass-1.webp'
+const ART_WIDE = '/events/creator-opus-pass-wide-1.webp'
 
 /** 절취선(왼쪽에서 31%)을 따라 내려가는 톱니 — 두 조각이 같은 선을 나눠 가져 붙어 있을 때는 한 장으로 보인다. */
 const TEETH = 14
@@ -48,7 +48,7 @@ function TicketTear({ onDone }: { onDone: () => void }) {
   const face = (
     <div className={styles.face}>
       <div className={styles.stub}>{star}</div>
-      <div className={styles.body}><small>FREE PASS</small><span>Gemini 4 Carbon</span><b>{t('7일 무료권')}</b></div>
+      <div className={styles.body}><small>FREE PASS</small><span>Claude Opus 5.5</span><b>{t('7일 무료권')}</b></div>
     </div>
   )
   const torn = phase !== 'in', gone = phase === 'drop'
@@ -96,7 +96,7 @@ export function CarbonPassPopup() {
   return (<>
     {/* 12/29 사용자: 먼저 찢어지고 사라진 다음에 팝업 — 연출의 어두운 배경이 걷히는 동안 팝업 배경이 같은 빠르기로 어두워져 이어진다. */}
     <AnimatePresence>{stage === 'tear' && <TicketTear key="tear" onDone={() => setStage('open')} />}</AnimatePresence>
-    <PopupFrame pop open={stage === 'open'} onClose={close} label={t('작품 공개 완료! Carbon 7일 무료')} art={ART} artWide={ART_WIDE}>
+    <PopupFrame pop open={stage === 'open'} onClose={close} label={t('작품 공개 완료! Opus 7일 무료')} art={ART} artWide={ART_WIDE}>
       <ButtonLink href="/" variant="primary" full onClick={close}>{t('대화하러 가기')}{POPUP_ARROW}</ButtonLink>
       <Button full onClick={close}>{t('닫기')}</Button>
     </PopupFrame>

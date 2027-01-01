@@ -129,7 +129,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       {/* 11/27 사용자: 배너가 3초마다 옆으로 자동으로 넘어간다 — 이벤트 배너 + 인기 작품 4개(언베일 표지는 뺀다). */}
       {/* 12/23 사용자: 작품 배너도 제목까지 넣은 그림 한 장(레퍼런스) — 크리스마스 이벤트 + 일반 작품 4 + 19 작품 4. 19 작품 그림은 노출 없이 잘라 19 토글과 상관없이 넣되, 미성년으로 확인된 회원에게는 뺀다(12/19). */}
       <BannerSlider events={[
-        ...(!carbonEventOver() ? [{ href: '/create', src: '/events/creator-carbon-hanbok-1.webp', mobileSrc: '/events/creator-carbon-hanbok-mobile-1.webp', label: t('제작자 이벤트: 2월 28일까지 작품을 공개하면 카본 7일 무제한 무료') }] : []),
+        ...(!carbonEventOver() ? [{ href: '/create', src: '/events/creator-opus-hanbok-1.webp', mobileSrc: '/events/creator-opus-hanbok-mobile-1.webp', label: t('제작자 이벤트: 2월 28일까지 작품을 공개하면 Opus 7일 무제한 무료') }] : []),
         ...(audience === 'female' ? [] : WORK_BANNERS).filter(w => !(minor && w.adult)).map(w => ({ href: `/character/${w.slug}`, src: `/events/work-${w.slug}.webp`, mobileSrc: `/events/work-${w.slug}-mobile.webp`, label: w.title })),
       ]} />
       {/* 12/31 사용자: 남자 캐릭터는 기본 화면에서 빼고, 남성향을 원하지 않는 사람이 여성향을 고르면 그때만 보인다. 11/25 에 뺀 '전체' 버튼 창 대신 글자 두 개. */}
