@@ -18,7 +18,7 @@ import type { Bgm } from '@/lib/bgm'
 import { PhotoScenesEditor } from './photo-scenes-editor'
 import { PresetPersonasEditor } from './preset-personas-editor'
 import { StatusEditor } from './status-editor'
-import { INTIMACY_LIMIT, SECRET_LIMIT } from './parse'
+import { INTIMACY_LIMIT, SECRET_LIMIT, WORLD_LIMIT } from './parse'
 import { ExamplesEditor } from './examples-editor'
 import { EndingsEditor } from './endings-editor'
 import { ArchiveEditor } from './archive-editor'
@@ -603,7 +603,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
                       <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={6} />
                     </LabeledField>
                     {/* 12/26 사용자 승인: 소개는 작품 페이지에 공개되므로 숨길 글은 여기에. AI 에는 '유저는 모른다'는 지시와 함께 실린다(engine context.ts). */}
-                    {i.secret !== undefined && <div><LabeledField label={t('비밀설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.')}>
+                    {i.secret !== undefined && <div><LabeledField label={t('비밀설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요. 12,000자를 넘으면 AI는 앞부분과 지금 대화에 가까운 부분만 읽어요.')}>
                       <CountedTextArea name="secret" ariaLabel={t('비밀설정')} max={SECRET_LIMIT} rows={4} defaultValue={i.secret} placeholder={t('예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.')} />
                     </LabeledField></div>}
                     {/* 11/20 사용자: 반응 성향은 화면에서 뺐다 — 저장된 값은 숨은 칸으로 그대로 보낸다. */}
@@ -637,8 +637,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
         <Panel id="personality" show={tab === 'lore'}>{/* 12/8 사용자: 세계관 탭이 빠진 뒤(11/21) 안 보이던 네 칸을 설정 탭 맨 위로 */}
           <Section title={t('세계관')}>
             <Card>
-              <LabeledField label="" hint={experienceType === 'chat' ? t('대화에 반영되며 공개 소개에는 표시되지 않아요.') : `${t('작품 페이지에 보여요.')} ${t('캐릭터가 살아가는 시대, 장소, 배경을 적어 주세요.')}`}>
-                <CountedTextArea name="worldSetting" ariaLabel={t('세계관 설명')} max={4000} rows={4} {...g('worldSetting')}
+              <LabeledField label="" hint={experienceType === 'chat' ? t('대화에 반영되며 공개 소개에는 표시되지 않아요.') : `${t('작품 페이지에 보여요.')} ${t('캐릭터가 살아가는 시대, 장소, 배경을 적어 주세요.')} ${t('5,000자를 넘으면 AI는 앞부분과 지금 대화에 가까운 부분만 읽어요.')}`}>
+                <CountedTextArea name="worldSetting" ariaLabel={t('세계관 설명')} max={WORLD_LIMIT} rows={4} {...g('worldSetting')}
                   placeholder={t('예) 현대 서울. 도심의 경호업체를 중심으로 다양한 사건이 벌어진다.')} />
               </LabeledField>
             </Card>

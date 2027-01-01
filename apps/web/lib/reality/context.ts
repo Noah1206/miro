@@ -1,3 +1,4 @@
+import { staticSetting } from '@miro/domain'
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { POLICY } from '@miro/config'
 import { authoredCharacter, languageRule, localIso, personaLines } from '@miro/domain'
@@ -34,7 +35,7 @@ export async function loadRealityContext(sessionId: string, userId: string, reas
   const timeZone = owner.timeZone ?? POLICY.reality.defaultTimeZone
   return {
     authoredCharacter: { identity, personality, worldRole, ...(appearance ? { appearance } : {}) },
-    worldSetting: owner.worldSetting,
+    worldSetting: staticSetting(owner.worldSetting, 'world'),
     worldGenre: owner.worldGenre,
     // 문자는 상대를 이름으로 부른다 — 사용자가 정한 페르소나(없으면 줄이 없다).
     userPersona: persona ? personaLines(persona) : null,

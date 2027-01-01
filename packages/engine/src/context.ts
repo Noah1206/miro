@@ -17,6 +17,8 @@ import {
   retrieveMemories,
   explainLore,
   loreLimit,
+  turnLoreTexts,
+  turnSetting,
   type LorePick,
   storyCalendarDirective,
   currentStage,
@@ -472,7 +474,7 @@ export function buildContext(
   const messageCount = Math.ceil(POLICY.context.recentMessageCount * scale);
 
   // 예산 안에 들 때까지 단계적으로 줄인다: 기억 → 최근 대화 순. 정체성(system)은 줄이지 않는다.
-  const plans: Array<{ memories: number; messages: number; exact?: boolean; clip?: number }> = [
+  const plans: Array<{ memories: number; messages: number; exact?: boolean; clip?: number; lean?: boolean }> = [
     ...(scale > 1 ? [{ memories: memoryCount, messages: messageCount }] : []),
     {
       memories: POLICY.context.relevantMemoryCount,
@@ -482,10 +484,17 @@ export function buildContext(
       memories: Math.ceil(POLICY.context.relevantMemoryCount / 2),
       messages: POLICY.context.recentMessageCount,
     },
+    // 1/1 대화를 줄이기 전에 긴 설정에서 골라 싣는 양(설정집·비밀설정·세계관)부터 줄인다.
+    {
+      memories: Math.ceil(POLICY.context.relevantMemoryCount / 2),
+      messages: POLICY.context.recentMessageCount,
+      lean: true,
+    },
     // 11/16 대화를 반으로 자르지 않고 3분의 1씩 줄인다 — 캐시 배치에서는 닻 한 칸(5턴)씩이라, 한 번에 반을 자르면 넘칠 때마다 최근 대화 앞부분이 통째로 바뀌어 캐시가 깨진다.
     ...[2 / 3, 1 / 3].map((share) => ({
       memories: Math.ceil(POLICY.context.relevantMemoryCount / 2),
       messages: Math.ceil(POLICY.context.recentMessageCount * share),
+      lean: true,
     })),
     // 12/22 닻으로 자르면 답이 아주 긴 방(한 답 5천 자)은 4개만 남기라고 해도 최대 5턴이 그대로 남아 턴이 거절됐다(그 방은 다시 보내도 계속 실패).
     // 닻으로 안 들어가면 캐시를 포기하고 정확한 개수로 하나씩 줄인다(12/30 옛 순서도 같은 단계로 — 4개에서 멈추면 같은 방이 다시 실패한다).
@@ -493,9 +502,10 @@ export function buildContext(
       memories: Math.ceil(POLICY.context.relevantMemoryCount / 2),
       messages,
       exact: true,
+      lean: true,
     })),
     // 1/1 그래도 넘치면(설정이 꽉 찬 작품 + 긴 인트로·긴 답) 남은 메시지를 끝 1,500자만 — 턴을 거절하지 않는다.
-    { memories: 1, messages: 2, exact: true, clip: 1500 },
+    { memories: 1, messages: 2, exact: true, clip: 1500, lean: true },
   ];
   // 11/23 사용자 결정: 사진이 많은 작품은 AI 가 사진 목록 전체를 본다 — 그 목록(지시문에 실림)만큼은 맥락 예산 밖으로 쳐서 최근 대화·기억이 줄지 않게 한다(입력 비용은 그만큼 는다).
   // 30장 이하는 예전부터 예산 안이라 그대로. 상한 12,000자: 한 턴 입력 한도(token-pricing maxInputTokens 64,000 글자)를 넘기면 턴이 거절된다 — 46,000 + 12,000 + 여유.
@@ -551,6 +561,7 @@ export function buildContext(
       spoken,
       !spoken && style !== "brief" && (!s.mode || s.mode === "chat"),
       cacheLayout ? history : undefined,
+      plan.lean,
     );
     const prompt = cacheLayout
       ? `${body}\n\n## 이번 턴 지시${tail ? "\n" + tail : ""}`
@@ -1130,7 +1141,7 @@ function buildSystem(
     c.identity.mbti ? `MBTI (작성자의 참고 설정): ${c.identity.mbti}` : null,
     `성격: ${c.personality.personality}`,
     c.personality.secret
-      ? `비공개 설정 (유저는 모른다 — 설명하거나 고백하듯 밝히지 말고, 행동·말투·망설임으로만 드러낸다): ${c.personality.secret}`
+      ? `비공개 설정 (유저는 모른다 — 설명하거나 고백하듯 밝히지 말고, 행동·말투·망설임으로만 드러낸다): ${turnSetting(c.personality.secret, "secret", "").head}`
       : null,
     // 10/18: 비공개 설정의 [이야기 흐름] 은 숨길 속마음이 아니라 캐릭터가 일으킬 사건 목록이다 — 유저가 매번 판을 깔지 않아도 이야기가 움직이게.
     // 11/4 사용자: 유저가 원하는 만큼 끝까지, 원하는 방향으로 — 사건은 유저가 머뭇거릴 때 쓰는 재료로 내리고, 이야기를 닫지 않는다.
@@ -1284,6 +1295,10 @@ function openingGuidance(s: SimulationSnapshot): string {
     : "작성된 상황과 이어진 대화를 따라 캐릭터 자신의 일을 한 걸음 진행합니다. 사용자의 선택이 결과를 바꾸게 하고, 목적 없는 질문으로 진행을 사용자에게 떠넘기지 않습니다. 장면의 진전은 제안·자기 행동까지이며 사용자의 반응이나 결과를 대신 확정하지 않습니다.";
 }
 
+/** 긴 설정에서 문단을 고를 때 보는 글 — 이번 입력과 최근 메시지 4개의 끝부분. */
+const settingQuery = (s: SimulationSnapshot) =>
+  [...s.recentMessages.slice(-4).map((m) => m.content.slice(-1000)), s.userInput ?? ""].join("\n");
+
 /** 이번 턴에 실리는 설정집 항목과 그 까닭 — 지시문과 만든 사람용 '쓰인 설정'(12/26)이 같은 계산을 쓴다. */
 export function turnLore(s: SimulationSnapshot, input: string): LorePick {
   return explainLore(
@@ -1303,8 +1318,11 @@ function buildPrompt(
   novel = false,
   /** 주면 최근 대화를 parts 대신 여기에 메시지 하나씩 담는다(캐시 배치) — 부른 쪽이 이 글 앞에 붙인다. */
   historyOut?: string[],
+  /** 1/1 예산이 모자랄 때 — 긴 설정에서 골라 싣는 양을 줄인다. */
+  lean = false,
 ): string {
   const parts: string[] = [];
+  const query = settingQuery(s);
 
   parts.push("## 현재 세계");
   parts.push(`장소: ${s.world.currentLocation}`);
@@ -1361,7 +1379,19 @@ function buildPrompt(
     );
   }
   if (s.world.worldStatus) parts.push(`상황: ${s.world.worldStatus}`);
-  if (s.worldSetting) parts.push(`세계관: ${s.worldSetting}`);
+  if (s.worldSetting) {
+    const world = turnSetting(s.worldSetting, "world", query, lean);
+    parts.push(`세계관: ${world.head}`);
+    if (world.pick) parts.push("(세계관 가운데 지금 장면과 가까운 부분)", world.pick);
+  }
+  // 1/1 아주 긴 비밀설정 — 앞부분은 지시문(캐시)에 있고, 나머지는 지금 대화에 가까운 문단만 턴마다 고른다.
+  const hidden = turnSetting(s.character.personality.secret ?? "", "secret", query, lean);
+  if (hidden.pick)
+    parts.push(
+      "",
+      "## 비공개 설정 가운데 지금 장면과 가까운 부분 (유저는 모른다 — 위 비공개 설정과 같은 규칙. 여기 없는 설정을 지어내 확정하지 않는다)",
+      hidden.pick,
+    );
   // 12/8 다른 플랫폼에서 옮겨 온 작품의 '진행 규칙'·시작 상황 보조 프롬프트 — 제작자가 쓴 그대로 매 턴.
   if (s.character.worldRole.rules?.trim()) parts.push("", "## 작가가 정한 진행 규칙 (지킬 것)", s.character.worldRole.rules.trim());
   if (s.character.worldRole.scenePrompt?.trim()) parts.push("", "## 이 시작 상황의 추가 지시", s.character.worldRole.scenePrompt.trim());
@@ -1381,7 +1411,7 @@ function buildPrompt(
       "",
       "## 캐릭터가 알고 있는 것 (원래 알던 배경 — 새로 알게 된 척하지 말 것)",
     );
-    for (const entry of lore)
+    for (const entry of turnLoreTexts(lore, query, lean))
       parts.push(`- ${entry.name ? `[${entry.name}] ` : ""}${entry.content}`);
   }
   const photoList = spoken ? [] : situationList(s.character, !!s.adultMode);

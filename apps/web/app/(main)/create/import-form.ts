@@ -2,7 +2,7 @@ import { INTRO_LIMITS } from '@/lib/intro-dialogue'
 import { z } from 'zod'
 import { LORE_LIMITS } from '@miro/domain'
 import { msg } from '@/lib/i18n'
-import { SECRET_LIMIT } from './parse'
+import { SECRET_LIMIT, WORLD_LIMIT } from './parse'
 
 const Line = z.object({ role: z.enum(['narrator', 'character']), text: z.string() })
 export const Port = z.object({
@@ -75,7 +75,7 @@ export function importForm(d: z.infer<typeof Port>, creationId: string): { form:
   const set = (k: string, label: string, v: string, max: number) => { const text = v.trim(); note(label, text.length, max); if (text) f.set(k, text.slice(0, max)) }
   f.set('creationId', creationId); f.set('intent', 'draft'); f.set('experienceType', 'reality'); f.set('contactEnabled', 'on'); f.set('audience', d.audience)
   set('name', msg('이름'), d.name.trim() || '이름', 20); set('title', msg('캐릭터 소개'), d.tagline, 40); set('secret', msg('비밀설정'), d.description, SECRET_LIMIT)
-  set('worldSetting', msg('세계관'), d.worldSetting, 4000); set('rules', msg('AI 진행 규칙'), d.rules, 5000); set('startingContext', msg('첫 장면'), d.startingContext, 1000)
+  set('worldSetting', msg('세계관'), d.worldSetting, WORLD_LIMIT); set('rules', msg('AI 진행 규칙'), d.rules, 5000); set('startingContext', msg('첫 장면'), d.startingContext, 1000)
   set('statusFormat', msg('상태창'), d.statusFormat, 2000); set('playGuide', msg('플레이 가이드'), d.playGuide, 500); set('creatorComment', msg('크리에이터 코멘트'), d.creatorComment, 1000)
   const tags = d.hashtags.map(h => h.replace(/^#/, '').trim()).filter(Boolean)
   note(msg('해시태그'), tags.length, 10, 'items'); if (tags.length) f.set('hashtags', tags.slice(0, 10).join(','))

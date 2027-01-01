@@ -1,4 +1,5 @@
 {
+  "5,000자를 넘으면 AI는 앞부분과 지금 대화에 가까운 부분만 읽어요.": "Past 5,000 characters, the AI reads only the beginning and the parts closest to the current conversation.",
   "새 작품": "New",
   "만 19세 이상이거나, 법정대리인(부모님)의 동의를 받았어요": "I am 19 or older, or I have my legal guardian's (parent's) consent",
   "[필수] 만 19세 이상이에요": "[Required] I am 19 or older",
@@ -2907,7 +2908,8 @@
  "{days}일": "{days}d",
  "작품 페이지에 보여요.": "Shown on the work page.",
  "비밀설정": "Secret settings",
- "작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요.": "Not shown on the work page. Write secrets, inner feelings and hidden backstory here.",
+ "작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요. 12,000자를 넘으면 AI는 앞부분과 지금 대화에 가까운 부분만 읽어요.": "Not shown on the work page. Write secrets, inner feelings and hidden backstory here. Past 12,000 characters, the AI reads only the beginning and the parts closest to the current conversation.",
+  "설정집이 모두 합쳐 {max}자를 넘었어요. 넘은 항목은 저장되지 않아요.": "Your lore entries exceed {max} characters in total. Entries past the limit won't be saved.",
  "예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.": "e.g. They have actually known you for three years. If found out, they change the subject.",
  "소개에 적은 글은 작품 페이지에 보여요. 숨기고 싶은 부분은 '비밀설정'으로 옮길 수 있어요.": "What you write in the intro is shown on the work page. You can move anything you want hidden to 'Secret settings'.",
  "저장된 제목·소개를 번역해요. 소개를 고쳐 저장하면 번역이 지워지니 다시 눌러 주세요.": "Translates the saved title and intro. Saving a changed intro clears the translation, so run it again.",

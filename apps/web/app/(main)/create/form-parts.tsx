@@ -1,4 +1,5 @@
 'use client'
+import { LORE_LIMITS } from '@miro/domain'
 import { INTRO_LIMITS } from '@/lib/intro-dialogue'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, Reorder, motion, useDragControls, useReducedMotion } from 'motion/react'
@@ -768,6 +769,8 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
   const [nextId, setNextId] = useState(defaultValue.length)
   const [limit, setLimit] = useState(defaultLimit)
   const [folder, setFolder] = useState('')
+  // 1/1 항목 500개까지 — 한꺼번에 그리면 글자 하나에 0.2초 넘게 걸려 50개씩 보여 준다(저장값은 늘 전부).
+  const [page, setPage] = useState(0)
   const patch = (id: number, p: Partial<(typeof rows)[number]>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
   const move = (i: number, d: -1 | 1) => setRows(rs => { const j = i + d; if (j < 0 || j >= rs.length) return rs; const out = [...rs]; [out[i], out[j]] = [out[j]!, out[i]!]; return out })
   const value: LoreItem[] = rows.filter(r => r.content.trim()).map(r => ({
@@ -779,6 +782,9 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
     ...(['rain', 'snow', 'leaves', 'sakura'].includes(r.effect) ? { effect: r.effect as LoreItem['effect'] } : {}),
     ...(r.folder.trim() ? { folder: r.folder.trim().slice(0, 20) } : {}),
   }))
+  const inFolder = rows.flatMap((r, i) => (folder && r.folder.trim() !== folder ? [] : [{ r, i }]))
+  const pages = Math.ceil(inFolder.length / LORE_PAGE), at = Math.min(page, Math.max(0, pages - 1))
+  const shownRows = inFolder.slice(at * LORE_PAGE, (at + 1) * LORE_PAGE)
   const fmt = (n: number) => n.toLocaleString('en-US')
   const always = value.filter(e => !e.keywords.length).reduce((n, e) => n + e.content.length, 0)
   // 12/26 항상 실리는 항목이 한 턴 개수를 먼저 차지한다(lore.ts selectLore) — 키워드 항목이 들어갈 자리가 얼마나 남는지 알린다. 시작 설정 전용은 가장 많은 쪽으로 센다.
@@ -804,6 +810,7 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
         </label>
       </div>}
       {roomNote && <p role="status" className="t-caption" style={{ margin: 0, color: taken >= limit ? 'var(--color-danger)' : 'var(--color-text-tertiary)' }}>{roomNote}</p>}
+      {value.reduce((n, e) => n + e.content.length, 0) > LORE_LIMITS.total && <p role="alert" className="t-caption" style={{ margin: 0, color: 'var(--color-danger)' }}>{t('설정집이 모두 합쳐 {max}자를 넘었어요. 넘은 항목은 저장되지 않아요.', { max: fmt(LORE_LIMITS.total) })}</p>}
       {/* 12/8 사용자: '다른 작품에서 불러오기'는 지웠다. */}
       {/* 12/8 에덴 로어북 폴더 — 폴더별로 골라 본다. */}
       {[...new Set(rows.map(r => r.folder.trim()).filter(Boolean))].length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -811,11 +818,16 @@ export function LoreEditor({ name, defaultValue = [], defaultLimit = 6, scenes =
           style={{ padding: '5px 10px', borderRadius: 999, border: 0, fontSize: 13, cursor: 'pointer', background: folder === f ? 'var(--color-accent)' : 'var(--color-surface-3)', color: folder === f ? 'var(--color-accent-on)' : 'var(--color-text-primary)' }}>{f || t('전체')}</button>)}
       </div>}
       <Reorder.Group as="div" axis="y" values={rows} onReorder={setRows} className="stack" style={{ gap: 10 }}>
-        {rows.map((r, i) => folder && r.folder.trim() !== folder ? null : <LoreRow key={r.id} r={r} index={i} scenes={scenes} names={rows.filter(x => x.id !== r.id && x.name.trim()).map(x => x.name.trim())} patch={p => patch(r.id, p)} move={d => move(i, d)}
+        {shownRows.map(({ r, i }) => <LoreRow key={r.id} r={r} index={i} scenes={scenes} names={rows.filter(x => x.id !== r.id && x.name.trim()).map(x => x.name.trim())} patch={p => patch(r.id, p)} move={d => move(i, d)}
           remove={() => setRows(rs => rs.filter(x => x.id !== r.id))} />)}
       </Reorder.Group>
+      {pages > 1 && <div role="group" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {Array.from({ length: pages }, (_, k) => <button key={k} type="button" aria-pressed={k === at} onClick={() => setPage(k)}
+          style={{ minHeight: 32, padding: '5px 10px', borderRadius: 999, border: 0, fontSize: 13, cursor: 'pointer', background: k === at ? 'var(--color-accent)' : 'var(--color-surface-3)', color: k === at ? 'var(--color-accent-on)' : 'var(--color-text-primary)' }}>
+          {k * LORE_PAGE + 1}–{Math.min((k + 1) * LORE_PAGE, inFolder.length)}</button>)}
+      </div>}
       {/* 12/8 사용자: 다른 칸(문서 추가)처럼 폭 전체 점선 버튼 하나. */}
-      {rows.length < MAX_LORE && <button type="button" onClick={() => { setRows(rs => [...rs, { id: nextId, name: '', keywords: [], content: '', scene: '', exclude: [], depth: '', parent: '', effect: '', folder: '' }]); setNextId(n => n + 1) }}
+      {rows.length < MAX_LORE && <button type="button" onClick={() => { setFolder(''); setPage(Math.floor(rows.length / LORE_PAGE)); setRows(rs => [...rs, { id: nextId, name: '', keywords: [], content: '', scene: '', exclude: [], depth: '', parent: '', effect: '', folder: '' }]); setNextId(n => n + 1) }}
         style={{ minHeight: 44, borderRadius: 10, border: '1.5px dashed var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', font: 'inherit', fontSize: fieldFont }}>
         {t('+ 설정 추가')} ({rows.length}/{MAX_LORE})
       </button>}
@@ -943,6 +955,7 @@ function LoreRow({ r, index, scenes, names = [], patch, move, remove }: {
 }
 
 export type LoreItem = { keywords: string[]; content: string; name?: string; scene?: string; exclude?: string[]; depth?: number; parent?: string; effect?: 'rain' | 'snow' | 'leaves' | 'sakura'; folder?: string }
-const MAX_LORE = 100   // 12/8 다른 플랫폼 이식: 40 → 100
-const MAX_LORE_KEYWORDS = 8
-const MAX_LORE_CONTENT = 3000   // 12/8 600 → 3,000자
+const MAX_LORE = LORE_LIMITS.entries
+const LORE_PAGE = 50
+const MAX_LORE_KEYWORDS = LORE_LIMITS.keywords
+const MAX_LORE_CONTENT = LORE_LIMITS.content

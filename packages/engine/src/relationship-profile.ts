@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { z, type ZodTypeAny } from 'zod'
 import {
   FORGIVENESS_PACES, GROWABLE, MOODS, PACES, REACH_OUT_RULES, REACTION_LEVELS, ROMANCE_PACES, SEMANTIC_EVENT_TYPES, WELCOME_EVENTS,
-  parseRelationshipProfile, type RelationshipProfile,
+  parseRelationshipProfile, staticSetting, type RelationshipProfile,
 } from '@miro/domain'
 import type { LLMProvider } from '@miro/providers'
 import { responseJsonSchema } from './agency/provider'
@@ -24,7 +24,7 @@ export function temperamentSource(c: {
   socialPosition?: string | null; hobbies?: string[]; dislikes?: string[]; startingContext?: string | null
 }): TemperamentSource {
   const fields: Array<[string, string | null | undefined]> = [
-    ['이름', c.name], ['성격', c.personality], ['비공개 설정', c.secret], ['가치관', c.values], ['말투', c.speechStyle], ['직업', c.occupation],
+    ['이름', c.name], ['성격', c.personality], ['비공개 설정', staticSetting(c.secret, 'secret')], ['가치관', c.values], ['말투', c.speechStyle], ['직업', c.occupation],
     ['세계 안에서의 위치', c.socialPosition], ['좋아하는 것', c.hobbies?.join(', ')], ['싫어하는 것', c.dislikes?.join(', ')],
     ['첫 장면', c.startingContext],
   ]

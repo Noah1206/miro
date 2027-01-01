@@ -1,3 +1,4 @@
+import { staticLore, staticSetting } from '@miro/domain'
 import { clipIntro } from '@/lib/intro-dialogue'
 import type { characters, characterVisualIdentities, messages } from '@miro/db'
 import { bondingCurveOf, localIso, parseRelationshipProfile, type CharacterCore } from '@miro/domain'
@@ -12,11 +13,14 @@ const OPEN_PARTS = '(작품 페이지에 싣지 않은 설정이다. 이 가운�
 export function characterContext(
   c: typeof characters.$inferSelect,
   visual?: typeof characterVisualIdentities.$inferSelect | null,
+  /** 1/1 대화 턴만 true — 엔진이 대화에 맞춰 골라 싣는다. 나머지(문자·성격 규칙 정리·하루 일과)는 긴 설정의 앞부분만 받는다. */
+  full = false,
 ): CharacterCore {
   // 11/6 남성향: 화면용으로 줄인 소개·말투·첫 장면 대신 작성한 원본 설정을 읽는다(없으면 DB 그대로).
   const ai = officialAi(c)
   // 12/26 유저 작품의 '비밀설정'에는 비밀뿐 아니라 옮겨온 원고 전체도 들어온다 — 외모·직업까지 숨기지 않게 무엇을 숨길지 알려 준다(엔진은 이 칸을 '유저는 모른다'로 싣는다).
-  const secret = ai?.secret ?? (c.secret && !c.slug ? `${OPEN_PARTS}\n${c.secret}` : c.secret)
+  const whole = ai?.secret ?? (c.secret && !c.slug ? `${OPEN_PARTS}\n${c.secret}` : c.secret)
+  const secret = full ? whole : staticSetting(whole, 'secret')
   return {
     id: c.id, ownerId: c.ownerId, isOfficial: c.isOfficial,
     identity: { name: c.name, age: c.age, nationality: c.nationality, occupation: c.occupation, mbti: c.mbti },
@@ -30,7 +34,7 @@ export function characterContext(
     worldRole: {
       socialPosition: c.socialPosition, startingContext: ai?.startingContext ?? officialStartingContext(c),
       // 12/29 사진을 아직 안 올린 이미지 코드는 저장 글에 남아 있다(만들기 저장) — 말투 예시로 AI 에게 줄 때는 지운다(글이 빈 줄은 엔진이 뺀다).
-      sampleDialogue: officialSamples(c, c.sampleDialogue).map(t => ({ ...t, text: dropImageCodes(t.text) })), lore: c.lore, loreLimit: c.loreLimit,
+      sampleDialogue: officialSamples(c, c.sampleDialogue).map(t => ({ ...t, text: dropImageCodes(t.text) })), lore: full ? c.lore : staticLore(c.lore), loreLimit: c.loreLimit,
       ...(c.statusFormat ? { statusFormat: c.statusFormat } : {}), ...(c.stats.length ? { stats: c.stats } : {}), ...(c.endings.length ? { endings: c.endings } : {}), ...(c.ensembleCast?.length ? { cast: c.ensembleCast } : {}),
       ...(c.intimacy?.trim() ? { intimacy: c.intimacy } : {}),
       ...(c.rules?.trim() ? { rules: c.rules } : {}),

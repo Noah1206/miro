@@ -1,3 +1,4 @@
+import { staticSetting } from '@miro/domain'
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { characterAgencyCohort, characterAgencyMode } from '@miro/config'
@@ -52,7 +53,7 @@ export async function captureAgencyRevision(
   const explicitFields = [...(previous?.authored.explicitFields ?? []), ...(options.explicitFields ?? [])]
     .filter(field => NUMERIC_TRAITS.has(field))
   // 판에는 작성자가 쓴 것만 고정한다 — 관계 성격표는 저장 뒤에 따로 만들어져 실행 때 지금의 표를 얹는다(turn-context).
-  const profile = { character: authoredCharacter(characterContext(character, visual)), worldSetting: world?.worldSetting ?? null, worldGenre: world?.genre ?? null }
+  const profile = { character: authoredCharacter(characterContext(character, visual)), worldSetting: staticSetting(world?.worldSetting ?? null, 'world'), worldGenre: world?.genre ?? null }
   const authored = authoredDocument(profile.character, profile.worldSetting, explicitFields, profile.worldGenre)
   const sourceHash = hashAuthoredCharacter(authored)
   if (previous && previous.sourceHash !== sourceHash && previous.status !== 'failed' && hashAuthoredCharacter(withoutPhotos(previous.authored)) === sourceHash) {

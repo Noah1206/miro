@@ -59,7 +59,7 @@ describe('lorebook', () => {
   })
 
   it('caps the number of stored entries', () => {
-    expect(normalizeLore(Array.from({ length: 100 }, (_, i) => ({ keywords: [`k${i}`], content: `c${i}` })))).toHaveLength(LORE_LIMITS.entries)
+    expect(normalizeLore(Array.from({ length: LORE_LIMITS.entries + 20 }, (_, i) => ({ keywords: [`k${i}`], content: `c${i}` })))).toHaveLength(LORE_LIMITS.entries)
     expect(normalizeLore('nope')).toEqual([])
   })
 })

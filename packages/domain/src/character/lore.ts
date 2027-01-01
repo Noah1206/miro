@@ -28,8 +28,9 @@ export const LORE_EFFECTS = ['rain', 'snow', 'leaves', 'sakura'] as const
 export type LoreEffect = (typeof LORE_EFFECTS)[number]
 
 // 11/12 크랙(400자·키워드 5개)·베이비챗(한 턴 5~15개)보다 넉넉하게: 40항목·600자·키워드 8개, 한 턴 기본 6개(만든 사람이 1~20 으로 고른다).
+// 1/1 사용자(어디보다 많은 분량): 100 → 500항목, 본문 3,000 → 40,000자(모두 합쳐 100만 자). 긴 본문은 AI 에 가까운 문단만 실린다(long-settings.ts).
 // 12/8 다른 플랫폼 이식: 본문 600 → 3,000자(우마이 3,000·베이비 500·크랙 400), 검색 범위 최대 10턴.
-export const LORE_LIMITS = { entries: 100, keywords: 8, keywordLength: 24, content: 3000, selected: 6, selectedMax: 20, name: 20, scene: 12, depth: 10 } as const
+export const LORE_LIMITS = { entries: 500, keywords: 8, keywordLength: 24, content: 40_000, total: 1_000_000, selected: 6, selectedMax: 20, name: 20, scene: 12, depth: 10 } as const
 export const loreLimit = (n: unknown) => Math.max(1, Math.min(LORE_LIMITS.selectedMax, Math.round(typeof n === 'number' && Number.isFinite(n) ? n : LORE_LIMITS.selected)))
 
 /**
@@ -83,6 +84,7 @@ function hits(keyword: string, haystack: string): boolean {
 /** 저장 전 정리. 빈 항목과 한도 초과를 여기서 자른다 — 폼과 시드가 같은 규칙을 쓴다. */
 export function normalizeLore(input: unknown): LoreEntry[] {
   if (!Array.isArray(input)) return []
+  let total = 0
   return input
     .map((raw) => {
       if (!raw || typeof raw !== 'object') return null
@@ -104,4 +106,5 @@ export function normalizeLore(input: unknown): LoreEntry[] {
     })
     .filter((e): e is LoreEntry => e !== null)
     .slice(0, LORE_LIMITS.entries)
+    .filter((e) => (total += e.content.length) <= LORE_LIMITS.total)
 }

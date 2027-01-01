@@ -293,6 +293,31 @@ describe('call mode context', () => {
     }
   })
 
+  it('1/1 모든 칸을 끝까지 채운 작품도 예산 안에서 답하고, 물어본 내용이 적힌 문단이 실린다', () => {
+    const base = snapshot(), filler = (n: number) => '거리는 조용했고 바람이 불었다.\n\n'.repeat(Math.ceil(n / 18)).slice(0, n)
+    const s = snapshot({
+      character: { ...base.character, personality: { ...base.character.personality, personality: '소'.repeat(10_000), secret: filler(119_000) + '\n\n회중시계는 자정마다 멈춘다.' },
+        worldRole: { ...base.character.worldRole, rules: '규'.repeat(5_000), loreLimit: 20, lore: Array.from({ length: 500 }, () => ({ keywords: [], content: '설'.repeat(2_000) })) } },
+      worldSetting: filler(119_000) + '\n\n회중시계 공방은 항구에 있다.',
+      recentMessages: Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'character' as const : 'user' as const, content: `${i}번 말 ${'가'.repeat(900)}` })),
+      userInput: '그 회중시계 좀 보여줘',
+    })
+    for (const cache of [false, true]) {
+      const c = buildContext(s, 1, false, 'scene', cache), all = c.system + (c.history ?? []).join('') + c.prompt
+      expect(c.approxTokens).toBeLessThanOrEqual(POLICY.context.maxTokens)
+      expect(all).toContain('회중시계는 자정마다 멈춘다.')
+      expect(all).toContain('회중시계 공방은 항구에 있다.')
+      expect(all).toContain('11번 말')
+      // 설정이 아무리 길어도 최근 대화가 먼저다
+// 설정이 아무리 길어도 최근 대화 4개는 남는다
+      expect(all).toContain('8번 말')
+    }
+    // 소개·규칙이 보통 길이인 작품은 다른 칸을 끝까지 채워도 최근 대화가 줄지 않는다
+    const usual = { ...s, character: { ...s.character, personality: { ...s.character.personality, personality: '소'.repeat(1_000) },
+      worldRole: { ...s.character.worldRole, rules: '규'.repeat(1_000), loreLimit: 6 } } }
+    expect(buildContext(usual, 1, false, 'scene', true).prompt + buildContext(usual, 1, false, 'scene', true).history!.join('')).toContain('0번 말')
+  })
+
   it('a larger ECHO context still respects the token budget', () => {
     // 예산을 넘길 만큼 긴 대화에서도 단계적 축소가 그대로 동작한다.
     const recentMessages = Array.from({ length: 200 }, (_, i) => ({ role: 'user' as const, content: `아주 긴 대화 내용입니다 ${i} `.repeat(20) }))

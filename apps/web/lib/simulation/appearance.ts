@@ -1,3 +1,4 @@
+import { staticSetting } from '@miro/domain'
 import { eq } from 'drizzle-orm'
 import { characters, db } from '@miro/db'
 import { BUILD_TYPES, type BuildType, type CharacterVisualIdentity } from '@miro/domain'
@@ -65,7 +66,7 @@ export async function inferAppearance(characterId: string): Promise<Appearance |
         c.socialPosition ? `위치: ${c.socialPosition}` : null,
         `성격: ${c.personality}`,
         // 12/26 유저 작품은 외모를 '비밀설정'에 적기도 한다(옮겨온 원고).
-        !c.slug && c.secret ? `설정: ${c.secret}` : null,
+        !c.slug && c.secret ? `설정: ${staticSetting(c.secret, 'secret')}` : null,
       ].filter(Boolean).join('\n'),
     })
   } catch (e) {

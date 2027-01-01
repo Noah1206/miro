@@ -1,3 +1,4 @@
+import { staticSetting } from '@miro/domain'
 import { after } from 'next/server'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
@@ -86,7 +87,7 @@ async function generateRoutine(characterId: string): Promise<Routine> {
         c.socialPosition ? `세계 안에서의 위치: ${c.socialPosition}` : null, c.age ? `나이: ${c.age}` : null,
         `성격: ${c.personality}`,
         row.world?.era ? `시대: ${row.world.era}` : null, row.world?.location ? `주 활동 장소: ${row.world.location}` : null,
-        row.world?.worldSetting ? `세계관: ${row.world.worldSetting}` : null, row.world?.genre ? `장르: ${row.world.genre}` : null,
+        row.world?.worldSetting ? `세계관: ${staticSetting(row.world.worldSetting, 'world')}` : null, row.world?.genre ? `장르: ${row.world.genre}` : null,
         c.startingContext ? `첫 장면: ${c.startingContext}` : null,
         normalizeActiveHours(activeHours) ? `참고: 작성자가 정한 연락 가능 시간 ${normalizeActiveHours(activeHours)!.start}~${normalizeActiveHours(activeHours)!.end} (이 밖은 보통 쉰다).` : '참고: 작성자는 하루 종일 연락이 된다고 적었다.',
       ].filter(Boolean).join('\n'),

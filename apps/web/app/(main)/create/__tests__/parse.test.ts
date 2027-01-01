@@ -46,8 +46,8 @@ describe('character form parser', () => {
     expect(heroineName(secret, null)).toBeNull()   // 이름이 말풍선·알림에 나가지 않는다
     form.set('secret', secret)
     expect(parseCharacterForm(form).character.secret).toBe(secret)   // 다시 저장해도 그대로
-    form.set('secret', '가'.repeat(10500))
-    expect(parseCharacterForm(form).character.secret).toHaveLength(10000)
+    form.set('secret', '가'.repeat(120_500))
+    expect(parseCharacterForm(form).character.secret).toHaveLength(120_000)
   })
 
   // 12/29 이미지 코드만 있는 인트로 줄 — 전엔 글 ' ' 로 저장돼 그 작품의 다음 저장(임시저장·게시)이 INTRO_INVALID 로 전부 막혔다.
