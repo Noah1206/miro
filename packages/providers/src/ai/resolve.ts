@@ -141,7 +141,9 @@ function sharedChatModels(into: 'main' | 'adult'): object[] {
     // 12/5 언베일 방이 빌리는 직결 Gemini 는 전용 키가 있으면 구글로 바로(같은 id — 고르는 목록·저장된 선택은 그대로). 시간 한도도 일반 방 값을 따른다(Gemini 4 는 45초).
     // ponytail: 전용 키가 막히면 그 턴은 다른 언베일 모델(DeepSeek·Grok)이 받는다 — OpenRouter Gemini 로 되돌리려면 GEMINI_ADULT_API_KEY 를 빼고 다시 켠다.
     const direct = into === 'adult' && ((d.provider === 'gemini' && !!adultGeminiKey()) || (d.provider === 'anthropic' && !!adultAnthropicKey()))
-    return [withCacheRate({ id: `shared-${String(d.id)}`, provider: direct ? `${String(d.provider)}-adult` : 'openrouter', providerModelId: direct ? String(d.providerModelId) : model, tier: 'standard', capabilities: ['dialogue'],
+    return [withCacheRate({ id: `shared-${String(d.id)}`, provider: direct ? `${String(d.provider)}-adult` : 'openrouter', providerModelId: direct ? String(d.providerModelId) : model, tier: 'standard',
+      // 1/1 언베일 방의 분류·기억은 Gemini 하나뿐이라 잔액이 떨어지면 통째로 실패했다 — 직결 Claude 는 원래 맡던 일(caps)도 예비로 받는다.
+      capabilities: direct && d.provider === 'anthropic' ? caps : ['dialogue'],
       ...(direct && d.timeoutMs !== undefined ? { timeoutMs: d.timeoutMs } : {}),
       inputCost: d.inputCost, outputCost: d.outputCost, maxContextTokens: d.maxContextTokens ?? 128_000, maxOutputTokens: d.maxOutputTokens ?? 16_384,
       // 11/16 캐시 단가·구간 단가도 같이 옮긴다 — 빠져 있어서 OpenRouter 로 보낸 같은 모델이 캐시로 읽고도 할인 없는 값으로 계산·차감됐다(언베일 Sonnet 턴이 일반 방의 두 배).

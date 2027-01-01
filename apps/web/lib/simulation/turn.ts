@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTER_STATE, endingStatsOk, recalledFor, selectLore, visibleStatValues } from '@miro/domain'
 import { receiveMessenger, MessengerError } from '@/lib/messenger/inbox'
-import { freeChatTurn, voiceFreeModel, guardedTurnAlpha, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
+import { freeChatTurn, voiceFreeModel, guardedTurnAlpha, backupTurnAlpha, resolveChatModel, turnBudgetUSD } from '@/lib/ai/chat-models'
 import { argonPassTurn, CARBON_PASS_MODEL } from '@/lib/usage/creator-reward'
 import { draftTurnsLeft } from '@/lib/usage/draft-turns'
 import { pullImageCodes } from '@/lib/image-codes'
@@ -54,6 +54,8 @@ export type ConversationOutcome =
       chatModel?: string
       tokensCharged?: number
       lore?: LoreReport
+      /** 고른 Gemini 가 장애라 Claude 가 대신 쓴 답. */
+      backup?: true
       turnIndex: number
       blocks: TurnResult['transition']['blocks']
       responseText: string
@@ -355,7 +357,11 @@ async function executeTurn(opts: {
     if (!(model.rate && (reservation || free)) && costTokens > (reservation || free ? maximumTokens : 0)) { await refund(); return { ok: false, reason: 'generation' } }
     // 11/14 사용자: 한 턴 최소 차감은 모델별(floorTokens) — 검증 없는 언베일 방도 같은 모델이면 일반 방과 같은 최소(예약 안에서만).
     // 12/30 밤: 표에 있는 모델은 기본값 + 답 길이(마지막으로 받은 대사와 이어 쓴 부분의 출력 토큰)만큼, 원가가 더 든 턴은 30% 남게 최대 20% 더(guardedTurnAlpha). 사용량을 못 받았으면 그 길이의 예상 값.
-    const turnTokens = model.rate ? (turnMeter.dialogueOutputTokens > 0 ? guardedTurnAlpha(model.rate, turnMeter.dialogueOutputTokens, turnMeter.customerCostUSD, model.pricing) : model.expectTokens ?? model.floorTokens)
+    // 1/1 Gemini 장애로 Claude 가 대신 쓴 턴 — 둘 중 싼 값, 원가 보충 없이.
+    const served = turnMeter.dialogueModelId
+    const backup = !!served && served !== dialogueModelId
+    const servedRate = backup ? (await resolveChatModel(userId, `model:${encodeURIComponent(served.replace(/^shared-/, ''))}:scene`, loaded.adult.turn).catch(() => null))?.rate : undefined
+    const turnTokens = model.rate && backup && turnMeter.dialogueOutputTokens > 0 ? backupTurnAlpha(model.rate, servedRate, turnMeter.dialogueOutputTokens) : model.rate ? (turnMeter.dialogueOutputTokens > 0 ? guardedTurnAlpha(model.rate, turnMeter.dialogueOutputTokens, turnMeter.customerCostUSD, model.pricing) : model.expectTokens ?? model.floorTokens)
       : Math.min(Math.max(costTokens, model.floorTokens), (model.capTokens ?? Infinity) * thinkScale, maximumTokens)
     const actualTokens = reservation ? Math.min(turnTokens + (voiceCharged ? voiceTokens(transition.blocks as Array<Record<string, unknown>>) : 0), reservation.cost) : free ? 0 : costTokens
     // 11/21 사용자: 1:1 공식 작품은 인물 이름 칸이 작품 제목이라 저장 글이 '작품 제목: 대사' 였다 — 작품 안 인물 이름(leadName)이 따로 있으면
@@ -391,7 +397,7 @@ async function executeTurn(opts: {
     // 12/26 만든 사람만 보는 '쓰인 설정' — 이번 답에 실린 설정집 항목과 걸린 말, 자리가 없어 빠진 항목.
     const lore = loaded.ownWork && loaded.snapshot.character.worldRole.lore?.length ? loreReport(turnLore(loaded.snapshot, input)) : undefined
     const outcome: Extract<ConversationOutcome, { ok: true }> = {
-      ...(lore ? { lore } : {}),
+      ...(lore ? { lore } : {}), ...(backup ? { backup: true as const } : {}),
       ok: true, requestId: opts.requestId, traceId: opts.traceId, tokensCharged: actualTokens, turnIndex, blocks: transition.blocks, responseText,
       providerMode: result.providerMode, characterState: result.characterState, firedRules: result.firedRules,
       realityIntent: transition.realityIntent, reality: null, newEventType: transition.newEvent?.candidate.type ?? null,

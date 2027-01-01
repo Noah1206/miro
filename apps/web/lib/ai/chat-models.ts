@@ -65,6 +65,11 @@ export function guardedTurnAlpha(rate: TurnRate, outputTokens: number, costUSD: 
   const needed = Math.ceil(costUSD * pricing.fxKRWPerUSD / (pricing.revenueKRWPerToken * (1 - TURN_MARGIN)))
   return Math.min(Math.max(byLength, needed), Math.ceil(byLength * (1 + TURN_TOPUP_MAX)))
 }
+/**
+ * 1/1 고른 Gemini 가 장애라 Claude 가 대신 쓴 턴의 알파 — 고른 모델 값과 실제로 쓴 모델 값 중 싼 쪽. 원가 보충(TURN_TOPUP_MAX)은 붙이지 않는다(우리 쪽 장애).
+ */
+export const backupTurnAlpha = (chosen: TurnRate, served: TurnRate | undefined, outputTokens: number) =>
+  Math.min(turnAlpha(chosen, outputTokens), served ? turnAlpha(served, outputTokens) : Infinity)
 function turnRate(model: ModelDefinition, discounted: boolean): TurnRate | undefined {
   const listed = TURN_RATES[displayName(model.providerModelId)]
   return listed && { base: listed[0], per100: listed[1], included: TURN_INCLUDED_OUTPUT, scale: promoScale(discounted) / tokenPricing().revenueKRWPerToken }

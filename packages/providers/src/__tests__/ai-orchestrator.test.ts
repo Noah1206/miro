@@ -5,6 +5,7 @@ import { AIOrchestrator, AIUnavailableError } from '../ai/orchestrator'
 import { ModelRegistry } from '../ai/model-registry'
 import { AIContentBlockedError, type AIProvider, type AIUsageRecord, type GenerationRequest } from '../ai/types'
 import { registryFromEnv, resolveAIChain } from '../ai/resolve'
+import { TurnMeter } from '../ai/turn-meter'
 
 const saved = { ...process.env }
 afterEach(() => { process.env = { ...saved }; vi.useRealTimers(); vi.restoreAllMocks() })
@@ -253,6 +254,31 @@ describe('AIOrchestrator', () => {
     const refusal = await run(blocked)
     expect(refusal.out).toBeInstanceOf(AIContentBlockedError)
     expect(refusal.calls).toEqual(['flash'])
+  })
+
+  // 1/1 사용자 결정: 고른 Gemini 가 잔액 부족·장애면 Claude Sonnet 이 그 턴을 대신한다. 거절·잘못된 요청·형식 오류는 넘기지 않는다.
+  it('hands a pinned Gemini dialogue to Claude Sonnet on an outage only', async () => {
+    vi.useFakeTimers()
+    await vi.advanceTimersByTimeAsync(700_000)
+    const common = { tier: 'standard', capabilities: ['dialogue'], maxContextTokens: 32000, maxOutputTokens: 1000 }
+    const registry = new ModelRegistry([
+      { ...common, id: 'g', provider: 'gemini', providerModelId: 'gemini-3.7-flash', inputCost: 1, outputCost: 4 },
+      { ...common, id: 'claude-sonnet', provider: 'anthropic', providerModelId: 'claude-sonnet-5-5', inputCost: 2, outputCost: 10, fallback: true },
+      { ...common, id: 'claude-opus', provider: 'anthropic', providerModelId: 'claude-opus-5-5', inputCost: 4, outputCost: 20 },
+    ])
+    const run = async (failure: Error | string, pinned = 'g') => {
+      const calls: string[] = []
+      const resolveModel = (m: { id: string }): AIProvider => { const p = m.id === pinned ? fake(m.id, [failure]) : fake(m.id, ['{"message":"claude"}']); return { ...p, generate: req => { calls.push(m.id); return p.generate(req) } } }
+      const meter = new TurnMeter(0.005, 64000, 1000)   // Gemini 만 겨우 들어가는 한도 — 값 차이만큼 넓어져야 Claude 가 받는다
+      const ai = new AIOrchestrator({ chain: [fake('g', [])], registry, resolveModel, rateLimitBackoffMs: 0, context: { dialogueModelId: pinned, ...(pinned === 'g' ? { turnMeter: meter } : {}) } })
+      const pending = ai.generateStructured({ task: 'dialogue', schema: Schema, system: '', prompt: 'x' }).catch((e: unknown) => e)
+      await vi.runAllTimersAsync()
+      return { out: await pending, calls: [...new Set(calls)], served: meter.dialogueModelId }
+    }
+    for (const failure of ['provider_http_402', 'provider_http_403', 'provider_http_503', 'provider_http_429'])
+      expect(await run(new Error(failure))).toEqual({ out: { message: 'claude' }, calls: ['g', 'claude-sonnet'], served: 'claude-sonnet' })
+    for (const failure of [new Error('provider_http_400'), 'not json']) expect(await run(failure)).toMatchObject({ out: expect.any(AIUnavailableError), calls: ['g'], served: null })
+    expect((await run(new Error('provider_http_402'), 'claude-opus')).calls).toEqual(['claude-opus'])
   })
 
   it('adds the GPT backup only when its key exists, and drops task names that no longer exist', () => {

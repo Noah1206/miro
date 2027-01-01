@@ -76,6 +76,8 @@ const TRANSIENT_BACKOFF_CAP_MS = 4000
 const TRANSIENT = /^provider_http_(50[023]|529)$/
 /** 공급자 쪽 실패 — 같은 모델에 다시 보내도 대개 같다. 형식 오류(invalid_schema·empty_output·max_tokens)는 그 답의 일이라 여기 없다. */
 const PROVIDER_FAILURE = /^(provider_http_|timeout|provider_error)/
+/** 고른 Gemini 를 Claude 가 대신하는 경우 — 잔액 부족·키/프로젝트 차단·속도 제한·장애뿐. 요청이 잘못됐거나(400) 답의 형식이 어긋난 것은 아니다. */
+const OUTAGE = /^(provider_http_(40[1238]|429|5\d\d)$|provider_overloaded$|timeout|provider_error)/
 
 /** Backoff owns no provider slot or budget reservation, and cancellation must not wait for its timer. */
 function waitForRetry(ms: number, signal: AbortSignal | undefined, attempts: number): Promise<void> {
@@ -160,7 +162,7 @@ export class AIOrchestrator implements LLMProvider {
       return text.trim()
     })
   }
-  private selections(req: GenerationRequest): Array<{ model: ModelDefinition; provider: AIProvider }> {
+  private selections(req: GenerationRequest): Array<{ model: ModelDefinition; provider: AIProvider; /** 앞 모델이 장애(OUTAGE)일 때만 쓴다. */ outageOnly?: boolean }> {
     const pinned = this.opts.taskModels?.[taskOf(req.task)]
     if (pinned !== undefined) {
       if (!this.opts.registry || !this.opts.resolveModel) throw new Error('task model requires a registry and resolver')
@@ -181,7 +183,10 @@ export class AIOrchestrator implements LLMProvider {
         if (!serves(model, 'dialogue') || !fits(model)) throw new Error('selected model cannot handle dialogue context')
         // 12/7 사용자 결정: 고른 모델 하나만 — 실패(시간 초과·장애·잔액 부족)하면 다른 모델이 몰래 답하지 않고 그 턴은 실패로 알린다(차감은 되돌린다).
         // 전엔 예비가 이어받아 Fable 을 고른 방에 Gemini 답이 표시 없이 나갔다(10/2 의 '예비 추가'를 뒤집음).
-        models = [model]
+        // 1/1 사용자 결정: 구글 선불 잔액이 떨어져 Gemini 대화가 전부 멈췄다 — 고른 모델이 Gemini 이고 장애(OUTAGE)일 때만 Claude Sonnet 이 그 턴을 대신한다.
+        // 화면에 알리고(turn-action notice) 알파는 둘 중 싼 값으로 받는다(turn.ts). 거절·형식 오류는 전과 같이 실패로 알린다.
+        const backup = model.provider.startsWith('gemini') ? registry.models.find(m => m.enabled && m.provider.startsWith('anthropic') && /claude-sonnet-/.test(m.providerModelId) && serves(m, 'dialogue') && fits(m)) : undefined
+        return [model, ...(backup ? [backup] : [])].map((m, i) => ({ model: m, provider: this.opts.resolveModel!(m), ...(i ? { outageOnly: true } : {}) }))
       } else models = routeModels(registry, taskOf(req.task), tokens, this.opts.context?.userId ?? this.traceId, this.opts.rollout, this.opts.context?.continuity)
       return models.map(model => ({ model, provider: this.opts.resolveModel!(model) }))
     }
@@ -197,7 +202,8 @@ export class AIOrchestrator implements LLMProvider {
     let attempts = 0, last = 'unavailable', denied: string | null = null
     const selections = this.selections(req)
     for (let index = 0; index < selections.length; index++) {
-      const { provider, model } = selections[index]!
+      const { provider, model, outageOnly } = selections[index]!
+      if (outageOnly && !OUTAGE.test(last)) break
       const providerKey = this.opts.registry || this.opts.explicitModel ? model.provider : provider.info.name.split('/')[0]!
       if (productionRuntime() && (provider.info.mode === 'mock' || !this.opts.budgetGuard
         || (process.env.MIRO_AI_DB_LEASES === '1' && !this.opts.leaseGuard))) {
@@ -253,6 +259,8 @@ export class AIOrchestrator implements LLMProvider {
           await lease?.release()
         }
         if (req.signal?.aborted) { await releaseAdmission(); throw new AIUnavailableError(attempts, 'cancelled') }
+        // 대신 나선 모델이 더 비싸면 그 배수만큼 이 턴의 원가 한도를 넓힌다 — 아니면 싼 모델을 고른 긴 방은 예약에서 막혀 대신하지 못한다.
+        if (outageOnly) context.turnMeter?.widen(request, selections[0]!.model, model)
         const ticket = context.turnMeter?.reserve(request, model)
         if (context.turnMeter && !ticket) { await releaseAdmission(); denied = 'turn_tokens'; break }
         if (this.opts.budgetGuard) {
@@ -396,10 +404,11 @@ export class AIOrchestrator implements LLMProvider {
         if (/^provider_http_4\d\d$/.test(last) && !['provider_http_408', 'provider_http_429'].includes(last)) break
         // 그래도 공급자 쪽 실패면(과부하가 이어짐·속도 제한·시간 초과·연결 실패) 같은 모델에 또 보내지 않고 다음 후보(예비)로 간다.
         // 다음 후보가 없을 때만 같은 모델에 한 번 더 — 예전 동작 그대로다.
-        if (index < selections.length - 1 && PROVIDER_FAILURE.test(last)) break
+        const next = selections[index + 1]
+        if (next && (next.outageOnly ? OUTAGE : PROVIDER_FAILURE).test(last)) break
         // 11/23 빈 답(JSON 뿌리가 null) — 공급자가 조용히 거절한 것이다(운영: 언베일 방 Flash 3.7 호출의 절반, 7~9초씩 걸려 돌아옴). 같은 모델에 되물어도
         // 대개 또 비어 한 턴에 15초를 버렸다 — 예비 모델이 있으면 바로 넘어간다(없으면 예전처럼 한 번 더).
-        if (index < selections.length - 1 && last.startsWith('invalid_schema $:invalid_type(null)')) break
+        if (next && !next.outageOnly && last.startsWith('invalid_schema $:invalid_type(null)')) break
       }
     }
     // If the primary already failed, an unaffordable backup does not turn that
