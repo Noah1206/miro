@@ -18,7 +18,7 @@ import { chatModelFamily, modelPresentation, selectedChatChoice, TURN_INCLUDED_O
 import { useToast } from '@/components/ui'
 
 /** 11/21 사용자: 모델 버튼을 누르면 먼저 보이는 추천 모델. */
-const RECOMMENDED = ['Claude Sonnet 5.5', 'Gemini 3.8 Flash', 'Claude Opus 5.5', 'Claude Fable 5.2']
+const RECOMMENDED = ['Claude Sonnet 5.5', 'Gemini 3.8 Flash', 'Claude Opus 5.6', 'Claude Fable 5.2']
 /** Model identity stays separate from the reply-length setting. */
 const brand = Outfit({ subsets: ['latin'], weight: ['500'], display: 'swap' })
 

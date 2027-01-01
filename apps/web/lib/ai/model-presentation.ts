@@ -10,7 +10,7 @@ export function chatModelFamily(choice: ChatModelChoice) { return choice.id.repl
 const MODEL_NOTES: Record<string, string> = {
   'Claude Sonnet 5.5': msg('속도와 서사력을 균형 있게 갖춘 모델'),
   'Claude Haiku 5.5': msg('가볍고 빠르게 주고받는 대화에 맞는 모델'),
-  'Claude Opus 5.5': msg('묘사와 감정선이 가장 깊은 플래그십 모델'),
+  'Claude Opus 5.6': msg('묘사와 감정선이 가장 깊은 플래그십 모델'),
   'Claude Fable 5.2': msg('캐릭터가 끝까지 흔들리지 않는 롤플레잉 특화 모델'),
   'Gemini 4 Argon': msg('풍성한 묘사로 장면에 빠져들게 하는 모델'),
   'Gemini 4 Carbon': msg('긴 이야기와 복잡한 설정을 잘 기억하는 모델'),

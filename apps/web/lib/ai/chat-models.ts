@@ -48,7 +48,7 @@ const sceneTokens = (name: string): number | undefined => SCENE_TURN_TOKENS[name
  */
 const TURN_RATES: Record<string, [base: number, per100: number]> = {
   'Gemini 3.8 Flash': [85, 5], 'Gemini 3.7 Flash': [51, 3], 'Gemini 4 Hydrogen': [86, 5], 'Gemini 4 Neon': [148, 10], 'Gemini 4 Carbon': [192, 13], 'Gemini 4 Argon': [192, 13],
-  'Claude Sonnet 5.5': [161, 7], 'Claude Opus 5.5': [399, 13], 'Claude Fable 5.2': [1288, 26],
+  'Claude Sonnet 5.5': [161, 7], 'Claude Opus 5.6': [399, 13], 'Claude Opus 5.5': [399, 13], 'Claude Fable 5.2': [1288, 26],
 }
 /** 화면의 '보통'과 보낼 수 있는 최소 잔액에 쓰는 길이별 예상 출력 토큰(운영 평균), 길이별 이어 쓰기 횟수(engine long-reply 와 같게). */
 const EXPECTED_OUTPUT: Record<ChatLength, number> = { short: 2000, scene: 2500, plus: 4500, long: 5500, saga: 8000 }
@@ -106,7 +106,7 @@ function turnScale(model: ModelDefinition, pricing: ReturnType<typeof tokenPrici
  * 11/21 사용자: 비싼 모델은 기간 한정 20% 할인 — 지금 값이 할인가, 정가 = 할인가 ÷ 0.8. 2026-12-31(KST)이 지나면 정가가 자동으로 적용된다.
  * 화면은 기간 안에만 정가(줄 그음)·할인가·'20% 할인'을 보여 준다(실제로 그 기간에만 깎아 주는 할인).
  */
-export const TURN_PROMO = { rate: 0.2, until: Date.parse('2027-01-01T00:00:00+09:00'), models: ['Claude Fable 5.2', 'GPT 6 Astra', 'GPT 6.1 Sol', 'Claude Opus 5.5'] }
+export const TURN_PROMO = { rate: 0.2, until: Date.parse('2027-01-01T00:00:00+09:00'), models: ['Claude Fable 5.2', 'GPT 6 Astra', 'GPT 6.1 Sol', 'Claude Opus 5.6', 'Claude Opus 5.5'] }
 const promoModel = (model: ModelDefinition) => TURN_PROMO.models.includes(displayName(model.providerModelId))
 /**
  * 11/26 사용자: 가입 1년 할인(전 모델 20%) — 가입한 날부터 365일 동안은 할인가, 지나면 정가를 실제로 받는다.

@@ -30,7 +30,7 @@ describe('chat model choice', () => {
     vi.stubEnv('MIRO_RECHARGE_PRODUCTS', JSON.stringify(packs))
     const big = { ...models[0], maxContextTokens: 1048576, maxOutputTokens: 8192 }
     const ids: Record<string, string> = { 'Gemini 3.7 Flash': 'gemini-3.7-flash', 'Gemini 3.8 Flash': 'gemini-3.8-flash', 'Gemini 4 Hydrogen': 'gemini-4-hydrogen', 'Gemini 4 Neon': 'gemini-4-neon', 'Gemini 4 Carbon': 'gemini-4-carbon', 'Gemini 4 Argon': 'gemini-4-argon',
-      'Claude Sonnet 5.5': 'claude-sonnet-5-5', 'Claude Opus 5.5': 'claude-opus-5-5', 'Claude Fable 5.2': 'claude-fable-5-2' }
+      'Claude Sonnet 5.5': 'claude-sonnet-5-5', 'Claude Opus 5.6': 'claude-opus-5-6', 'Claude Fable 5.2': 'claude-fable-5-2' }
     vi.stubEnv('MIRO_MODEL_REGISTRY', JSON.stringify(Object.values(ids).map((providerModelId, i) => ({ ...big, id: `m${i}`, provider: providerModelId.startsWith('claude') ? 'anthropic' : 'gemini', providerModelId, inputCost: 1.5, outputCost: 7.5 }))))
     const { choices } = await chatModelOptions('')
     const rows = tables[1]!.slice(1)
