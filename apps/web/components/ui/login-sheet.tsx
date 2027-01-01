@@ -1,6 +1,6 @@
 'use client'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { msg } from '@/lib/i18n'
 import { Sheet } from './sheet'
 import { LogoMark } from './logo'
@@ -14,6 +14,10 @@ export type { SocialProviderId, LoginProvider } from './social-button'
 /** next: 로그인 뒤 돌아올 경로. note: 시트에 한 줄 더 보일 문구(이미 번역된 것) — 예: 알림 종의 가입 선물. */
 type Ask = (next?: string, note?: string) => void
 const Ctx = createContext<Ask>(() => {})
+const ProvidersCtx = createContext<LoginProvider[]>([])
+
+/** 카카오를 맨 위에. */
+const kakaoFirst = (providers: LoginProvider[]) => [...providers].sort((a, b) => Number(b.id === 'kakao') - Number(a.id === 'kakao'))
 
 /** 로그인이 필요한 곳에서 부른다. 인자는 로그인 후 돌아올 경로. */
 export const useLoginSheet = () => useContext(Ctx)
@@ -28,6 +32,14 @@ export function LoginButton({ next, ...rest }: Omit<React.ComponentProps<typeof 
 export function LoginGate({ next, className, children }: { next?: string; className?: string; children: ReactNode }) {
   const ask = useLoginSheet()
   return <button type="button" className={className} onClick={() => ask(next)}>{children}</button>
+}
+
+/** 1/1 사용자: 로그인 전 PC 사이드바 — 시트를 열지 않고 바로 누르는 소셜 로그인 바를 세로로. 로그인 뒤 보던 화면으로. */
+export function SideLogin({ className }: { className?: string }) {
+  const providers = useContext(ProvidersCtx)
+  const pathname = usePathname()
+  const query = useSearchParams().toString()
+  return <div className={className}>{kakaoFirst(providers).map(p => <SocialButton key={p.id} {...p} next={pathname + (query && `?${query}`)} surface="side" />)}</div>
 }
 
 /** 카드·배너 전체를 덮는 투명한 버튼 — 누르면 로그인 시트(2026-09-30: 로그인 전 가입 선물 배너). 위치·모양은 className 이 정한다. */
@@ -75,7 +87,7 @@ export function LoginSheetProvider({ providers, children }: { providers: LoginPr
   }, [])
   return (
     <Ctx.Provider value={ask}>
-      {children}
+      <ProvidersCtx.Provider value={providers}>{children}</ProvidersCtx.Provider>
       {/* 제목 줄 대신 로고와 한 줄을 가운데 세운다 — 무엇에 로그인하는지가 먼저 보인다. */}
       <Sheet open={open} onClose={() => setOpen(false)} label={t('MIRO 로그인')} snap={{ half: 0.7, full: 0.82 }}>
         <div data-login-sheet style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -91,7 +103,7 @@ export function LoginSheetProvider({ providers, children }: { providers: LoginPr
             <WelcomeTicket plain />
             {note && <p className="t-caption" style={{ margin: 0, color: 'var(--color-accent-bright)', fontWeight: 'var(--weight-semibold)', textAlign: 'center' }}>{t(note)}</p>}
           </div>
-          {[...providers].sort((a, b) => Number(b.id === 'kakao') - Number(a.id === 'kakao')).map(p => <SocialButton key={p.id} {...p} next={next} surface="sheet" />)}
+          {kakaoFirst(providers).map(p => <SocialButton key={p.id} {...p} next={next} surface="sheet" />)}
         </div>
       </Sheet>
     </Ctx.Provider>

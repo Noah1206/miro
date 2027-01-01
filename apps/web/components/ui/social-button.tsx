@@ -9,7 +9,7 @@ export type SocialProviderId = 'google' | 'kakao' | 'twitter'
 export type LoginProvider = { id: SocialProviderId; label: string }
 
 /** Shared social entry for both the login page and login sheet. */
-export function SocialButton({ id, label, next, surface }: LoginProvider & { next?: string | null; surface?: 'sheet' }) {
+export function SocialButton({ id, label, next, surface }: LoginProvider & { next?: string | null; surface?: 'sheet' | 'side' }) {
   const t = useT()
   const [notice, setNotice] = useState('')
   /**
@@ -31,9 +31,9 @@ export function SocialButton({ id, label, next, surface }: LoginProvider & { nex
   return <>
     <a href={`/api/auth/${id}/start${next ? `?next=${encodeURIComponent(next)}` : ''}`}
       onClick={(event) => { try { navigator.sendBeacon?.(`/api/funnel?e=login_provider_tapped&p=${id}&path=${encodeURIComponent(location.pathname)}`) } catch {}; leaveWebview(event) }}
-      data-login-provider={id} className={`${styles.button} ${styles[id]} ${surface === 'sheet' ? styles.sheet : ''}`}>
+      data-login-provider={id} className={`${styles.button} ${styles[id]} ${surface ? styles.sheet : ''} ${surface === 'side' ? styles.side : ''}`}>
       <span className={styles.icon}><Icon id={id} /></span>
-      <span>{id === 'kakao' ? t('카카오 계정으로 계속하기') : t('{label}로 계속하기', { label: t(label) })}</span>
+      <span>{id === 'kakao' && surface !== 'side' ? t('카카오 계정으로 계속하기') : t('{label}로 계속하기', { label: t(label) })}</span>
     </a>
     {notice && <>
       <p role="status" className="t-caption" style={{ margin: 0, textAlign: 'center' }}>{notice}</p>

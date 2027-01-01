@@ -94,7 +94,8 @@ button.navRow { background: none; }
 .makeButton:hover, .makeButton[aria-current='page'] { background: var(--color-lavender-700); }
 .makeButton:hover > svg { rotate: 90deg; }
 /* 12/31 사용자: 로그인 전 '로그인하고 시작하기'는 배경 없이 글자만 — 아이콘은 글자가 숨는 좁은 사이드바에서만(아래 .narrow). */
-.loginText, .loginText:hover { background: none; color: var(--color-text-primary); }
+.loginText, .loginText:hover { background: none; color: var(--color-text-primary); font-size: 15px; font-weight: 400; /* 1/1 사용자: 얇고 작게(18·700 → 15·400) */ }
+.sideLogin { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
 .loginText > svg { display: none; }
 @media (prefers-reduced-motion: reduce) { .makeButton > svg { transition: none; } .makeButton:hover > svg { rotate: none; } }
 
@@ -140,6 +141,7 @@ button.navRow { background: none; }
   .narrow :is(.brand span, .navRow span, .makeButton span, .recentHead, .empty, .copy, .dot) { display: none; }
   .narrow :is(.brand, .navRow, .makeButton, .item) { justify-content: center; padding-inline: 0; }
   .narrow .loginText > svg { display: block; }
+  .narrow .sideLogin { display: none; }
   .narrow .top { justify-content: center; padding: 0; }
   .narrow .recent { padding-top: 16px; }
   .narrow .resizer { display: none; }
