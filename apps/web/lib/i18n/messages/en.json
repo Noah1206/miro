@@ -3227,5 +3227,16 @@
   "남은 베타 {n}분": "{n} min of Beta left",
   "이 기기는 알림이 켜져 있어요": "Notifications are on for this device",
   "이 기기는 알림이 막혀 있어요. 이렇게 풀 수 있어요.": "Notifications are blocked on this device. Here's how to allow them.",
-  "이 브라우저에서는 알림을 받을 수 없어요. Chrome이나 Safari에서 열어 주세요.": "This browser can't receive notifications. Please open MIRO in Chrome or Safari."
+  "이 브라우저에서는 알림을 받을 수 없어요. Chrome이나 Safari에서 열어 주세요.": "This browser can't receive notifications. Please open MIRO in Chrome or Safari.",
+  "너무 짧아요": "Too short",
+  "말투가 달라요": "Doesn't sound like them",
+  "앞 내용을 잊었어요": "Forgot what happened",
+  "전개가 답답해요": "Story drags",
+  "같은 말을 반복해요": "Repeats itself",
+  "무엇이 아쉬웠나요? (선택)": "What was off? (optional)",
+  "고른 이유는 작품 추천과 답변을 맞추는 데 써요.": "We use your choice to tailor recommendations and replies.",
+  "취향 맞춤": "Personalization",
+  "취향에 맞춰 추천받기": "Personalize for me",
+  "대화한 작품과 되돌린 이유로 추천과 답변을 맞춰요. 대화 내용은 쓰지 않아요. 끄면 고른 이유를 바로 지워요.": "Recommendations and replies adapt to the stories you've played and why you undid replies. We don't use what you say in chats. Turning this off deletes your chosen reasons right away.",
+  "1월 31일부터 작품 추천과 답변을 취향에 맞춰요": "Recommendations and replies adapt to your taste from Jan 31"
 }

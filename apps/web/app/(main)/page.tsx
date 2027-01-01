@@ -24,6 +24,7 @@ import { carbonEventOn, carbonEventOver, carbonPassEver } from '@/lib/usage/crea
 import { knownMinor } from '@/lib/payments/minor'
 import { pendingRevisions } from '@/lib/legal/revisions'
 import { INTL_LOCALE } from '@/lib/i18n'
+import { recommendFor } from '@/lib/taste'
 
 const SITE = 'https://miroapp.app'
 const homeJsonLd = {
@@ -87,6 +88,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
     // 12/11 사용자: '전체' 탭 대신 월간(30일)·주간(7일) — 그 기간에 대화한 사람 수 순, 같으면 누적 순(기간 안 기록이 없는 작품도 뒤에 채운다).
     // 12/28 사용자: 19 인증을 하지 않은 사람(로그인 전 포함)의 순위에는 고정 작품(니 엄마 잘먹겠습니다)을 넣지 않는다.
     month: ranked(rank('month', () => true)), week: ranked(rank('week', () => true)) }
+  // 1/1 사용자: 탐색 격자는 유튜브처럼 저절로 취향 순 — 남성향·여성향을 따로 센다(lib/taste). 아직 취향을 모르면 지금까지의 순서.
+  const shownAbove = (c: HomeCard) => hotLists.month.includes(c) || hotLists.week.includes(c) || hotLists.new.includes(c)
+  const taste = user ? await recommendFor(user.id, pinnedFirst(pool, verified), audience ?? 'male').catch(() => null) : null
+  const explore = (taste?.filter(c => !shownAbove(c)) ?? interleaveAudience(pinnedFirst(pool, verified).filter(c => !shownAbove(c)).sort((a, b) => b.plays - a.plays))).slice(0, 10)
   // 11/13 사용자: 인증 직후(하루)와 로그인 전에는 안내 시트(음성 예고·제작자 모집)를 띄우지 않는다 — 인증한 10명 중 9명이 홈에서 대화를 시작하지 않았다.
   const settled = !!user && (!user.adultVerifiedAt || Date.now() - new Date(user.adultVerifiedAt).getTime() > 86_400_000)
   // 이벤트 팝업 — 이벤트 기간에, 이번 이벤트로 무료권을 받은 적이 없는 사람에게만(조회가 실패하면 띄우지 않는다).
@@ -140,11 +145,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       <HotRanking key={audience ?? 'all'} lists={hotLists} />
       {/* 11/26 사용자: 그 밑은 탐색 탭처럼 작품 카드 격자(대화량 순). */}
       {/* 12/31 여성향은 작품이 적어 위 순위에 다 나온다 — 빈 격자와 남성향 목록으로 가는 '더 보기'를 그리지 않는다. */}
-      {audience !== 'female' && <>
+      {(audience !== 'female' || (taste && explore.length > 0)) && <>
       <h2 className={styles.exploreTitle}>{t('탐색')}</h2>
-      <div className={`${styles.grid} ${styles.homeGrid} ${styles.peekGrid}`} style={{ padding: '0 var(--gutter)' }}>{/* 11/27 사용자: 남성향 무리·여성향 무리로 나뉘지 않게 고르게 섞는다(각 쪽 안의 순서는 그대로). *//* 11/27 사용자: 위 순위(전체·신작)에 나온 작품은 이 격자에서 뺀다. *//* 12/28 순위에서 뺀 고정 작품이 이 격자로 내려오지 않게 같은 기준으로 거른다(탐색 탭·검색에는 그대로 있다). */interleaveAudience(pinnedFirst(pool, verified).filter(c => !hotLists.month.includes(c) && !hotLists.week.includes(c) && !hotLists.new.includes(c)).sort((a, b) => b.plays - a.plays)).slice(0, 10).map(c => <CharacterCard key={c.id} c={c} />)}</div>
+      <div className={`${styles.grid} ${styles.homeGrid} ${styles.peekGrid}`} style={{ padding: '0 var(--gutter)' }}>{/* 11/27 사용자: 남성향 무리·여성향 무리로 나뉘지 않게 고르게 섞는다(각 쪽 안의 순서는 그대로). *//* 11/27 사용자: 위 순위(전체·신작)에 나온 작품은 이 격자에서 뺀다. *//* 12/28 순위에서 뺀 고정 작품이 이 격자로 내려오지 않게 같은 기준으로 거른다(탐색 탭·검색에는 그대로 있다). */explore.map(c => <CharacterCard key={c.id} c={c} />)}</div>
       {/* 11/27 사용자: 홈에는 한 줄 + 흐리게 비치는 둘째 줄까지, 나머지는 탐색 탭으로 가는 버튼. */}
-      <TransitionLink href="/search/results" className={styles.more}>{t('더 보기')}</TransitionLink>
+      {audience !== 'female' && <TransitionLink href="/search/results" className={styles.more}>{t('더 보기')}</TransitionLink>}
       </>}
       {/* 11/25 사용자: 휴대폰·컴퓨터 모두 검색칸·전체 버튼·섹션 줄·작품 격자 없이 배너·지금 가장 핫한·신작만. 검색은 헤더 아이콘, 전체 목록은 탐색 탭. */}
       <h1 className="sr-only">{t('미로 AI 캐릭터챗')}</h1>

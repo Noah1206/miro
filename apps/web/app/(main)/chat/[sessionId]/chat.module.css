@@ -612,6 +612,11 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .endingImage { width:54px; height:72px; flex:none; border-radius:8px; object-fit:cover; }
 .endingInfo { flex:1; }
 /* 11/10 엔딩 분기점 버튼 */
+/* 1/1 되돌리기 시트의 이유 고르기(선택) */
+.undoReasons { display:flex; flex-wrap:wrap; gap:8px; }
+.undoReasons button { min-height:44px; padding:0 14px; border:1px solid var(--color-border); border-radius:999px; background:transparent; color:var(--color-text-primary); font:inherit; font-size:15px; cursor:pointer; transition:background-color .15s, border-color .15s; }
+.undoReasons button[aria-pressed='true'] { border-color:var(--color-accent); background:var(--color-accent); color:var(--color-accent-on); }
+.undoReasons button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
 .endingSkip, .endingView { min-height:34px; padding:0 12px; border-radius:var(--radius-md); font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
 .endingSkip { border:1px solid var(--color-border); background:transparent; color:var(--color-text-secondary, inherit); }
 .endingView { border:0; background:var(--color-accent); color:var(--color-white, #fff); }

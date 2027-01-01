@@ -8,6 +8,7 @@ import { VerificationSheet } from '../verify/verification-sheet'
 import { ProfileIcon } from '../profile-icon'
 import { OPERATOR } from '@/lib/legal/operator'
 import { faqList } from '@/lib/faq'
+import { tasteLive } from '@/lib/taste'
 import styles from '../my.module.css'
 
 /** 프로필 화면의 색 변수 — 메뉴 줄(my.module.css)이 이 값을 읽는다. */
@@ -26,6 +27,7 @@ export default async function SettingsHome({ searchParams }: { searchParams: Pro
           {/* 11/20 사용자: 언어 메뉴 삭제(온보딩 언어 단계도 삭제) — 화면 언어는 기기 언어·쿠키 그대로 */}
           <VerificationSheet initiallyVerified={!!user.adultVerifiedAt} autoOpen={verify === '1'} result={r} />
           <MenuRow href="/my/permissions" label={t('알림·접근 권한')} icon="bell" />
+          {tasteLive() && <MenuRow href="/my/taste" label={t('취향 맞춤')} icon="heart" />}
         </MenuSection>
         <MenuSection title={t('고객지원')}>
           <MenuRow href={`mailto:${OPERATOR.email}`} label={t('문의하기')} icon="help" />{/* 11/12 사용자: 이메일 주소는 표시하지 않음(누르면 메일 앱) */}

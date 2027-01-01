@@ -27,6 +27,7 @@ import { chatModelOptions, firstChoice, defaultLength, recommendedChoice } from 
 import { TurnsProvider } from './turns'
 import { sceneMessages } from '@/lib/messenger'
 import { getT } from '@/lib/i18n/server'
+import { mayUseTaste } from '@/lib/taste'
 import { msg } from '@/lib/i18n'
 import { CoachMarks, type CoachStep } from '@/components/coach-marks'
 import { ImmersiveProvider, VoiceStatus } from './immersive'
@@ -63,6 +64,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   if (!user) redirect('/login')
   // 11/22 `/` 목록 명령어 직접 만들기의 언베일 전용 스위치 — 만들기 화면과 같은 기준. 다른 조회와 겹쳐 돌린다.
   const minor = isMinor(user.id).catch(() => true)
+  const askReason = mayUseTaste(user.id).catch(() => false)
   const { sessionId } = await params
   // 11/16 잘린 주소(/chat/991da667 같은)로 들어오면 DB 가 uuid 형식 오류를 내 500 이 됐다 — 없는 방으로 처리한다.
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId)) notFound()
@@ -93,7 +95,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
     sessionMedia(sessionId, user.id),
     accountProfile(user),
     // 권장 대화 설정(10/28) — 제작자가 고른 모델·출력량이 새 채팅의 처음 선택값.
-    session.then(l => l ? db.select({ rec: characters.recommendedChat, scenes: characters.photoScenes, audience: characters.audience, presets: characters.presetPersonas, guide: characters.personaGuide, playGuide: characters.playGuide, firstReplies: characters.firstReplies, sceneExtras: characters.sceneExtras, uiComponents: characters.uiComponents, endings: characters.endings, ensemblePhotos: characters.ensemblePhotos, ensembleVoices: characters.ensembleVoices, bgm: characters.bgm, coverUnveil: characters.coverUnveil, voiceId: characters.voiceId }).from(characters).where(eq(characters.id, l.characterId)).limit(1).then(r => r[0] ?? null) : null),
+    session.then(l => l ? db.select({ rec: characters.recommendedChat, scenes: characters.photoScenes, adultOnly: characters.adultOnly, audience: characters.audience, presets: characters.presetPersonas, guide: characters.personaGuide, playGuide: characters.playGuide, firstReplies: characters.firstReplies, sceneExtras: characters.sceneExtras, uiComponents: characters.uiComponents, endings: characters.endings, ensemblePhotos: characters.ensemblePhotos, ensembleVoices: characters.ensembleVoices, bgm: characters.bgm, coverUnveil: characters.coverUnveil, voiceId: characters.voiceId }).from(characters).where(eq(characters.id, l.characterId)).limit(1).then(r => r[0] ?? null) : null),
     // 페르소나 드롭다운(11/3) — 내 기본 페르소나도 고를 수 있게.
     getPersona(user.id),
   ])
@@ -193,7 +195,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
             </aside>
           )}
           {/* 플레이 가이드(11/10) — 사용자에게만 보이는 안내, AI 에는 가지 않는다. 11/20 사용자: 인트로 바로 밑에, 대화가 이어져도 그 자리에 남는다. */}
-          <MessageList afterIntro={playGuide ? <aside className={styles.playGuide} aria-label={t('플레이 가이드')}><strong>{t('플레이 가이드')}</strong><p>{playGuide}</p></aside> : undefined} endings={(rec?.endings ?? []).map(({ name, grade, hint, image }) => ({ name, grade, ...(hint ? { hint } : {}), ...(image ? { image } : {}) }))} sessionId={sessionId} hasStarted={s.turnCount > 0} items={items} characterName={loaded.characterName} portrait={loaded.characterPhoto} mood={s.characterState?.mood ?? 'neutral'} veilPhotos={veilPhotos} cast={cast} castPhotos={castPhotos} photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />
+          <MessageList askReason={loaded.adult.since === null && !rec?.adultOnly && await askReason} afterIntro={playGuide ? <aside className={styles.playGuide} aria-label={t('플레이 가이드')}><strong>{t('플레이 가이드')}</strong><p>{playGuide}</p></aside> : undefined} endings={(rec?.endings ?? []).map(({ name, grade, hint, image }) => ({ name, grade, ...(hint ? { hint } : {}), ...(image ? { image } : {}) }))} sessionId={sessionId} hasStarted={s.turnCount > 0} items={items} characterName={loaded.characterName} portrait={loaded.characterPhoto} mood={s.characterState?.mood ?? 'neutral'} veilPhotos={veilPhotos} cast={cast} castPhotos={castPhotos} photo={feature('imageGeneration') && !loaded.restricted ? { unveil: !!adult?.allowed, bundle: modalImageReady(), audience: rec?.audience, scenes: (rec?.scenes ?? []).map((scene, i) => ({ id: customSceneId(i), label: scene.label, unveil: !!scene.unveil })) } : undefined} />
         </div>
 
         {/* 앱 밖 연락은 끌 수 없다 — 이 기기가 구독될 때까지 미로 캐릭터 대화방에서 알림 권한을 묻는다. */}

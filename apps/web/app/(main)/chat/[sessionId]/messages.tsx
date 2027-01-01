@@ -1,4 +1,5 @@
 'use client'
+import { UNDO_REASONS, type UndoReason } from '@/lib/undo-reasons'
 import { LoreUsed } from './room-note'
 import type { LoreReport } from '@/lib/simulation/turn'
 import { useChatTheme, DefaultChatAvatar } from '@/components/chat-theme'
@@ -34,7 +35,9 @@ export type Msg = { /** 12/26 만든 사람만 — 이 답에 쓰인 설정집 �
 /** 이만큼 위로 올라가 있으면 '맨 아래로' 버튼을 띄운다(화면 반쯤). */
 const AWAY_PX = 400
 
-export function MessageList({ items: server, characterName, portrait, mood = 'neutral', sessionId, hasStarted = false, veilPhotos = false, cast = [], photo, castPhotos = {}, endings = [], afterIntro }: {
+export function MessageList({ items: server, characterName, portrait, mood = 'neutral', sessionId, hasStarted = false, veilPhotos = false, cast = [], photo, castPhotos = {}, endings = [], afterIntro, askReason = false }: {
+  /** 1/1 되돌리기 시트에서 이유를 물을지(lib/taste.ts mayUseTaste). */
+  askReason?: boolean
   /** 11/20 사용자: 작품의 플레이 가이드 — 인트로(첫 장면) 바로 밑에 붙는다. 인트로가 없으면 맨 위. */
   afterIntro?: ReactNode
   /** 11/10 작품이 정한 엔딩(크랙 엔딩 설정) — 엔딩 카드에 등급을, 아직 못 본 엔딩은 힌트로. */
@@ -141,6 +144,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
     && keyOf(lastSettled) !== typingId ? [...settled].reverse().find((m) => m.role === 'user')?.content : undefined
 
   const [undoAsk, setUndoAsk] = useState<string | null>(null)
+  const [undoWhy, setUndoWhy] = useState<UndoReason | null>(null)
   const [away, setAway] = useState(false)
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
@@ -238,7 +242,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
               return (canPhoto || canUndo || lore) && <div className={styles.turnPhotoRow}>
                 {canPhoto && <PhotoButton variant="turn" sessionId={sessionId!} unveil={photo!.unveil} bundle={photo!.bundle} audience={photo!.audience} custom={photo!.scenes} />}
                 {canUndo && <button type="button" className={styles.turnPhoto} aria-label={t('되돌리기')} title={t('되돌리기')}
-                  onClick={() => setUndoAsk(m.id)}>
+                  onClick={() => { setUndoWhy(null); setUndoAsk(m.id) }}>
                   <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
                   <span>{t('되돌리기')}</span>
                 </button>}
@@ -286,8 +290,14 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
     {/* 12/29 되돌리면 알파를 쓴 답이 바로 사라졌다 — 한 번 묻는다. */}
     {mounted && createPortal(<Sheet open={undoAsk !== null} onClose={() => setUndoAsk(null)} title={t('마지막 답을 되돌릴까요?')}>
       <p className="t-body" style={{ margin: '0 0 20px', color: 'var(--color-text-secondary)' }}>{t('이 답은 사라지고, 보낸 말은 입력칸으로 돌아와요. 이 답에 쓴 알파는 돌려받지 못해요.')}</p>
+      {askReason && <div role="group" aria-labelledby="undo-why" style={{ marginBottom: 20 }}>
+        <p id="undo-why" className="t-caption" style={{ margin: '0 0 8px' }}>{t('무엇이 아쉬웠나요? (선택)')}</p>
+        <div className={styles.undoReasons}>{UNDO_REASONS.map(([id, label]) =>
+          <button key={id} type="button" aria-pressed={undoWhy === id} onClick={() => setUndoWhy(undoWhy === id ? null : id)}>{t(label)}</button>)}</div>
+        <p className="t-caption" style={{ margin: '8px 0 0' }}>{t('고른 이유는 작품 추천과 답변을 맞추는 데 써요.')}</p>
+      </div>}
       <div style={{ display: 'grid', gap: 8 }}>
-        <Button variant="primary" full onClick={() => { const replyId = undoAsk; setUndoAsk(null); if (replyId) window.dispatchEvent(new CustomEvent(UNDO, { detail: { replyId } })) }}>{t('되돌리기')}</Button>
+        <Button variant="primary" full onClick={() => { const replyId = undoAsk; setUndoAsk(null); if (replyId) window.dispatchEvent(new CustomEvent(UNDO, { detail: { replyId, reason: undoWhy ?? undefined } })) }}>{t('되돌리기')}</Button>
         <Button variant="ghost" full onClick={() => setUndoAsk(null)}>{t('취소')}</Button>
       </div>
     </Sheet>, document.body)}

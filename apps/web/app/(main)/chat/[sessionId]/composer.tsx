@@ -299,11 +299,11 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   undoLatest.current = { remove, router, toast }
   useEffect(() => {
     const onUndo = async (event: Event) => {
-      const { replyId } = (event as CustomEvent<{ replyId: string }>).detail
+      const { replyId, reason } = (event as CustomEvent<{ replyId: string; reason?: string }>).detail
       if (sending.current) return
       sending.current = true
       try {
-        const r = await undoTurn(sessionId, replyId)
+        const r = await undoTurn(sessionId, replyId, reason)
         const { remove: drop, router: nav, toast: say } = undoLatest.current
         if (!r.ok) { say(t(r.error), 'error'); return }
         drop(r.messageIds)

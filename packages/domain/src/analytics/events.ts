@@ -15,6 +15,8 @@ export const ANALYTICS_EVENTS = [
   'page_left',
   // 11/27 가입 퍼널 — 로그인 시트가 열림(props: anonId·path·next), 소셜 버튼을 누름(props: anonId·path·provider). 로그인 완료는 signup·login.
   'login_sheet_opened', 'login_provider_tapped',
+  // 1/1 마지막 답 되돌리기(props: turn·sessionId·characterId·reason). 언베일을 켠 방·성인 전용 작품은 unveil 만 남기고 어느 작품·방인지 적지 않는다.
+  'reply_undone',
   // Closed Alpha 퍼널 — 로그인 없는 체험. userId 는 null, props.alphaSession 으로 묶는다.
   'landing_view', 'experience_start', 'first_message_sent', 'third_message_sent',
   'wow_event_triggered', 'reality_message_seen', 'waitlist_view', 'waitlist_complete',

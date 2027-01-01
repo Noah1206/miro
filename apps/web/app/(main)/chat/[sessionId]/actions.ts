@@ -10,17 +10,30 @@ import { msg } from '@/lib/i18n'
 import { changeStoryDate, type StoryDateResult } from '@/lib/simulation/story-date'
 import { undoLastTurn } from '@/lib/simulation/reroll'
 import { isUuid } from '@/lib/uuid'
+import { track } from '@/lib/analytics/track'
+import { mayUseTaste } from '@/lib/taste'
+import { asUndoReason } from '@/lib/undo-reasons'
 
 // 캐릭터챗 한 턴은 스트리밍 경로(/api/turn)로 간다(10/9) — 서버 액션은 답을 받는 대로 보낼 수 없다.
 
 /**
  * 11/19 사용자: 마지막 턴 되돌리기 — 그 답과 보낸 말을 지우고(세계·관계·기억도 그 턴 전으로) 보낸 말은 입력창에 돌려준다.
  * 다시 받기와 달리 차감은 돌려주지 않는다.
+ * 1/1 되돌린 사실을 기록한다(turn_undos 는 방마다 마지막 턴뿐이라 셀 수 없다). 이유는 처리방침 개정 시행일부터.
  */
-export async function undoTurn(sessionId: string, replyId: string): Promise<{ ok: true; input: string; messageIds: string[] } | { ok: false; error: string }> {
+export async function undoTurn(sessionId: string, replyId: string, reason?: string): Promise<{ ok: true; input: string; messageIds: string[] } | { ok: false; error: string }> {
   const user = await requireUser()
   const r = await undoLastTurn(user.id, sessionId, replyId, { refund: false })
+  if (r.ok) void recordUndo(user.id, sessionId, asUndoReason(reason)).catch(() => {})
   return r.ok ? { ok: true, input: r.input, messageIds: r.messageIds } : { ok: false, error: msg('이 답은 지금 되돌릴 수 없어요.') }
+}
+
+async function recordUndo(userId: string, sessionId: string, reason: string | null) {
+  const [s] = await db.select({ characterId: roleplaySessions.characterId, turn: roleplaySessions.turnCount, adultSince: roleplaySessions.adultSince, adultOnly: characters.adultOnly })
+    .from(roleplaySessions).innerJoin(characters, eq(characters.id, roleplaySessions.characterId)).where(eq(roleplaySessions.id, sessionId)).limit(1)
+  if (!s) return
+  if (s.adultSince || s.adultOnly) return track(userId, 'reply_undone', { turn: s.turn + 1, unveil: true })
+  await track(userId, 'reply_undone', { turn: s.turn + 1, sessionId, characterId: s.characterId, ...(reason && await mayUseTaste(userId) ? { reason } : {}) })
 }
 
 /** 12/29 알파가 모자랄 때 — 오늘 출석을 아직 안 했는지(출석 안내를 먼저 보여 준다). */
