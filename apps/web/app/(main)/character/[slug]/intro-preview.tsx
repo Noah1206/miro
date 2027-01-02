@@ -69,7 +69,7 @@ export function IntroPreview({ scenes, names, portrait, turns, veil, start }: {
           {/* 11/8 사용자: 상황 설명 글 다음에 그 장면 사진 */}
           {/* eslint-disable-next-line @next/next/no-img-element -- 시드가 올린 공개 장면 사진 한 장 */}
           {line.image && (veil
-            ? <div style={{ position: 'relative', width: '100%', overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
+            ? <div className="intro-photo-veil" style={{ position: 'relative', width: '100%', overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
                 <img src={line.image} alt="" loading="lazy" decoding="async" className="intro-photo" />
                 <UnveilCover veiled label={t('언베일')} unlock={veil} />
               </div>

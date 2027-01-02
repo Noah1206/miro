@@ -116,12 +116,15 @@ export function RoomPageSkeleton() {
 /** 캐릭터 소개 — 큰 사진, 이름·한 줄 소개, 본문. */
 export function CharacterPageSkeleton() {
   return <Status label={msg('불러오는 중')} className="page page--immersive character-detail-theme">
-    <Block style={{ aspectRatio: '4 / 5', maxHeight: '70dvh', borderRadius: 0 }} />
-    <div style={{ padding: '18px var(--gutter) 0' }}>
+    {/* 실제 화면과 같은 틀(globals.css .detail-top) — 컴퓨터에서는 사진 | 글 두 칸이라, 다 불러왔을 때 옆으로 튀지 않는다. */}
+    <div className="detail-top">
+    <div className="detail-top-media"><Block style={{ aspectRatio: '4 / 5', maxHeight: '70dvh', borderRadius: 0 }} /></div>
+    <div className="detail-top-info" style={{ padding: '18px var(--gutter) 0' }}>
       <Block width={140} height={34} style={{ marginBottom: 12 }} />
       <Block width="80%" height={18} style={{ marginBottom: 8 }} />
       <Block width="55%" height={14} style={{ marginBottom: 24 }} />
       {[100, 92, 96, 70].map((width, index) => <Block key={index} width={`${width}%`} height={14} style={{ marginBottom: 10 }} />)}
+    </div>
     </div>
   </Status>
 }

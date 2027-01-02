@@ -682,6 +682,10 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
   .app-shell:has(> [data-desktop-wide]) .chat-main { --chat-w: min(840px, calc(100% - 48px)); max-width: var(--chat-w); margin-inline: auto; }
   .app-shell:has(> [data-desktop-wide]) [data-chat-width='wide'] .chat-main { --chat-w: min(1120px, calc(100% - 48px)); }
   .app-shell:has(> [data-desktop-wide]) .character-detail-theme { max-width: 960px; margin-inline: auto; }
+  /* 1/3 사용자: 작품 소개도 사이드바 옆 공백을 홈과 같게(24px) — 본문은 홈과 같은 1560 까지 넓어지고, 표지는 540 에서 멈춰 큰 모니터에서 화면보다 커지지 않는다. 기록관·만들기 미리보기는 그대로. */
+  .app-shell:has(> [data-desktop-wide]) .page--immersive.character-detail-theme:has(.detail-top) { --gutter: 24px; max-width: 1560px; }
+  .page--immersive.character-detail-theme .detail-top { grid-template-columns: minmax(0, min(46%, 540px)) minmax(0, 1fr); }
+  .app-shell .page--immersive.character-detail-theme :is(.intro-photo, .intro-photo-veil) { max-width: 744px; } /* 대화방에서 보이는 크기 — 본문이 넓어져 화면보다 커지던 것 */
 }
 
 /* 11/5 상세 정보 더 보기 버튼: 기본 삼각형 숨김 */
