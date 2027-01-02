@@ -161,7 +161,7 @@ export const TABS: Array<{ key: CreateTab; label: string }> = [
   { key: 'voice', label: msg('목소리') },
   // 12/8 사용자: 기록관·대화방 화면은 고급에서 빼서 따로.
   { key: 'archive', label: msg('기록관') },
-  { key: 'screens', label: msg('대화방 화면') },
+  { key: 'screens', label: msg('대화방 화면(JSX)') },
   { key: 'settings', label: msg('등록') },
   { key: 'advanced', label: msg('고급') },
   { key: 'preview', label: msg('미리보기') },
@@ -232,7 +232,7 @@ export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, 
             return (
               <button key={x.key} type="button" role="tab" className={x.key === 'preview' ? 'create-preview-tab' : undefined} aria-selected={active} aria-controls={`panel-${x.key}`} onClick={() => onTab(x.key)}
                 style={{
-                  position: 'relative', flex: '0 0 25cqi', padding: '12px 6px', background: 'transparent', border: 0, cursor: 'pointer',
+                  position: 'relative', flex: '0 0 25cqi', minWidth: 'max-content', padding: '12px 6px', background: 'transparent', border: 0, cursor: 'pointer',
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
                   fontSize: 'var(--tab-font, var(--font-body-size))', fontWeight: active ? 'var(--tab-weight, var(--weight-medium))' : 'var(--tab-weight, var(--weight-regular))',
                   color: active ? 'var(--color-text-primary)' : 'var(--tab-inactive, var(--color-text-secondary))',
