@@ -13,8 +13,9 @@ import { takeUserQuota } from '@/lib/usage/user-quota'
 const DAILY_PER_OWNER = 6
 /** 만들지 못한 작품(거절·장애·하루 한도)은 대화방을 열 때마다 다시 부르지 않는다. 작성자가 저장하면 바로 다시 해 본다. */
 const RETRY_MS = 6 * 3_600_000
-// ponytail: 프로세스 메모리(운영은 맥 한 대). 서버가 여러 대가 되면 characters 에 시도 시각 칸을 둔다.
-const running = new Set<string>(), heldAt = new Map<string, number>()
+// 서버 액션·화면·API 는 서로 다른 묶음이라 모듈 변수는 묶음마다 따로 생긴다 — 1/2 운영에서 대화방을 열자 저장 액션·대화 화면·API 가 같은 요약을 세 번 불렀다.
+// 프로세스 전체가 같이 보는 자리(globalThis)에 둔다. ponytail: 프로세스 메모리(운영은 맥 한 대) — 서버가 여러 대가 되면 characters 에 시도 시각 칸을 둔다.
+const { running, heldAt } = ((globalThis as { __miroSettingDigest?: { running: Set<string>; heldAt: Map<string, number> } }).__miroSettingDigest ??= { running: new Set(), heldAt: new Map() })
 
 /**
  * 긴 비밀설정(12,000자 초과)의 핵심 요약을 만든다(engine setting-digest). 지금 글로 만든 요약이 이미 있으면 모델을 부르지 않는다.
