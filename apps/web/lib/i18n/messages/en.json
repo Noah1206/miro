@@ -3626,5 +3626,15 @@
   "표정 이름": "Expression name",
   "화면 {n}개를 넣었어요.": "Added {n} screen(s).",
   "“또 길 잃었구나.\n여기 오는 사람은 다 그래.”": "“Lost again, aren't you?\nEveryone who comes here is.”",
-  "로그인하면 바로 답장할 수 있어요": "Log in to reply right away"
+  "로그인하면 바로 답장할 수 있어요": "Log in to reply right away",
+  "추천": "Recommended",
+  "결제하기": "Pay",
+  "{n}원 결제하기": "Pay ₩{n}",
+  "결제하면 바로 알파가 지갑에 들어와요(배송·교환 없음).": "Alpha is added to your wallet right after payment (no shipping or exchange).",
+  "베타는 음성 모드 전용이에요. 음성을 켜 둔 1분마다 1분씩 줄어요.": "Beta is only for voice mode. It goes down by 1 minute for every minute voice mode stays on.",
+  "결제하면 바로 베타가 들어와요(배송·교환 없음).": "Beta is added right after payment (no shipping or exchange).",
+  "충전한 날부터 7일 안에는 쓰지 않은 베타를 환불받을 수 있어요. 이미 쓴 베타는 환불되지 않아요.": "Within 7 days of topping up, unused Beta can be refunded. Beta already used cannot be refunded.",
+  "환불 정책 및 알파 이용 안내": "Refunds and how Alpha works",
+  "환불 정책 및 베타 이용 안내": "Refunds and how Beta works",
+  "동의에 체크하면 결제할 수 있어요": "Check the consent box to pay"
 }

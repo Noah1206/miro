@@ -64,6 +64,9 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
   const purchase = useRef<{ productId: string; requestId: string; paymentId?: string } | null>(null)
   const depositRequest=useRef<{orderId:string;requestId:string}|null>(null)
   const settledSeen = useRef<string | null>(null)
+  // 1/3 결제하기는 시트 아래에 붙어 있어, 위에 뜨는 오류 안내가 스크롤 밖이면 눌러도 아무 일이 없는 것처럼 보인다.
+  const alert = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (error) alert.current?.scrollIntoView({ block: 'nearest' }) }, [error])
 
   // 11/26 사용자: 닫으면 고른 금액(입금 확인 요청 전 주문)을 풀어서, 다시 충전을 누르면 금액부터 고르게 한다.
   const live_ = useRef({ order: wallet?.order, sync }); live_.current = { order: wallet?.order, sync }
@@ -300,7 +303,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
     {/* 잔액 부족은 제목을 아이콘과 함께 본문 가운데에 그린다 — 시트 머리에는 닫기만 남는다. */}
     <Sheet open={open} onClose={cancel} title={insufficient ? undefined : t('충전')} label={insufficient ? t('알파가 부족해요') : undefined}>
       <div className={styles.stack} data-pay-state={state}>
-        {error && <Notice tone="danger" role="alert">{t(error)}</Notice>}
+        {error && <div ref={alert}><Notice tone="danger" role="alert">{t(error)}</Notice></div>}
         {state === 'failed' && pending.current && <Button onClick={() => void retryAction()}>{t('다시 확인하기')}</Button>}
         {insufficient ? <div className={styles.stack} data-balance-required={needed?.cost}>
           {/* 세로 리듬: 아이콘–제목 12, 제목–버튼 24, 버튼–버튼 8, 아래 여백은 시트의 24. */}
@@ -339,7 +342,7 @@ export function WalletProvider({ children, userId = null }: { children: ReactNod
         </> : <>
           {wallet && !wallet.account && !wallet.card && <Notice>{t('지금은 충전을 받지 않고 있어요.')}</Notice>}
           {(wallet?.account || wallet?.card) && <RechargeCatalog key={preferBank ? 'bank' : 'card'} preferBank={preferBank && !!wallet.account} beta={wallet.beta ?? null} betaFirst={beta} available={wallet.available} products={wallet.products} card={wallet.card ?? null} bank={!!wallet.account}
-            onPick={(id: string, pay: PayChoice) => void (pay.method === 'card' ? cardCheckout(id, pay.buyer) : checkout(id))} onClose={cancel} busy={state === 'loading'} picking={state === 'loading' ? selected : null} minor={!!wallet.minor} />}
+            onPick={(id: string, pay: PayChoice) => void (pay.method === 'card' ? cardCheckout(id, pay.buyer) : checkout(id))} busy={state === 'loading'} picking={state === 'loading' ? selected : null} minor={!!wallet.minor} />}
           {!wallet && <Button onClick={() => void refresh()} status={checking ? 'loading' : 'idle'} full>{t('잔액 다시 불러오기')}</Button>}
         </>}
       </div>
