@@ -214,7 +214,7 @@ export function createAI(opts: { mock: (req: GenerationRequest) => unknown; cont
 /**
  * 12/7 사용자: 추천 답변은 Groq(무료 요금제, GROQ_API_KEY) — 모델 MIRO_SUGGEST_MODEL(기본 qwen/qwen3.8-27b 생각 끔, 실측 1~2초).
  * 12/7 gpt-oss-120b → Qwen: gpt-oss 는 언베일 방에서 빈 후보·장면 끊기("그만하고 싶어")를 냈다, Qwen 생각 끔은 같은 방 4/4.
- * 키가 없으면 null — 부르는 쪽이 예전 보조 모델로 간다. 무료라 원가는 0 으로 적는다(유료 요금제로 바꾸면 값을 넣는다).
+ * 키가 없으면 null — 부르는 쪽은 실패로 알린다(1/2: 유료 모델로 넘기지 않는다). 무료라 원가는 0 으로 적는다(유료 요금제로 바꾸면 값을 넣는다).
  */
 export function createSuggestAI(context?: AIContext): AIOrchestrator | null {
   const key = process.env.GROQ_API_KEY
