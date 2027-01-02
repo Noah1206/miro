@@ -328,6 +328,13 @@ describe('call mode context', () => {
     expect(cached).toContain('1) 옥상에서 마주친다.')
     expect(cached).toContain('- 별을 뒤집는다: 함께 떠난다.')
     expect(c.approxTokens).toBeLessThanOrEqual(POLICY.context.maxTokens)
+    // 1/2 핵심 요약이 있으면 글 앞쪽 대신 요약이 캐시되는 앞부분에 실리고, 엔진 구획은 그대로 실린다
+    const withDigest = buildContext(snapshot({ character: { ...base.character, personality: { ...base.character.personality, secret, secretDigest: '- 서연은 복숭아를 못 먹는다.' } }, userInput: '안녕' }), 1, false, 'scene', true)
+    const head = withDigest.system.slice(0, withDigest.cachePrefix)
+    expect(head).toContain('- 서연은 복숭아를 못 먹는다.')
+    expect(head).toContain('- 별을 뒤집는다: 함께 떠난다.')
+    expect(head).not.toContain('서연은 차갑다.')
+    expect(withDigest.approxTokens).toBeLessThan(c.approxTokens)
   })
 
   it('a larger ECHO context still respects the token budget', () => {

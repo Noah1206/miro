@@ -24,6 +24,7 @@ import { captureAgencyRevision, pinAgencyRevision, scheduleAgencyCompilation } f
 import { inWrittenOrder } from '@/lib/simulation/commit'
 import { selectableEnsemble, selectableVoice } from '@/lib/voice'
 import { scheduleRelationshipProfile } from '@/lib/relationship-profile'
+import { scheduleSettingDigest } from '@/lib/setting-digest'
 import { scheduleVoiceCast } from '@/lib/voice-cast'
 import { keepVersion } from '@/lib/character-versions'
 import { createRoleplaySession } from '@/lib/simulation/start'
@@ -119,6 +120,7 @@ export async function saveCharacter(form: FormData): Promise<string> {
   // 관계 성격표는 저장 뒤에 성격 설명에서 만든다 — 편집기에서 확인하고 고친다(설정이 그대로면 모델을 부르지 않는다).
   // 12/26 초안은 대화방을 열 때 만든다(openDraftRoom) — 대화하지 않을 초안을 임시저장할 때마다 AI 를 불렀다.
   if (!result.duplicate && p.publish) await scheduleRelationshipProfile(result.characterId, user.id)
+  if (!result.duplicate && p.publish) await scheduleSettingDigest(result.characterId, true)   // 1/2 긴 비밀설정의 핵심 요약(12,000자 이하면 아무것도 안 한다)
   if (!result.duplicate && p.publish) await scheduleVoiceCast(result.characterId, user.id)   // 11/10 등장인물 목소리 칸
   if (!result.duplicate && p.publish) void noteCarbonPass(user.id, result.characterId, p.character.name)
 
@@ -145,7 +147,7 @@ export async function openDraftRoom(characterId: string): Promise<{ href: string
   try {
     const room = await createRoleplaySession(user.id, characterId, { unveil: false })
     // 방이 처음 열릴 때 미뤄 둔 성격표·목소리 배정을 한다. 이미 있던 방이면 저장할 때 했다(edit/actions updateCharacter).
-    if (room.created) { await scheduleRelationshipProfile(characterId, user.id); await scheduleVoiceCast(characterId, user.id) }
+    if (room.created) { await scheduleRelationshipProfile(characterId, user.id); await scheduleVoiceCast(characterId, user.id); await scheduleSettingDigest(characterId, true) }
     return { href: `/chat/${room.sessionId}` }
   }
   catch { return { error: msg('임시저장은 됐는데 대화방을 열지 못했어요. 다시 눌러 주세요.') } }

@@ -8,6 +8,8 @@ import type { LoreEntry } from './lore'
 export const SETTING_LIMITS = { secret: 120_000, world: 120_000 } as const
 export const AI_SETTING = {
   secret: { whole: 12_000, head: 6_000, pick: 5_000, lean: 1_500 },
+  /** 1/2 긴 비밀설정의 '핵심 요약'(저장 뒤 AI 가 한 번 만든다, engine setting-digest) 글자 상한 — 앞부분 자리(head) 안에 든다. */
+  secretDigest: 4_000,
   world: { whole: 5_000, head: 1_500, pick: 3_500, lean: 1_000 },
   lore: { whole: 3_000, head: 600, pick: 2_400, lean: 1_400 },
   /** 한 턴에 싣는 설정집 글자 합. lean = 예산이 모자랄 때. */
@@ -74,12 +76,13 @@ function pinnedSpans(text: string): Array<[number, number]> {
 /**
  * 긴 설정을 늘 싣는 글(head)과 대화에 맞춰 고를 글(rest)로 나눈다. head 는 대화와 무관하게 늘 같다(지시문 캐시).
  * pins: 엔진 구획을 먼저 싣고(앞부분 자리의 2/3 까지 — 짧은 구획은 통째로, 남는 자리를 긴 구획이 나눠 쓴다) 남는 자리에 글 앞쪽을 싣는다. 합은 max 그대로.
+ * digest: 글 앞쪽 대신 핵심 요약을 싣는다 — 이때는 글 전체(엔진 구획 빼고)가 골라 실을 후보다.
  */
-function longHead(text: string, max: number, pins: boolean): { head: string; rest: string } {
+function longHead(text: string, max: number, pins: boolean, digest?: string | null): { head: string; rest: string } {
   // 제목만 남고 본문이 잘린 줄은 떼어 rest 로 — 고른 문단이 그 제목을 달고 나온다.
   const front = (body: string, room: number) => settingHead(body, room).replace(/\n[ \t]*(\[[^\]\n]*\]|#{1,6}\s[^\n]*|【[^】\n]*】)[ \t]*$/, '').trimEnd()
   const spans = pins ? pinnedSpans(text) : []
-  if (!spans.length) { const head = front(text, max); return { head, rest: text.slice(head.length) } }
+  if (!spans.length) { const head = digest ? settingHead(digest, max) : front(text, max); return { head, rest: digest ? text : text.slice(head.length) } }
   const sections = spans.map(([from, to]) => text.slice(from, to).trimEnd())
   let room = Math.floor(max * PIN_SHARE)
   const kept = sections.map(() => '')
@@ -89,10 +92,10 @@ function longHead(text: string, max: number, pins: boolean): { head: string; res
   })
   const body = spans.reduceRight((t, [from, to]) => t.slice(0, from) + t.slice(to), text)
   const used = kept.reduce((n, k) => n + k.length + 2, 0)
-  const head = front(body, max - used)
+  const head = digest ? settingHead(digest, max - used) : front(body, max - used)
   return {
     head: [head, ...kept].filter(Boolean).join('\n\n'),
-    rest: [body.slice(head.length), ...sections.map((s, i) => s.slice(kept[i]!.length))].filter(s => s.trim()).join('\n\n'),
+    rest: [digest ? body : body.slice(head.length), ...sections.map((s, i) => s.slice(kept[i]!.length))].filter(s => s.trim()).join('\n\n'),
   }
 }
 
@@ -121,11 +124,11 @@ export function settingPick(rest: string, query: string, max: number): string {
   }).join('\n\n')
 }
 
-/** 한 칸을 이번 턴에 실을 글로 — whole 이하면 글 그대로(pick 은 빈 글). */
-export function turnSetting(text: string, kind: 'secret' | 'world' | 'lore', query: string, lean = false): { head: string; pick: string } {
+/** 한 칸을 이번 턴에 실을 글로 — whole 이하면 글 그대로(pick 은 빈 글). digest: 지금 글로 만든 핵심 요약이 있으면 앞부분 대신 싣는다(비밀설정). */
+export function turnSetting(text: string, kind: 'secret' | 'world' | 'lore', query: string, lean = false, digest?: string | null): { head: string; pick: string } {
   const a = AI_SETTING[kind]
   if (text.length <= a.whole) return { head: text, pick: '' }
-  const { head, rest } = longHead(text, a.head, kind === 'secret')
+  const { head, rest } = longHead(text, a.head, kind === 'secret', kind === 'secret' ? digest : null)
   return { head, pick: settingPick(rest, query, lean ? a.lean : a.pick) }
 }
 

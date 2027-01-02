@@ -66,6 +66,8 @@ export type CharacterCore = {
     personality: string
     /** 비공개 설정 — 유저에게 직접 밝히지 않고 행동으로만 드러나는 속마음·사정·규칙. 화면에 보이지 않는다. */
     secret?: string | null
+    /** 1/2 긴 비공개 설정(12,000자 초과)의 핵심 요약 — 지금 글로 만든 것일 때만 실린다. 엔진이 글 앞부분 대신 늘 싣는다. */
+    secretDigest?: string | null
     values: string | null
     speechStyle: string | null
     userNickname: string | null

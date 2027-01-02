@@ -10,6 +10,7 @@ import { deleteCharacter, listVersions, readVersion, updateCharacterForm } from 
 import { creatorKeyOf, creatorOf } from '@/lib/creators'
 import { isMinor } from '@/lib/payments/minor'
 import { profileStatus } from '@/lib/relationship-profile'
+import { freshSettingDigest } from '@miro/engine'
 import { siteUrl } from '@/lib/work-site'
 import { isUuid } from '@/lib/uuid'
 
@@ -32,7 +33,7 @@ export default async function EditCharacter({ params, searchParams }: { params: 
     name: c.name, title: c.tagline ?? '', worldSetting: world?.worldSetting ?? '', worldLocation: world?.location ?? '',
     age: c.age ?? '', mbti: c.mbti ?? '', nationality: c.nationality ?? '', occupation: c.occupation ?? '',
     // 12/26 공식 작품(slug 있음)의 비공개 설정은 시드가 넣은 긴 글이라 여기서 고치지 않는다 — undefined 면 칸이 없고 저장된 값이 남는다.
-    personality: c.personality, secret: c.slug ? undefined : c.secret ?? '', hobbies: c.hobbies, dislikes: c.dislikes,
+    personality: c.personality, secret: c.slug ? undefined : c.secret ?? '', secretDigest: c.slug ? undefined : freshSettingDigest(c.secret, c.secretDigest, c.secretDigestHash) ?? undefined, hobbies: c.hobbies, dislikes: c.dislikes,
     mood: genreValues(world?.genre ?? null),
     jealousy: c.jealousy, initiative: c.initiative, emotionalExpression: c.emotionalExpression,
     gender: visual?.bodyProfile?.gender ?? 'male', build: visual?.bodyProfile?.build ?? 'average', voiceId: c.voiceId ?? '', ensembleVoices: c.ensembleVoices ?? {}, ensemblePhotos: c.ensemblePhotos ?? {}, ensembleCast: c.ensembleCast ?? [],

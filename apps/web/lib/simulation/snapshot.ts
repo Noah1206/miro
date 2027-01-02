@@ -4,6 +4,8 @@ import { homeUnveilEnabled } from '@/lib/home-mode'
 import { characterCanSeeMessage } from '@/lib/messenger/inbox'
 import { sceneOpening } from '@/lib/intro-dialogue'
 import { characterContext, conversationContext } from './character-context'
+import { needsSettingDigest } from '@miro/engine'
+import { scheduleSettingDigest } from '@/lib/setting-digest'
 import { memoryRetriever } from '@/lib/ai/memory'
 import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
 import {
@@ -155,6 +157,8 @@ export async function loadSession(
 
   const c = row.character
   const character = characterContext(c, visual[0], true)
+  // 1/2 긴 비밀설정인데 지금 글로 만든 요약이 없으면 응답 뒤에 만든다(저장 때 실패했거나 이 기능 전에 저장된 작품). 이번 턴은 예전처럼 앞부분을 싣는다.
+  if (!c.slug && needsSettingDigest(c.secret) && !character.personality.secretDigest) void scheduleSettingDigest(c.id).catch(() => undefined)
   // 기본이 아닌 시작 상황으로 연 방은 그 장면의 첫 장면 설명을 쓴다(10/6).
   const opening = sceneOpening(officialIntro(c, c.sampleDialogue), row.session.openingScene)?.context
   if (opening) character.worldRole.startingContext = opening

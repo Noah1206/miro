@@ -51,6 +51,24 @@ describe('1/1 아주 긴 설정', () => {
     const cutAtTitle = turnSetting(`${'가'.repeat(5990)}\n[뒤 구획]\n${'나. '.repeat(3000)}`, 'secret', '')
     expect(cutAtTitle.head).toBe('가'.repeat(5990))
   })
+  it('1/2 핵심 요약이 있으면 글 앞부분 대신 요약을 늘 싣고, 글 전체에서 대화에 맞는 문단을 고른다', () => {
+    const endings = '[결말 갈래]\n- 별을 뒤집는다: 함께 떠난다.'
+    const text = `[상세 설정]\n서연은 차갑다. 은빛 회중시계를 늘 쥐고 있다.\n\n${filler(400)}\n\n${endings}\n\n[결말 이후 일상]\n${filler(50)}`
+    const digest = '- 서연은 복숭아를 못 먹는다.\n- 열 살 때 화재로 부모를 잃었다.'
+    const { head, pick } = turnSetting(text, 'secret', '그 회중시계는 뭐야?', false, digest)
+    expect(head).toBe(`${digest}\n\n${endings}`)                 // 요약 + 엔진 구획, 글 앞쪽은 싣지 않는다
+    expect(pick).toContain('은빛 회중시계를 늘 쥐고 있다.')           // 앞쪽 문단도 이제 고를 후보다
+    expect(turnSetting(text, 'secret', '', true, digest).head).toBe(head)
+    expect(turnSetting(text, 'secret', '', false, null).head.startsWith('[상세 설정]\n서연은 차갑다.')).toBe(true)   // 요약이 없으면 예전대로
+    // 요약이 길어도 앞부분 자리를 넘지 않고, 엔진 구획이 먼저 자리를 잡는다
+    const long = turnSetting(text, 'secret', '', false, Array.from({ length: 400 }, (_, i) => `- 사실 ${i}번은 이렇다.`).join('\n'))
+    expect(long.head.length).toBeLessThanOrEqual(AI_SETTING.secret.head)
+    expect(long.head.endsWith(endings)).toBe(true)
+    expect(long.head.startsWith('- 사실 0번은 이렇다.')).toBe(true)
+    // 짧은 글·다른 칸에는 요약을 쓰지 않는다
+    expect(turnSetting('짧은 설정', 'secret', '', false, digest)).toEqual({ head: '짧은 설정', pick: '' })
+    expect(turnSetting(text, 'world', '', false, digest).head).not.toContain('복숭아')
+  })
   it('12만 자에서도 빠르다', () => {
     const text = filler(3200).slice(0, 120_000), query = filler(40).slice(0, 4000), t0 = performance.now()
     turnSetting(text, 'secret', query)

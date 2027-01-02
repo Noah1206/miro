@@ -221,6 +221,9 @@ export const characters = pgTable('characters', {
    * 상세 화면에는 절대 보이지 않는다(personality 는 공개 소개다). 공식 캐릭터는 시드가, 제작자는 편집기가 채운다.
    */
   secret: text('secret'),
+  /** 1/2 긴 비공개 설정(12,000자 초과)의 핵심 요약과 그 요약을 만든 글의 지문(engine setting-digest). 지문이 지금 글과 다르면 쓰지 않는다. 비공개 설정과 같이 화면에 내보내지 않는다(작성자 편집기만). */
+  secretDigest: text('secret_digest'),
+  secretDigestHash: text('secret_digest_hash'),
   values: text('values'),
   speechStyle: text('speech_style'),
   userNickname: text('user_nickname'),

@@ -1141,7 +1141,7 @@ function buildSystem(
     c.identity.mbti ? `MBTI (작성자의 참고 설정): ${c.identity.mbti}` : null,
     `성격: ${c.personality.personality}`,
     c.personality.secret
-      ? `비공개 설정 (유저는 모른다 — 설명하거나 고백하듯 밝히지 말고, 행동·말투·망설임으로만 드러낸다): ${turnSetting(c.personality.secret, "secret", "").head}`
+      ? `비공개 설정 (유저는 모른다 — 설명하거나 고백하듯 밝히지 말고, 행동·말투·망설임으로만 드러낸다): ${turnSetting(c.personality.secret, "secret", "", false, c.personality.secretDigest).head}`
       : null,
     // 10/18: 비공개 설정의 [이야기 흐름] 은 숨길 속마음이 아니라 캐릭터가 일으킬 사건 목록이다 — 유저가 매번 판을 깔지 않아도 이야기가 움직이게.
     // 11/4 사용자: 유저가 원하는 만큼 끝까지, 원하는 방향으로 — 사건은 유저가 머뭇거릴 때 쓰는 재료로 내리고, 이야기를 닫지 않는다.
@@ -1385,7 +1385,7 @@ function buildPrompt(
     if (world.pick) parts.push("(세계관 가운데 지금 장면과 가까운 부분)", world.pick);
   }
   // 1/1 아주 긴 비밀설정 — 앞부분은 지시문(캐시)에 있고, 나머지는 지금 대화에 가까운 문단만 턴마다 고른다.
-  const hidden = turnSetting(s.character.personality.secret ?? "", "secret", query, lean);
+  const hidden = turnSetting(s.character.personality.secret ?? "", "secret", query, lean, s.character.personality.secretDigest);
   if (hidden.pick)
     parts.push(
       "",

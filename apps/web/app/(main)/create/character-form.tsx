@@ -65,6 +65,8 @@ export type FormInitial = {
   intimacy?: string
   /** 12/26 비밀설정(characters.secret). undefined 면 칸을 그리지 않는다(공식 작품). */
   secret?: string | undefined
+  /** 1/2 긴 비밀설정의 핵심 요약(지금 글로 만든 것만, 읽기 전용) — AI 가 글 앞부분 대신 늘 읽는 글을 작성자가 확인한다. */
+  secretDigest?: string | undefined
   eyes: string; nose: string; jaw: string; skin: string; distinctive: string
   hairColor: string; hairLength: string; hairStyle: string; expression: string; styleTags: string[]
   stage: string; trust: number; attraction: number; emotionalDistance: number; attachment: number; protectiveness: number; relJealousy: number
@@ -603,9 +605,10 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
                       <ControlledArea name="characterIntro" label={t('캐릭터 소개')} value={intro} onChange={setIntro} max={10040} rows={6} />
                     </LabeledField>
                     {/* 12/26 사용자 승인: 소개는 작품 페이지에 공개되므로 숨길 글은 여기에. AI 에는 '유저는 모른다'는 지시와 함께 실린다(engine context.ts). */}
-                    {i.secret !== undefined && <div><LabeledField label={t('비밀설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요. 12,000자를 넘으면 AI는 앞부분과 지금 대화에 가까운 부분만 읽어요.')}>
+                    {i.secret !== undefined && <div><LabeledField label={t('비밀설정')} hint={t('작품 페이지에는 안 보여요. 비밀, 속마음, 숨은 사연을 적어 주세요. 12,000자를 넘으면 AI가 핵심을 간추려 늘 읽고, 나머지는 지금 대화에 가까운 부분을 골라 읽어요.')}>
                       <CountedTextArea name="secret" ariaLabel={t('비밀설정')} max={SECRET_LIMIT} rows={4} defaultValue={i.secret} placeholder={t('예) 사실은 당신을 3년 전부터 알고 있었다. 들키면 말을 돌린다.')} />
-                    </LabeledField></div>}
+                    </LabeledField>
+                    {i.secretDigest && <More label={t('AI가 항상 읽는 요약 보기')}><p style={{ whiteSpace: 'pre-wrap', margin: '0 4px 8px', fontSize: 13, lineHeight: 1.7, color: 'var(--color-text-secondary)' }}>{i.secretDigest}</p></More>}</div>}
                     {/* 11/20 사용자: 반응 성향은 화면에서 뺐다 — 저장된 값은 숨은 칸으로 그대로 보낸다. */}
                     {experienceType === 'reality' && <div hidden><ReactionTraits initial={i} /></div>}
                   </div>
