@@ -10,6 +10,11 @@ import { dropImageCodes } from '@/lib/image-codes'
 const DIGEST_NOTE = '(아래는 긴 설정을 간추린 핵심이다. 자세한 원문은 관련된 장면에서 따로 제공된다.)'
 const OPEN_PARTS = '(작품 페이지에 싣지 않은 설정이다. 이 가운데 외모·직업·말투·관계처럼 만나면 아는 것은 평소대로 드러내고, 비밀·속마음·숨은 사연으로 적힌 것만 숨긴다.)'
 
+function uiOf(list: typeof characters.$inferSelect['uiComponents'] | null): { ui?: CharacterCore['worldRole']['ui'] } {
+  const shown = (list ?? []).filter(u => u.kind === 'jsx' && u.tag && u.when && u.when !== 'button')
+  return shown.length ? { ui: { names: shown.map(u => u.tag!), tags: shown.flatMap(u => u.when === 'always' || u.when === 'keyword' ? [{ tag: u.tag!, when: u.when, keywords: u.keywords ?? [], guide: u.guide ?? '', props: u.props ?? [] }] : []) } } : {}
+}
+
 /** One authored identity projection for reply and proactive paths. No inferred demographic traits. */
 export function characterContext(
   c: typeof characters.$inferSelect,
@@ -43,6 +48,8 @@ export function characterContext(
       ...(c.rules?.trim() ? { rules: c.rules } : {}),
       ...(c.promptStyle === 'strict' || c.promptStyle === 'core' ? { promptStyle: c.promptStyle } : {}),
       ...(c.promptTemplate === 'roleplay' || c.promptTemplate === 'simulation' || c.promptTemplate === 'custom' ? { promptTemplate: c.promptTemplate } : {}),
+      // 1/2 답 안에 그리는 화면 — 대화 턴에만(문자·성격 규칙 정리에는 싣지 않는다).
+      ...(full ? uiOf(c.uiComponents) : {}),
       // 11/18 상황별 사진은 답을 쓰는 AI 가 직접 고른다(바베챗식) — 설명(없으면 키워드)과 언베일 전용 여부만, 주소는 싣지 않는다.
       ...(c.situationImages?.length ? { situationImages: c.situationImages.map(e => ({ situation: (e.situation || e.keywords.join(', ') || (e.tags ?? []).join(', ')).slice(0, 120), ...(e.adult ? { adult: true } : {}), ...(e.tags?.length ? { tags: e.tags } : {}), ...(e.outfit ? { outfit: e.outfit } : {}) })) } : {}),
     },
@@ -62,7 +69,7 @@ export function conversationContext(rows: Array<typeof messages.$inferSelect>, t
   // 1/1 긴 인트로(turnIndex < 0)는 AI 가 읽을 만큼만.
   return clipIntro(rows.filter(m => m.role !== 'system' && !m.hiddenAt), m => m.turnIndex < 0 && m.kind === 'text').map(m => {
     const blocks = m.blocks.filter((b): b is { type: string; speaker?: string | null; text: string } =>
-      ['dialogue', 'action', 'narrative', 'npc', 'world', 'thought'].includes(String(b.type)) && typeof b.text === 'string')
+      ['dialogue', 'action', 'narrative', 'npc', 'world', 'thought', 'component'].includes(String(b.type)) && typeof b.text === 'string')
     const speaker = blocks.find(b => b.type === 'npc' && typeof b.speaker === 'string')?.speaker
     return {
       id: m.id, role: m.role as RecentMessage['role'], kind: m.kind,

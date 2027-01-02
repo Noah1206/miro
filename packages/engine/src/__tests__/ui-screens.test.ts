@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { buildContext } from '../context'
+import { renderBlocks } from '../orchestrator'
+import { blockStream, type StreamBlock } from '../stream-blocks'
+import { allowedBlocks } from '../validator'
+import { snapshot } from './fixtures'
+
+const ui = { names: ['StatusCard', 'Phone', 'Old'], tags: [
+  { tag: 'StatusCard', when: 'always' as const, keywords: [], guide: '전투가 끝나면\n보여 준다', props: [{ name: 'hp', type: 'number', def: '80', desc: '지금 체력' }] },
+  { tag: 'Phone', when: 'keyword' as const, keywords: ['!폰', '문자함'], guide: '', props: [{ name: 'items', type: 'list', def: '[]' }] }] }
+const withUi = (over = {}) => { const s = snapshot(); return snapshot({ character: { ...s.character, worldRole: { ...s.character.worldRole, ui } }, ...over }) }
+const b = (type: string, text: string, more = {}) => ({ type, speaker: type === 'dialogue' ? snapshot().character.identity.name : null, text, ...more }) as StreamBlock
+const brief = (bs: StreamBlock[]) => bs.map(x => `${x.type}:${x.text}`)
+
+describe('1/2 답 안에 그리는 화면', () => {
+  it('항상 쓰는 화면은 캐시되는 지시문에, 키워드 화면은 유저가 부른 턴에만 이번 턴 지시에 실린다', () => {
+    const c = buildContext(withUi({ userInput: '안녕' }), 1, false, 'scene', true), cached = c.system.slice(0, c.cachePrefix)
+    expect(cached).toContain('<StatusCard> — 쓰는 때: 전투가 끝나면 보여 준다')
+    expect(cached).toContain('{"type":"narrative","speaker":null,"text":"<StatusCard hp={80} />"}')   // 출력 형식 예시에도
+    expect(c.prompt).toContain('· <StatusCard> — 전투가 끝나면 보여 준다')                                   // 이번 턴 지시에 다시
+    expect(cached).toContain('hp=80 (지금 체력)')
+    expect(c.system + c.prompt).not.toContain('<Phone>')
+    const called = buildContext(withUi({ userInput: '나 !폰 좀 볼게' }), 1, false, 'scene', true)
+    expect(called.system.slice(0, called.cachePrefix)).toBe(cached)
+    expect(called.prompt).toContain('{"type":"narrative","speaker":null,"text":"<Phone items={[]} />"}')
+    expect(called.prompt).toContain('"!폰"은 화면을 여는 신호')
+    expect(buildContext(snapshot({ userInput: '!폰' })).system).not.toContain('답 안에 띄우는 화면')
+    expect(buildContext(withUi({ mode: 'messenger', userInput: '!폰' })).system).not.toContain('<StatusCard>')
+  })
+  it('글 속의 태그를 그 자리의 화면 블록으로 떼어 내고, 저장 글에는 싣지 않는다', () => {
+    const out = allowedBlocks([b('narrative', "문이 열렸다. <StatusCard hp={30} /> 그녀가 웃었다.", { photo: 'smile' }), b('dialogue', '왔어? <Nope a={1} />'), b('narrative', '<Old />')], withUi())
+    expect(brief(out)).toEqual(['narrative:문이 열렸다.', 'component:<StatusCard hp={30} />', 'narrative:그녀가 웃었다.', 'dialogue:왔어? <Nope a={1} />', 'component:<Old />'])
+    expect(out.map(x => x.photo)).toEqual([undefined, undefined, 'smile', undefined, undefined])
+    expect(renderBlocks(out)).not.toContain('StatusCard')
+    expect(brief(allowedBlocks([b('narrative', '<StatusCard />'.repeat(9))], withUi()))).toHaveLength(4)
+    // 화면이 없는 작품과 문자에서는 예전 그대로
+    expect(brief(allowedBlocks([b('narrative', 'a <StatusCard />')], snapshot()))).toEqual(['narrative:a <StatusCard />'])
+  })
+  it('지난 답의 화면과 값이 최근 대화에 실려 이어 쓸 수 있다', () => {
+    const c = buildContext(withUi({ recentMessages: [{ role: 'character', content: '문이 열렸다.', blocks: [{ type: 'narrative', text: '문이 열렸다.' }, { type: 'component', text: '<StatusCard hp={30} />' }] }] }))
+    expect(c.prompt).toContain('그때 띄운 화면: <StatusCard hp={30} />')
+  })
+  it('오는 중에는 덜 온 태그가 한 글자도 보이지 않고, 다 오면 그 자리에 뜬다', () => {
+    const json = JSON.stringify({ rp: { blocks: [b('narrative', "문이 열렸다. <StatusCard hp={30} name='아리아' /> 그녀가 천천히 웃었다."), b('dialogue', '왔어?')] } })
+    const seen: string[][] = []
+    const stream = blockStream(withUi(), { onBlocks: bs => seen.push(brief(bs)), onReset: () => {} }), now = Date.now
+    let clock = 1_000_000
+    Date.now = () => (clock += 200)
+    try { for (let n = 1; n <= json.length; n++) stream.onText(json.slice(0, n)) } finally { Date.now = now }
+    for (const bs of seen) for (const x of bs) if (!x.startsWith('component:')) expect(x).not.toMatch(/[<>{}]|StatusCard/)
+    expect(seen.some(bs => bs.length === 3 && bs[1]!.startsWith('component:') && bs[2]!.length < 20)).toBe(true)   // 태그 뒤의 글이 이어서 흘러나온다
+    expect(seen.at(-1)).toEqual(['narrative:문이 열렸다.', "component:<StatusCard hp={30} name='아리아' />", 'narrative:그녀가 천천히 웃었다.', 'dialogue:왔어?'])
+  })
+})

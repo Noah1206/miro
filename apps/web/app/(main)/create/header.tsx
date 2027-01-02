@@ -294,7 +294,7 @@ export function StepNav({ tab, onTab, hidden = [], tryChat, finish }: {
  */
 const SIDEBAR_HINT: Partial<Record<CreateTab, string>> = {
   profile: msg('이름·사진·캐릭터 설정'), intro: msg('인트로·시작 상황·페르소나'), lore: msg('세계관·설정집·상태창'),
-  situations: msg('상황 사진·BGM'), voice: msg('캐릭터마다 목소리 고르기'), archive: msg('세계관 자료·웹사이트'), screens: msg('버튼으로 여는 선택지·지도'), settings: msg('태그·공개·기본값'), advanced: msg('명령어·엔딩'),
+  situations: msg('상황 사진·BGM'), voice: msg('캐릭터마다 목소리 고르기'), archive: msg('세계관 자료·웹사이트'), screens: msg('답 안에 뜨는 상태창·지도'), settings: msg('태그·공개·기본값'), advanced: msg('명령어·엔딩'),
 }
 export function CreateSidebar({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[] }) {
   const t = useT()

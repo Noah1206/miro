@@ -56,7 +56,8 @@ export const RpBlock = z.preprocess(normalizeBlock, z.object({
     const shown = block.text.replace(new RegExp(INLINE_TAG.source, 'gi'), ' ').replace(/\s+/g, ' ').replace(/\s+([.,!?~"”])/g, '$1').trim()
     if (shown) { if (block.type === 'dialogue') block.speech ??= block.text; block.text = shown }
   }
-  return block
+  // 1/2 'component'(답 안의 화면)는 모델이 내는 종류가 아니다 — 글 속의 태그를 검증기(validateBlocks)가 떼어 내 만든다.
+  return block as Omit<typeof block, 'type'> & { type: (typeof RP_BLOCK_TYPES)[number] | 'component' }
 }))
 
 /** 관계는 절대값이 아니라 delta 로만 제안할 수 있다 — AI 가 상태를 덮어쓰지 못하게. */

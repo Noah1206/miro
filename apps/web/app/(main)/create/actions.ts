@@ -19,12 +19,13 @@ import { carbonPassActive } from '@/lib/usage/creator-reward'
 import { noteCarbonPass } from '@/lib/ops/alerts'
 import { takeUserQuota } from '@/lib/usage/user-quota'
 import { BGM_LIMITS, BGM_TYPES } from '@/lib/bgm'
-import { parseCharacterForm, saveErrorOf, stripAdult, type SaveError } from './parse'
+import { normalizeUi, parseCharacterForm, saveErrorOf, stripAdult, type SaveError } from './parse'
 import { captureAgencyRevision, pinAgencyRevision, scheduleAgencyCompilation } from '@/lib/agency/revisions'
 import { inWrittenOrder } from '@/lib/simulation/commit'
 import { selectableEnsemble, selectableVoice } from '@/lib/voice'
 import { scheduleRelationshipProfile } from '@/lib/relationship-profile'
 import { scheduleSettingDigest } from '@/lib/setting-digest'
+import { uiKit, type UiKit } from '@/lib/ui-kit'
 import { scheduleVoiceCast } from '@/lib/voice-cast'
 import { keepVersion } from '@/lib/character-versions'
 import { createRoleplaySession } from '@/lib/simulation/start'
@@ -214,6 +215,17 @@ export async function uploadScreensZip(form: FormData): Promise<{ screens: Array
   if ('error' in r) return { error: msg(r.error) }
   if ('site' in r) return { screens: [{ name: r.title || msg('화면'), kind: 'site', code: await writeSite(r.site, user.id) }] }
   return { screens: r.files, ...(r.skipped ? { skipped: r.skipped } : {}) }
+}
+
+/** 1/2 만들기의 JSX 미리보기 — 코드를 변환만 하고 저장하지 않는다. 그리는 것은 샌드박스 iframe(components/ui-inline). 하루 2,000번(글이 멈출 때마다 한 번). */
+export async function previewScreens(source: string): Promise<UiKit | null> {
+  const user = await requireUser()
+  if (typeof source !== 'string' || source.length > 2_500_000) return null
+  let raw: unknown
+  try { raw = JSON.parse(source) } catch { return null }
+  const list = normalizeUi(raw)
+  if (!list.length || !(await takeUserQuota(user.id, 'ui_preview', [{ ms: 86_400_000, max: 2000 }]))) return null
+  return uiKit(list)
 }
 
 /** 11/19 상황별 BGM 파일 하나 올리기 — 사진과 같은 서버 디스크(공개 읽기). */

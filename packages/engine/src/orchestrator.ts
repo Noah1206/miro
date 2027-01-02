@@ -256,7 +256,7 @@ export async function runTurn(opts: {
 /** Message text as said and seen in the scene. The unspoken inner voice lives only in blocks. */
 export function renderBlocks(blocks: ValidatedTransition['blocks']): string {
   return blocks
-    .filter((b) => b.type !== 'thought')
+    .filter((b) => b.type !== 'thought' && b.type !== 'component')
     .map((b) => (b.type === 'dialogue' || b.type === 'npc'
       ? `${b.speaker}: ${b.text}`
       : b.text))

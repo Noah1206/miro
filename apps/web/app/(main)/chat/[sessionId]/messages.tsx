@@ -26,6 +26,7 @@ import { useT } from '@/lib/i18n/client'
 import { useOpeningPlayback } from './use-opening-playback'
 import { useImmersive } from './immersive'
 import { PhotoButton } from './photo-button'
+import { composeFromUi, UiInline, UiLive, useUiRoom } from '@/components/ui-inline'
 import { endingReady, endingTitle } from '@/lib/novel-ending'
 
 type PhotoProps = { unveil: boolean; bundle: boolean; audience?: 'male' | 'female'; scenes: Array<{ id: string; label: string; unveil: boolean }> }
@@ -215,8 +216,10 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
     }
   }, [follow])
 
+  // 1/2 답 안의 화면은 가장 최근 답에서만 말을 채우고 값을 저장한다.
+  const liveReplyId = displayed.filter(m => (m.role === 'character' || m.role === 'narrator') && m.kind === 'text').at(-1)?.id ?? null
   return (
-    <>
+    <UiLive id={liveReplyId}>
     {stageBg && <div aria-hidden className="chat-stage-bg" style={{ backgroundImage: `url("${stageBg}")` }} />}
     {stageFx && <div aria-hidden className={`chat-fx chat-fx--${stageFx}`}>{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.37) % 6}s`, animationDuration: `${stageFx === 'rain' ? 0.8 + (i % 5) * 0.15 : 6 + (i % 7)}s` }} />)}</div>}
     <div ref={log} role="log" aria-live={opening.playing ? 'off' : 'polite'} aria-relevant="additions" aria-label={t('{name} 대화', { name: characterName })} className={styles.messages}
@@ -301,7 +304,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
         <Button variant="ghost" full onClick={() => setUndoAsk(null)}>{t('취소')}</Button>
       </div>
     </Sheet>, document.body)}
-    </>
+    </UiLive>
   )
 }
 
@@ -368,7 +371,8 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
   const flow = theme === 'miro'
   // 11/22 사용자: 사진끼리 붙어 보이면 안 된다 — 한 덩어리 안에 사진 블록이 여럿이면 덩어리 끝에 몰려 붙었다. 사진이 붙는 블록이 끝나는 자리에서 덩어리를 나눠, 사진이 제 문단 바로 뒤에 온다.
   const photoBlocks = new Set(inline.map(x => x.block))
-  const segments = segmentReply(m.blocks.filter(b => b.type !== 'stage'), m.content, name, cast).flatMap(seg => {
+  const room = useUiRoom()
+  const segments = segmentReply(m.blocks.filter(b => b.type !== 'stage'), m.content, name, cast, room.names).flatMap(seg => {
     const parts: (typeof seg)[] = []
     let cur: typeof seg.paragraphs = []
     seg.paragraphs.forEach((p, k) => {
@@ -437,6 +441,15 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
 
   function segment(seg: (typeof shown)[number], i: number) {
       const hidden = typing && seg.paragraphs[0]!.index > typed
+      if (seg.kind === 'screen') {
+        const p = seg.paragraphs[0]!
+        return <div key={i} hidden={hidden} className={styles.uiScreen}>
+          {!hidden && p.screen && room.kit && <UiInline kit={room.kit} workId={room.workId} status={room.status} tag={p.screen.tag} props={p.screen.props} live={room.liveId === null || room.liveId === m.id}
+            onSend={composeFromUi} onFill={text => composeFromUi(text, true)} onGrow={onGrow} />}
+          {/* 화면은 한 글자씩 칠 것이 없다 — 나타난 뒤 잠깐 보이고 다음 글로. */}
+          {typing && p.index === typed && !(writing && p.index === count - 1) && <NextAfter ms={photoEnds.has(p.index) ? PHOTO_PAUSE_MS : 500} onDone={() => { setTyped(p.index + 1); onGrow?.() }} />}
+        </div>
+      }
       if (flow) {
         // 대사 덩어리의 첫 대사 앞에 '이름 |' — 말풍선이 없으니 누가 말하는지 여기서 보인다.
         const lead = seg.kind === 'bubble' && seg.speaker === name && cast?.length ? cast[0]! : null
@@ -483,6 +496,13 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
         </div>
       )
   }
+}
+
+function NextAfter({ ms, onDone }: { ms: number; onDone: () => void }) {
+  const done = useRef(onDone)
+  done.current = onDone
+  useEffect(() => { const timer = setTimeout(() => done.current(), ms); return () => clearTimeout(timer) }, [ms])
+  return null
 }
 
 function BubbleTime({ m }: { m: Msg }) {

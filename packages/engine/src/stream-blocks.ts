@@ -102,11 +102,12 @@ export function blockStream(snapshot: SimulationSnapshot, stream: TurnStream, op
       // 11/19 쓰는 중인 블록도 붙인다(partial 표시, 화면은 늘어나는 대로 이어 친다). 글이 늘었을 때만, 120ms 에 한 번 — 매 조각마다 전체를 보내지 않게.
       const raw = openBlock(text), open = raw && typeof raw.text === 'string' && raw.text.trim() ? RpBlock.safeParse(raw) : null
       const withOpen = open?.success && keep(open.data) ? allowedBlocks([...parsed, open.data], snapshot) : null
-      const partial = withOpen && withOpen.length === blocks.length + 1 ? { ...withOpen.at(-1)!, partial: true } as StreamBlock : null
-      const len = partial ? partial.text.length : 0, now = Date.now()
+      // 1/2 쓰는 중인 글에 화면 태그가 있으면 블록이 둘 이상으로 나뉜다 — 앞 조각은 다 쓴 것, 마지막 조각만 쓰는 중.
+      const partial = withOpen && withOpen.length > blocks.length ? { ...withOpen.at(-1)!, partial: true } as StreamBlock : null
+      const len = partial ? withOpen!.slice(blocks.length).reduce((n, b) => n + b.text.length, 0) : 0, now = Date.now()
       if (blocks.length > shown || (partial && len > openLen && now - openAt >= 120)) {
         shown = blocks.length; openLen = len; openAt = now
-        stream.onBlocks(partial ? [...blocks, partial] : blocks)
+        stream.onBlocks(partial ? [...withOpen!.slice(0, -1), partial] : blocks)
       }
     },
   }

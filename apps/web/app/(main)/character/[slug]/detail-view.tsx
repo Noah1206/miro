@@ -1,3 +1,4 @@
+import { dropUiTags } from '@miro/domain'
 import type { CharacterEnding } from '@miro/domain'
 import type { CSSProperties, ReactNode } from 'react'
 import { LogoMark } from '@/components/ui'
@@ -54,13 +55,14 @@ export function detailScenes(t: T, c: { sampleDialogue: DialogueEntry[]; startin
   return (scenes.length ? scenes : ['']).map(scene => {
     const opening = sceneOpening(c.sampleDialogue, scene)
     const context = opening?.context ?? c.startingContext
-    const lines = introDialogue(c.sampleDialogue, scene)
+    // 1/2 인트로에 적어 둔 화면 태그(<StatusCard …/>)는 대화방에서만 그린다 — 여기서는 글에서 뺀다.
+    const lines = introDialogue(c.sampleDialogue, scene).map(d => ({ ...d, text: dropUiTags(d.text) }))
     return {
       value: scene,
       briefing: opts.briefing?.(scene) ?? null,
       label: scene || t('처음부터'),
       meta: [opening?.time ?? c.startingTime, opening?.location ?? c.worldLocation].filter(Boolean).join(' | '),
-      context: opts.noContext ? '' : hidden(context) ? veiledLine : me(context),
+      context: opts.noContext ? '' : hidden(context) ? veiledLine : dropUiTags(me(context)),
       lines: lines.filter(d => d.text || d.image).map(d => ({
         role: d.role === 'character' ? 'character' as const : 'narrator' as const,
         text: hidden(d.text) ? veiledLine : d.role === 'narrator' ? me(d.text) : d.text,

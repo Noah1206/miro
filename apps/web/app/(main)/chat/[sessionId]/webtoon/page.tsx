@@ -4,7 +4,7 @@ import type { SfxKind } from '@miro/engine'
 import { pieces, type Tagged } from '@/lib/webtoon-sfx'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { db, messages, characters, roleplaySessions } from '@miro/db'
-import { fillCharacterMacros } from '@miro/domain'
+import { fillCharacterMacros, dropUiTags } from '@miro/domain'
 import { ensembleNames, heroineName } from '@miro/engine'
 import { currentUser } from '@/lib/auth'
 import { sceneMessages } from '@/lib/messenger'
@@ -84,7 +84,7 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
     if (m.role === 'user') { cuts.push({ kind: 'me', who: me, text: m.content }); continue }
     const blocks = blocksOf(m).filter(b => b.type !== 'stage' && !(typeof b.text === 'string' && endingTitle([{ text: b.text }])))
     const used = new Set<Record<string, unknown>>()
-    for (const seg of segmentReply(blocks, m.content, name, cast)) {
+    for (const seg of segmentReply(blocks, blocks.length ? m.content : dropUiTags(m.content), name, cast)) {
       // 사진이 붙는 블록이 끝나는 자리에서 덩어리를 끊고 사진 컷을 넣는다.
       let cur: typeof seg.paragraphs = []
       seg.paragraphs.forEach((p, k) => {
@@ -133,7 +133,7 @@ export default async function WebtoonPage({ params }: { params: Promise<{ sessio
     else if (c.kind === 'scene') items.push({ t: 'scene', text: fill(c.text) })
     else if (c.kind === 'me') speak(c.text, 'say', 'me')
     else if (c.seg.kind === 'narration') c.seg.paragraphs.forEach(p => narrate(p.text, p.block))
-    else {
+    else if (c.seg.kind === 'bubble') {
       const who = named(c.seg.speaker) ? fill(c.seg.speaker) : undefined
       for (const p of c.seg.paragraphs) {
         if (p.kind === 'action') narrate(p.text, p.block)

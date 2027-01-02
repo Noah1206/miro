@@ -1,4 +1,4 @@
-import { SETTING_LIMITS } from '@miro/domain'
+import { SETTING_LIMITS, UI_WHEN, componentShape } from '@miro/domain'
 import type { CastProfile } from '@miro/domain'
 import { parseIntroDialogue } from '@/lib/intro-dialogue'
 import { isStoredImageUrl, normalizeSituationImages } from '@/lib/situation-images'
@@ -376,19 +376,33 @@ export function normalizeArchive(raw: unknown): ArchiveDoc[] {
   return out
 }
 
-/** 12/8 커스텀 화면 — 이름·종류(html|jsx)·코드, 최대 10개, 코드는 100,000자까지. */
+/** 화면 수와 코드 길이. 답 안에 그리는 JSX 는 20만 자, 버튼으로 여는 HTML 은 10만 자. */
+export const UI_LIMITS = { items: 30, jsx: 200_000, html: 100_000, total: 1_500_000, guide: 1000, desc: 200, keywords: 8 } as const
+/** 12/8 커스텀 화면. 1/2 JSX 는 답 안에 그린다 — 태그 이름과 값은 보낸 것을 믿지 않고 코드에서 다시 읽는다(설명만 받는다). */
 export function normalizeUi(raw: unknown): UiComponent[] {
   if (!Array.isArray(raw)) return []
-  return raw.flatMap(r => {
+  let total = 0
+  const once = new Set<string>()
+  return raw.flatMap((r): UiComponent[] => {
     const o = (r ?? {}) as Record<string, unknown>
-    const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '', code = typeof o.code === 'string' ? o.code.slice(0, 100_000) : ''
+    const kind = (['jsx', 'site', 'shared', 'strings'] as const).find(k => k === o.kind) ?? 'html' as const
+    const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '', code = typeof o.code === 'string' ? o.code.slice(0, kind === 'html' ? UI_LIMITS.html : UI_LIMITS.jsx) : ''
+    if (kind === 'site' && !/^[a-z0-9]{12}$/.test(code)) return []
+    if (!code.trim() || (total += code.length) > UI_LIMITS.total) return []
+    if (kind === 'shared' || kind === 'strings') { if (once.has(kind)) return []; once.add(kind); return [{ name: kind, kind, code }] }
+    if (kind === 'jsx') {
+      const shape = componentShape(code)
+      const desc = new Map((Array.isArray(o.props) ? o.props as Array<{ name?: unknown; desc?: unknown }> : []).flatMap(p => (p && typeof p.name === 'string' && typeof p.desc === 'string' && p.desc.trim() ? [[p.name, p.desc.trim().slice(0, UI_LIMITS.desc)] as const] : [])))
+      const when = UI_WHEN.find(w => w === o.when) ?? 'button'
+      const keywords = (Array.isArray(o.keywords) ? o.keywords : []).filter((k): k is string => typeof k === 'string').map(k => k.trim().slice(0, 30)).filter(Boolean).slice(0, UI_LIMITS.keywords)
+      return [{ name: name || shape?.tag || 'JSX', kind, code, when, ...(shape ? { tag: shape.tag, props: shape.props.map(p => ({ ...p, ...(desc.has(p.name) ? { desc: desc.get(p.name)! } : {}) })) } : {}),
+        ...(keywords.length ? { keywords } : {}), ...(typeof o.guide === 'string' && o.guide.trim() ? { guide: o.guide.trim().slice(0, UI_LIMITS.guide) } : {}) }]
+    }
     const t = (o.tpl ?? null) as { type?: unknown; lines?: unknown; image?: unknown } | null
     const tpl: UiComponent['tpl'] | null = t && (t.type === 'choices' || t.type === 'card') && Array.isArray(t.lines) ? { type: t.type as 'choices' | 'card', lines: t.lines.filter((x): x is string => typeof x === 'string').map(x => x.slice(0, 200)).slice(0, 30) }
       : t && t.type === 'image' && typeof t.image === 'string' && isOwnImageUrl(t.image) ? { type: 'image' as const, image: t.image } : null
-    const kind = o.kind === 'jsx' ? 'jsx' as const : o.kind === 'site' ? 'site' as const : 'html' as const
-    if (kind === 'site' && !/^[a-z0-9]{12}$/.test(code)) return []
-    return name && code.trim() ? [{ name, kind, code, ...(tpl ? { tpl } : {}) }] : []
-  }).slice(0, 10)
+    return name ? [{ name, kind, code, ...(tpl ? { tpl } : {}) }] : []
+  }).slice(0, UI_LIMITS.items)
 }
 
 /**

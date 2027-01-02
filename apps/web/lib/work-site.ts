@@ -114,7 +114,7 @@ export function readScreensZip(bytes: Uint8Array): { site: Map<string, Uint8Arra
     const code = new TextDecoder().decode(b)
     if (code.length > 100_000) { big++; return [] }
     const base = c.split('/').pop()!.replace(/\.[^.]+$/, '')
-    return [{ name: base.slice(0, 30), kind: /\.html?$/i.test(c) ? 'html' as const : 'jsx' as const, code }] }).slice(0, 10)
+    return [{ name: base.slice(0, 30), kind: /\.html?$/i.test(c) ? 'html' as const : 'jsx' as const, code }] }).slice(0, 30)
   return files.length ? { files, skipped: big } : { error: big ? 'zip 안의 파일이 너무 커요. 파일 하나에 10만 자(200KB)까지예요. 나눠서 올려 주세요.' : 'zip 안에 index.html 이나 .jsx·.html 파일이 없어요.' }
 }
 

@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   customType, bigint, bigserial, boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
-import type { BaseFace, BodyProfile, HairProfile, CharacterCore, CharacterStat, CharacterEnding, CastProfile, AuthoredDocument, CompiledCharacter, AgencyState, AgencyDecision, ContactBoundary, NarrativeCalendar, UserPersona } from '@miro/domain'
+import type { BaseFace, BodyProfile, HairProfile, CharacterCore, CharacterStat, CharacterEnding, CastProfile, AuthoredDocument, CompiledCharacter, AgencyState, AgencyDecision, ContactBoundary, NarrativeCalendar, UiProp, UiWhen, UserPersona } from '@miro/domain'
 
 /** 12/8 작품 기록관 문서 하나. spoiler = 눌러야 펼쳐진다. image = 올린 그림(우리 저장소 주소만). */
 /** 12/8 시작 상황별 추가값(키 = 시작 설정 이름, '' = 기본 시작). prompt = 그 방에서만 매 턴 붙는 보조 지시, guide = 플레이 가이드, replies = 추천 첫 답변. */
@@ -11,7 +11,12 @@ export type SceneExtra = { prompt?: string; guide?: string; replies?: string[]; 
 export type UiTemplate = { type: 'choices' | 'card'; lines: string[] } | { type: 'image'; image: string }
 /** tpl(12/8): 코드 없이 만든 화면의 원본(선택지·정보 카드·이미지) — 다시 고칠 때 쓴다. code 는 거기서 만든 HTML. */
 /** kind 'site'(12/8): zip 으로 올린 화면 사이트 — code = 사이트 id(w-<id>.miroapp.app). */
-export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site'; code: string; tpl?: UiTemplate }
+/**
+ * 1/2 답 안에 그리는 화면 — kind 'jsx' 이고 when 이 button 이 아니면 AI 가 답 속에 <tag …/> 를 써서 부른다.
+ * tag·props 는 저장할 때 코드에서 읽어 둔 것(domain componentShape), guide 는 AI 에게 알려 줄 쓰는 때. when 이 없으면 예전처럼 버튼으로 연다.
+ * kind 'shared' = 모든 화면이 같이 쓰는 코드, 'strings' = 언어별 문구(JSON) — 작품마다 하나씩.
+ */
+export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site' | 'shared' | 'strings'; code: string; tpl?: UiTemplate; tag?: string; props?: UiProp[]; when?: UiWhen; keywords?: string[]; guide?: string }
 export type WorkNotice = { change?: { text: string; at: string } }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
 

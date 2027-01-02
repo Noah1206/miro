@@ -25,5 +25,5 @@ export function allowedBlockTypes(mode: SimulationMode): ReadonlySet<string> {
   if (mode === 'voice_call') return new Set(['dialogue', 'npc'])
   if (mode === 'video_call') return new Set(['dialogue', 'npc', 'action'])
   if (mode === 'messenger') return new Set(['dialogue'])
-  return new Set(['dialogue', 'action', 'narrative', 'npc', 'world', 'thought'])
+  return new Set(['dialogue', 'action', 'narrative', 'npc', 'world', 'thought', 'component'])
 }

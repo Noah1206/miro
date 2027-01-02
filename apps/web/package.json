@@ -21,6 +21,8 @@
     "next": "^15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "sucrase": "3.35.1",
+    "tailwindcss": "4.3.5",
     "zod": "^4.6.6"
   },
   "devDependencies": {

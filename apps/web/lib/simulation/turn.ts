@@ -371,7 +371,7 @@ async function executeTurn(opts: {
     // 12/8 다른 플랫폼에서 옮겨 온 작품: AI 가 글 속에 쓴 이미지 코드({{img::x}}·img:[x]·{img:N}·<<이미지>> x)를 그 작품 상황 사진으로 — 코드는 글에서 지우고 그 블록 뒤에 띄운다.
     const codeImages: Array<{ url: string; after: number }> = []
     transition.blocks = transition.blocks.map((b, k) => {
-      if (typeof b.text !== 'string' || !b.text.includes('img') && !b.text.includes('<<')) return b
+      if (typeof b.text !== 'string' || b.type === 'component' || !b.text.includes('img') && !b.text.includes('<<')) return b
       const pulled = pullImageCodes(b.text, charSettings?.situationImages ?? [])
       pulled.urls.forEach(url => codeImages.push({ url, after: k + 1 }))
       return pulled.text === b.text ? b : { ...b, text: pulled.text }

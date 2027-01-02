@@ -19,6 +19,7 @@ import {
   loreLimit,
   turnLoreTexts,
   turnSetting,
+  type UiTag,
   type LorePick,
   storyCalendarDirective,
   currentStage,
@@ -457,6 +458,7 @@ export function buildContext(
     s.character.worldRole.lastStatus?.trim()
       ? `- 직전 상태창(지난 답 끝에 붙은 것):\n${s.character.worldRole.lastStatus.trim()}\n  이번 장면에서 실제로 바뀐 값만 고치고, 바뀌지 않은 수치·복장·위치는 그대로 이어 씁니다.`
       : null,
+    !spoken && (!s.mode || s.mode === "chat") ? uiTurnRules(s) : null,
     s.character.worldRole.endings?.length
       ? `이번 턴: 지금 ${s.turnCount}턴째(엔딩 최소 턴 판단 기준).`
       : null,
@@ -1075,6 +1077,50 @@ export function relevantSituationImages(
   ).slice(0, limit);
 }
 
+/** 그 화면을 부르는 태그의 실제 모양 — 코드의 기본값으로 채운다(길어서 줄인 값은 뺀다). */
+const uiExample = (u: UiTag) =>
+  `<${u.tag}${u.props
+    .filter((p) => p.def && !p.def.endsWith("…"))
+    .map((p) => ` ${p.name}=${p.type === "string" ? `'${p.def.slice(1, -1).replace(/'/g, "")}'` : `{${p.def}}`}`)
+    .join("")} />`;
+const uiBlock = (u: UiTag) => `{"type":"narrative","speaker":null,"text":${JSON.stringify(uiExample(u))}}`;
+/** 화면 하나의 설명 — 이름, 쓰는 때, 값. */
+const uiLine = (u: UiTag) =>
+  `- <${u.tag}>${u.guide.trim() ? ` — 쓰는 때: ${u.guide.trim().replace(/\s*\n\s*/g, " ")}` : ""}${
+    u.props.length
+      ? `\n  값: ${u.props.map((p) => `${p.name}${p.def ? `=${p.def}` : p.type ? `(${p.type})` : ""}${p.desc ? ` (${p.desc})` : ""}`).join(", ")}`
+      : ""
+  }`;
+const UI_HOW = `- 태그 하나가 narrative 블록 하나의 text 전부입니다. 글자 값은 작은따옴표, 숫자·true/false·목록·객체는 중괄호. 함수·계산식은 못 씁니다.
+- 값은 이번 장면까지 실제로 일어난 일에 맞춰 새로 채웁니다. 앞에서 띄운 화면의 값이 있으면 이어서 바뀐 만큼만 고칩니다. 아래 기본값은 모양을 보여 주는 예시입니다.
+- 한 답에 같은 화면은 한 번만. 화면에 보이는 내용을 글로 되풀이하지 않고, 태그 이름을 이야기에 꺼내지 않습니다. 목록에 없는 태그는 쓰지 않습니다.`;
+const uiAlways = (c: SimulationSnapshot["character"]) => (c.worldRole.ui?.tags ?? []).filter((u) => u.when === "always");
+/** 1/2 답 안에 그리는 화면(제작자 JSX) — 매 턴 알리는 것만. 키워드로 부르는 것은 이번 턴 지시(uiTurnRules)에 — 캐시되는 앞부분이 턴마다 바뀌지 않게. */
+function uiRules(c: SimulationSnapshot["character"]): string[] {
+  const tags = uiAlways(c);
+  return tags.length
+    ? ["", "## 답 안에 띄우는 화면", "이 작품은 글 사이에 그림 카드처럼 그려지는 화면이 있습니다. 아래 태그가 든 블록을 넣으면 그 자리에 화면이 보입니다. 쓰는 때에 해당하는 장면이면 빠뜨리지 않고 넣습니다(쓰는 때가 안 적힌 것은 이름과 값을 보고 어울리는 순간에).", UI_HOW, ...tags.map(uiLine)]
+    : [];
+}
+/**
+ * 이번 턴 지시에 다시 한 번 — 긴 지시문 가운데 적힌 것만으로는 실제 모델이 한 번도 쓰지 않았다(1/2 실측 0/3).
+ * 유저가 키워드로 부른 화면은 그 턴에만 알리고 꼭 띄우게 한다.
+ */
+function uiTurnRules(s: SimulationSnapshot): string | null {
+  const said = (s.userInput ?? "").toLowerCase();
+  const called = (s.character.worldRole.ui?.tags ?? []).filter((u) => u.when === "keyword" && u.keywords.some((k) => k.trim() && said.includes(k.trim().toLowerCase())));
+  const always = uiAlways(s.character);
+  const lines = [
+    always.length
+      ? `- 화면 확인: 이번 장면이 아래의 쓰는 때에 해당하면 그 태그 블록을 이야기의 알맞은 자리에 꼭 넣습니다. 해당하지 않으면 넣지 않습니다.\n${always.map((u) => `  · <${u.tag}>${u.guide.trim() ? ` — ${u.guide.trim().replace(/\s*\n\s*/g, " ").slice(0, 200)}` : ""}`).join("\n")}`
+      : null,
+    called.length
+      ? `- 사용자가 화면을 불렀습니다(보낸 말 속의 ${called.flatMap((u) => u.keywords.filter((k) => k.trim() && said.includes(k.trim().toLowerCase()))).map((k) => `"${k.trim()}"`).join(", ")}은 화면을 여는 신호입니다). 이번 답의 rp.blocks 에 아래 블록을 값만 이번 장면에 맞게 채워 반드시 넣습니다.\n${called.map((u) => `  ${uiBlock(u)}`).join("\n")}\n${always.length ? "" : `${UI_HOW}\n`}${called.map(uiLine).join("\n")}`
+      : null,
+  ].filter(Boolean);
+  return lines.length ? lines.join("\n") : null;
+}
+
 function statusRules(c: SimulationSnapshot["character"]): string[] {
   const format = c.worldRole.statusFormat?.trim(),
     stats = c.worldRole.stats ?? [];
@@ -1226,6 +1272,7 @@ function buildSystem(
           "- 기억은 관계에 실제로 중요한 것만 남깁니다.",
           ...statusRules(c),
           ...imageRules(c, !!s.adultMode),
+          ...(!s.mode || s.mode === "chat" ? uiRules(c) : []),
           "",
           "반드시 지정된 JSON 스키마에 맞는 객체만 반환합니다.",
         ]),
@@ -1558,7 +1605,9 @@ function buildPrompt(
       if (m.blocks?.length) {
         for (const block of m.blocks) {
           const speaker =
-            block.type === "narrative" || block.type === "world"
+            block.type === "component"
+              ? "그때 띄운 화면"
+              : block.type === "narrative" || block.type === "world"
               ? "내레이터 (장면 서술 · 캐릭터 지식 아님)"
               : block.type === "npc"
                 ? `NPC (${block.speaker ?? m.npcName ?? "이름 미상"})`
@@ -1635,11 +1684,12 @@ function dialogueContract(s: SimulationSnapshot, style: ReplyStyle): string {
             ) ?? undefined)))
       : undefined;
   const n = JSON.stringify(lead ?? s.character.identity.name);
+  const ui = uiAlways(s.character)[0];
   const blocks =
     style === "brief"
       ? '{"type":"dialogue","speaker":"character name","text":"response"}'
       : !s.mode || s.mode === "chat"
-        ? `{"type":"narrative","speaker":null,"text":"scene"},{"type":"action","speaker":${n},"text":"gesture"},{"type":"dialogue","speaker":${n},"text":"line"},{"type":"narrative","speaker":null,"text":"scene"},{"type":"thought","speaker":${n},"text":"inner voice"},{"type":"dialogue","speaker":${n},"text":"line"}`
+        ? `{"type":"narrative","speaker":null,"text":"scene"},{"type":"action","speaker":${n},"text":"gesture"},{"type":"dialogue","speaker":${n},"text":"line"},{"type":"narrative","speaker":null,"text":"scene"}${ui ? `,${uiBlock(ui)}` : ""},{"type":"thought","speaker":${n},"text":"inner voice"},{"type":"dialogue","speaker":${n},"text":"line"}`
         : `{"type":"dialogue","speaker":${n},"text":"line"}`;
   // 이름은 작성자가 정한다 — 문자열 치환이면 "$'" 같은 이름이 치환 패턴으로 풀린다. 함수로 넘겨 그대로 넣는다.
   return DIALOGUE_CONTRACT.replace("{BLOCKS}", () => blocks);

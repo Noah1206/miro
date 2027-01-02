@@ -44,6 +44,8 @@
 .reply > [hidden] { display: none; }
 /* 11/18 답 중간 상황별 사진 — 그 블록 덩어리 바로 뒤, 덩어리 사이 간격(18px)을 그대로 쓴다. */
 .inlinePhotos { display: flex; flex-direction: column; gap: 8px; }
+/* 1/2 답 안에 그리는 제작자 화면(JSX) — 글 폭을 채우고, 넓은 화면에서는 휴대폰 카드 크기에서 멈춘다. */
+.uiScreen { width: 100%; max-width: 480px; margin-block: 4px; color: var(--color-text-primary); }
 .narration { display: flex; align-items: flex-start; gap: 8px; }
 .narrationIcon { width: 32px; height: 16px; flex-shrink: 0; margin-top: 4px; color: var(--color-text-tertiary); }
 /* 상황 서술은 가운데 정렬 — 왼쪽 아이콘 폭(20px+간격 8px)만큼 오른쪽도 비워 화면 가운데에 맞춘다(10/17 요청). */

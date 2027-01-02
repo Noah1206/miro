@@ -3,6 +3,7 @@
  * AI 가 매 턴 성격을 새로 정의하지 못하도록 Dynamic State 와 분리한다.
  */
 import type { LoreEntry } from './lore'
+import type { UiTag } from './ui-tags'
 import type { BondingCurve } from '../relationship/dynamics'
 import type { RelationshipProfile } from '../relationship/profile'
 
@@ -115,6 +116,8 @@ export type CharacterCore = {
     promptStyle?: 'standard' | 'strict' | 'core'
     /** 12/8 프롬프트 템플릿(베이비·크랙): 1:1 롤플레잉 / 시뮬레이션 / 커스텀(작가 설정 최우선). */
     promptTemplate?: 'roleplay' | 'simulation' | 'custom'
+    /** 1/2 답 안에 그리는 화면(제작자 JSX) — names: 그릴 수 있는 태그 이름 전부(끈 것도 — 이미 나온 모양을 따라 쓰면 그려진다), tags: AI 에게 알려 줄 것. 대화 턴에만 실린다. */
+    ui?: { names: string[]; tags: UiTag[] }
   }
 
   visualIdentityId: string | null
