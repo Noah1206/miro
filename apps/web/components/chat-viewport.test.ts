@@ -106,4 +106,22 @@ describe('chat visible viewport binding', () => {
     viewport.height = 300; viewport.dispatchEvent(new Event('resize')); flush()
     expect(styles.get('--chat-visible-height')).toBe('800px')
   })
+
+  it('대화를 천천히 위로 올려도 머리를 숨기고, 아래로 내리면 다시 보인다', () => {
+    class El extends EventTarget { dataset: Record<string, string> = {}; style = { setProperty: () => {} }; scrollTop = 500; scrollHeight = 2000; clientHeight = 800; closest() { return null } contains() { return true } getBoundingClientRect() { return { top: 0 } } }
+    const win = Object.assign(new EventTarget(), { innerHeight: 800, innerWidth: 390, scrollY: 0, scrollTo: () => {}, setTimeout, visualViewport: Object.assign(new EventTarget(), { height: 800, width: 390, scale: 1, offsetTop: 0, offsetLeft: 0 }) })
+    vi.stubGlobal('window', win); vi.stubGlobal('document', Object.assign(new EventTarget(), { activeElement: null }))
+    vi.stubGlobal('HTMLElement', El); vi.stubGlobal('HTMLTextAreaElement', class {}); vi.stubGlobal('HTMLInputElement', class {})
+    vi.stubGlobal('requestAnimationFrame', () => 1); vi.stubGlobal('cancelAnimationFrame', () => {})
+    const room = new El(), cleanup = bindChatViewport(room as unknown as HTMLElement)
+    const roll = (step: number, n: number) => { for (let i = 0; i < n; i++) { room.scrollTop += step; room.dispatchEvent(new Event('scroll')) } }
+    roll(-2, 1); expect(room.dataset.headerHidden).toBeUndefined()   // 살짝 건드린 것
+    roll(-2, 10); expect(room.dataset.headerHidden).toBe('true')
+    roll(2, 10); expect(room.dataset.headerHidden).toBeUndefined()
+    room.scrollTop = 1200; room.dispatchEvent(new Event('scroll')); room.scrollTop = 1260; room.dispatchEvent(new Event('scroll')); roll(-10, 6)
+    expect(room.dataset.headerHidden).toBeUndefined()   // 맨 아래에서 튕겨 돌아온 것은 올린 것이 아니다
+    room.scrollHeight = 1700; room.scrollTop = 900; room.dispatchEvent(new Event('scroll'))
+    expect(room.dataset.headerHidden).toBeUndefined()   // 글이 줄어 맨 아래가 당겨진 것도
+    cleanup()
+  })
 })

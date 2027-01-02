@@ -648,8 +648,13 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 }
 /* 11/12 사용자: 대화를 위로 올리면 헤더가 위로 접히며 사라지고, 아래로 내리면 내려온다(chat-viewport.ts 가 data-header-hidden 을 건다). */
 .header { max-height:120px; transition:max-height .28s cubic-bezier(.2,.8,.2,1), min-height .28s cubic-bezier(.2,.8,.2,1), padding .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1), border-color .28s; }
-:global([data-header-hidden='true']) .header { max-height:0; min-height:0; padding-top:0; padding-bottom:0; opacity:0; transform:translateY(-12px); border-bottom-color:transparent; overflow:hidden; pointer-events:none; }
+/* 1/2 높이·여백은 그대로 두고 밀어 올리기만 한다 — 접으면 대화 칸 크기가 바뀌어 글이 튀고, 그 튐이 스크롤로 세어져 머리가 깜빡였다. */
+:global([data-header-hidden='true']) .header { opacity:0; transform:translateY(-100%); pointer-events:none; }
 @media (prefers-reduced-motion: reduce) { .header { transition:none; } }
+/* 1/2 사용자: 위로 올리면 머리가 아예 안 나오게 — PC 는 오른쪽 위 잔액·19·프로필도 같이 숨는다(거기서 연 메뉴가 있으면 그대로). */
+.siteHeader { transition: opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1); }
+:global([data-header-hidden='true']) .siteHeader:not(:has([aria-expanded='true'])) { opacity: 0; transform: translateY(-100%); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .siteHeader { transition: none; } }
 
 /* 11/12 사용자(베이비챗 스크린샷): 서술·속마음은 기울이지 않고 왼쪽 정렬, 단어 중간에서 줄을 바꾸지 않는다
    (가운데 정렬+기울임이 줄마다 들쭉날쭉하고 '소매/에'처럼 한두 글자만 다음 줄로 넘어갔다). 색·크기는 그대로. */
@@ -732,7 +737,6 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 /* 11/19 사용자: 채팅방 헤더 높이를 거의 반(62 → 34px, 상단 안전 영역 별도)으로, 아래로 갈수록 투명하게.
    투명한 아래쪽으로 대화가 비치도록 헤더를 대화 위에 겹친다(음수 아래 여백 = 헤더 높이, 대화 위 여백이 그만큼 늘어난다). */
 :global([data-chat-theme]) .header.header { box-sizing: border-box; height: calc(64px + env(safe-area-inset-top, 0px)); min-height: 0; padding: env(safe-area-inset-top, 0px) 12px 0; padding-top: calc(15px + env(safe-area-inset-top, 0px)); padding-bottom: 15px; margin-bottom: calc(-64px - env(safe-area-inset-top, 0px)); border-bottom: 0; background: #1e1e1e; /* 11/21 사용자: 아래쪽이 70% 투명이라 대화가 비쳐 겹쳐 보였다 — 불투명으로 */ transition: height .28s cubic-bezier(.2,.8,.2,1), margin .28s cubic-bezier(.2,.8,.2,1), padding .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1); }
-:global([data-header-hidden='true']) .header.header.header { height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; }
 .header > a:first-child { min-height: 32px; }
 .header > a:first-child::after { inset: -6px; }
 .header > :global(button), .contextButton, .storyDateButton { height: 32px; }
@@ -1176,12 +1180,13 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .roomBgDim { background: #000; }
 @keyframes roomBgIn { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .roomBgLayer { animation: none; } }
-/* 사진·화면 배경 위에서는 글 카드가 살짝 비치고, 머리는 위에서 옅게 어두워진다. 제작자가 색을 정하면 그것이 먼저다. */
+/* 사진·화면 배경 위에서는 글 카드가 살짝 비친다. 제작자가 색을 정하면 그것이 먼저다. */
 .main:has([data-room-bg='scene']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: rgb(24 24 24 / .74); }
 :global(html[data-theme='light']:has([data-light])) .main:has([data-room-bg='scene']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: rgb(246 248 250 / .84); }
-.main.main:has([data-room-bg='scene']) .header.header.header { background: transparent; }
-/* 제목 뒤 그늘 — 대화 칸이 아니라 배경 폭 전체에 깔아 경계가 보이지 않게. */
-.main.main:has([data-room-bg='scene']) .header.header.header::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 104px; z-index: -1; pointer-events: none; background: linear-gradient(rgb(0 0 0 / .55), transparent); }
+/* 1/2 사용자: 머리에는 늘 바탕이 있게 — 투명하게 두었더니 지나가는 밝은 사진에 제목이 묻혔다. 대화 칸이 아니라 배경 폭 전체에 같은 색을 이어 깐다. */
+.main.main:has([data-room-bg='scene']) .header.header.header::before { content: ''; position: fixed; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(64px + env(safe-area-inset-top, 0px)); z-index: -1; pointer-events: none; background: inherit; border-bottom: inherit; }
+/* 밀어 올리면(transform) 화면 폭에 맞춘 이 띠가 머리 폭으로 줄어 번쩍이므로 여기서는 흐려지기만 한다. */
+:global([data-header-hidden='true']) .main.main:has([data-room-bg='scene']) .header.header.header { transform: none; }
 @media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .main.main:has([data-room-bg='scene']) .header.header.header::before { left: 256px; } }
 /* 입력창 뒤에 방 바탕색으로 깔리던 띠도 비운다 — 배경이 끝까지 보이게. */
 .main.main.main:has([data-room-bg]) .composer { background: transparent; }
@@ -1202,9 +1207,12 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
   .main.main.main.main:has([data-room-layout='side']) { --side-w: clamp(420px, 32vw, 600px); width: var(--side-w); max-width: none; margin-inline: auto 0; border-left: 1px solid var(--color-border); }
   .roomBg.roomBg.roomBg[data-room-layout='side'] { right: var(--side-w); }
   /* 오른쪽 위 도구(잔액·19·프로필)가 좁아진 대화 칸을 다 덮으므로, 제목은 그 아래 줄로 내린다. */
-  .main.main.main.main:has([data-room-layout='side']):has(> .siteHeader) { padding-top: 56px; }
-  .main.main.main.main:has([data-room-layout='side']) > .header.header.header { padding-right: 12px; background: linear-gradient(#1e1e1e 60%, #1e1e1e00); }
-  :global(html[data-theme='light']:has([data-light])) .main.main.main.main:has([data-room-layout='side']) > .header.header.header { background: linear-gradient(hsl(210 35% 96.5%) 60%, hsl(210 35% 96.5% / 0)); }
+  /* 그 줄까지 머리가 덮는다 — 머리가 숨을 때 빈 띠가 남지 않고, 대화 칸 크기도 그대로다. */
+  .main.main.main.main:has([data-room-layout='side']):has(> .siteHeader) { padding-top: 0; }
+  .main.main.main.main:has([data-room-layout='side']) > .header.header.header { height: 120px; margin-bottom: -120px; padding: 71px 12px 15px; }
+  .main.main.main.main:has([data-room-layout='side']) > .roomNotes { margin-top: 120px; }
+  :global([data-header-hidden='true']) .main.main.main.main:has([data-room-layout='side']) > .roomNotes { margin-top: 0; }
+  .main.main.main.main:has([data-room-layout='side']):not(:has(> .roomNotes:not(:empty))) .transcript.transcript { padding-top: 136px; }
   :global(.app-shell) .main.main.main.main:has([data-room-layout='side']) > .header.header.header::before { content: none; }
   .main.main.main.main:has([data-room-layout='side']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: transparent; }
   .main.main.main.main:has([data-room-layout='side']) .transcript.transcript { padding-inline: 20px; }

@@ -50,6 +50,8 @@ export function bindChatViewport(element: HTMLElement) {
   const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
   // 11/12 사용자: 대화를 위로 올리면(지난 대화 보기) 헤더가 접히고, 아래로 내리면 다시 내려온다 — 키보드와 상관없이, 애니메이션은 chat.module.css.
   // scroll 은 버블링하지 않아 capture 로 받는다. 6px 넘게 움직였을 때만, 입력칸(textarea) 안의 스크롤은 무시.
+  // 1/2: 움직인 거리는 모아서 센다 — 한 번에 몇 px 씩 천천히 올리면 머리가 숨지 않았다. 끝에서 튕기는 움직임(iOS)은 세지 않는다.
+  // 맨 아래에서는 늘 보인다 — 글이 줄어 맨 아래 자리가 당겨진 것(방을 열며 화면이 그려질 때)은 올린 것이 아니다.
   const lastTop = new WeakMap<EventTarget, number>()
   const setHidden = (hidden: boolean) => {
     if (hidden === headerHidden) return
@@ -61,11 +63,10 @@ export function bindChatViewport(element: HTMLElement) {
     const el = event.target
     // 11/22: 팝업·시트(role=dialog) 안의 목록 스크롤은 대화 스크롤이 아니다 — 모델 목록을 위로 올리면 입력창째 숨어 목록이 사라졌다.
     if (!(el instanceof HTMLElement) || el instanceof HTMLTextAreaElement || el.scrollHeight <= el.clientHeight || el.closest('[role="dialog"]')) return
-    const prev = lastTop.get(el) ?? el.scrollTop
-    lastTop.set(el, el.scrollTop)
-    const delta = el.scrollTop - prev
-    if (delta < -6) setHidden(true)
-    else if (delta > 6) setHidden(false)
+    const max = el.scrollHeight - el.clientHeight, top = Math.max(0, Math.min(el.scrollTop, max)), from = lastTop.get(el)
+    if (from !== undefined && Math.abs(top - from) <= 6) return
+    lastTop.set(el, top)
+    if (from !== undefined) setHidden(top < from && max - top > 8)
   }
   element.addEventListener('scroll', onScroll, { capture: true, passive: true })
   // 11/11 사용자: 입력창 아래가 빈다 — iOS(특히 홈 화면 앱)는 키보드가 닫힌 뒤 화면 크기 이벤트를 안 줄 때가 있어 방이 키보드 열린 높이에 멈췄다.

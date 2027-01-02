@@ -119,7 +119,9 @@ export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = fals
     const v = parts[p], [box0, text] = PART[p], scope = room && (p === 'toast' || p === 'sheet' || p === 'coach') ? room : p === 'sheet' && v?.bg ? (light(v.bg.slice(0, 7)) > .179 ? "html[data-theme='light']" : "html:not([data-theme='light'])") : ''
     const box = scope ? box0.split(',').map(x => `${scope} ${x}`).join(',') : box0
     if (v?.hide) { rule(box, p === 'hint' ? { opacity: 0 } : { display: 'none' }); continue }
-    if (p === 'header' && !v?.text) rule(text, { color: inkOn(v?.bg, under) })
+    // 제목줄 바탕을 정하지 않은 방은 유저의 밝은·어두운 화면 색을 따르므로 글자도 그대로 둔다.
+    const top = p === 'header' ? v?.bg ?? bg?.color : undefined
+    if (top && !v?.text) rule(text, { color: inkOn(top, under) })
     if (p === 'narration' || p === 'thought') rule(text, { color: v?.text ?? soft(cardInk) })
     if (p === 'dialogue' || p === 'name') rule(text, { color: v?.text ?? cardInk })
     if (!v) continue
@@ -148,7 +150,8 @@ export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = fals
       else rule(box, { 'margin-inline': MARGIN[v.align] })
     }
     // 요소마다 따로
-    if (p === 'header' && v.bg) rule(`${box}::before`, { display: 'none' })
+    // 배경 폭 전체에 이어 까는 띠 — 비치는 색은 두 번 겹치고, 둥근 모서리는 가려지므로 뺀다.
+    if (p === 'header' && (v.radius !== undefined || v.bg && v.bg.length > 7)) rule(`${box}::before`, { display: 'none' })
     if (p === 'title' && v.align) rule(`${m} ${c('headerIdentity')}`, { 'align-items': 'stretch' })
     if (p === 'send' && v.bg) rule(`${m} ${c('send')}:disabled`, { opacity: .5 })
     if (p === 'composer') { rule(`${m} ${c('composerForm')} ${c('input')}::placeholder`, { color: ink && mix(ink, 60) }); if (!parts.tools?.text) rule(PART.tools[1], { color: soft(ink) }) }
@@ -171,8 +174,8 @@ export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = fals
   }
   if (card?.border) { rule(both(joined), { 'border-top': 0 }); rule(both(goesOn), { 'border-bottom': 0 }) }
   if (bg?.color) rule(m, { background: bg.color })
-  // 색만 바꾼 방 — 위로 올린 글이 제목과 겹쳐 보이지 않게 제목줄 위쪽은 같은 색으로 덮는다(기본 제목줄과 같은 모양).
-  if (bg?.color && !sceneBehind && !parts.header?.bg) rule(PART.header[0], { background: `linear-gradient(${bg.color} 55%, transparent)` })
+  // 방 바탕색을 바꾼 방 — 위로 올린 글이 제목과 겹쳐 보이지 않게 제목줄도 같은 색으로 덮는다.
+  if (bg?.color && !parts.header?.bg) rule(PART.header[0], { background: bg.color })
   // 위쪽 비우기 — 글이 시작하는 높이를 내린다. 글자판이 올라온 동안에는 자리가 모자라 비우지 않는다.
   if (bg?.clear) rule(`[data-chat-theme]:not([data-keyboard='true']) ${m} ${c('transcript')}`, { 'margin-top': `calc(var(--room-h, 100dvh) * ${bg.clear / 100})`, 'padding-top': '16px' })
   return out.join('\n')

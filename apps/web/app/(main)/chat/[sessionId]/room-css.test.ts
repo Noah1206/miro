@@ -27,5 +27,10 @@ describe('대화방 꾸미기 스타일', () => {
     expect(roomCss({ parts: { sheet: { bg: '#14161d' } } }).split('\n').every(l => l.startsWith("html:not([data-theme='light']) "))).toBe(true)
     expect(roomCss({ parts: { sheet: { bg: '#fff8ec' } } }).split('\n').every(l => l.startsWith("html[data-theme='light'] "))).toBe(true)
   })
+  it('제목줄에는 늘 바탕이 있고, 글자는 그 바탕에서 읽힌다', () => {
+    expect(roomCss({ bg: { color: '#14213d' } }, true)).toMatch(/header[^{]*\{background:#14213d!important\}/)
+    expect(roomCss({ bg: { photos: 'back' } }, true)).not.toContain('h1')   // 바탕을 안 정했으면 유저 화면의 색 그대로
+    expect(roomCss({ bg: { color: '#f6efe4' } }, true)).toMatch(/h1[^{]*\{color:#18181b!important\}/)
+  })
   it('목록에 빠진 요소가 없다', () => { expect([...LOCKED_PARTS].every(p => ROOM_PARTS.includes(p as RoomPart))).toBe(true); expect(ROOM_PARTS.length).toBe(47) })
 })
