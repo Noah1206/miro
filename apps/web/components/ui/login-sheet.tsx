@@ -28,7 +28,7 @@ export function LoginButton({ next, ...rest }: Omit<React.ComponentProps<typeof 
   return <Button type="button" onClick={() => ask(next)} {...rest} />
 }
 
-/** 로그인 전 PC 사이드바 — 시트를 열지 않고 바로 로그인하는 버튼들. 쓸 수 있는 플랫폼 수만큼 한 줄로 나뉘고, 로그인 뒤 보던 화면으로 돌아온다. */
+/** 로그인 전 PC 사이드바 — 시트를 열지 않고 바로 로그인하는 버튼들. 쓸 수 있는 플랫폼 수만큼 한 줄로 놓이고, 로그인 뒤 보던 화면으로 돌아온다. */
 export function SideLogin({ className }: { className?: string }) {
   const providers = useContext(ProvidersCtx)
   const pathname = usePathname()

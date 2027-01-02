@@ -93,8 +93,8 @@ button.navRow { background: none; }
 .makeButton > svg { flex: none; transition: rotate var(--motion-normal) var(--ease-standard); }
 .makeButton:hover, .makeButton[aria-current='page'] { background: var(--color-lavender-700); }
 .makeButton:hover > svg { rotate: 90deg; }
-/* 1/2 사용자: 로그인 전 사이드바 — 그림이 전체를 채우고, 로그인은 플랫폼 수만큼 같은 크기로 한 줄. */
-.sideLogin { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+/* 1/2 사용자: 로그인 전 사이드바 — 그림이 전체를 채우고, 로그인은 플랫폼 수만큼 동그란 버튼으로 한 줄. */
+.sideLogin { display: flex; justify-content: center; gap: 10px; }
 .door .mainNav { position: relative; margin-block: auto 0; gap: 0; }
 @media (min-width: 1024px) {
   .side.side.narrow.door { padding: 0 16px 24px; background: #0f0b08; }
@@ -103,6 +103,7 @@ button.navRow { background: none; }
   .door .top { position: relative; padding-inline: 10px; }
   .door .brand { color: #ffffff; }
   .door .brand img { filter: none !important; } /* 밝은 화면에서 로고를 검게 바꾸는 규칙(globals.css) — 이 그림은 늘 어둡다 */
+  .doorNote { margin: 0 0 14px; font-size: 15px; line-height: 1.5; text-align: center; word-break: keep-all; color: #b9b4ae; }
   .doorLine { margin: 0 0 20px; font-size: clamp(19px, calc(var(--side-w, 288px) * .073), 24px); font-weight: 700; line-height: 1.45; letter-spacing: -.02em; white-space: pre-line; word-break: keep-all; color: #ffffff; text-shadow: 0 1px 12px rgb(0 0 0 / .5); }
 }
 @media (prefers-reduced-motion: reduce) { .makeButton > svg { transition: none; } .makeButton:hover > svg { rotate: none; } }
@@ -149,8 +150,8 @@ button.navRow { background: none; }
   .narrow :is(.brand span, .navRow span, .makeButton span, .recentHead, .empty, .copy, .dot) { display: none; }
   .narrow :is(.brand, .navRow, .makeButton, .item) { justify-content: center; padding-inline: 0; }
   /* 좁은 줄에서는 그림과 대사 없이 로그인 버튼만 세로로. */
-  .doorLine { display: none; }
-  .narrow .sideLogin { grid-auto-flow: row; }
+  :is(.doorLine, .doorNote) { display: none; }
+  .narrow .sideLogin { flex-direction: column; align-items: center; }
   .narrow .top { justify-content: center; padding: 0; }
   .narrow .recent { padding-top: 16px; }
   .narrow .resizer { display: none; }

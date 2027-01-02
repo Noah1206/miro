@@ -18,7 +18,7 @@ import styles from './chat-side.module.css'
 /**
  * 12/8 사용자: PC 왼쪽 사이드바 — 홈은 채팅 목록만(크랙식), 대화방은 위에 방 메뉴(children)를 두고 아래 채팅 목록(에덴식).
  * 휴대폰(768px 아래)에선 CSS 로 숨긴다.
- * 12/28 사용자: 로그인 전에도 나온다(userId 없이) — 1/2 사용자: 사이드바 전체가 문을 열고 맞아 주는 공식 캐릭터 '미로'의 그림이고, 아래에 그의 첫 대사와 한 줄 로그인 버튼(이름표는 넣지 않는다).
+ * 12/28 사용자: 로그인 전에도 나온다(userId 없이) — 1/2 사용자: 사이드바 전체가 문을 열고 맞아 주는 공식 캐릭터 '미로'의 그림이고, 아래에 그의 첫 대사, 안내 한 줄, 플랫폼 수만큼의 동그란 로그인 버튼(이름표는 넣지 않는다).
  */
 export async function ChatSide({ userId, current, children, list: wantList = true, active = '/' }: { userId?: string; current?: string; children?: ReactNode; /** 12/8 사용자: 대화방 사이드바엔 채팅 목록 없이 메뉴만. */ list?: boolean; /** 12/16 주요 메뉴에서 진하게 보일 칸(홈·탐색). */ active?: string }) {
   const list = wantList && !!userId
@@ -35,6 +35,7 @@ export async function ChatSide({ userId, current, children, list: wantList = tru
         {/* 1/1 사용자: 로그인 전에는 메뉴(만들기·홈·탐색·내 프로필·토큰 충전하기) 없이 로그인만. */}
         {!userId ? <>
           <p className={styles.doorLine}>{t('“또 길 잃었구나.\n여기 오는 사람은 다 그래.”')}</p>
+          <p className={styles.doorNote}>{t('로그인하면 바로 답장할 수 있어요')}</p>
           <SideLogin className={styles.sideLogin} />
         </> : <>
         {/* 12/23 사용자: 만들기는 홈 위, 메뉴 맨 위로 — 진한 보라 바탕, 로고를 닮은 흰 네 잎 안의 보라 +(옅은 바탕은 사용자가 바꾸라고 함). */}
