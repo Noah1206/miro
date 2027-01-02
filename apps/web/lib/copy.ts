@@ -43,7 +43,6 @@ export const COPY = {
     thinking: (name: string) => `${subject(name)} 답을 고르고 있다…`,
     scene: msg('장면을 이어가는 중…'),
     loading: msg('불러오는 중'),
-    backupModel: msg('고른 모델이 잠시 멈춰서 이번 답은 Claude가 썼어요.'),
     mockLLM: msg('LLM Provider 미구성 — Mock 응답입니다.'),
   },
   cta: {

@@ -107,5 +107,5 @@ async function turnState(userId: string, form: FormData, opts: TurnOpts, resend?
   const messages: TurnMsg[] = (r.messages ?? []).map((m) => ({ id: m.id, role: m.role, kind: m.kind, content: m.content, blocks: (m.blocks ?? []) as TurnMsg['blocks'] }))
   // 답은 액션이 그대로 들고 간다. 재전송으로 되살린 옛 결과에 메시지가 없을 때만 페이지를 다시 받아 온다.
   if (messages.length === 0) revalidatePath(opts.path(sessionId))
-  return { succeeded: true, tokensCharged: r.tokensCharged, messages, error: null, notice: r.providerMode === 'mock' ? COPY.status.mockLLM : r.backup ? COPY.status.backupModel : null, limit: null, ...(r.delayed ? { delayed: r.delayed } : {}) }
+  return { succeeded: true, tokensCharged: r.tokensCharged, messages, error: null, notice: r.providerMode === 'mock' ? COPY.status.mockLLM : null, limit: null, ...(r.delayed ? { delayed: r.delayed } : {}) }
 }

@@ -55,8 +55,6 @@ export type ConversationOutcome =
       chatModel?: string
       tokensCharged?: number
       lore?: LoreReport
-      /** 고른 Gemini 가 장애라 Claude 가 대신 쓴 답. */
-      backup?: true
       turnIndex: number
       blocks: TurnResult['transition']['blocks']
       responseText: string
@@ -362,6 +360,8 @@ async function executeTurn(opts: {
     // 1/1 Gemini 장애로 Claude 가 대신 쓴 턴 — 둘 중 싼 값, 원가 보충 없이.
     const served = turnMeter.dialogueModelId
     const backup = !!served && served !== dialogueModelId
+    // 1/2 사용자 결정: 화면에는 알리지 않고 서버 기록에만 남긴다.
+    if (backup) observe('turn.backup_model', { sessionId, turn: turnIndex, model: dialogueModelId, served })
     const servedRate = backup ? (await resolveChatModel(userId, `model:${encodeURIComponent(served.replace(/^shared-/, ''))}:scene`, loaded.adult.turn).catch(() => null))?.rate : undefined
     const turnTokens = model.rate && backup && turnMeter.dialogueOutputTokens > 0 ? backupTurnAlpha(model.rate, servedRate, turnMeter.dialogueOutputTokens) : model.rate ? (turnMeter.dialogueOutputTokens > 0 ? guardedTurnAlpha(model.rate, turnMeter.dialogueOutputTokens, turnMeter.customerCostUSD, model.pricing) : model.expectTokens ?? model.floorTokens)
       : Math.min(Math.max(costTokens, model.floorTokens), (model.capTokens ?? Infinity) * thinkScale, maximumTokens)
@@ -399,7 +399,7 @@ async function executeTurn(opts: {
     // 12/26 만든 사람만 보는 '쓰인 설정' — 이번 답에 실린 설정집 항목과 걸린 말, 자리가 없어 빠진 항목.
     const lore = loaded.ownWork && loaded.snapshot.character.worldRole.lore?.length ? loreReport(turnLore(loaded.snapshot, input)) : undefined
     const outcome: Extract<ConversationOutcome, { ok: true }> = {
-      ...(lore ? { lore } : {}), ...(backup ? { backup: true as const } : {}),
+      ...(lore ? { lore } : {}),
       ok: true, requestId: opts.requestId, traceId: opts.traceId, tokensCharged: actualTokens, turnIndex, blocks: transition.blocks, responseText,
       providerMode: result.providerMode, characterState: result.characterState, firedRules: result.firedRules,
       realityIntent: transition.realityIntent, reality: null, newEventType: transition.newEvent?.candidate.type ?? null,

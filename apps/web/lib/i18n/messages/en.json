@@ -913,7 +913,6 @@
  "지금 활동 중": "Active now",
  "지금은 {activity} 중인 것 같아요": "Seems to be {activity} right now",
  "지금은 답을 만들지 못했어요. 한 번 더 말해 주세요.": "Couldn't come up with a reply right now. Please say it once more.",
- "고른 모델이 잠시 멈춰서 이번 답은 Claude가 썼어요.": "The model you picked is temporarily down, so Claude wrote this reply.",
  "지금은 알림을 보낼 수 없어요. 잠시 뒤 다시 시도해 주세요.": "Can't send notifications right now. Please try again in a moment.",
  "지금은 저장하지 못했어요. 한 번 더 눌러 주세요.": "Couldn't save right now. Please tap once more.",
  "지금은 충전을 받지 않고 있어요.": "We're not accepting top-ups right now.",
