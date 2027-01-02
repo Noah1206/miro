@@ -11,7 +11,8 @@ import { parseLooks, roomSetup } from '@/lib/ui-screens'
 import { msg } from '@/lib/i18n'
 import { box, fieldFont } from './form-parts'
 import { previewScreens, uploadScreensZip } from './actions'
-import { Choice, CondEditor, field, label, LookEditor, note, pill, RoomPreview, type CondSource, type Part } from './room-look-editor'
+import { Choice, CondEditor, field, label, LookEditor, note, pill, type CondSource, type Part } from './room-look-editor'
+import { RoomPreview } from './room-preview'
 import { tracked } from './upload-tracker'
 import { UI_LIMITS } from './parse'
 import { UI_AI_GUIDE, UI_BACKGROUND_SAMPLE, UI_FLOAT_SAMPLE, UI_PHOTO_SAMPLE, UI_SAMPLE } from './ui-guide'
@@ -91,7 +92,7 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
   const shapes = useMemo(() => new Map(rows.map(r => [r.id, r.kind === 'jsx' ? componentShape(r.code) : null])), [rows])
   const setup = useMemo(() => roomSetup([...(shared.trim() ? [{ name: 'shared', kind: 'shared' as const, code: shared }] : []), ...rows.flatMap(({ id, ...r }) => { const tag = shapes.get(id)?.tag; return tag ? [{ ...r, tag }] : [] }), { name: 'looks', kind: 'looks', code: JSON.stringify(looks) }]) ?? { names: [], screens: [], looks: [], usesPhoto: false }, [rows, shapes, looks, shared])
   const source = useMemo((): CondSource => ({
-    tags: [...shapes.values()].flatMap(x => (x ? [{ tag: x.tag, props: x.props }] : [])),
+    tags: rows.flatMap(r => { const x = shapes.get(r.id); return x ? [{ tag: x.tag, props: x.props, when: r.when ?? 'button', keywords: r.keywords ?? [] }] : [] }),
     keys: [...new Set([shared, ...rows.map(r => r.code)].flatMap(code => [...code.matchAll(/UserValue\(\s*['"]([\w.-]+)['"]/g)].map(m => m[1]!)))].slice(0, 50),
   }), [shapes, rows, shared])
   // 미리보기 — 코드가 멈추고 0.7초 뒤 서버가 변환해 준다. 저장하지 않는다.
