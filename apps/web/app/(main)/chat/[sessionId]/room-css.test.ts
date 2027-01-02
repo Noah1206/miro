@@ -17,7 +17,7 @@ describe('대화방 꾸미기 스타일', () => {
     const color = (css: string, sel: RegExp) => css.split('\n').filter(l => sel.test(l.split('{')[0]!) && /(^|;|\{)color:/.test(l)).map(l => /(?:;|\{)color:([^!]+)/.exec(l)![1])
     const model = /data-part='model'\]$/, back = /a:first-child$/, menu = /data-part='menu'\]$/
     for (const parts of [{ composer: { bg: '#ffffff', text: '#ffffff' } }, { composer: { bg: '#ffffff' }, tools: { text: '#fefefe' } }, { tools: { bg: '#ffffff', text: '#ffffff' } }]) expect(color(roomCss({ parts }), model), JSON.stringify(parts)).toEqual(['#18181b'])
-    for (const sel of [back, menu]) { expect(color(roomCss({ parts: { header: { bg: '#ffffff', text: '#ffffff' } } }), sel)).toEqual(['#18181b']); expect(color(roomCss({ parts: { header: { text: '#1e1e1e' } } }), sel)).toEqual(['var(--color-text-primary)']); expect(color(roomCss({ bg: { color: '#14213d' } }), sel)).toEqual(['#ffffff']) }
+    for (const sel of [back, menu]) { expect(color(roomCss({ parts: { header: { bg: '#ffffff', text: '#ffffff' } } }), sel)).toEqual(['#18181b']); expect(color(roomCss({ parts: { header: { text: '#1e1e1e' } } }), sel)).toEqual(['var(--color-text-primary)']); expect(color(roomCss({ bg: { color: '#14213d' } }), sel)).toEqual([]) }
     expect(roomCss({ parts: { tools: { box: 28 } } })).not.toMatch(/data-part='model'\]\{[^}]*width:28px/)   // 값이 적힌 버튼은 작게 줄이지 못한다
   })
   it('제작자 코드의 이름을 모두 실제 요소로 바꾸고, 나가기와 입력창을 그 위에 둔다', () => {
@@ -41,10 +41,10 @@ describe('대화방 꾸미기 스타일', () => {
     expect(roomCss({ parts: { sheet: { bg: '#14161d' } } }).split('\n').every(l => l.startsWith("html:not([data-theme='light']) "))).toBe(true)
     expect(roomCss({ parts: { sheet: { bg: '#fff8ec' } } }).split('\n').every(l => l.startsWith("html[data-theme='light'] "))).toBe(true)
   })
-  it('제목줄에는 늘 바탕이 있고, 글자는 그 바탕에서 읽힌다', () => {
-    expect(roomCss({ bg: { color: '#14213d' } }, true)).toMatch(/header[^{]*\{background:#14213d!important\}/)
+  it('제목줄은 방의 바탕색을 따르지 않고, 직접 정한 바탕에서는 글자가 읽힌다', () => {
+    expect(roomCss({ bg: { color: '#14213d' } }, true)).not.toMatch(/header/)
     expect(roomCss({ bg: { photos: 'back' } }, true)).not.toContain('h1')   // 바탕을 안 정했으면 유저 화면의 색 그대로
-    expect(roomCss({ bg: { color: '#f6efe4' } }, true)).toMatch(/h1[^{]*\{color:#18181b!important\}/)
+    expect(roomCss({ parts: { header: { bg: '#f6efe4' } } }, true)).toMatch(/h1[^{]*\{color:#18181b!important\}/)
   })
   it('목록에 빠진 요소가 없다', () => { expect([...LOCKED_PARTS].every(p => ROOM_PARTS.includes(p as RoomPart))).toBe(true); expect(ROOM_PARTS.length).toBe(45) })
 })

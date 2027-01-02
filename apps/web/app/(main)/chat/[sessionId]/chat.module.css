@@ -315,7 +315,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 
 /* MIRO: quiet graphite surfaces and restrained lavender accents. */
 :global([data-chat-theme='miro']) .main { background:#1e1e1e; color:#ffffff; }
-:global([data-chat-theme='miro']) .header { background:#1e1e1e; border-bottom:1px solid #ffffff08; min-height:62px; padding:9px 16px; }
+/* 1/2 사용자: 제목줄 바탕은 왼쪽 메뉴와 같은 색(--color-bg). */
+:global([data-chat-theme='miro']) .header { background:var(--color-bg); border-bottom:1px solid #ffffff08; min-height:62px; padding:9px 16px; }
 :global([data-chat-theme='miro']) .title { font-size:17.5px; font-weight:600; letter-spacing:-.3px; }
 :global([data-chat-theme='miro']) .bubble, :global([data-chat-theme='miro']) .userBubble { padding:7px 13px; font-size:15.5px; line-height:1.65; letter-spacing:-.15px; border:0; box-shadow:none; }
 /* 12/7 사용자: 내 말풍선 글자의 위아래 여백을 크게(7→11px). */
@@ -720,7 +721,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 @media (max-width: 767px) { .inputRow .input, :global([data-chat-theme]) .inputRow .input { min-height: 52px; } }
 /* 11/19 사용자: 채팅방 헤더 높이를 거의 반(62 → 34px, 상단 안전 영역 별도)으로, 아래로 갈수록 투명하게.
    투명한 아래쪽으로 대화가 비치도록 헤더를 대화 위에 겹친다(음수 아래 여백 = 헤더 높이, 대화 위 여백이 그만큼 늘어난다). */
-:global([data-chat-theme]) .header.header { box-sizing: border-box; height: calc(64px + env(safe-area-inset-top, 0px)); min-height: 0; padding: env(safe-area-inset-top, 0px) 12px 0; padding-top: calc(15px + env(safe-area-inset-top, 0px)); padding-bottom: 15px; margin-bottom: calc(-64px - env(safe-area-inset-top, 0px)); border-bottom: 0; background: #1e1e1e; /* 11/21 사용자: 아래쪽이 70% 투명이라 대화가 비쳐 겹쳐 보였다 — 불투명으로 */ transition: height .28s cubic-bezier(.2,.8,.2,1), margin .28s cubic-bezier(.2,.8,.2,1), padding .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1); }
+:global([data-chat-theme]) .header.header { box-sizing: border-box; height: calc(64px + env(safe-area-inset-top, 0px)); min-height: 0; padding: env(safe-area-inset-top, 0px) 12px 0; padding-top: calc(15px + env(safe-area-inset-top, 0px)); padding-bottom: 15px; margin-bottom: calc(-64px - env(safe-area-inset-top, 0px)); border-bottom: 0; background: var(--color-bg); /* 11/21 사용자: 아래쪽이 70% 투명이라 대화가 비쳐 겹쳐 보였다 — 불투명으로 */ transition: height .28s cubic-bezier(.2,.8,.2,1), margin .28s cubic-bezier(.2,.8,.2,1), padding .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1); }
 .header > a:first-child { min-height: 32px; }
 .header > a:first-child::after { inset: -6px; }
 .header > :global(button), .contextButton, .storyDateButton { height: 32px; }
@@ -908,7 +909,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
     color: hsl(215 18% 10%)
 }
 :global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .header {
-    background: hsl(210 35% 96.5%);
+    background: var(--color-bg);
     border-bottom: 1px solid hsl(214 30% 60% / 0.03)
 }
 :global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .bubble {
@@ -1039,7 +1040,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
     background: hsl(210 35% 95.4%)
 }
 :global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme]) .header.header {
-    background: hsl(210 35% 96.5%)
+    background: var(--color-bg)
 }
 :global(:where(html[data-theme='light']:has([data-light]))) :global([data-chat-theme='miro']) .typingBubble {
     background: linear-gradient(100deg, hsl(222 12% 10% / 0.06) 35%, hsl(222 12% 10% / 0.15) 50%, hsl(222 12% 10% / 0.06) 65%) 0 0 / 250% 100%
@@ -1168,10 +1169,10 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .main:has([data-room-bg='scene']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: rgb(24 24 24 / .74); }
 :global(html[data-theme='light']:has([data-light])) .main:has([data-room-bg='scene']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: rgb(246 248 250 / .84); }
 /* 1/2 사용자: 머리에는 늘 바탕이 있게 — 투명하게 두었더니 지나가는 밝은 사진에 제목이 묻혔다. 대화 칸이 아니라 배경 폭 전체에 같은 색을 이어 깐다. */
-.main.main:has([data-room-bg='scene']) .header.header.header::before { content: ''; position: fixed; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(64px + env(safe-area-inset-top, 0px)); z-index: -1; pointer-events: none; background: inherit; border-bottom: inherit; }
+.main.main:has([data-room-bg]) .header.header.header::before { content: ''; position: fixed; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(64px + env(safe-area-inset-top, 0px)); z-index: -1; pointer-events: none; background: inherit; border-bottom: inherit; }
 /* 밀어 올리면(transform) 화면 폭에 맞춘 이 띠가 머리 폭으로 줄어 번쩍이므로 여기서는 흐려지기만 한다. */
-:global([data-header-hidden='true']) .main.main:has([data-room-bg='scene']) .header.header.header { transform: none; }
-@media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .main.main:has([data-room-bg='scene']) .header.header.header::before { left: 256px; } }
+:global([data-header-hidden='true']) .main.main:has([data-room-bg]) .header.header.header { transform: none; }
+@media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .main.main:has([data-room-bg]) .header.header.header::before { left: 256px; } }
 /* 입력창 뒤에 방 바탕색으로 깔리던 띠도 비운다 — 배경이 끝까지 보이게. */
 .main.main.main:has([data-room-bg]) .composer { background: transparent; }
 /* 밝은 사진 위에서도 쓰는 글이 보이게 입력창에 바탕을 깐다. */

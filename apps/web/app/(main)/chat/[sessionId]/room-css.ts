@@ -131,15 +131,15 @@ export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = fals
   const under = sceneBehind ? '#262626' : bg?.color, soft = (ink?: string) => ink && mix(ink, 80)
   const cardInk = parts.card?.bg ? inkOn(parts.card.bg, under) : seeThrough ? inkOn(bg?.color) : undefined
   // 잠긴 버튼은 담은 상자(제목줄·입력창)의 색이 바뀌면 따로 정하지 않았어도 글자를 다시 정한다 — 상자를 흰 바탕에 흰 글자로 해서 나가기나 모델 값을 숨기지 못하게.
-  const top0 = parts.header?.bg ?? bg?.color, { bg: toolBg, text: toolInk, border: toolLine, radius: toolRound } = parts.tools ?? {}
-  const held: Partial<Record<RoomPart, { on: boolean; behind?: string; ink?: string }>> = { back: { on: !!(parts.header || bg?.color), behind: top0, ink: parts.header?.text }, model: { on: !!(parts.composer || parts.tools), behind: parts.composer?.bg, ink: toolInk ?? parts.composer?.text } }
+  const top0 = parts.header?.bg, { bg: toolBg, text: toolInk, border: toolLine, radius: toolRound } = parts.tools ?? {}
+  const held: Partial<Record<RoomPart, { on: boolean; behind?: string; ink?: string }>> = { back: { on: !!parts.header, behind: top0, ink: parts.header?.text }, model: { on: !!(parts.composer || parts.tools), behind: parts.composer?.bg, ink: toolInk ?? parts.composer?.text } }
   held.menu = held.back
   for (const p of ROOM_PARTS) {
     const hold = held[p], v = p === 'model' && parts.tools ? { bg: toolBg, border: toolLine, radius: toolRound, ...parts.model } : parts[p] ?? (hold?.on ? {} : undefined), [box0, text] = PART[p], scope = room && (p === 'toast' || p === 'sheet' || p === 'coach') ? room : p === 'sheet' && v?.bg ? (light(v.bg.slice(0, 7)) > .179 ? "html[data-theme='light']" : "html:not([data-theme='light'])") : ''
     const box = scope ? box0.split(',').map(x => `${scope} ${x}`).join(',') : box0
     if (v?.hide) { rule(box, p === 'hint' ? { opacity: 0 } : { display: 'none' }); continue }
     // 제목줄 바탕을 정하지 않은 방은 유저의 밝은·어두운 화면 색을 따르므로 글자도 그대로 둔다.
-    const top = p === 'header' ? v?.bg ?? bg?.color : undefined
+    const top = p === 'header' ? v?.bg : undefined
     if (top && !v?.text) rule(text, { color: inkOn(top, under) })
     if (p === 'narration' || p === 'thought') rule(text, { color: v?.text ?? soft(cardInk) })
     if (p === 'dialogue' || p === 'name') rule(text, { color: v?.text ?? cardInk })
@@ -193,8 +193,7 @@ export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = fals
   }
   if (card?.border) { rule(both(joined), { 'border-top': 0 }); rule(both(goesOn), { 'border-bottom': 0 }) }
   if (bg?.color) rule(m, { background: bg.color })
-  // 방 바탕색을 바꾼 방 — 위로 올린 글이 제목과 겹쳐 보이지 않게 제목줄도 같은 색으로 덮는다.
-  if (bg?.color && !parts.header?.bg) rule(PART.header[0], { background: bg.color })
+  // 제목줄은 방의 바탕색을 따르지 않는다(1/2 사용자: 왼쪽 메뉴와 같은 색으로) — 색은 chat.module.css 의 --color-bg.
   // 위쪽 비우기 — 글이 시작하는 높이를 내린다. 글자판이 올라온 동안에는 자리가 모자라 비우지 않는다.
   if (bg?.clear) rule(`[data-chat-theme]:not([data-keyboard='true']) ${m} ${c('transcript')}`, { 'margin-top': `calc(var(--room-h, 100dvh) * ${bg.clear / 100})`, 'padding-top': '16px' })
   return out.join('\n')
