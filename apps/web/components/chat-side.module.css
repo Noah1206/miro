@@ -93,12 +93,18 @@ button.navRow { background: none; }
 .makeButton > svg { flex: none; transition: rotate var(--motion-normal) var(--ease-standard); }
 .makeButton:hover, .makeButton[aria-current='page'] { background: var(--color-lavender-700); }
 .makeButton:hover > svg { rotate: 90deg; }
-.sideLogin { display: flex; justify-content: center; gap: 10px; }
-/* 1/2 사용자: 로그인 전에는 사이드바 맨 아래에 카드 하나 — 안내 두 줄, 동그란 로그인 버튼, 다른 방법 버튼. */
-.mainNav:has(.loginCard) { margin-block: auto 0; }
-.side.narrow:has(.loginCard) { padding-bottom: 16px; }
-.loginCard { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 22px 14px 14px; border-radius: 16px; background: var(--color-surface-2); }
-.loginCard > p { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; text-align: center; white-space: pre-line; word-break: keep-all; color: var(--color-text-primary); }
+/* 1/2 사용자: 로그인 전 사이드바 — 그림이 전체를 채우고, 로그인은 플랫폼 수만큼 같은 크기로 한 줄. */
+.sideLogin { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.door .mainNav { position: relative; margin-block: auto 0; gap: 0; }
+@media (min-width: 1024px) {
+  .side.side.narrow.door { padding: 0 16px 24px; background: #0f0b08; }
+  /* 배경 그림이라 휴대폰과 좁은 줄에서는 내려받지 않는다. 위는 로고 자리, 아래는 글 자리로 사라진다. */
+  .door::before { content: ''; position: absolute; top: 34px; left: 0; right: 0; height: max(84%, 430px); background: url(/login-door.webp) 56% 0 / cover no-repeat; -webkit-mask: linear-gradient(transparent, #000 9%, #000 50%, transparent 94%); mask: linear-gradient(transparent, #000 9%, #000 50%, transparent 94%); pointer-events: none; }
+  .door .top { position: relative; padding-inline: 10px; }
+  .door .brand { color: #ffffff; }
+  .door .brand img { filter: none !important; } /* 밝은 화면에서 로고를 검게 바꾸는 규칙(globals.css) — 이 그림은 늘 어둡다 */
+  .doorLine { margin: 0 0 20px; font-size: clamp(19px, calc(var(--side-w, 288px) * .073), 24px); font-weight: 700; line-height: 1.45; letter-spacing: -.02em; white-space: pre-line; word-break: keep-all; color: #ffffff; text-shadow: 0 1px 12px rgb(0 0 0 / .5); }
+}
 @media (prefers-reduced-motion: reduce) { .makeButton > svg { transition: none; } .makeButton:hover > svg { rotate: none; } }
 
 /* 12/8 사용자: 채팅 목록 위쪽 선 삭제 — 홈은 위 메뉴 줄의 아래 선을 지운다(사이드바가 있을 때만). */
@@ -142,10 +148,9 @@ button.navRow { background: none; }
   .side.narrow { padding-inline: 8px; overflow-x: hidden; }
   .narrow :is(.brand span, .navRow span, .makeButton span, .recentHead, .empty, .copy, .dot) { display: none; }
   .narrow :is(.brand, .navRow, .makeButton, .item) { justify-content: center; padding-inline: 0; }
-  /* 좁은 줄에서는 카드 없이 동그란 버튼만 세로로. */
-  .narrow .loginCard { padding: 0; background: none; }
-  .narrow .loginCard > :is(p, button) { display: none !important; } /* Button 이 display 를 인라인으로 갖는다 */
-  .narrow .sideLogin { flex-direction: column; }
+  /* 좁은 줄에서는 그림과 대사 없이 로그인 버튼만 세로로. */
+  .doorLine { display: none; }
+  .narrow .sideLogin { grid-auto-flow: row; }
   .narrow .top { justify-content: center; padding: 0; }
   .narrow .recent { padding-top: 16px; }
   .narrow .resizer { display: none; }
