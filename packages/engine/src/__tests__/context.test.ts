@@ -318,6 +318,18 @@ describe('call mode context', () => {
     expect(buildContext(usual, 1, false, 'scene', true).prompt + buildContext(usual, 1, false, 'scene', true).history!.join('')).toContain('0번 말')
   })
 
+  it('1/2 비밀설정이 아주 길어도 지시문이 가리키는 [이야기 흐름]·[결말 갈래]는 캐시되는 앞부분에 늘 실린다', () => {
+    const base = snapshot(), filler = '거리는 조용했고 바람이 불었다.\n\n'.repeat(1500)
+    const secret = `[상세 설정]\n서연은 차갑다.\n\n${filler}[이야기 흐름 — 유저가 머뭇거릴 때 쓰는 재료]\n1) 옥상에서 마주친다.\n\n[주변 인물]\n${filler}[결말 갈래]\n- 별을 뒤집는다: 함께 떠난다.\n\n[결말 이후 일상]\n${filler}`
+    const c = buildContext(snapshot({ character: { ...base.character, personality: { ...base.character.personality, secret } }, userInput: '안녕' }), 1, false, 'scene', true)
+    const cached = c.system.slice(0, c.cachePrefix)
+    expect(secret.length).toBeGreaterThan(60_000)
+    expect(cached).toContain('결말 표식')
+    expect(cached).toContain('1) 옥상에서 마주친다.')
+    expect(cached).toContain('- 별을 뒤집는다: 함께 떠난다.')
+    expect(c.approxTokens).toBeLessThanOrEqual(POLICY.context.maxTokens)
+  })
+
   it('a larger ECHO context still respects the token budget', () => {
     // 예산을 넘길 만큼 긴 대화에서도 단계적 축소가 그대로 동작한다.
     const recentMessages = Array.from({ length: 200 }, (_, i) => ({ role: 'user' as const, content: `아주 긴 대화 내용입니다 ${i} `.repeat(20) }))

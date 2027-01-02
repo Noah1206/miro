@@ -48,9 +48,57 @@ export function settingHead(text: string, max: number): string {
   return cut.slice(0, at > max / 2 ? at : max).trimEnd()
 }
 
-/** 앞부분(head) 뒤에서 지금 대화(query)와 낱말이 겹치는 문단만, 원래 순서로. 겹치는 게 없으면 빈 글. 드문 낱말일수록 무겁게 본다. */
-export function settingPick(text: string, head: string, query: string, max: number): string {
-  const parts = split(text.slice(head.length)), words = terms(query)
+/**
+ * 1/2 엔진이 비밀설정에서 직접 찾는 구획(engine context: 사건 재료·결말 표식·여러 인물 진행). 보통 글 뒤쪽에 있어
+ * 글자 수로만 자르면 지시문은 '[결말 갈래] 중 하나'를 말하는데 정작 그 글이 빠진다 — 잘라 실을 때도 늘 싣는다.
+ */
+const PINNED = /^[ \t]*\[(이야기 흐름|결말 갈래|여러 인물)/
+/** 구획이 끝나는 곳 = 다음 제목 줄(ensembleNames 와 같은 기준: '[' 로 시작하는 줄, 그리고 #·【 제목). */
+const SECTION = /^[ \t]*(\[|#{1,6}\s|【)/
+const PIN_SHARE = 2 / 3
+
+function pinnedSpans(text: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = []
+  let at = 0, open = -1
+  for (const line of text.split('\n')) {
+    if (SECTION.test(line)) {
+      if (open >= 0) spans.push([open, at])
+      open = PINNED.test(line) ? at : -1
+    }
+    at += line.length + 1
+  }
+  if (open >= 0) spans.push([open, text.length])
+  return spans
+}
+
+/**
+ * 긴 설정을 늘 싣는 글(head)과 대화에 맞춰 고를 글(rest)로 나눈다. head 는 대화와 무관하게 늘 같다(지시문 캐시).
+ * pins: 엔진 구획을 먼저 싣고(앞부분 자리의 2/3 까지 — 짧은 구획은 통째로, 남는 자리를 긴 구획이 나눠 쓴다) 남는 자리에 글 앞쪽을 싣는다. 합은 max 그대로.
+ */
+function longHead(text: string, max: number, pins: boolean): { head: string; rest: string } {
+  // 제목만 남고 본문이 잘린 줄은 떼어 rest 로 — 고른 문단이 그 제목을 달고 나온다.
+  const front = (body: string, room: number) => settingHead(body, room).replace(/\n[ \t]*(\[[^\]\n]*\]|#{1,6}\s[^\n]*|【[^】\n]*】)[ \t]*$/, '').trimEnd()
+  const spans = pins ? pinnedSpans(text) : []
+  if (!spans.length) { const head = front(text, max); return { head, rest: text.slice(head.length) } }
+  const sections = spans.map(([from, to]) => text.slice(from, to).trimEnd())
+  let room = Math.floor(max * PIN_SHARE)
+  const kept = sections.map(() => '')
+  sections.map((_, i) => i).sort((a, b) => sections[a]!.length - sections[b]!.length).forEach((i, n, order) => {
+    kept[i] = settingHead(sections[i]!, Math.floor(room / (order.length - n)))
+    room -= kept[i]!.length
+  })
+  const body = spans.reduceRight((t, [from, to]) => t.slice(0, from) + t.slice(to), text)
+  const used = kept.reduce((n, k) => n + k.length + 2, 0)
+  const head = front(body, max - used)
+  return {
+    head: [head, ...kept].filter(Boolean).join('\n\n'),
+    rest: [body.slice(head.length), ...sections.map((s, i) => s.slice(kept[i]!.length))].filter(s => s.trim()).join('\n\n'),
+  }
+}
+
+/** 늘 싣는 글을 뺀 나머지(rest)에서 지금 대화(query)와 낱말이 겹치는 문단만, 원래 순서로. 겹치는 게 없으면 빈 글. 드문 낱말일수록 무겁게 본다. */
+export function settingPick(rest: string, query: string, max: number): string {
+  const parts = split(rest), words = terms(query)
   if (!parts.length || !words.length) return ''
   const hay = parts.map(p => `${p.title} ${p.text}`.toLowerCase()), score = parts.map(() => 0)
   for (const w of words) {
@@ -77,8 +125,8 @@ export function settingPick(text: string, head: string, query: string, max: numb
 export function turnSetting(text: string, kind: 'secret' | 'world' | 'lore', query: string, lean = false): { head: string; pick: string } {
   const a = AI_SETTING[kind]
   if (text.length <= a.whole) return { head: text, pick: '' }
-  const head = settingHead(text, a.head)
-  return { head, pick: settingPick(text, head, query, lean ? a.lean : a.pick) }
+  const { head, rest } = longHead(text, a.head, kind === 'secret')
+  return { head, pick: settingPick(rest, query, lean ? a.lean : a.pick) }
 }
 
 /** 이번 턴에 부른 설정집 항목들 — 긴 항목은 가까운 문단만, 합이 한도를 넘으면 뒤 항목부터 뺀다(만든 사람의 순서가 중요도다). */
