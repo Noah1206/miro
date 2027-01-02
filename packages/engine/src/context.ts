@@ -1683,21 +1683,23 @@ function dialogueContract(s: SimulationSnapshot, style: ReplyStyle): string {
   // 여러 인물 카드는 카드 이름이 아니라 히로인이 말한다 — 예시의 화자도 히로인으로(카드 이름 말풍선이 생기지 않게).
   const lead =
     !s.mode || s.mode === "chat"
-      ? (ensembleNames(s.character.personality.secret)[0] ??
-        (castNames(s.character).length
-          ? undefined
-          : (heroineName(
-              s.character.personality.secret,
-              s.character.personality.personality,
-            ) ?? undefined)))
+      ? (castNames(s.character)[0] ??
+        heroineName(
+          s.character.personality.secret,
+          s.character.personality.personality,
+        ) ??
+        undefined)
       : undefined;
   const n = JSON.stringify(lead ?? s.character.identity.name);
+  // 1/2 실측: 인물이 여럿인 작품(만들기에서 추가)의 예시에 카드 이름이 적혀 있어, '카드 이름은 speaker 로 쓰지 말라'는 글이 있어도
+  // 모든 대사의 화자가 작품 이름이 됐다. 예시도 인물 이름으로, 둘이면 뒤의 대사는 다른 인물로.
+  const n2 = JSON.stringify((lead && castNames(s.character)[1]) || lead || s.character.identity.name);
   const ui = uiAlways(s.character)[0];
   const blocks =
     style === "brief"
       ? '{"type":"dialogue","speaker":"character name","text":"response"}'
       : !s.mode || s.mode === "chat"
-        ? `{"type":"narrative","speaker":null,"text":"scene"},{"type":"action","speaker":${n},"text":"gesture"},{"type":"dialogue","speaker":${n},"text":"line"},{"type":"narrative","speaker":null,"text":"scene"}${ui ? `,${uiBlock(ui)}` : ""},{"type":"thought","speaker":${n},"text":"inner voice"},{"type":"dialogue","speaker":${n},"text":"line"}`
+        ? `{"type":"narrative","speaker":null,"text":"scene"},{"type":"action","speaker":${n},"text":"gesture"},{"type":"dialogue","speaker":${n},"text":"line"},{"type":"narrative","speaker":null,"text":"scene"}${ui ? `,${uiBlock(ui)}` : ""},{"type":"thought","speaker":${n2},"text":"inner voice"},{"type":"dialogue","speaker":${n2},"text":"line"}`
         : `{"type":"dialogue","speaker":${n},"text":"line"}`;
   // 이름은 작성자가 정한다 — 문자열 치환이면 "$'" 같은 이름이 치환 패턴으로 풀린다. 함수로 넘겨 그대로 넣는다.
   return DIALOGUE_CONTRACT.replace("{BLOCKS}", () => blocks);

@@ -25,8 +25,8 @@ function uiOf(list: typeof characters.$inferSelect['uiComponents'] | null): { ui
     // 이번 턴 지시에는 앞 200자만 다시 실린다 — 이 작품의 이름으로 쓴 예시를 맨 앞에.
     const art = stage.cast.at(-1), eg = [...(stage.places.length ? [`장소가 바뀌면 <${SCENE_TAG} place='${stage.places.at(-1)!.name}' />`] : []), ...(art ? [`인물이 나타나거나 표정이 바뀌면 그 대사 바로 앞에 <${SCENE_TAG} who='${art.who}' mood='${art.mood}' />`, `자리를 떠나면 <${SCENE_TAG} out='${art.who}' />`] : [])]
     tags.push({ tag: SCENE_TAG, when: 'always', keywords: [], guide: `${eg.join(', ')}. 화면 뒤의 그림을 바꾸는 태그라 한 답에 여러 번 넣어도 되고, 그대로면 넣지 않는다.`,
-      props: [...(stage.places.length ? [{ name: 'place', type: 'string', def: '', desc: `장소 — 이 가운데 하나: ${stage.places.map(p => p.name).join(', ')}` }] : []),
-        ...(people.length ? [{ name: 'who', type: 'string', def: '', desc: `인물과 고를 수 있는 표정 — ${people.join(', ')}` }, { name: 'mood', type: 'string', def: '', desc: '그 인물의 표정' }, { name: 'out', type: 'string', def: '', desc: '자리를 떠난 인물' }] : [])] })
+      props: [...(stage.places.length ? [{ name: 'place', type: 'string', def: art ? '' : `'${stage.places.at(-1)!.name}'`, desc: `장소 — 이 가운데 하나: ${stage.places.map(p => p.name).join(', ')}` }] : []),
+        ...(people.length ? [{ name: 'who', type: 'string', def: `'${art!.who}'`, desc: `인물과 고를 수 있는 표정 — ${people.join(', ')}` }, { name: 'mood', type: 'string', def: `'${art!.mood}'`, desc: '그 인물의 표정' }, { name: 'out', type: 'string', def: '', desc: '자리를 떠난 인물' }] : [])] })
   }
   return tags.length || shown.length ? { ui: { names: [...shown.map(u => u.tag!), ...(looks.length ? [LOOK_TAG] : []), ...(stage ? [SCENE_TAG] : [])], tags } } : {}
 }

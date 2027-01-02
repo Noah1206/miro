@@ -71,6 +71,12 @@ describe('1/2 답 안에 그리는 화면', () => {
     const now = /켜져 있는 것: (.*?) — 바꿀/.exec(buildContext(room).system)![1]!
     expect(now).toBe([scene("place='복도'"), scene("who='유나' mood='슬픔'"), scene("who='세라' mood='화남'")].join(' '))
   })
+  it('인물이 여럿인 작품은 답 예시의 화자도 인물 이름이다 — 작품 이름을 적어 두면 모든 대사가 작품 이름으로 나왔다', () => {
+    const s = snapshot(), example = (cast: string[]) => /\{"images":\[\],"rp":(.*?)\},"worldDelta"/.exec(buildContext(snapshot({ character: { ...s.character, identity: { ...s.character.identity, name: '야근하는 사람들' }, worldRole: { ...s.character.worldRole, cast: cast.map(name => ({ name, intro: '직원' })) as never } } })).system)![1]!
+    const speakers = (x: string) => [...x.matchAll(/"speaker":"([^"]+)"/g)].map(m => m[1])
+    expect(speakers(example(['도은', '세라']))).toEqual(['도은', '도은', '세라', '세라'])
+    expect(new Set(speakers(example(['도은'])))).toEqual(new Set(['도은'])); expect(new Set(speakers(example([])))).toEqual(new Set(['야근하는 사람들']))
+  })
   it('값만 조금 바뀐(또는 그대로인) 화면이 이어져도 같은 말 반복으로 막지 않는다', () => {
     const card = (hp: number) => b('component', `<StatusCard name='아리아' hp={${hp}} maxHp={100} items={['물약', '횃불']} />`), line = b('narrative', '그녀가 벽에 기대어 가쁜 숨을 천천히 골랐다.')
     const recent = [{ role: 'character', content: '', blocks: [card(60), line] }]
