@@ -24,6 +24,8 @@ import {
   storyCalendarDirective,
   currentStage,
   fillCharacterMacros,
+  LOOK_RESET,
+  LOOK_TAG,
 } from "@miro/domain";
 import type {
   CharacterCore,
@@ -1115,7 +1117,15 @@ function uiTurnRules(s: SimulationSnapshot): string | null {
   const said = (s.userInput ?? "").toLowerCase();
   const called = (s.character.worldRole.ui?.tags ?? []).filter((u) => u.when === "keyword" && u.keywords.some((k) => k.trim() && said.includes(k.trim().toLowerCase())));
   const always = uiAlways(s.character);
+  // 1/2 운영에서 확인: 비가 그쳤는데도 비 배경을 걷지 않았다 — 이어지는 것이 지금 무엇인지 매 턴 알려 준다.
+  const lasting = new Set(always.filter((u) => u.place === "background" || u.tag === LOOK_TAG).map((u) => u.tag));
+  const shown = lasting.size ? [...s.recentMessages].reverse().flatMap((m) => [...(m.blocks ?? [])].reverse().filter((b) => b.type === "component").map((b) => b.text)) : [];
+  const reset = shown.findIndex((text) => text.startsWith(`<${LOOK_TAG} `) && text.includes(LOOK_RESET));
+  const now = [...lasting].flatMap((tag) => (reset < 0 ? shown : shown.slice(0, reset)).find((text) => text.startsWith(`<${tag} `) || text.startsWith(`<${tag}/`)) ?? []);
   const lines = [
+    now.length
+      ? `- 지금 대화방에 켜져 있는 것: ${now.join(" ")} — 바꿀 때까지 계속 보입니다. 이번 장면에서 그 까닭이 끝났으면(비가 그침, 날이 밝음, 그곳을 떠남) 이번 답에서 쓰는 때에 적힌 대로 값을 바꾼 태그나 다른 모습의 태그를 꼭 넣습니다. 그대로면 다시 넣지 않습니다.`
+      : null,
     always.length
       ? `- 화면 확인: 이번 장면이 아래의 쓰는 때에 해당하면 그 태그 블록을 이야기의 알맞은 자리에 꼭 넣습니다. 해당하지 않으면 넣지 않습니다.\n${always.map((u) => `  · <${u.tag}>${u.guide.trim() ? ` — ${u.guide.trim().replace(/\s*\n\s*/g, " ").slice(0, 200)}` : ""}`).join("\n")}`
       : null,

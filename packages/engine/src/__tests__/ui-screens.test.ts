@@ -69,4 +69,13 @@ describe('1/2 답 안에 그리는 화면', () => {
     expect(repeatedConversationBlock([card(60)], recent)).toBeNull()
     expect(repeatedConversationBlock([card(20), line], recent)).toBe(1)   // 글의 반복은 그대로 잡는다
   })
+  it('이어지는 배경과 모습은 지금 무엇이 켜져 있는지 이번 턴 지시에 적는다', () => {
+    const s0 = snapshot(), tag = (t: string, more = {}) => ({ tag: t, when: 'always' as const, keywords: [], guide: '', props: [], ...more })
+    const said = (...texts: string[]) => ({ ...s0.recentMessages[0]!, role: 'character' as const, content: '', blocks: texts.map(text => b('component', text)) })
+    const prompt = (...turns: string[][]) => buildContext(snapshot({ recentMessages: turns.map(x => said(...x)) as never, character: { ...s0.character, worldRole: { ...s0.character.worldRole, ui: { names: ['Rain', 'StatusCard', 'RoomLook'], tags: [tag('StatusCard'), tag('Rain', { place: 'background' }), tag('RoomLook')] } } } }), 1, false, 'scene', true).prompt
+    const rain = '<Rain level={3} />', night = "<RoomLook name='밤' />"
+    expect(prompt(['<Rain level={1} />'], [rain, "<StatusCard hp={3} />"], [night])).toContain(`지금 대화방에 켜져 있는 것: ${rain} ${night} —`)
+    expect(prompt([rain], ["<RoomLook name='기본' />"])).not.toContain('켜져 있는 것')
+    expect(prompt(["<StatusCard hp={3} />"])).not.toContain('켜져 있는 것')
+  })
 })
