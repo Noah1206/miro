@@ -800,8 +800,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
         {/* ── 커스텀 화면(12/8) — JSX·HTML 상태창·메뉴(다른 플랫폼 JSX 이식). 대화방 '화면' 버튼에서 열린다. ── */}
         <Panel id="ui-components" show={tab === 'screens'}>
-          <Section title={t('대화방 화면')} subtitle={t('상태창, 지도, 선택지 같은 화면을 AI의 답 안에 띄워요.')}>
-            <UiComponentsEditor defaultValue={i.uiComponents ?? []} />
+          <Section title={t('대화방 화면')} subtitle={t('대화방의 배경·색·글씨를 바꾸고, 상태창이나 선택지 같은 화면을 띄워요.')}>
+            <UiComponentsEditor defaultValue={i.uiComponents ?? []} name={name.trim()} show={tab === 'screens'} />
           </Section>
         </Panel>
 
@@ -938,7 +938,9 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
           {sitePreview && <iframe key={sitePreview.id} src={sitePreview.url} title={t('사이트 미리보기')} sandbox="allow-scripts allow-forms allow-popups"
             style={{ display: 'block', width: '100%', height: 'calc(100dvh - 96px)', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-1)' }} />}
         </Panel>
-        <Panel id="preview" show={tab === 'preview' || (desktop && tab !== 'intro' && !(tab === 'archive' && sitePreview))}>
+        {/* 1/2 대화방 화면 탭의 오른쪽 칸 — 소개 페이지 대신 대화방 미리보기(ui-components-editor 가 여기로 그린다). 좁은 창에서는 그 탭 안 맨 위에. */}
+        <Panel id="room-preview" show={desktop && tab === 'screens'}><div id="room-preview-slot" /></Panel>
+        <Panel id="preview" show={tab === 'preview' || (desktop && tab !== 'intro' && tab !== 'screens' && !(tab === 'archive' && sitePreview))}>
           {/* 11/19 사용자: 테스트 채팅 버튼을 뺐다 — 미리보기는 소개 페이지만. */}
           <DetailPreview d={snap} can={can} experienceType={experienceType} creator={creator} slug={slug} />
         </Panel>

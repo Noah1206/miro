@@ -18,6 +18,7 @@ import styles from '../../[sessionId]/chat.module.css'
 import { MessageList, type Msg } from '../../[sessionId]/messages'
 import { UiRoom } from '@/components/ui-inline'
 import { roomKit } from '@/lib/ui-kit'
+import { roomSetup } from '@/lib/ui-screens'
 import { TurnsProvider } from '../../[sessionId]/turns'
 import { GuestComposer } from './guest-composer'
 
@@ -61,7 +62,7 @@ export default async function GuestChat({ params, searchParams }: { params: Prom
           <Back href={`/character/${slug}`} />
           <div className={styles.headerIdentity}><div className={styles.headerTitleRow}><h1 className={styles.title}>{coverTitle({ slug: c.slug, name: c.name })}</h1></div></div>
         </header>
-        <div className={styles.transcript}><UiRoom kit={await roomKit(extra?.uiComponents)} workId={c.id}>
+        <div className={styles.transcript}><UiRoom setup={roomSetup(extra?.uiComponents)} kit={await roomKit(extra?.uiComponents)}>
           <MessageList afterIntro={extra?.playGuide ? <aside className={styles.playGuide} aria-label={t('플레이 가이드')}><strong>{t('플레이 가이드')}</strong><p>{extra.playGuide}</p></aside> : undefined}
             sessionId={`guest:${slug}`} items={items} characterName={c.name} portrait={portrait} veilPhotos={veilPhotos} cast={cast} castPhotos={heroine && portrait && !Object.keys(named).length ? { [heroine]: portrait } : named} />
         </UiRoom></div>

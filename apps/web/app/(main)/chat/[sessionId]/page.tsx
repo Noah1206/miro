@@ -20,8 +20,9 @@ import styles from './chat.module.css'
 import { COPY } from '@/lib/copy'
 import { UiPanel } from './ui-panel'
 import { UiRoom } from '@/components/ui-inline'
-import { roomKit } from '@/lib/ui-kit'
-import { screenButtons } from '@/lib/ui-screens'
+import { kitKey } from '@/lib/ui-kit'
+import { roomSetup, screenButtons } from '@/lib/ui-screens'
+import { loadUiValues } from '@/lib/ui-values'
 import { ChatComposer } from './composer'
 import { getPersona } from '@/lib/persona'
 import { MessageList, type Msg } from './messages'
@@ -122,8 +123,9 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
     return { speakers }
   })() : undefined
   if (!loaded || !mature) notFound()
-  // 1/2 제작자 JSX 화면 — 미리 변환해 둔 것(같은 코드면 다시 하지 않는다).
-  const screens = await roomKit(rec?.uiComponents)
+  // 1/2 제작자 JSX 화면과 대화방 모습 — 코드는 싣지 않고 주소만(api/chat/[sessionId]/screens).
+  const room = roomSetup(rec?.uiComponents), hasCode = !!rec?.uiComponents.some(u => u.kind === 'jsx')
+  const uiValues = hasCode ? await loadUiValues(user.id, loaded.characterId) : undefined
   // 11/6: 언베일 표지 캐릭터는 언베일을 안 켠 사람에게 대화 속 사진(인트로·상황 사진)도 흐린다.
   const unveilOn = await extras
   // 11/12: 표지가 언베일이 아니어도 인트로에 노골적인 글이 있는 작품이면 같이 가린다(lib/explicit-text). 글은 아래 items 에서 가림 문구로 바꾼다.
@@ -172,7 +174,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
 
   return (
     <ChatModelProvider key={`${sessionId}:${loaded.adult.since !== null}`} initialModel={defaultLength(modelOptions.choices, recommendedChoice(modelOptions.choices, rec?.rec) ?? firstChoice(modelOptions.choices, loaded.adult.turn))} storageKey={`miro:chat-model:character:${loaded.characterId}`} modelChoices={modelOptions.choices.map(choice => choice.id)} capTo={Object.fromEntries(modelOptions.choices.flatMap(choice => choice.capTo ? [[choice.id, choice.capTo]] : []))} lengthFor={rec?.rec?.perModel}><TurnsProvider><ImmersiveProvider freeModels={modelOptions.choices.filter(c => c.free).map(c => c.id)} voiceFreeModels={modelOptions.choices.filter(choice => choice.voiceFree).map(choice => choice.id)} sessionId={sessionId} media={media} enabled={feature('characterVoice')} soon={voicePaused()} portrait={loaded.characterPhoto} initialMessages={items} characterName={loaded.characterName} voiceSpeakers={Object.keys(rec?.ensembleVoices ?? {})} adult={loaded.adult.since !== null}><ChatTheme key={sessionId} sessionId={sessionId}><main id="main" tabIndex={-1} className={`chat-layout ${styles.page}`} style={{ outline: 'none' }}>
-      <section className={`chat-main ${styles.main}`}><UiRoom kit={screens} workId={loaded.characterId} status={s.character.worldRole.lastStatus ?? null}>
+      <section className={`chat-main ${styles.main}`}><UiRoom setup={room} src={hasCode ? `/api/chat/${sessionId}/screens?v=${kitKey(rec!.uiComponents)}` : undefined} workId={loaded.characterId} saved={uiValues} status={s.character.worldRole.lastStatus ?? null}>
         <ChatSiteHeader unveil={unveilOn} profile={profile} />
         {/* 12/8 사용자(에덴처럼): PC 왼쪽에 방 메뉴 + 채팅 목록. */}
         <ChatSide userId={user.id} current={sessionId} list={false}><RoomSide sessionId={sessionId} messengerHref={undefined /* 12/12 사용자: 채팅방에서 DM(문자)으로 가는 링크를 뺐다 */} characterHref={characterHref} hasModels={modelOptions.choices.length > 0} /></ChatSide>

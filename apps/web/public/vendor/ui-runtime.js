@@ -81,6 +81,7 @@
   Boundary.prototype.componentDidCatch = function (e) { fail(e) }
   Boundary.prototype.render = function () { return this.state.bad ? null : this.props.children }
 
+  var draw = null
   window.__miroDef = function (name, fn) { defs[name] = fn }
   window.__miroRun = function (data) {
     D = data
@@ -89,13 +90,17 @@
     try {
       if (defs['@shared']) { var s = load('@shared'); for (var k in s) if (k !== 'default' && k !== '__esModule') try { window[k] = s[k] } catch (e) { /* 이미 있는 이름 */ } }
       var main = load(D.tag), root = document.getElementById('root')
-      window.ReactDOM.createRoot(root).render(R.createElement(Boundary, null, R.createElement(main.default || main[D.tag], D.props || {})))
+      var view = window.ReactDOM.createRoot(root)
+      draw = function () { view.render(R.createElement(Boundary, null, R.createElement(main.default || main[D.tag], D.props || {}))) }
+      draw()
       if (D.fit) new ResizeObserver(function () { post('height', { h: Math.ceil(root.getBoundingClientRect().height) }) }).observe(root)
     } catch (e) { fail(e) }
   }
   window.addEventListener('message', function (e) {
     if (e.source !== parent || !e.data || !e.data.miroSet) return
+    var changed = e.data.miroSet.props && JSON.stringify(e.data.miroSet.props) !== JSON.stringify(D.props || {})
     Object.assign(D, e.data.miroSet)
+    if (changed && draw) draw()
     subs.forEach(function (f) { f() })
   })
 })()

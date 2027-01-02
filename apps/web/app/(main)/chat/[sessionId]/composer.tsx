@@ -175,13 +175,22 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   }, [storageKey, sessionId])
   const [autoSend, setAutoSend] = useState(false)
   useEffect(() => { if (autoSend && ready && draft.trim()) { setAutoSend(false); ref.current?.requestSubmit() } }, [autoSend, ready, draft])
-  // 12/8 제작자 커스텀 화면(ui-panel)이 sendMessage 로 보낸 말 — 입력창에 넣고 바로 보낸다.
+  // 제작자 화면(components/ui-inline)이 보낸 말 — send 는 쓰던 글을 그대로 둔 채 바로 보내고(1/2), fill·append 는 입력창에 채운다.
   useEffect(() => {
-    const on = (e: Event) => { const d = (e as CustomEvent<{ text?: string; send?: boolean; append?: boolean }>).detail; if (!d?.text) return
-      const text = d.text; setDraft(cur => (d.append && cur.trim() ? `${cur.trimEnd()} ${text}` : text).slice(0, 2000)); setRequestId(crypto.randomUUID()); setTimeout(() => d.send ? ref.current?.requestSubmit() : ref.current?.querySelector('textarea')?.focus(), 0) }
+    const on = (e: Event) => { const d = (e as CustomEvent<{ text?: string; how?: 'send' | 'fill' | 'append' }>).detail; if (!d?.text) return
+      if (d.how === 'send') {
+        const { action: send, ready: canSend, calendarPending: busy, lowBalance: poor, lowBalanceHelp: help } = latest.current
+        if (sending.current || !canSend || busy || !ref.current) { undoLatest.current.toast(t('답이 다 나온 뒤에 눌러 주세요.')); return }
+        if (poor) { void help(); return }
+        const form = new FormData(ref.current)
+        form.set('input', d.text.slice(0, 2000)); form.set('requestId', crypto.randomUUID()); form.delete('command'); form.delete('commandId')
+        void send(form, true)
+        return
+      }
+      const text = d.text; setDraft(cur => (d.how === 'append' && cur.trim() ? `${cur.trimEnd()} ${text}` : text).slice(0, 2000)); setRequestId(crypto.randomUUID()); setTimeout(() => ref.current?.querySelector('textarea')?.focus(), 0) }
     window.addEventListener('miro:compose', on)
     return () => window.removeEventListener('miro:compose', on)
-  }, [])
+  }, [t])
   useEffect(() => {
     if (!ready) return
     try {
@@ -317,8 +326,8 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
   }, [sessionId, t])
 
   // 리롤(10/27): 마지막 답 아래 '다시 받기' — 지금 고른 모델로 같은 말을 다시 보낸다. 보낼 말·명령어는 서버가 되돌리기 기록에서 꺼낸다.
-  const latest = useRef({ action, ready, calendarPending })
-  latest.current = { action, ready, calendarPending }
+  const latest = useRef({ action, ready, calendarPending, lowBalance, lowBalanceHelp })
+  latest.current = { action, ready, calendarPending, lowBalance, lowBalanceHelp }
   useEffect(() => {
     const onReroll = (event: Event) => {
       const { replyId, input } = (event as CustomEvent<{ replyId: string; input: string }>).detail

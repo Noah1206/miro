@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildContext } from '../context'
 import { renderBlocks } from '../orchestrator'
 import { blockStream, type StreamBlock } from '../stream-blocks'
+import { repeatedConversationBlock } from '../conversation-repetition'
 import { allowedBlocks } from '../validator'
 import { snapshot } from './fixtures'
 
@@ -50,5 +51,22 @@ describe('1/2 답 안에 그리는 화면', () => {
     for (const bs of seen) for (const x of bs) if (!x.startsWith('component:')) expect(x).not.toMatch(/[<>{}]|StatusCard/)
     expect(seen.some(bs => bs.length === 3 && bs[1]!.startsWith('component:') && bs[2]!.length < 20)).toBe(true)   // 태그 뒤의 글이 이어서 흘러나온다
     expect(seen.at(-1)).toEqual(['narrative:문이 열렸다.', "component:<StatusCard hp={30} name='아리아' />", 'narrative:그녀가 천천히 웃었다.', 'dialogue:왔어?'])
+  })
+  it('배경·떠 있는 창·대화방 모습은 보이는 자리와 쓰는 법을 함께 알려 주고, 모습 태그도 블록으로 떼어 낸다', () => {
+    const s = snapshot(), tag = (t: string, more = {}) => ({ tag: t, when: 'always' as const, keywords: [], guide: '비가 올 때', props: [], ...more })
+    const room = snapshot({ character: { ...s.character, worldRole: { ...s.character.worldRole, ui: { names: ['Rain', 'Ask', 'RoomLook'], tags: [tag('Rain', { place: 'background' }), tag('Ask', { place: 'float' }), tag('RoomLook', { props: [{ name: 'name', type: 'string', def: "'밤'", desc: '밤: 해가 지면' }] })] } } } })
+    const { system } = buildContext(room)
+    expect(system).toMatch(/<Rain> \(넣으면 대화방 배경 전체가.*쓰는 때: 비가 올 때/)
+    expect(system).toMatch(/<Ask> \(넣으면 입력창 위에/)
+    expect(system).toContain("name='밤' (밤: 해가 지면)")
+    const blocks = allowedBlocks([b('narrative', "해가 졌다. <RoomLook name='밤' /> 바람이 불었다.")], room)
+    expect(brief(blocks)).toEqual(['narrative:해가 졌다.', "component:<RoomLook name='밤' />", 'narrative:바람이 불었다.'])
+  })
+  it('값만 조금 바뀐(또는 그대로인) 화면이 이어져도 같은 말 반복으로 막지 않는다', () => {
+    const card = (hp: number) => b('component', `<StatusCard name='아리아' hp={${hp}} maxHp={100} items={['물약', '횃불']} />`), line = b('narrative', '그녀가 벽에 기대어 가쁜 숨을 천천히 골랐다.')
+    const recent = [{ role: 'character', content: '', blocks: [card(60), line] }]
+    expect(repeatedConversationBlock([card(20)], recent)).toBeNull()
+    expect(repeatedConversationBlock([card(60)], recent)).toBeNull()
+    expect(repeatedConversationBlock([card(20), line], recent)).toBe(1)   // 글의 반복은 그대로 잡는다
   })
 })

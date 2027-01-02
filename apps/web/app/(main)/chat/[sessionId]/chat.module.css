@@ -1159,3 +1159,31 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
   :global([data-chat-theme='miro']) .composerRow .send { width: 36px; }
   :global([data-chat-theme='miro']) .inputRow > button { flex-basis: 36px; width: 36px; height: 36px; }
 }
+
+/* 1/2 제작자가 꾸민 배경(room-scene.tsx) — 대화·머리·입력창 뒤, 화면 전체. 배경이 있을 때만 방을 한 겹으로 묶어 뒤에 깔리게 한다. */
+.main:has([data-room-bg]) { isolation: isolate; }
+.roomBg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.roomBg iframe { pointer-events: none; }
+.roomBgLayer, .roomBgDim { position: absolute; inset: 0; }
+.roomBgLayer { animation: roomBgIn 700ms ease-out both; }
+.roomBgDim { background: #000; }
+@keyframes roomBgIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .roomBgLayer { animation: none; } }
+/* 사진·화면 배경 위에서는 글 카드가 살짝 비치고, 머리는 위에서 옅게 어두워진다. 제작자가 색을 정하면 그것이 먼저다. */
+.main:has([data-room-bg='scene']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: rgb(24 24 24 / .74); }
+:global(html[data-theme='light']:has([data-light])) .main:has([data-room-bg='scene']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: rgb(246 248 250 / .84); }
+.main.main:has([data-room-bg='scene']) .header.header.header { background: transparent; }
+.main.main:has([data-room-bg='scene']) .header.header.header::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(0 0 0 / .55), transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+@media (max-width: 767px) { .main.main:has([data-room-bg='scene']) .header.header.header::before { -webkit-mask-image: none; mask-image: none; } }
+/* 입력창 뒤에 방 바탕색으로 깔리던 띠도 비운다 — 배경이 끝까지 보이게. */
+.main.main.main:has([data-room-bg]) .composer { background: transparent; }
+/* 밝은 사진 위에서도 쓰는 글이 보이게 입력창에 바탕을 깐다. */
+.main.main.main:has([data-room-bg='scene']) .composerForm { background: rgb(24 24 24 / .66); }
+:global(html[data-theme='light']:has([data-light])) .main.main.main:has([data-room-bg='scene']) .composerForm { background: rgb(246 248 250 / .84); }
+/* 떠 있는 창 — 대화 끝에 자리를 잡고, 위로 올려 읽는 동안에도 입력창 위에 붙어 있다. */
+.roomFloats { position: sticky; bottom: 0; z-index: 4; flex: none; display: grid; gap: 8px; margin-top: 16px; }
+.roomFloat { position: relative; justify-self: center; width: 100%; max-width: 480px; color: var(--color-text-primary); animation: userRise 320ms cubic-bezier(.2, .8, .2, 1) both; }
+.roomFloat > button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.roomFloat > button svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: rgb(0 0 0 / .55); }
+.roomFloat > button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -4px; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .roomFloat { animation: none; } }

@@ -1084,9 +1084,14 @@ const uiExample = (u: UiTag) =>
     .map((p) => ` ${p.name}=${p.type === "string" ? `'${p.def.slice(1, -1).replace(/'/g, "")}'` : `{${p.def}}`}`)
     .join("")} />`;
 const uiBlock = (u: UiTag) => `{"type":"narrative","speaker":null,"text":${JSON.stringify(uiExample(u))}}`;
+/** 답 안이 아닌 자리에 그리는 화면 — 넣는 곳은 같고(블록 하나) 보이는 자리만 다르다. */
+const UI_PLACE = {
+  background: " (넣으면 대화방 배경 전체가 이 화면으로 바뀝니다. 장소·날씨·분위기가 바뀌는 순간에 한 번 넣으면 다음에 바꿀 때까지 이어집니다.)",
+  float: " (넣으면 입력창 위에 창으로 떠서 사용자가 누릅니다. 이번 장면에서 사용자가 고르거나 누를 것이 있을 때만 넣습니다.)",
+} as const;
 /** 화면 하나의 설명 — 이름, 쓰는 때, 값. */
 const uiLine = (u: UiTag) =>
-  `- <${u.tag}>${u.guide.trim() ? ` — 쓰는 때: ${u.guide.trim().replace(/\s*\n\s*/g, " ")}` : ""}${
+  `- <${u.tag}>${u.place ? UI_PLACE[u.place] : ""}${u.guide.trim() ? ` — 쓰는 때: ${u.guide.trim().replace(/\s*\n\s*/g, " ")}` : ""}${
     u.props.length
       ? `\n  값: ${u.props.map((p) => `${p.name}${p.def ? `=${p.def}` : p.type ? `(${p.type})` : ""}${p.desc ? ` (${p.desc})` : ""}`).join(", ")}`
       : ""

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { UiComponent } from '@miro/db'
-import { uiKit } from '../ui-kit'
+import { kitKey, uiKit } from '../ui-kit'
+import { parseLooks, roomSetup } from '../ui-screens'
 import { normalizeUi } from '../../app/(main)/create/parse'
-import { UI_SAMPLE } from '../../app/(main)/create/ui-guide'
+import { UI_BACKGROUND_SAMPLE, UI_FLOAT_SAMPLE, UI_SAMPLE } from '../../app/(main)/create/ui-guide'
 
 const jsx = (code: string, name = ''): UiComponent => ({ name, kind: 'jsx', code })
 const card = `import { Heart, AlertCircle as Warn } from 'lucide-react'
@@ -53,5 +54,36 @@ describe('저장 형식', () => {
     expect(b).toMatchObject({ name: '전투', when: 'button', tag: 'HpBar' })
     expect(c).toEqual({ name: 'shared', kind: 'shared', code: 'export const A = 1' })
     expect(d).toEqual({ name: '지도', kind: 'html', code: '<b>1</b>' })
+  })
+})
+
+describe('1/2 대화방 꾸미기 저장', () => {
+  const look = (o: object) => ({ name: '밤', when: 'ai', style: { bg: { color: '#000022' } }, ...o })
+  it('자리·조건·모습을 받고, 모르는 값과 바깥 사진 주소는 버린다', () => {
+    const [bg, plain, looks] = normalizeUi([
+      { kind: 'jsx', code: bar, when: 'cond', place: 'background', conds: [{ on: 'word', words: ['비'] }, { on: 'hack' }] },
+      { kind: 'jsx', code: UI_SAMPLE, when: 'always', place: 'window.top', conds: [{ on: 'turn', from: 3 }] },
+      { kind: 'looks', code: JSON.stringify([look({ style: { bg: { image: 'https://evil.test/a.png' }, parts: { card: { bg: '#fff"}body{display:none' } } } }), look({ name: '밤' }), look({ name: '', when: 'base', style: {} }), look({ name: 'x', when: 'base' }), look({ name: '숲', when: 'cond', conds: [] })]) },
+      { kind: 'looks', code: '[]' },
+    ])
+    expect(bg).toMatchObject({ tag: 'HpBar', when: 'cond', place: 'background', conds: [{ on: 'word', words: ['비'] }] })
+    expect(plain).not.toHaveProperty('place'); expect(plain).not.toHaveProperty('conds')   // 조건은 '조건'을 골랐을 때만
+    expect(parseLooks(looks!.code).map(l => [l.name, l.when, l.style])).toEqual([['밤', 'ai', {}], ['x', 'base', { bg: { color: '#000022' } }], ['숲', 'cond', { bg: { color: '#000022' } }]])
+    expect(looks!.code).not.toMatch(/evil|display/)
+    expect(parseLooks('{깨진')).toEqual([])
+  })
+  it('대화방 설정 — 화면 이름·자리·조건과 모습만, 코드는 싣지 않는다', () => {
+    const list = normalizeUi([{ kind: 'jsx', code: bar, when: 'cond', place: 'float', conds: [{ on: 'turn', from: 3 }] }, { kind: 'looks', code: JSON.stringify([look({})]) }])
+    expect(roomSetup(list)).toEqual({ names: ['HpBar', 'RoomLook'], screens: [{ tag: 'HpBar', place: 'float', conds: [{ on: 'turn', from: 3 }] }], looks: [{ name: '밤', when: 'ai', style: { bg: { color: '#000022' } } }] })
+    expect(roomSetup([])).toBeNull(); expect(roomSetup([{ name: 'a', kind: 'html', code: '<p>' }])).toBeNull()
+  })
+  it('코드의 지문은 코드가 바뀔 때만 바뀐다', () => {
+    expect(kitKey([jsx(bar)])).toBe(kitKey([{ ...jsx(bar), when: 'cond', place: 'float' }, { name: 'looks', kind: 'looks', code: '[]' }]))
+    expect(kitKey([jsx(bar)])).not.toBe(kitKey([jsx(bar + ' ')]))
+  })
+  it('예시 코드 세 개가 오류 없이 변환되고 값을 읽는다', async () => {
+    const kit = await uiKit([UI_SAMPLE, UI_BACKGROUND_SAMPLE, UI_FLOAT_SAMPLE].map(c => jsx(c)))
+    expect(kit.errors).toEqual({}); expect(Object.keys(kit.comps).sort()).toEqual(['ChoiceBox', 'RainScene', 'StatusCard'])
+    expect(kit.css).toContain('.inset-0')
   })
 })

@@ -26,7 +26,9 @@ import { useT } from '@/lib/i18n/client'
 import { useOpeningPlayback } from './use-opening-playback'
 import { useImmersive } from './immersive'
 import { PhotoButton } from './photo-button'
-import { composeFromUi, UiInline, UiLive, useUiRoom } from '@/components/ui-inline'
+import { RoomScreen, UiLive, useUiRoom } from '@/components/ui-inline'
+import { LOOK_TAG, resolveRoom } from '@miro/domain'
+import { momentOf, RoomBackdrop, RoomFloats } from './room-scene'
 import { endingReady, endingTitle } from '@/lib/novel-ending'
 
 type PhotoProps = { unveil: boolean; bundle: boolean; audience?: 'male' | 'female'; scenes: Array<{ id: string; label: string; unveil: boolean }> }
@@ -217,9 +219,14 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
   }, [follow])
 
   // 1/2 답 안의 화면은 가장 최근 답에서만 말을 채우고 값을 저장한다.
+  const room = useUiRoom()
+  const [reached, setReached] = useState({ key: '', n: 0 })   // 치는 중인 답에서 지금까지 나온 화면 수 — 배경은 글이 그 자리에 닿을 때 바뀐다
+  const isTyping = (m: Msg) => m.id === opening.activeId || keyOf(m) === typingId
+  const scene = room.setup && resolveRoom(room.setup.screens, room.setup.looks, displayed.filter(m => m.kind === 'text').map(m => momentOf(m, room.names, isTyping(m) ? (reached.key === keyOf(m) ? reached.n : 0) : undefined)), room.values)
   const liveReplyId = displayed.filter(m => (m.role === 'character' || m.role === 'narrator') && m.kind === 'text').at(-1)?.id ?? null
   return (
     <UiLive id={liveReplyId}>
+    {scene && <RoomBackdrop state={scene} />}
     {stageBg && <div aria-hidden className="chat-stage-bg" style={{ backgroundImage: `url("${stageBg}")` }} />}
     {stageFx && <div aria-hidden className={`chat-fx chat-fx--${stageFx}`}>{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.37) % 6}s`, animationDuration: `${stageFx === 'rain' ? 0.8 + (i % 5) * 0.15 : 6 + (i % 7)}s` }} />)}</div>}
     <div ref={log} role="log" aria-live={opening.playing ? 'off' : 'polite'} aria-relevant="additions" aria-label={t('{name} 대화', { name: characterName })} className={styles.messages}
@@ -234,8 +241,10 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
             <div className={theme === 'miro' && (m.role === 'character' || m.role === 'narrator') && m.kind === 'text' ? styles.turnCard : styles.turnPlain}>
             <Message m={{...m, blocks: m.role === 'user' ? m.blocks : m.blocks.filter(b => !endingTitle([b]) && !endingReady([b])), hideTime: !!m.at && displayed[index + 1]?.role === m.role && displayed[index + 1]?.at?.slice(0,16) === m.at.slice(0,16)}} characterName={characterName} portrait={portrait} veil={veilPhotos ? sessionId : undefined} cast={cast} castPhotos={castPhotos}
               typing={m.id === opening.activeId || keyOf(m) === typingId} mood={mood} onGrow={follow} onDone={() => { opening.advance(m.id); if (keyOf(m) === typing.current) setTypedKey(keyOf(m)) }}
+              onScreen={n => setReached({ key: keyOf(m), n })}
               inline={inline.get(m.id)} renderPhoto={p => <Message key={p.id} m={p} characterName={characterName} veil={veilPhotos ? sessionId : undefined} onGrow={follow} />} />
             {(m.role === 'character' || m.role === 'narrator') && (m.id !== opening.activeId && keyOf(m) !== typingId) && <StatusCard blocks={m.blocks} open />}
+            {m.id === liveReplyId && !isTyping(m) && scene?.tail.map(c => <div key={c.tag} className={styles.uiScreen}><RoomScreen call={c} live onGrow={follow} /></div>)}
             {(() => {
               const settledReply = m.role === 'character' && m.kind === 'text' && (!m.opening || !opening.playing) && m.id !== opening.activeId && keyOf(m) !== typingId
               // 11/19 사용자: 카드 맨 아래 줄 — 사진 아이콘 옆에 '되돌리기'(마지막 답에만, 그 턴을 지우고 보낸 말을 입력칸으로).
@@ -283,6 +292,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
     {/* 11/23 사용자: 대기 표시(점 셋)는 입력창 위에 떠 있지 않고 대화 맨 끝에 — composer.tsx 가 여기로 그린다. */}
     <div id="typing-slot" />
     <div id="suggest-slot" />
+    {scene && !opening.playing && <RoomFloats calls={scene.floats} onGrow={follow} />}
     {opening.playing && <button type="button" className={styles.openingSkip} onClick={opening.finish}>{t('인트로 전체 보기')}</button>}
     {/* 11/7 사용자: 말풍선 밑 다시 받기 버튼은 지운다. */}
     {/* 12/29 위로 올려 읽는 동안 — 한 번에 맨 아래로. */}
@@ -313,7 +323,8 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
 /** 11/18 답 중간 사진 — block 은 답의 저장 블록(같은 객체), 그 블록 뒤에 photo 를 그린다. */
 type InlinePhoto = { block: Record<string, unknown>; photo: Msg }
 
-function Message({ m, characterName, portrait, typing = false, mood = 'neutral', onGrow, onDone, veil, cast, castPhotos, inline, renderPhoto }: {
+function Message({ m, characterName, portrait, typing = false, mood = 'neutral', onGrow, onDone, onScreen, veil, cast, castPhotos, inline, renderPhoto }: {
+  onScreen?: (n: number) => void
   m: Msg; characterName: string; portrait?: string | null; veil?: string; typing?: boolean; mood?: Mood; onGrow?: () => void; onDone?: () => void; cast?: readonly string[]; castPhotos?: Record<string, string>
   inline?: InlinePhoto[]; renderPhoto?: (photo: Msg) => React.ReactNode
 }) {
@@ -356,10 +367,12 @@ function Message({ m, characterName, portrait, typing = false, mood = 'neutral',
       </Reportable>
     )
   }
-  return <Reportable id={m.id} kind="message" charged={m.charged}><CharacterBubble m={m} name={characterName} portrait={portrait} typing={typing} mood={mood} onGrow={onGrow} onDone={onDone} cast={cast} castPhotos={castPhotos} inline={inline} renderPhoto={renderPhoto} /></Reportable>
+  return <Reportable id={m.id} kind="message" charged={m.charged}><CharacterBubble m={m} name={characterName} portrait={portrait} typing={typing} mood={mood} onGrow={onGrow} onDone={onDone} onScreen={onScreen} cast={cast} castPhotos={castPhotos} inline={inline} renderPhoto={renderPhoto} /></Reportable>
 }
 
-function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, onDone, cast, inline = [], renderPhoto }: {
+function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, onDone, onScreen, cast, inline = [], renderPhoto }: {
+  /** 치는 중에 n번째 화면까지 나왔다. */
+  onScreen?: (n: number) => void
   m: Msg; name: string; portrait?: string | null; typing?: boolean; mood?: Mood; onGrow?: () => void; onDone?: () => void; cast?: readonly string[]; castPhotos?: Record<string, string>
   inline?: InlinePhoto[]; renderPhoto?: (photo: Msg) => React.ReactNode
 }) {
@@ -443,11 +456,12 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
       const hidden = typing && seg.paragraphs[0]!.index > typed
       if (seg.kind === 'screen') {
         const p = seg.paragraphs[0]!
-        return <div key={i} hidden={hidden} className={styles.uiScreen}>
-          {!hidden && p.screen && room.kit && <UiInline kit={room.kit} workId={room.workId} status={room.status} tag={p.screen.tag} props={p.screen.props} live={room.liveId === null || room.liveId === m.id}
-            onSend={composeFromUi} onFill={text => composeFromUi(text, true)} onGrow={onGrow} />}
+        // 배경·떠 있는 창·대화방 모습을 바꾸는 태그는 답 안에 그리지 않는다(room-scene).
+        const here = p.screen!.tag !== LOOK_TAG && (room.setup?.screens.find(x => x.tag === p.screen!.tag)?.place ?? 'reply') === 'reply'
+        return <div key={i} hidden={hidden || !here} className={styles.uiScreen}>
+          {!hidden && here && <RoomScreen call={p.screen!} live={room.liveId === null || room.liveId === m.id} onGrow={onGrow} />}
           {/* 화면은 한 글자씩 칠 것이 없다 — 나타난 뒤 잠깐 보이고 다음 글로. */}
-          {typing && p.index === typed && !(writing && p.index === count - 1) && <NextAfter ms={photoEnds.has(p.index) ? PHOTO_PAUSE_MS : 500} onDone={() => { setTyped(p.index + 1); onGrow?.() }} />}
+          {typing && p.index === typed && !(writing && p.index === count - 1) && <NextAfter ms={photoEnds.has(p.index) ? PHOTO_PAUSE_MS : here ? 500 : 0} onDone={() => { onScreen?.(shown.slice(0, i + 1).filter(x => x.kind === 'screen').length); setTyped(p.index + 1); onGrow?.() }} />}
         </div>
       }
       if (flow) {

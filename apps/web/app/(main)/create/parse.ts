@@ -1,4 +1,5 @@
-import { SETTING_LIMITS, UI_WHEN, componentShape } from '@miro/domain'
+import { SETTING_LIMITS, UI_PLACES, UI_WHEN, componentShape, normalizeConds } from '@miro/domain'
+import { parseLooks } from '@/lib/ui-screens'
 import type { CastProfile } from '@miro/domain'
 import { parseIntroDialogue } from '@/lib/intro-dialogue'
 import { isStoredImageUrl, normalizeSituationImages } from '@/lib/situation-images'
@@ -377,7 +378,8 @@ export function normalizeArchive(raw: unknown): ArchiveDoc[] {
 }
 
 /** 화면 수와 코드 길이. 답 안에 그리는 JSX 는 20만 자, 버튼으로 여는 HTML 은 10만 자. */
-export const UI_LIMITS = { items: 30, jsx: 200_000, html: 100_000, total: 1_500_000, guide: 1000, desc: 200, keywords: 8 } as const
+// ponytail: 한 화면 100만 자, 작품 전체 300만 자 — 작품 행(characters)에 같이 실려 턴마다 읽힌다. 더 키우려면 코드를 따로 둔 표로.
+export const UI_LIMITS = { items: 30, jsx: 1_000_000, html: 100_000, total: 3_000_000, guide: 1000, desc: 200, keywords: 8, looks: 12 } as const
 /** 12/8 커스텀 화면. 1/2 JSX 는 답 안에 그린다 — 태그 이름과 값은 보낸 것을 믿지 않고 코드에서 다시 읽는다(설명만 받는다). */
 export function normalizeUi(raw: unknown): UiComponent[] {
   if (!Array.isArray(raw)) return []
@@ -385,17 +387,24 @@ export function normalizeUi(raw: unknown): UiComponent[] {
   const once = new Set<string>()
   return raw.flatMap((r): UiComponent[] => {
     const o = (r ?? {}) as Record<string, unknown>
-    const kind = (['jsx', 'site', 'shared', 'strings'] as const).find(k => k === o.kind) ?? 'html' as const
+    const kind = (['jsx', 'site', 'shared', 'strings', 'looks'] as const).find(k => k === o.kind) ?? 'html' as const
     const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '', code = typeof o.code === 'string' ? o.code.slice(0, kind === 'html' ? UI_LIMITS.html : UI_LIMITS.jsx) : ''
     if (kind === 'site' && !/^[a-z0-9]{12}$/.test(code)) return []
     if (!code.trim() || (total += code.length) > UI_LIMITS.total) return []
+    if (kind === 'looks') {
+      if (once.has(kind)) return []
+      once.add(kind)
+      const looks = parseLooks(code)
+      return looks.length ? [{ name: kind, kind, code: JSON.stringify(looks) }] : []
+    }
     if (kind === 'shared' || kind === 'strings') { if (once.has(kind)) return []; once.add(kind); return [{ name: kind, kind, code }] }
     if (kind === 'jsx') {
       const shape = componentShape(code)
       const desc = new Map((Array.isArray(o.props) ? o.props as Array<{ name?: unknown; desc?: unknown }> : []).flatMap(p => (p && typeof p.name === 'string' && typeof p.desc === 'string' && p.desc.trim() ? [[p.name, p.desc.trim().slice(0, UI_LIMITS.desc)] as const] : [])))
       const when = UI_WHEN.find(w => w === o.when) ?? 'button'
       const keywords = (Array.isArray(o.keywords) ? o.keywords : []).filter((k): k is string => typeof k === 'string').map(k => k.trim().slice(0, 30)).filter(Boolean).slice(0, UI_LIMITS.keywords)
-      return [{ name: name || shape?.tag || 'JSX', kind, code, when, ...(shape ? { tag: shape.tag, props: shape.props.map(p => ({ ...p, ...(desc.has(p.name) ? { desc: desc.get(p.name)! } : {}) })) } : {}),
+      const place = UI_PLACES.find(p => p === o.place), conds = when === 'cond' ? normalizeConds(o.conds) : []
+      return [{ name: name || shape?.tag || 'JSX', kind, code, when, ...(place && place !== 'reply' ? { place } : {}), ...(conds.length ? { conds } : {}), ...(shape ? { tag: shape.tag, props: shape.props.map(p => ({ ...p, ...(desc.has(p.name) ? { desc: desc.get(p.name)! } : {}) })) } : {}),
         ...(keywords.length ? { keywords } : {}), ...(typeof o.guide === 'string' && o.guide.trim() ? { guide: o.guide.trim().slice(0, UI_LIMITS.guide) } : {}) }]
     }
     const t = (o.tpl ?? null) as { type?: unknown; lines?: unknown; image?: unknown } | null

@@ -26,6 +26,7 @@ export function repeatedConversationBlock(blocks: readonly Block[], recent: read
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i]!
     if (characterName && block.speaker && block.speaker !== characterName) continue
+    if (block.type === 'component') continue   // 1/2 답 안의 화면(상태창 등)은 값이 같거나 조금만 바뀌어 이어지는 게 정상이다
     const sentences = block.text.split(/(?<=[.!?。！？])\s*|\n+/).filter(Boolean)
     const last = previous.at(-1) ?? []
     if (block.type === 'dialogue' && sentences.some(sentence => /[?？]$/.test(sentence.trim()) && normalize(sentence).length >= 6

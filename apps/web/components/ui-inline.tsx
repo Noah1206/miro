@@ -1,19 +1,87 @@
 'use client'
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { UI_KEY, type RoomCall } from '@miro/domain'
 import { useToast } from '@/components/ui'
-import { useLanguage } from '@/lib/i18n/client'
+import { useLanguage, useT } from '@/lib/i18n/client'
 import type { UiKit } from '@/lib/ui-kit'
+import type { RoomSetup } from '@/lib/ui-screens'
 
 /**
- * 1/2 제작자 JSX 화면 하나를 그린다 — 답 안(높이는 내용에 맞춤)과 '화면' 버튼 시트(높이 고정)가 같이 쓴다.
+ * 1/2 제작자 JSX 화면 하나를 그린다 — 답 안(높이는 내용에 맞춤), 대화방 배경, 떠 있는 창, '화면' 버튼 시트가 같이 쓴다.
  * 샌드박스 iframe(allow-same-origin 없음)이라 미로의 쿠키·저장소·화면에 닿지 못하고, 바깥으로 요청도 못 보낸다(아래 CSP). 코드는 서버가 미리 변환해 둔 것(lib/ui-kit).
- * sendMessage·fillInput 은 입력창에 채우기만 한다 — 누르는 순간 턴을 쓰지 않게(12/26 결정). 유저가 방금 누른 것일 때, 가장 최근 답의 화면에서만.
+ * sendMessage 는 바로 보낸다(1/2 사용자 — 12/26 의 '입력창에 채우기만'을 뒤집음). 대신 유저가 방금 누른 것일 때, 가장 최근 답의 화면에서만. fillInput 은 입력창에 채우기만.
  */
-type Room = { kit: UiKit | null; workId: string; names: ReadonlySet<string>; status: string | null; /** 가장 최근 답의 메시지 id — 그 답의 화면만 말을 보내고 값을 저장한다. */ liveId: string | null }
-const Ctx = createContext<Room>({ kit: null, workId: '', names: new Set(), status: null, liveId: null })
+type Values = Record<string, unknown>
+type Room = {
+  kit: UiKit | null; setup: RoomSetup | null; names: ReadonlySet<string>; status: string | null
+  /** useUserValue 로 저장된 값 — 조건(ui-rules)도 이것을 본다. */
+  values: Values; setValue: (key: string, value: unknown) => void
+  /** 가장 최근 답의 메시지 id — 그 답의 화면만 말을 보내고 값을 저장한다. */
+  liveId: string | null
+}
+const NONE: ReadonlySet<string> = new Set()
+const Ctx = createContext<Room>({ kit: null, setup: null, names: NONE, status: null, values: {}, setValue: () => {}, liveId: null })
 export const useUiRoom = () => useContext(Ctx)
-export function UiRoom({ kit, workId, status = null, children }: { kit: UiKit | null; workId: string; status?: string | null; children: ReactNode }) {
-  const value = useMemo(() => ({ kit, workId, status, liveId: null, names: new Set([...Object.keys(kit?.comps ?? {}), ...Object.keys(kit?.errors ?? {})]) }), [kit, workId, status])
+
+const kits = new Map<string, UiKit>()
+/** 화면 코드는 주소로 따로 받는다(주소가 코드의 지문이라 한 번만) — 못 받으면 2초 뒤 한 번 더. */
+function useKit(src: string | undefined, given: UiKit | null): UiKit | null {
+  const [kit, setKit] = useState<UiKit | null>(() => given ?? kits.get(src ?? '') ?? null)
+  useEffect(() => {
+    if (!src) { setKit(given); return }
+    let alive = true
+    const load = async () => {
+      if (!kits.has(src)) { const r = await fetch(src); if (!r.ok) throw new Error(String(r.status)); kits.set(src, await r.json() as UiKit) }
+      if (alive) setKit(kits.get(src)!)
+    }
+    void load().catch(() => setTimeout(() => void load().catch(() => {}), 2000))
+    return () => { alive = false }
+  }, [src, given])
+  return kit
+}
+
+/** src 면 코드를 받아 오고, kit 이면 그대로 쓴다(비회원 방). workId 가 있으면 저장한 값을 계정에 남긴다 — 비회원은 이 화면에서만. */
+export function UiRoom({ setup, kit: given = null, src, workId, saved, status = null, children }: {
+  setup: RoomSetup | null; kit?: UiKit | null; src?: string; workId?: string; saved?: Values; status?: string | null; children: ReactNode
+}) {
+  const kit = useKit(src, given)
+  const [values, setValues] = useState<Values>(saved ?? {})
+  const pending = useRef<Values>({}), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const t = useT(), toast = useToast()
+  const flush = useCallback(() => {
+    clearTimeout(timer.current)
+    const set = pending.current
+    if (!workId || !Object.keys(set).length) return
+    pending.current = {}
+    void fetch('/api/ui-values', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workId, set }), keepalive: true })
+      .then(r => { if (!r.ok) throw new Error(String(r.status)) })
+      .catch(() => toast(t('화면에서 모은 값을 저장하지 못했어요. 새로고침하면 사라질 수 있어요.'), 'error'))
+  }, [workId, toast, t])
+  const flushRef = useRef(flush); flushRef.current = flush
+  // 나가거나 다른 앱으로 넘어갈 때 아직 안 보낸 값을 보낸다.
+  useEffect(() => {
+    const on = () => { if (document.visibilityState === 'hidden') flushRef.current() }
+    document.addEventListener('visibilitychange', on)
+    return () => { document.removeEventListener('visibilitychange', on); flushRef.current() }
+  }, [])
+  const setValue = useCallback((key: string, value: unknown) => {
+    if (!UI_KEY.test(key)) return
+    setValues(cur => withValue(cur, key, value))
+    pending.current[key] = value ?? null
+    clearTimeout(timer.current); timer.current = setTimeout(() => flushRef.current(), 400)
+  }, [])
+  const names = useMemo(() => setup ? new Set(setup.names) : NONE, [setup])
+  const value = useMemo((): Room => ({ kit, setup, names, status, values, setValue, liveId: null }), [kit, setup, names, status, values, setValue])
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+export function withValue(cur: Values, key: string, value: unknown): Values {
+  const next = { ...cur }
+  if (value === null || value === undefined) delete next[key]; else next[key] = value
+  return next
+}
+/** 만들기 미리보기 — 값은 부르는 쪽이 들고 있다(저장하지 않는다). */
+export function UiRoomPreview({ kit, setup, values, setValue, children }: Pick<Room, 'kit' | 'setup' | 'values' | 'setValue'> & { children: ReactNode }) {
+  const value = useMemo((): Room => ({ kit, setup, values, setValue, names: setup ? new Set(setup.names) : NONE, status: null, liveId: null }), [kit, setup, values, setValue])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 /** 대화 목록이 가장 최근 답을 알려 준다. */
@@ -21,6 +89,12 @@ export function UiLive({ id, children }: { id: string | null; children: ReactNod
   const room = useUiRoom()
   const value = useMemo(() => ({ ...room, liveId: id }), [room, id])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+/** 이 방의 화면 하나 — 값·저장·보내기를 방에 이어 준다. */
+export function RoomScreen({ call, live, height, onGrow, onError, onDone }: { call: RoomCall; live: boolean; height?: number | string; onGrow?: () => void; onError?: (text: string | null) => void; /** 말을 보내거나 채운 뒤(시트 닫기). */ onDone?: () => void }) {
+  const { kit, status, values, setValue } = useUiRoom()
+  return kit?.comps[call.tag] ? <UiInline kit={kit} tag={call.tag} props={call.props} live={live} status={status} values={values} onValue={setValue} height={height} onGrow={onGrow} onError={onError}
+    onSend={text => { onDone?.(); composeFromUi(text, 'send') }} onFill={text => { onDone?.(); composeFromUi(text, 'append') }} /> : null
 }
 
 const MAX_HEIGHT = 4000
@@ -42,38 +116,22 @@ function buildDoc(kit: UiKit, tag: string, run: Record<string, unknown>, color: 
     + `<script>__miroRun(${data({ ...run, tag, icons, strings: kit.strings })})</script></body></html>`
 }
 
-// ── 계정별로 이어지는 값(useUserValue) — 이 기기의 저장소에 작품마다 따로. ponytail: 기기를 바꾸면 이어지지 않는다, 필요해지면 DB 칸으로.
-const VALUE_KEYS = 50, VALUE_BYTES = 64_000, VALUE_EVENT = 'miro:ui-values'
-const valueKey = (workId: string) => `miro:ui-values:${workId}`
-function readValues(workId: string): Record<string, unknown> {
-  try { const v = JSON.parse(localStorage.getItem(valueKey(workId)) ?? '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch { return {} }
-}
-function writeValue(workId: string, key: string, value: unknown): boolean {
-  if (!/^[A-Za-z0-9][\w.-]{0,63}$/.test(key)) return false
-  const next = { ...readValues(workId) }
-  if (value === null) delete next[key]; else next[key] = value
-  const text = JSON.stringify(next)
-  if (Object.keys(next).length > VALUE_KEYS || text.length > VALUE_BYTES) return false
-  try { localStorage.setItem(valueKey(workId), text) } catch { return false }
-  window.dispatchEvent(new CustomEvent(VALUE_EVENT, { detail: workId }))
-  return true
-}
-
 /** 한 번 그린 화면의 높이 — 다시 그릴 때 아래 글이 밀리지 않게 그만큼 비워 둔다. */
 const heights = new Map<string, number>()
 
-export function UiInline({ kit, tag, props, live, workId, status = null, height, onSend, onFill, onError, onGrow }: {
-  kit: UiKit; tag: string; props: Record<string, unknown>; workId: string; status?: string | null
-  /** 말을 보내고 값을 저장할 수 있는가(가장 최근 답·버튼 시트). 만들기 미리보기는 onSend 로 알림만. */
+export function UiInline({ kit, tag, props, live, values, onValue, status = null, height, onSend, onFill, onError, onGrow }: {
+  kit: UiKit; tag: string; props: Record<string, unknown>; status?: string | null
+  /** 말을 보내고 값을 저장할 수 있는가(가장 최근 답·떠 있는 창·버튼 시트). */
   live: boolean
-  /** 정하면 그 높이로 고정(시트), 없으면 내용에 맞춘다. */
+  values: Values; onValue?: (key: string, value: unknown) => void
+  /** 정하면 그 높이로 고정(시트·배경), 없으면 내용에 맞춘다. */
   height?: number | string
   onSend?: (text: string) => void; onFill?: (text: string) => void; onError?: (text: string | null) => void; onGrow?: () => void
 }) {
   const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
   const language = useLanguage()
   const toast = useToast()
-  const propText = JSON.stringify(props), id = `${workId}:${tag}:${propText}`
+  const propText = JSON.stringify(props), id = `${tag}:${propText}`
   const [near, setNear] = useState(height !== undefined)
   const [tall, setTall] = useState(() => heights.get(id) ?? 0)
   const [failed, setFailed] = useState(false)
@@ -94,19 +152,19 @@ export function UiInline({ kit, tag, props, live, workId, status = null, height,
     return () => mo.disconnect()
   }, [])
   const onErrorRef = useRef(onError); onErrorRef.current = onError
-  const first = useRef({ live, status }); first.current = { live, status }
+  const first = useRef({ live, status, values, propText }); first.current = { live, status, values, propText }
   const [doc, setDoc] = useState<string | null>(null)
   useEffect(() => {
     if (!near || !box.current || !kit.comps[tag]) { setDoc(null); return }
     const color = getComputedStyle(box.current).color, rgb = color.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0]
     const dark = rgb[0]! * .3 + rgb[1]! * .59 + rgb[2]! * .11 > 140   // 글자가 밝으면 어두운 화면
     setFailed(false); onErrorRef.current?.(null)
-    setDoc(buildDoc(kit, tag, { props: JSON.parse(propText), lang: language === 'zh' ? 'zh-CN' : language, dark, fit: height === undefined, live: first.current.live, status: first.current.status, values: readValues(workId) }, color))
-  }, [near, kit, tag, propText, language, height, workId, theme])
+    setDoc(buildDoc(kit, tag, { props: JSON.parse(first.current.propText), lang: language === 'zh' ? 'zh-CN' : language, dark, fit: height === undefined, live: first.current.live, status: first.current.status, values: first.current.values }, color))
+  }, [near, kit, tag, language, height, theme])
   // 화면이 스스로 다른 주소로 넘어가면(가짜 로그인 창) 닫는다 — 같은 글을 그리는 동안 두 번째로 열린 것은 우리가 연 것이 아니다.
   const opened = useRef<string | null>(null)
   const onLoad = () => { if (opened.current === doc) { setDoc(null); setFailed(true); onErrorRef.current?.('navigation') } else opened.current = doc }
-  const act = useRef({ live, onSend, onFill, onGrow }); act.current = { live, onSend, onFill, onGrow }
+  const act = useRef({ live, onSend, onFill, onGrow, onValue }); act.current = { live, onSend, onFill, onGrow, onValue }
   useEffect(() => {
     let filled = 0
     const on = (e: MessageEvent) => {
@@ -123,24 +181,18 @@ export function UiInline({ kit, tag, props, live, workId, status = null, height,
         if (d.miro === 'send') act.current.onSend?.(text); else act.current.onFill?.(text)
       }
       if (d.miro === 'toast' && text.trim()) toast(text.slice(0, 200))
-      if (d.miro === 'value' && typeof d.key === 'string') writeValue(workId, d.key, d.value ?? null)
+      if (d.miro === 'value' && typeof d.key === 'string') act.current.onValue?.(d.key, d.value ?? null)
     }
     window.addEventListener('message', on)
     return () => window.removeEventListener('message', on)
-  }, [id, height, toast, workId])
-  // 새 답이 오면 지난 화면은 읽기만, 다른 화면이 바꾼 값은 모두에게.
-  useEffect(() => {
-    const send = () => frame.current?.contentWindow?.postMessage({ miroSet: { live: act.current.live, values: readValues(workId) } }, '*')
-    send()
-    const on = (e: Event) => { if ((e as CustomEvent<string>).detail === workId) send() }
-    window.addEventListener(VALUE_EVENT, on)
-    return () => window.removeEventListener(VALUE_EVENT, on)
-  }, [live, doc, workId])
+  }, [id, height, toast])
+  // 새 답이 오면 지난 화면은 읽기만, 저장된 값이 바뀌면 모든 화면에, 값(props)이 바뀌면 다시 시작하지 않고 그 자리에서.
+  useEffect(() => { frame.current?.contentWindow?.postMessage({ miroSet: { live, values, props: JSON.parse(propText) } }, '*') }, [live, values, propText, doc])
   return <div ref={box} data-ui-screen={tag} hidden={failed && height === undefined} style={{ width: '100%', ...(height === undefined ? { minHeight: doc ? undefined : tall || 24 } : { height }) }}>
     {doc && <iframe ref={frame} title={tag} srcDoc={doc} sandbox="allow-scripts" onLoad={onLoad}
       style={{ display: 'block', width: '100%', height: height === undefined ? tall : '100%', border: 0, background: 'transparent', colorScheme: 'normal' }} />}
   </div>
 }
 
-/** 입력창에 채우기 — send 는 쓰던 글을 바꾸고, fill 은 뒤에 이어 붙인다(composer 가 받는다). */
-export const composeFromUi = (text: string, append = false) => { window.dispatchEvent(new CustomEvent('miro:compose', { detail: { text, append } })) }
+/** 화면이 보낸 말을 입력창(composer)에 넘긴다 — send: 쓰던 글은 그대로 두고 바로 보낸다 · fill: 쓰던 글을 바꾼다 · append: 뒤에 이어 붙인다. */
+export const composeFromUi = (text: string, how: 'send' | 'fill' | 'append') => { window.dispatchEvent(new CustomEvent('miro:compose', { detail: { text, how } })) }

@@ -4,11 +4,11 @@
  * 값은 코드로 실행하지 않는다 — 글자·숫자·참거짓·목록·객체만 직접 읽고, 못 읽는 값은 뺀다(컴포넌트의 기본값으로 그려진다).
  */
 export type UiProp = { name: string; type: string; /** 코드에 적힌 기본값(글 그대로, 짧게). */ def: string; desc?: string }
-/** always: 매 턴 AI 에게 알려 준다 · keyword: 유저가 이번에 그 말을 했을 때만 · off: 알리지 않는다(이미 나온 화면은 보인다) · button: 대화방 '화면' 버튼으로만 연다. */
-export const UI_WHEN = ['always', 'keyword', 'off', 'button'] as const
+/** always: 매 턴 AI 에게 알려 준다 · keyword: 유저가 이번에 그 말을 했을 때만 · cond: AI 없이 조건이 맞을 때(ui-rules) · off: 알리지 않는다(이미 나온 화면은 보인다) · button: 대화방 '화면' 버튼으로만 연다. */
+export const UI_WHEN = ['always', 'keyword', 'cond', 'off', 'button'] as const
 export type UiWhen = (typeof UI_WHEN)[number]
 /** AI 지시문에 실리는 화면 하나. */
-export type UiTag = { tag: string; when: 'always' | 'keyword'; keywords: string[]; guide: string; props: UiProp[] }
+export type UiTag = { tag: string; when: 'always' | 'keyword'; keywords: string[]; guide: string; props: UiProp[]; /** 답 안이 아니라 대화방 배경·떠 있는 창에 그린다(ui-rules UiPlace). */ place?: 'background' | 'float' }
 export const UI_TAG_NAME = /^[A-Z][A-Za-z0-9_]{0,29}$/
 
 const SPACE = /\s/

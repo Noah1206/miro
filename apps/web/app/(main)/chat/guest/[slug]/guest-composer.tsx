@@ -51,6 +51,17 @@ export function GuestComposer({ slug, scene, signedIn, firstReplies }: { slug: s
     try { localStorage.setItem(GUEST_PENDING, JSON.stringify({ slug, text: text.trim(), at: Date.now() })) } catch {}
     askLogin(`/chat/guest/${slug}${scene ? `?scene=${encodeURIComponent(scene)}` : ''}`)
   }
+  // 1/2 인트로 속 제작자 화면의 버튼 — 보내는 말이면 로그인으로, 채우는 말이면 입력창에.
+  const holdRef = useRef(hold); holdRef.current = hold
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ text: string; how: 'send' | 'fill' | 'append' }>).detail
+      setDraft(cur => (d.how === 'append' && cur.trim() ? `${cur.trimEnd()} ${d.text}` : d.text).slice(0, 2000))
+      if (d.how === 'send') holdRef.current(d.text)
+    }
+    window.addEventListener('miro:compose', on)
+    return () => window.removeEventListener('miro:compose', on)
+  }, [])
   const asText = (o: Suggestion) => [o.say && `"${o.say}"`, o.act && `*${o.act}*`].filter(Boolean).join(' ')
 
   return <div className={styles.composer} data-chat-composer>

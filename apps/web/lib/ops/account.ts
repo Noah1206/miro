@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import {
   db, accountDeletions, authSessions, characters, events, memories, pushSubscriptions,
-  roleplaySessions, subscriptions, users, aiFeedback, aiEvaluationSamples, userPersonas,
+  roleplaySessions, subscriptions, users, aiFeedback, aiEvaluationSamples, userPersonas, userUiValues,
   characterComments, characterCommentLikes, characterBookmarks, characterLikes, userSettings, accounts, analyticsEvents, aiUsage,
 } from '@miro/db'
 import { postOperatorNote } from '@/lib/ops/alerts'
@@ -65,6 +65,7 @@ export async function deleteAccount(userId: string): Promise<'completed' | 'alre
     await tx.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId))
     // 페르소나는 사용자가 쓴 자기 소개다 — 계정이 지워지면 남기지 않는다(users 는 표시만 하는 삭제라 cascade 가 돌지 않는다).
     await tx.delete(userPersonas).where(eq(userPersonas.userId, userId))
+    await tx.delete(userUiValues).where(eq(userUiValues.userId, userId))   // 제작자 화면에 저장된 값
     await tx.update(roleplaySessions).set({ deletedAt: now, status: 'archived' })
       .where(and(eq(roleplaySessions.userId, userId), isNull(roleplaySessions.deletedAt)))
     await tx.update(characters).set({ deletedAt: now })

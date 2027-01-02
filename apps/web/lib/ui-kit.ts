@@ -114,10 +114,12 @@ async function compileKit(list: readonly UiComponent[]): Promise<UiKit> {
 }
 
 const cache = new Map<string, Promise<UiKit>>()
+const usedIn = (list: readonly UiComponent[]) => list.filter(u => u.kind === 'jsx' || u.kind === 'shared' || u.kind === 'strings')
+/** 화면 코드의 지문 — 코드가 같으면 같다. */
+export const kitKey = (list: readonly UiComponent[]) => createHash('sha256').update(JSON.stringify(usedIn(list).map(u => [u.kind, u.name, u.code]))).digest('hex').slice(0, 32)
 /** 같은 코드면 다시 변환하지 않는다. ponytail: 프로세스 메모리 40개 — 서버를 켠 뒤 첫 사람만 0.1초쯤 기다린다. */
 export function uiKit(list: readonly UiComponent[]): Promise<UiKit> {
-  const used = list.filter(u => u.kind === 'jsx' || u.kind === 'shared' || u.kind === 'strings')
-  const key = createHash('sha256').update(JSON.stringify(used.map(u => [u.kind, u.name, u.code]))).digest('hex')
+  const used = usedIn(list), key = kitKey(list)
   let hit = cache.get(key)
   if (!hit) { hit = compileKit(used); hit.catch(() => cache.delete(key)) }
   cache.delete(key); cache.set(key, hit)

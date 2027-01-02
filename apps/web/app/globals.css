@@ -397,6 +397,8 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .create-page > form > #panel-preview, .create-page > form > #panel-intro-dialogue, .create-page > form > #panel-site-preview { grid-column: 3; }
   .create-page > form > #panel-site-preview { grid-row: 2 / span 40; position: sticky; top: 60px; padding-left: 24px; }
   .create-site-inline { display: none !important; }
+  /* 1/2 대화방 화면 탭의 미리보기 — 오른쪽 칸에 고정(1200px 부터, 좁으면 탭 안 맨 위). 위의 :not(#id) 규칙보다 세게 하려고 id 를 겹쳐 쓴다. */
+  .create-page > form > #panel-room-preview#panel-room-preview#panel-room-preview { grid-column: 3; grid-row: 2 / span 40; position: sticky; top: 60px; padding: 0 0 0 24px; max-height: calc(100dvh - 72px); overflow-y: auto; }
   /* 12/8 사용자: '다음'은 화면 맨 아래 한 자리에 고정 — 내용 길이에 따라 위아래로 옮겨 다니지 않게. 가운데 칸 폭에 맞춘다. */
   .create-page .create-stepnav { position: fixed; left: 316px; right: calc(max(400px, 30vw) + 24px); bottom: 0; margin: 0; padding: 12px 40px 20px 0; z-index: 20; }
   .create-page > form { padding-bottom: 88px; }
@@ -427,6 +429,10 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .create-photo-row { flex-direction: row; gap: 24px; }
 }
 /* 12/26 태블릿 세로·좁은 창(768~1199px): 사이드바 260 + 미리보기 400 이 폭을 다 차지해 글 칸이 4px 까지 찌그러졌다 — 오른쪽 칸(미리보기·인트로 대화·사이트)을 가운데 칸 아래로 내린다. */
+/* 1/2 좁은 창·휴대폰: 대화방 미리보기를 탭 머리 바로 아래에 붙여 두어, 아래에서 고치는 동안에도 보이게. */
+.room-preview-inline { position: sticky; top: calc(var(--top-h, 0px) + 104px); z-index: 20; padding-bottom: 8px; background: var(--color-bg); }
+@media (min-width: 768px) { .room-preview-inline { top: 60px; } }
+@media (max-width: 1199px) { #panel-room-preview { display: none; } }
 @media (min-width: 768px) and (max-width: 1199px) {
   .create-page > form { grid-template-columns: 260px minmax(0, 1fr); }
   .create-page > form > :is(#panel-preview, #panel-intro-dialogue, #panel-site-preview) { grid-column: 2; grid-row: auto; position: static; margin-top: 24px; padding-left: 32px; max-height: none; overflow: visible; }

@@ -1,18 +1,24 @@
 import { staticLore, staticSetting } from '@miro/domain'
 import { clipIntro } from '@/lib/intro-dialogue'
 import type { characters, characterVisualIdentities, messages } from '@miro/db'
-import { bondingCurveOf, localIso, parseRelationshipProfile, type CharacterCore } from '@miro/domain'
+import { bondingCurveOf, localIso, LOOK_RESET, LOOK_TAG, parseRelationshipProfile, type CharacterCore, type UiTag } from '@miro/domain'
 import { freshSettingDigest, type RecentMessage } from '@miro/engine'
 import { officialAi, officialSamples, officialStartingContext } from '@/lib/editorial/official-copy'
 import { photoMessageText } from '@/lib/messenger/photo-context'
 import { dropImageCodes } from '@/lib/image-codes'
+import { parseLooks } from '@/lib/ui-screens'
 
 const DIGEST_NOTE = '(아래는 긴 설정을 간추린 핵심이다. 자세한 원문은 관련된 장면에서 따로 제공된다.)'
 const OPEN_PARTS = '(작품 페이지에 싣지 않은 설정이다. 이 가운데 외모·직업·말투·관계처럼 만나면 아는 것은 평소대로 드러내고, 비밀·속마음·숨은 사연으로 적힌 것만 숨긴다.)'
 
 function uiOf(list: typeof characters.$inferSelect['uiComponents'] | null): { ui?: CharacterCore['worldRole']['ui'] } {
   const shown = (list ?? []).filter(u => u.kind === 'jsx' && u.tag && u.when && u.when !== 'button')
-  return shown.length ? { ui: { names: shown.map(u => u.tag!), tags: shown.flatMap(u => u.when === 'always' || u.when === 'keyword' ? [{ tag: u.tag!, when: u.when, keywords: u.keywords ?? [], guide: u.guide ?? '', props: u.props ?? [] }] : []) } } : {}
+  const looks = parseLooks(list?.find(u => u.kind === 'looks')?.code).filter(l => l.when === 'ai')
+  const tags: UiTag[] = shown.flatMap(u => u.when === 'always' || u.when === 'keyword' ? [{ tag: u.tag!, when: u.when, keywords: u.keywords ?? [], guide: u.guide ?? '', props: u.props ?? [], ...(u.place && u.place !== 'reply' ? { place: u.place } : {}) }] : [])
+  // 대화방 모습도 태그 하나로 — 이름을 골라 부르면 색과 배경이 바뀐다.
+  if (looks.length) tags.push({ tag: LOOK_TAG, when: 'always', keywords: [], guide: `장면의 때·장소·분위기가 바뀌는 순간 한 번만 넣는다. 대화방의 색과 배경이 그 모습으로 바뀌어 다음에 바꿀 때까지 이어진다. 모습 이름: ${looks.map(l => l.name).join(', ')}, ${LOOK_RESET}(원래대로)`,
+    props: [{ name: 'name', type: 'string', def: `'${looks[0]!.name.replace(/'/g, '')}'`, desc: [...looks.map(l => `${l.name}: ${l.guide || '이름에 어울리는 장면'}`), `${LOOK_RESET}: 그 장면이 끝나 원래 모습으로`].join(' / ') }] })
+  return tags.length || shown.length ? { ui: { names: [...shown.map(u => u.tag!), ...(looks.length ? [LOOK_TAG] : [])], tags } } : {}
 }
 
 /** One authored identity projection for reply and proactive paths. No inferred demographic traits. */

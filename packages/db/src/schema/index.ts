@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   customType, bigint, bigserial, boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
-import type { BaseFace, BodyProfile, HairProfile, CharacterCore, CharacterStat, CharacterEnding, CastProfile, AuthoredDocument, CompiledCharacter, AgencyState, AgencyDecision, ContactBoundary, NarrativeCalendar, UiProp, UiWhen, UserPersona } from '@miro/domain'
+import type { BaseFace, BodyProfile, HairProfile, CharacterCore, CharacterStat, CharacterEnding, CastProfile, AuthoredDocument, CompiledCharacter, AgencyState, AgencyDecision, ContactBoundary, NarrativeCalendar, UiCond, UiPlace, UiProp, UiWhen, UserPersona } from '@miro/domain'
 
 /** 12/8 작품 기록관 문서 하나. spoiler = 눌러야 펼쳐진다. image = 올린 그림(우리 저장소 주소만). */
 /** 12/8 시작 상황별 추가값(키 = 시작 설정 이름, '' = 기본 시작). prompt = 그 방에서만 매 턴 붙는 보조 지시, guide = 플레이 가이드, replies = 추천 첫 답변. */
@@ -14,9 +14,10 @@ export type UiTemplate = { type: 'choices' | 'card'; lines: string[] } | { type:
 /**
  * 1/2 답 안에 그리는 화면 — kind 'jsx' 이고 when 이 button 이 아니면 AI 가 답 속에 <tag …/> 를 써서 부른다.
  * tag·props 는 저장할 때 코드에서 읽어 둔 것(domain componentShape), guide 는 AI 에게 알려 줄 쓰는 때. when 이 없으면 예전처럼 버튼으로 연다.
- * kind 'shared' = 모든 화면이 같이 쓰는 코드, 'strings' = 언어별 문구(JSON) — 작품마다 하나씩.
+ * place = 그릴 자리(없으면 답 안), conds = when 이 'cond' 일 때의 조건(모두 맞아야).
+ * kind 'shared' = 모든 화면이 같이 쓰는 코드, 'strings' = 언어별 문구(JSON), 'looks' = 대화방 모습들(JSON, domain RoomLook[]) — 작품마다 하나씩.
  */
-export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site' | 'shared' | 'strings'; code: string; tpl?: UiTemplate; tag?: string; props?: UiProp[]; when?: UiWhen; keywords?: string[]; guide?: string }
+export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site' | 'shared' | 'strings' | 'looks'; code: string; tpl?: UiTemplate; tag?: string; props?: UiProp[]; when?: UiWhen; keywords?: string[]; guide?: string; place?: UiPlace; conds?: UiCond[] }
 export type WorkNotice = { change?: { text: string; at: string } }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
 
@@ -1339,6 +1340,14 @@ export const userNotePresets = pgTable('user_note_presets', {
   content: text('content').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({ byUser: index('user_note_presets_user_idx').on(t.userId, t.updatedAt) }))
+
+/** 1/2 제작자 JSX 화면이 저장한 값(useUserValue) — 사람 × 작품마다 한 줄. 새 대화·다른 기기에서도 이어진다. 50개·64KB 까지(lib/ui-values). */
+export const userUiValues = pgTable('user_ui_values', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  characterId: uuid('character_id').notNull().references(() => characters.id, { onDelete: 'cascade' }),
+  values: jsonb('values').$type<Record<string, unknown>>().notNull().default({}),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ pk: primaryKey({ columns: [t.userId, t.characterId] }) }))
 
 /** Server-only durable Web Push work, created in the message transaction. */
 export const realityPushJobs = pgTable('reality_push_jobs', {
