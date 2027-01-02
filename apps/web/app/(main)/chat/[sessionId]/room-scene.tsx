@@ -48,14 +48,15 @@ export function inkOn(bg: string | undefined, under?: string): string | undefine
 }
 
 /** 값은 저장·읽기 때 걸러진 것(lib/ui-screens parseLooks)만 온다. !important: 밝은·어두운 화면의 기본 규칙보다 제작자가 정한 색이 먼저다. */
-export function roomCss(style: RoomStyle, sceneBehind = false): string {
+/** seeThrough: 카드에 바탕이 없어(크게 따로) 글자가 방 바탕색 위에 바로 놓인다. */
+export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = false): string {
   const out: string[] = [], { bg, parts = {} } = style
   const rule = (sel: string, decl: Record<string, string | number | undefined>) => {
     const body = Object.entries(decl).flatMap(([k, v]) => (v === undefined ? [] : [`${k}:${v}!important`])).join(';')
     if (sel && body) out.push(`${sel}{${body}}`)
   }
   const under = sceneBehind ? '#262626' : bg?.color, soft = (c?: string) => c && `color-mix(in srgb, ${c} 80%, transparent)`
-  const cardInk = inkOn(parts.card?.bg, under && !parts.card?.bg ? undefined : under)
+  const cardInk = parts.card?.bg ? inkOn(parts.card.bg, under) : seeThrough ? inkOn(bg?.color) : undefined
   for (const p of ROOM_PARTS) {
     const v = parts[p], [box, text] = PART[p]
     const auto = p === 'narration' || p === 'thought' ? soft(cardInk) : p === 'dialogue' || p === 'name' ? cardInk : p === 'header' ? inkOn(v?.bg, under) : inkOn(v?.bg, under && v?.bg ? under : undefined)
@@ -134,12 +135,12 @@ export function RoomBackdrop({ state }: { state: RoomState }) {
   const { bg } = state.style, drawn = state.background && kit?.comps[state.background.tag] ? state.background : null
   const place = photoPlace(state.style, !!setup?.usesPhoto), side = place === 'side', moving = (place === 'back' || place === 'both' || side) && state.photo, image = moving || bg?.image, scene = !!(image || drawn)
   // 크게 따로 — 넓은 화면에서는 대화 뒤에 사진이 없으므로 보통 방의 색으로, 좁은 화면에서는 배경 방식과 같은 색으로.
-  const css = useMemo(() => side ? `@media (min-width:1100px){${roomCss({ ...state.style, bg: { ...state.style.bg, clear: undefined } })}}\n@media (max-width:1099.98px){${roomCss(state.style, scene)}}` : roomCss(state.style, scene), [state.style, scene, side])
+  const css = useMemo(() => side ? `@media (min-width:1100px){${roomCss({ ...state.style, bg: { ...state.style.bg, clear: undefined } }, false, true)}}\n@media (max-width:1099.98px){${roomCss(state.style, scene)}}` : roomCss(state.style, scene), [state.style, scene, side])
   return <>
     {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
     {(bg?.color || scene || side) && <div className={styles.roomBg} data-room-bg={scene ? 'scene' : 'color'} data-room-layout={side ? 'side' : undefined} aria-hidden style={{ backgroundColor: bg?.color }}>
       {image && <BackPhoto src={image} style={{ fit: moving ? 'auto' : 'cover', ...(moving ? { focus: 'top' } : {}), ...bg }} />}
-      {drawn && <div key={drawn.tag} className={styles.roomBgLayer}><RoomScreen call={drawn} live={false} height="100%" /></div>}
+      {drawn && <div key={drawn.tag} className={styles.roomBgLayer}><RoomScreen call={drawn} live={false} photoBehind={!!image} height="100%" /></div>}
       {scene && !!bg?.dim && <div className={styles.roomBgDim} style={{ opacity: bg.dim / 100 }} />}
     </div>}
   </>
@@ -150,13 +151,13 @@ export function RoomFloats({ calls, onGrow }: { calls: RoomState['floats']; onGr
   const t = useT()
   const { kit } = useUiRoom()
   const keys = calls.map(c => `${c.tag}:${JSON.stringify(c.props)}`), joined = keys.join('\n')
-  const [closed, setClosed] = useState<readonly string[]>([])
+  const [closed, setClosed] = useState<readonly string[]>([]), [ready, setReady] = useState<readonly string[]>([])   // 내용이 그려진 뒤에 닫기 버튼을 보인다
   useEffect(() => { const now = joined.split('\n'); setClosed(c => c.some(k => !now.includes(k)) ? c.filter(k => now.includes(k)) : c) }, [joined])
   const shown = calls.filter((c, i) => !closed.includes(keys[i]!) && kit?.comps[c.tag])
   if (!shown.length) return null
   return <div className={styles.roomFloats}>{shown.map(c => <div key={c.tag} className={styles.roomFloat}>
-    <RoomScreen call={c} live onGrow={onGrow} />
-    <button type="button" aria-label={t('닫기')} onClick={() => setClosed(x => [...x, `${c.tag}:${JSON.stringify(c.props)}`])}>
+    <RoomScreen call={c} live onGrow={() => { setReady(x => (x.includes(c.tag) ? x : [...x, c.tag])); onGrow?.() }} />
+    <button type="button" hidden={!ready.includes(c.tag)} aria-label={t('닫기')} onClick={() => setClosed(x => [...x, `${c.tag}:${JSON.stringify(c.props)}`])}>
       <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
   </div>)}</div>

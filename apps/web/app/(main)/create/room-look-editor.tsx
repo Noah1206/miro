@@ -85,7 +85,9 @@ const OPS: Record<UiOp, string> = { '<=': msg('이하'), '>=': msg('이상'), '=
 export function CondEditor({ conds, source, onChange }: { conds: UiCond[]; source: CondSource; onChange: (c: UiCond[]) => void }) {
   const t = useT(), list = useId()
   const values = source.tags.flatMap(x => x.props.map(p => ({ value: `${x.tag}.${p.name}`, label: `${x.tag} · ${p.name}` })))
-  const fresh = (on: UiCond['on']): UiCond => on === 'value' ? { on, tag: source.tags.find(x => x.props.length)?.tag ?? '', prop: source.tags.find(x => x.props.length)?.props[0]?.name ?? '', op: '<=', to: '' } : on === 'saved' ? { on, key: source.keys[0] ?? '', op: '=', to: '' } : on === 'word' ? { on, words: [] } : { on, from: 5 }
+  // 처음 고르는 값은 숫자부터 — '이름이 몇 이하' 같은 말이 안 되는 조건으로 시작하지 않게.
+  const all = source.tags.flatMap(x => x.props.map(p => ({ tag: x.tag, ...p }))), lead = all.find(p => p.type === 'number') ?? all[0]
+  const fresh = (on: UiCond['on']): UiCond => on === 'value' ? { on, tag: lead?.tag ?? '', prop: lead?.name ?? '', op: lead?.type === 'number' ? '<=' : '=', to: '' } : on === 'saved' ? { on, key: source.keys[0] ?? '', op: '=', to: '' } : on === 'word' ? { on, words: [] } : { on, from: 5 }
   const kinds = [...(values.length ? [{ value: 'value', label: t('화면의 값') }] : []), { value: 'word', label: t('나온 말') }, { value: 'turn', label: t('대화 횟수') }, { value: 'saved', label: t('버튼이 저장한 값') }]
   const put = (i: number, c: UiCond) => onChange(conds.map((x, k) => (k === i ? c : x)))
   return <div className="stack" style={{ gap: 8 }}>

@@ -1192,6 +1192,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .roomFloats { position: sticky; bottom: 0; z-index: 4; flex: none; display: grid; gap: 8px; margin-top: 16px; }
 .roomFloat { position: relative; justify-self: center; width: 100%; max-width: 480px; color: var(--color-text-primary); animation: userRise 320ms cubic-bezier(.2, .8, .2, 1) both; }
 .roomFloat > button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.roomFloat > button[hidden] { display: none; }
 .roomFloat > button svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: rgb(0 0 0 / .55); }
 .roomFloat > button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -4px; border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { .roomFloat { animation: none; } }

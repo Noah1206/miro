@@ -49,6 +49,7 @@ export function UiRoom({ setup, kit: given = null, src, workId, saved, status = 
   setup: RoomSetup | null; kit?: UiKit | null; src?: string; workId?: string; saved?: Values; status?: string | null; children: ReactNode
 }) {
   const kit = useKit(src, given)
+  useEffect(() => { if (src || given) RUNTIME.forEach(name => void vendor(name).catch(() => {})) }, [src, given])
   const [values, setValues] = useState<Values>(saved ?? {})
   const pending = useRef<Values>({}), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const t = useT(), toast = useToast()
@@ -95,9 +96,9 @@ export function UiLive({ id, photo, photos, children }: { id: string | null; pho
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 /** 이 방의 화면 하나 — 값·저장·보내기를 방에 이어 준다. */
-export function RoomScreen({ call, live, photos, height, onGrow, onError, onDone }: { call: RoomCall; live: boolean; /** 지난 답의 화면 — 지금 사진 대신 그 답의 사진을 준다. */ photos?: readonly string[]; height?: number | string; onGrow?: () => void; onError?: (text: string | null) => void; /** 말을 보내거나 채운 뒤(시트 닫기). */ onDone?: () => void }) {
+export function RoomScreen({ call, live, photos, photoBehind, height, onGrow, onError, onDone }: { call: RoomCall; live: boolean; /** 이 화면 뒤에 사진이 깔려 있다(배경 자리). */ photoBehind?: boolean; /** 지난 답의 화면 — 지금 사진 대신 그 답의 사진을 준다. */ photos?: readonly string[]; height?: number | string; onGrow?: () => void; onError?: (text: string | null) => void; /** 말을 보내거나 채운 뒤(시트 닫기). */ onDone?: () => void }) {
   const { kit, status, values, setValue, photo, photos: now } = useUiRoom()
-  return kit?.comps[call.tag] ? <UiInline kit={kit} tag={call.tag} props={call.props} live={live} status={status} values={values} onValue={setValue} photo={photos ? photos.at(-1) ?? null : photo} photos={photos ?? now} height={height} onGrow={onGrow} onError={onError}
+  return kit?.comps[call.tag] ? <UiInline kit={kit} tag={call.tag} props={call.props} live={live} status={status} values={values} onValue={setValue} photo={photos ? photos.at(-1) ?? null : photo} photos={photos ?? now} photoBehind={photoBehind} height={height} onGrow={onGrow} onError={onError}
     onSend={text => { onDone?.(); composeFromUi(text, 'send') }} onFill={text => { onDone?.(); composeFromUi(text, 'append') }} /> : null
 }
 
@@ -107,15 +108,28 @@ const data = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
 // 답 안에서는 높이를 내용에 맞추므로 '화면 가득' 클래스가 서로 키우지 않게 푼다.
 const FIT = '.min-h-screen,.min-h-dvh,.min-h-svh,.min-h-lvh{min-height:0!important}.h-screen,.h-dvh,.h-svh,.h-lvh{height:auto!important}'
 
-function buildDoc(kit: UiKit, tag: string, run: Record<string, unknown>, color: string): string {
+/**
+ * 실행 파일(react·실행기·motion)은 여기서 한 번만 받아 글로 넣어 준다 — 샌드박스 iframe 은 브라우저 캐시를 쓰지 못해,
+ * 주소로 부르면 화면마다 새로 내려받느라 2~4초 비어 있었다(1/2 운영에서 확인).
+ */
+const files = new Map<string, Promise<string>>()
+function vendor(name: string): Promise<string> {
+  let hit = files.get(name)
+  if (!hit) { hit = fetch(`/vendor/${name}`).then(r => { if (!r.ok) throw new Error(`${name} ${r.status}`); return r.text() }); files.set(name, hit); hit.catch(() => files.delete(name)) }
+  return hit
+}
+const RUNTIME = ['react.production.min.js', 'react-dom.production.min.js', 'ui-runtime.js'], MOTION = 'motion-14.6.0.min.js'
+
+async function buildDoc(kit: UiKit, tag: string, run: Record<string, unknown>, color: string): Promise<string> {
   const need: string[] = []
   const add = (name: string) => { if (need.includes(name) || !kit.comps[name]) return; kit.comps[name]!.deps.forEach(add); need.push(name) }
   add(tag)
   const parts = [...(kit.shared ? [['@shared', kit.shared] as const] : []), ...need.map(n => [n, kit.comps[n]!] as const)]
   const icons = Object.assign({}, ...parts.map(([, c]) => c.icons))
+  const libs = await Promise.all([...RUNTIME.slice(0, 2), ...(parts.some(([, c]) => c.motion) ? [MOTION] : []), RUNTIME[2]!].map(vendor))
   return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; frame-src 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<style>${kit.css.replace(/<\/style/gi, '<\\/style')}\nhtml,body{margin:0;background:transparent;color:${color}}body{font-size:15px;line-height:1.5;overflow-wrap:anywhere}#root{display:flow-root}${run.fit ? FIT : 'html,body,#root{min-height:100%}'}</style>`
-    + `<script src="/vendor/react.production.min.js"></script><script src="/vendor/react-dom.production.min.js"></script>${parts.some(([, c]) => c.motion) ? '<script src="/vendor/motion-14.6.0.min.js"></script>' : ''}<script src="/vendor/ui-runtime.js"></script></head><body><div id="root"></div>`
+    + `${libs.map(code => `<script>${js(code)}</script>`).join('')}</head><body><div id="root"></div>`
     + parts.map(([name, c]) => `<script>__miroDef(${data(name)},function(exports,require,module){${js(c.js)}\n})</script>`).join('')
     + `<script>__miroRun(${data({ ...run, tag, icons, strings: kit.strings })})</script></body></html>`
 }
@@ -133,12 +147,12 @@ function sendable(src: string): SentPhoto | Promise<SentPhoto | null> {
 /** 한 번 그린 화면의 높이 — 다시 그릴 때 아래 글이 밀리지 않게 그만큼 비워 둔다. */
 const heights = new Map<string, number>()
 
-export function UiInline({ kit, tag, props, live, values, photo = null, photos = NO_PHOTOS, onValue, status = null, height, onSend, onFill, onError, onGrow }: {
+export function UiInline({ kit, tag, props, live, values, photo = null, photos = NO_PHOTOS, photoBehind = false, onValue, status = null, height, onSend, onFill, onError, onGrow }: {
   kit: UiKit; tag: string; props: Record<string, unknown>; status?: string | null
   /** 말을 보내고 값을 저장할 수 있는가(가장 최근 답·떠 있는 창·버튼 시트). */
   live: boolean
   values: Values; onValue?: (key: string, value: unknown) => void
-  photo?: string | null; photos?: readonly string[]
+  photo?: string | null; photos?: readonly string[]; photoBehind?: boolean
   /** 정하면 그 높이로 고정(시트·배경), 없으면 내용에 맞춘다. */
   height?: number | string
   onSend?: (text: string) => void; onFill?: (text: string) => void; onError?: (text: string | null) => void; onGrow?: () => void
@@ -167,14 +181,17 @@ export function UiInline({ kit, tag, props, live, values, photo = null, photos =
     return () => mo.disconnect()
   }, [])
   const onErrorRef = useRef(onError); onErrorRef.current = onError
-  const first = useRef({ live, status, values, propText }); first.current = { live, status, values, propText }
+  const first = useRef({ live, status, values, propText, photoBehind }); first.current = { live, status, values, propText, photoBehind }
   const [doc, setDoc] = useState<string | null>(null)
   useEffect(() => {
     if (!near || !box.current || !kit.comps[tag]) { setDoc(null); return }
     const color = getComputedStyle(box.current).color, rgb = color.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0]
     const dark = rgb[0]! * .3 + rgb[1]! * .59 + rgb[2]! * .11 > 140   // 글자가 밝으면 어두운 화면
     setFailed(false); onErrorRef.current?.(null)
-    setDoc(buildDoc(kit, tag, { props: JSON.parse(first.current.propText), lang: language === 'zh' ? 'zh-CN' : language, dark, fit: height === undefined, live: first.current.live, status: first.current.status, values: first.current.values }, color))
+    let alive = true
+    const draw = () => buildDoc(kit, tag, { props: JSON.parse(first.current.propText), lang: language === 'zh' ? 'zh-CN' : language, dark, fit: height === undefined, live: first.current.live, status: first.current.status, values: first.current.values, photoBehind: first.current.photoBehind }, color).then(next => { if (alive) setDoc(next) })
+    void draw().catch(() => setTimeout(() => { if (alive) void draw().catch(() => {}) }, 2000))   // 실행 파일을 못 받으면 2초 뒤 한 번 더
+    return () => { alive = false }
   }, [near, kit, tag, language, height, theme])
   // 화면이 스스로 다른 주소로 넘어가면(가짜 로그인 창) 닫는다 — 같은 글을 그리는 동안 두 번째로 열린 것은 우리가 연 것이 아니다.
   const opened = useRef<string | null>(null)
@@ -203,7 +220,7 @@ export function UiInline({ kit, tag, props, live, values, photo = null, photos =
     return () => window.removeEventListener('message', on)
   }, [id, height, toast])
   // 새 답이 오면 지난 화면은 읽기만, 저장된 값이 바뀌면 모든 화면에, 값(props)이 바뀌면 다시 시작하지 않고 그 자리에서.
-  useEffect(() => { frame.current?.contentWindow?.postMessage({ miroSet: { live, values, props: JSON.parse(propText) } }, '*') }, [live, values, propText, doc, loaded])
+  useEffect(() => { frame.current?.contentWindow?.postMessage({ miroSet: { live, values, photoBehind, props: JSON.parse(propText) } }, '*') }, [live, values, propText, photoBehind, doc, loaded])
   const photoKey = JSON.stringify([photo, ...photos])
   useEffect(() => {
     if (!doc) return

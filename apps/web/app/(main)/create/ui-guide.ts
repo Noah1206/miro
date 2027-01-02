@@ -21,6 +21,7 @@ export const UI_AI_GUIDE = `너는 캐릭터 대화 서비스 '미로'의 화면
 - const [v, setV] = useUserValue('키', 기본값) : 새 대화나 다른 기기에서도 이어지는 값을 계정에 저장해. 이 값이 바뀌면 배경이나 다른 창이 바뀌게 조건을 걸 수 있어.
 - usePhoto() : 지금 장면의 상황 사진 주소(없으면 null). 글이 다음 사진에 닿으면 저절로 바뀌어. <img src={photo}> 나 배경 이미지로 써.
 - usePhotos() : 이번 답에서 나온 상황 사진 주소 목록.
+- usePhotoBehind() : 배경 자리에 그릴 때, 뒤에 상황 사진이 깔려 있으면 true. 이때는 바탕을 투명하게 해야 사진이 비쳐 보여.
 - t('키', { 값 }) : 번역 문구. 여러 언어가 필요할 때만.
 
 [받고 싶은 것]
@@ -62,8 +63,9 @@ export const UI_SAMPLE = `function StatusCard({ name = '아리아', hp = 80, max
 
 /** 배경 예시 — 꽉 채운 바탕 위에 빗줄기. */
 export const UI_BACKGROUND_SAMPLE = `function RainScene({ level = 2, sky = '#1e293b' }) {
+  const photoBehind = usePhotoBehind()
   return (
-    <div className="fixed inset-0 overflow-hidden" style={{ background: \`linear-gradient(\${sky}, #020617)\` }}>
+    <div className="fixed inset-0 overflow-hidden" style={{ background: photoBehind ? 'rgb(2 6 23 / 0.35)' : \`linear-gradient(\${sky}, #020617)\` }}>
       <style>{'@keyframes fall { to { transform: translateY(115vh) } }'}</style>
       {Array.from({ length: level * 40 }).map((_, i) => (
         <i key={i} className="absolute -top-16 h-14 w-px bg-white/40"

@@ -22,6 +22,7 @@
   var NO = []
   window.usePhoto = function () { return store(function () { return D.photoUrl || null }) }
   window.usePhotos = function () { return store(function () { return D.photoUrls || NO }) }
+  window.usePhotoBehind = function () { return store(function () { return !!D.photoBehind }) }
 
   window.miro = { state: { status: null, photo: null, photos: [] }, send: window.sendMessage, notify: window.showNotification }
 
