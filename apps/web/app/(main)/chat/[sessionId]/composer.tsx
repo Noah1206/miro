@@ -367,6 +367,8 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
     const id = requestAnimationFrame(() => host.scrollTo({ top: host.scrollHeight, behavior: 'smooth' }))
     return () => cancelAnimationFrame(id)
   }, [showTyping, typingSlot])
+  // 1/2 사용자: Neon 은 첫 글까지 오래 걸린다 — 12초 뒤가 아니라 보내자마자 알린다.
+  const neonWait = pending && !live?.blocks.length && !!choice?.name.includes('Neon')
   const typing = (
           <motion.p key="thinking" role="status" className="t-caption" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={tween.fast} style={{ marginTop: waited > 0 ? 26 : 0, marginBottom: 10, display: 'flex', alignItems: 'center' }}>
             {/* 11/11 사용자: 베이비챗처럼 글 없이 점 셋만(흰→회색 색 순환, 1.2초). 화면 낭독기에는 글로 알린다. */}
@@ -375,7 +377,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
             <span className={styles.typingBubble} aria-hidden><span className={styles.typingDots}><i /><i /><i /></span>
               {waited > 0 && <span style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 6, paddingBottom: 2, borderBottom: '1px solid currentColor', whiteSpace: 'nowrap', color: 'var(--color-text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{t('{n}초', { n: waited })}</span>}
             </span>
-            {slow && <span style={{ marginLeft: 8, color: 'var(--color-text-tertiary)' }}>{t('조금 오래 걸리고 있어요')}</span>}
+            {(neonWait || slow) && <span style={{ marginLeft: 8, color: 'var(--color-text-tertiary)' }}>{t(neonWait ? '조금 오래 걸려요' : '조금 오래 걸리고 있어요')}</span>}
           </motion.p>
   )
   return (
