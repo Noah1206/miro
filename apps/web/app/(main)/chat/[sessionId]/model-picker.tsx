@@ -136,7 +136,7 @@ export function ModelPicker({ choices = [], place, disabled = false }: { freeRea
   // 11/22 사용자: 입력창에 붙은 드롭다운 대신 바닥 시트 팝업. 입력창은 위로 스크롤하면 숨는데(transform), 그 안에 두면 같이 사라지고
   // fixed 도 입력창 기준이 된다 — 그래서 body 에 직접 그린다(포털).
   return <div className={sheet.root} data-place={place} data-coach="model">
-    <motion.button ref={trigger} whileTap={reduce ? undefined : { scale: .95 }} transition={spring.quick} type="button" className={sheet.trigger} data-model-brand={presentation?.icon ?? 'other'} disabled={disabled} title={selected?.name} aria-label={`${t('AI 모델 선택')}${selected ? `: ${selected.name}` : ''}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setPickerOpen(!open)}>
+    <motion.button ref={trigger} whileTap={reduce ? undefined : { scale: .95 }} transition={spring.quick} type="button" data-part="model" className={sheet.trigger} data-model-brand={presentation?.icon ?? 'other'} disabled={disabled} title={selected?.name} aria-label={`${t('AI 모델 선택')}${selected ? `: ${selected.name}` : ''}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setPickerOpen(!open)}>
       {presentation && <ModelBrandIcon brand={presentation.icon} className={sheet.icon}/>}<span className={`${brand.className} ${sheet.brand}`}>{presentation?.label ?? t('준비 중')}</span>
       <motion.svg animate={{ rotate: open ? 180 : 0 }} transition={{ duration: reduce ? 0 : .18, ease: ease.standard }} aria-hidden width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></motion.svg>
     </motion.button>

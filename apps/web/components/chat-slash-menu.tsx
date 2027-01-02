@@ -105,11 +105,11 @@ export function ChatSlashMenu({ commands, messengerHref, disabled, onPick, typed
     {icon}<span className={styles.name}>{name}</span><span className={styles.description}>{description}</span>
   </button>
   return <div ref={root} className={styles.root}>
-    <button ref={trigger} type="button" hidden={hideTrigger} disabled={disabled} className={styles.trigger} aria-label={t('대화 기능')} aria-haspopup="menu" aria-expanded={open}
+    <button ref={trigger} type="button" hidden={hideTrigger} disabled={disabled} data-part="slash" className={styles.trigger} aria-label={t('대화 기능')} aria-haspopup="menu" aria-expanded={open}
       onClick={() => { if (onSlash) { if (!onSlash()) { setLibrary(true); setQuery(''); setOpen(value => !value) } return } setLibrary(false); setOpen(value => !value) }}>
       <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m15 4-6 16"/></svg>
     </button>
-    {open && <div ref={panel} className={styles.panel} role="menu" aria-label={t(library ? '명령어 라이브러리' : '대화 기능')}
+    {open && <div ref={panel} data-part="sheet" className={styles.panel} role="menu" aria-label={t(library ? '명령어 라이브러리' : '대화 기능')}
       onKeyDown={event => {
         if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault()
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || event.target instanceof HTMLInputElement) return

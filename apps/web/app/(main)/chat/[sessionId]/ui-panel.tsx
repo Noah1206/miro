@@ -20,7 +20,7 @@ export function UiPanel({ components }: { components: ScreenButton[] }) {
   const send = (text: string) => { setOpen(null); composeFromUi(text, 'fill') }
   const current = open === null ? null : components[open] ?? null
   return <>
-    {slot && createPortal(<button type="button" onClick={() => setOpen(0)} aria-label={t('화면 열기')}
+    {slot && createPortal(<button type="button" data-part="screens" onClick={() => setOpen(0)} aria-label={t('화면 열기')}
       style={{ flex: 'none', height: 32, maxWidth: 140, padding: '0 12px', borderRadius: 999, border: '1px solid var(--color-border-strong)', background: 'transparent', color: 'var(--color-text-primary)', fontSize: 13, fontWeight: 600, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
       ▦ {components.length === 1 ? components[0]!.name : t('화면')}
     </button>, slot)}

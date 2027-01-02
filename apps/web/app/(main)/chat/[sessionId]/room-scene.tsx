@@ -1,95 +1,15 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
-import { ROOM_PARTS, splitUiTags, type PhotoPlace, type RoomFont, type RoomMoment, type RoomPart, type RoomState, type RoomStyle } from '@miro/domain'
+import { splitUiTags, type PhotoPlace, type RoomMoment, type RoomState, type RoomStyle } from '@miro/domain'
 import { RoomScreen, useUiRoom } from '@/components/ui-inline'
 import { characterImageSources, ownImagePath } from '@/lib/character-image'
 import { isUnveilPhoto, VEILED_SRC } from '@/lib/unveil-photo'
 import { useT } from '@/lib/i18n/client'
 import type { Msg } from './messages'
+import { roomCss } from './room-css'
 import styles from './chat.module.css'
 
-/**
- * 1/2 제작자가 꾸민 대화방 — 어떤 모습일지는 domain resolveRoom 이 정하고, 여기서는 그린다. 대화방과 만들기 미리보기가 같이 쓴다.
- * 클래스 이름을 그대로 쓰므로 chat.module.css 에서 이름을 바꾸면 PART 도 같이 바꾼다.
- */
-const s = (...names: string[]) => names.map(n => `.${styles.main} .${styles[n]}`).join(',')
-/** 요소 → [상자, 글자] 선택자. 미리보기에서 누른 곳이 어느 요소인지도 상자 선택자로 찾는다. */
-const PART: Record<RoomPart, [box: string, text: string]> = {
-  header: [s('header'), `${s('header')},.${styles.main} .${styles.header} :is(h1,a,button)`],
-  card: [`${s('turnCard')},.${styles.main} .${styles.messageLine}[data-opening][data-kind='photo']`, ''],
-  narration: [`.${styles.main} .${styles.flowText}[data-narration]`, `.${styles.main} .${styles.flowText}`],
-  dialogue: [`.${styles.main} .${styles.flowText} .${styles.flowLine}`, `.${styles.main} .${styles.flowText} .${styles.flowLine}`],
-  name: [`.${styles.main} .${styles.flowText} .${styles.flowLine} > strong`, `.${styles.main} .${styles.flowText} .${styles.flowLine} > strong`],
-  thought: [`.${styles.main} .${styles.flowText} .${styles.thought}`, `.${styles.main} .${styles.flowText} .${styles.thought}`],
-  user: [s('userBubble'), `${s('userBubble')},.${styles.main} .${styles.userBubble} :is(em,strong)`],
-  composer: [s('composerForm'), `.${styles.main} .${styles.composerForm} .${styles.input}`],
-  send: [s('send'), s('send')],
-  tools: [`.${styles.main} .${styles.composerRow} button:not(.${styles.send})`, `.${styles.main} .${styles.composerRow} button:not(.${styles.send}),.${styles.main} .${styles.inputRow} > button`],
-  status: [s('statusCard'), `.${styles.main} .${styles.statusCard} :is(summary,pre,ul)`],
-}
-// 안쪽 요소부터 — 대사 안의 이름을 누르면 이름이다.
-const PICK: readonly RoomPart[] = ['send', 'tools', 'composer', 'name', 'thought', 'dialogue', 'narration', 'status', 'user', 'card', 'header']
-export const partAt = (el: Element): RoomPart | 'bg' => PICK.find(p => el.closest(PART[p][0])) ?? 'bg'
-export const partBox = (p: RoomPart) => PART[p][0]
-
-const FONT: Record<RoomFont, string> = {
-  sans: 'var(--font-sans, inherit)', mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-  serif: "'MaruBuri', 'Noto Serif KR', AppleMyungjo, 'Hiragino Mincho ProN', 'Songti SC', serif",
-}
-const rgba = (hex: string) => [1, 3, 5, 7].map(i => (hex.length > i ? parseInt(hex.slice(i, i + 2), 16) : 255)) as [number, number, number, number]
-/** 바탕색만 정하고 글자색을 안 정했을 때 읽히는 글자색. 많이 비치는 바탕은 그 뒤(under)와 섞어 보고, 뒤를 모르면 정하지 않는다. */
-export function inkOn(bg: string | undefined, under?: string): string | undefined {
-  if (!bg) return under && inkOn(under)
-  const [r, g, b, a] = rgba(bg), k = a / 255
-  if (k < .6 && !under) return undefined
-  const back = under ? rgba(under) : [r, g, b], mix = [r, g, b].map((v, i) => v * k + back[i]! * (1 - k)).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
-  const lum = mix[0]! * .2126 + mix[1]! * .7152 + mix[2]! * .0722
-  return lum > .179 ? '#18181b' : '#ffffff'
-}
-
-/** 값은 저장·읽기 때 걸러진 것(lib/ui-screens parseLooks)만 온다. !important: 밝은·어두운 화면의 기본 규칙보다 제작자가 정한 색이 먼저다. */
-/** seeThrough: 카드에 바탕이 없어(크게 따로) 글자가 방 바탕색 위에 바로 놓인다. */
-export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = false): string {
-  const out: string[] = [], { bg, parts = {} } = style
-  const rule = (sel: string, decl: Record<string, string | number | undefined>) => {
-    const body = Object.entries(decl).flatMap(([k, v]) => (v === undefined ? [] : [`${k}:${v}!important`])).join(';')
-    if (sel && body) out.push(`${sel}{${body}}`)
-  }
-  const under = sceneBehind ? '#262626' : bg?.color, soft = (c?: string) => c && `color-mix(in srgb, ${c} 80%, transparent)`
-  const cardInk = parts.card?.bg ? inkOn(parts.card.bg, under) : seeThrough ? inkOn(bg?.color) : undefined
-  for (const p of ROOM_PARTS) {
-    const v = parts[p], [box, text] = PART[p]
-    const auto = p === 'narration' || p === 'thought' ? soft(cardInk) : p === 'dialogue' || p === 'name' ? cardInk : p === 'header' ? inkOn(v?.bg, under) : inkOn(v?.bg, under && v?.bg ? under : undefined)
-    rule(text, { color: v?.text ?? auto })
-    if (p === 'composer') { const ink = v?.text ?? auto; rule(`.${styles.main} .${styles.composerForm} .${styles.input}::placeholder`, { color: ink && `color-mix(in srgb, ${ink} 60%, transparent)` }); if (!parts.tools?.text) rule(PART.tools[1], { color: soft(ink) }) }
-    if (!v) continue
-    rule(box, { background: v.bg, border: v.border && p !== 'header' ? `1px solid ${v.border}` : undefined, 'border-bottom': v.border && p === 'header' ? `1px solid ${v.border}` : undefined })
-    if (p === 'header' && v.bg) rule(`${box}::before`, { display: 'none' })
-    if (p === 'send' && v.bg) rule(`${box.split(',')[0]}:disabled`, { opacity: .5 })
-    if (p === 'status' && v.bg) rule(`.${styles.main} .${styles.statusCard} summary`, { background: 'transparent' })
-    if (v.font) rule(text, { 'font-family': FONT[v.font] })
-    // 읽는 사람이 화면 설정에서 고른 글자 크기가 먼저다.
-    if (v.size) rule(text.split(',').map(x => `[data-chat-theme]:not([data-chat-font]) ${x}`).join(','), { 'font-size': `${v.size}px`, 'line-height': 1.55 })
-    if (v.radius !== undefined && p !== 'card') rule(box, { 'border-radius': `${v.radius}px` })
-  }
-  // 인트로는 여러 줄이 카드 한 장으로 이어져 보인다 — 둥글기와 테두리는 맨 위·맨 아래에만.
-  const card = parts.card, line = `.${styles.main} .${styles.messageLine}`, joined = `${line}[data-opening] + .${styles.messageLine}[data-opening]`, goesOn = `${line}[data-opening]:has(+ .${styles.messageLine}[data-opening])`
-  const both = (sel: string) => `${sel} .${styles.turnCard},${sel}[data-kind='photo']`
-  if (card?.radius !== undefined) {
-    const r = `${card.radius}px`
-    rule(s('turnCard'), { 'border-radius': r })
-    rule(both(joined), { 'border-top-left-radius': 0, 'border-top-right-radius': 0 })
-    rule(both(goesOn), { 'border-bottom-left-radius': 0, 'border-bottom-right-radius': 0 })
-  }
-  if (card?.border) { rule(both(joined), { 'border-top': 0 }); rule(both(goesOn), { 'border-bottom': 0 }) }
-  if (bg?.color) rule(`.${styles.main}`, { background: bg.color })
-  // 색만 바꾼 방 — 위로 올린 글이 제목과 겹쳐 보이지 않게 제목줄 위쪽은 같은 색으로 덮는다(기본 제목줄과 같은 모양).
-  if (bg?.color && !sceneBehind && !parts.header?.bg) rule(PART.header[0], { background: `linear-gradient(${bg.color} 55%, transparent)` })
-  // 위쪽 비우기 — 글이 시작하는 높이를 내린다. 글자판이 올라온 동안에는 자리가 모자라 비우지 않는다.
-  if (bg?.clear) rule(`[data-chat-theme]:not([data-keyboard='true']) .${styles.main} .${styles.transcript}`, { 'margin-top': `calc(var(--room-h, 100dvh) * ${bg.clear / 100})`, 'padding-top': '16px' })
-  return out.join('\n')
-}
-
+/** 1/2 제작자가 꾸민 대화방을 그린다 — 어떤 모습일지는 domain resolveRoom 이, 색과 크기는 room-css 가 정한다. 대화방과 만들기 미리보기가 같이 쓴다. */
 /** 상황 사진이 갈 곳. 화면에 맡겼는데 사진을 쓰는 화면이 없으면 글 사이 그대로 — 사진이 통째로 사라지지 않게. */
 export const photoPlace = (style: RoomStyle, usesPhoto: boolean): PhotoPlace => style.bg?.photos === 'jsx' && !usesPhoto ? 'inline' : style.bg?.photos ?? 'inline'
 /**
@@ -130,12 +50,12 @@ function BackPhoto({ src, style }: { src: string; style: NonNullable<RoomStyle['
 }
 
 /** 대화 뒤에 깔리는 것 — 색 → 사진(지금 장면 사진, 없으면 정해 둔 사진) → 제작자 화면 → 어둡게. 스타일도 여기서 함께 넣는다. */
-export function RoomBackdrop({ state }: { state: RoomState }) {
+export function RoomBackdrop({ state, room = '' }: { state: RoomState; /** 만들기 미리보기의 범위 선택자 — 방 밖에 뜨는 것도 그 안의 것만 꾸민다. */ room?: string }) {
   const { kit, setup } = useUiRoom()
   const { bg } = state.style, drawn = state.background && kit?.comps[state.background.tag] ? state.background : null
   const place = photoPlace(state.style, !!setup?.usesPhoto), side = place === 'side', moving = (place === 'back' || place === 'both' || side) && state.photo, image = moving || bg?.image, scene = !!(image || drawn)
   // 크게 따로 — 넓은 화면에서는 대화 뒤에 사진이 없으므로 보통 방의 색으로, 좁은 화면에서는 배경 방식과 같은 색으로.
-  const css = useMemo(() => side ? `@media (min-width:1100px){${roomCss({ ...state.style, bg: { ...state.style.bg, clear: undefined } }, false, true)}}\n@media (max-width:1099.98px){${roomCss(state.style, scene)}}` : roomCss(state.style, scene), [state.style, scene, side])
+  const css = useMemo(() => side ? `@media (min-width:1100px){${roomCss({ ...state.style, bg: { ...state.style.bg, clear: undefined } }, false, true, room)}}\n@media (max-width:1099.98px){${roomCss(state.style, scene, false, room)}}` : roomCss(state.style, scene, false, room), [state.style, scene, side, room])
   return <>
     {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
     {(bg?.color || scene || side) && <div className={styles.roomBg} data-room-bg={scene ? 'scene' : 'color'} data-room-layout={side ? 'side' : undefined} aria-hidden style={{ backgroundColor: bg?.color }}>

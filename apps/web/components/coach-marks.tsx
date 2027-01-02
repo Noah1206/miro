@@ -91,7 +91,7 @@ export function CoachMarks({ storageKey, steps }: { storageKey: string; steps: C
       {/* 대상만 비워 두고 나머지를 어둡게 — 그림자가 화면 전체를 덮는다. */}
       {rect && <div aria-hidden style={{ position: 'fixed', top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2,
         borderRadius: 14, boxShadow: '0 0 0 9999px rgba(0,0,0,.62)', pointerEvents: 'none' }} />}
-      <div ref={box} role="dialog" aria-modal="true" aria-label={t('안내')} onClick={(e) => { e.stopPropagation(); next() }}
+      <div ref={box} data-part="coach" role="dialog" aria-modal="true" aria-label={t('안내')} onClick={(e) => { e.stopPropagation(); next() }}
         style={{ position: 'fixed', top: bubble.top, left: bubble.left, width: 'min(340px, calc(100vw - 32px))', padding: '16px 18px', borderRadius: 18,
           background: 'var(--color-surface-2)', border: '2px solid var(--color-accent)', color: 'var(--color-text-primary)', visibility: rect ? 'visible' : 'hidden' }}>
         <span aria-hidden style={{ position: 'absolute', left: bubble.caret - 8, width: 14, height: 14, background: 'var(--color-surface-2)', transform: 'rotate(45deg)',

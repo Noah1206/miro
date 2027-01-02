@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeStyles, normalizeConds, normalizeLook, resolveRoom, type RoomLook, type RoomMoment, type RoomScreen } from './ui-rules'
+import { LOCKED_PARTS, mergeStyles, normalizeConds, normalizeLook, PART_CAN, resolveRoom, ROOM_PARTS, type RoomLook, type RoomMoment, type RoomScreen } from './ui-rules'
 
 const say = (text: string, ...calls: RoomMoment['calls']): RoomMoment => ({ user: false, text, calls })
 const me = (text: string): RoomMoment => ({ user: true, text, calls: [] })
@@ -70,6 +70,15 @@ describe('저장 검사', () => {
     expect(normalizeLook({ name: '숲', style: { bg: { photos: 'x', focus: 'left' } } }, own)?.style).toEqual({})
     expect(normalizeLook({ name: '기본', when: 'ai' }, own)).toBeNull()
     expect(normalizeConds([{ on: 'saved', key: 'a b', to: '1' }, { on: 'turn', from: 0.4 }, 'x', { on: 'saved', key: 'mode', op: '=', to: 'fire' }])).toEqual([{ on: 'turn', from: 1 }, { on: 'saved', key: 'mode', op: '=', to: 'fire' }])
+  })
+  it('요소마다 정해 둔 것만 받고, 잠긴 요소는 숨길 수 없다', () => {
+    const every = { bg: '#111111', text: '#eeeeee', border: '#222222', radius: 9, size: 15, font: 'serif', weight: 'bold', pad: 99, width: 5, align: 'center', box: 40, spot: 'top', hide: true }
+    const parts = normalizeLook({ name: 'x', style: { parts: Object.fromEntries([...ROOM_PARTS, 'pay'].map(p => [p, every])) } }, () => true)!.style.parts!
+    expect(Object.keys(parts).sort()).toEqual([...ROOM_PARTS].sort())
+    for (const p of ROOM_PARTS) expect(Object.keys(parts[p]!).sort()).toEqual([...PART_CAN[p]].sort())
+    for (const p of LOCKED_PARTS) expect(parts[p]).not.toHaveProperty('hide')
+    expect(parts.user).toMatchObject({ pad: 40, width: 20, align: 'center' }); expect(parts.status!.hide).toBe(true)
+    expect(normalizeLook({ name: 'x', style: { parts: { title: { hide: 'yes', align: 'top;}' } } } }, () => true)!.style).toEqual({})
   })
   it('색만 정한 모습은 앞 모습의 사진을 걷어 낸다', () => {
     expect(mergeStyles([{ bg: { image: '/a', dim: 20 } }, { bg: { color: '#000000' }, parts: { card: { bg: '#111111' } } }, { parts: { card: { radius: 4 } } }])).toEqual({ bg: { image: undefined, dim: 20, color: '#000000' }, parts: { card: { bg: '#111111', radius: 4 } } })

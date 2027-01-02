@@ -446,7 +446,7 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
         <input type="hidden" name="commandId" value={command?.sourceId ?? ''} />
         {/* 고른 명령어(10/19) — 이번 턴만 이 지시대로. 글을 덧붙이지 않아도 보낼 수 있다. */}
         {command && <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-          <span className="t-caption" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'var(--color-accent)', color: 'var(--color-accent-on)', fontWeight: 'var(--weight-semibold)' }}>
+          <span data-part="chip" className="t-caption" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'var(--color-accent)', color: 'var(--color-accent-on)', fontWeight: 'var(--weight-semibold)' }}>
             /{command.name}
             <button type="button" onClick={() => { setCommand(null); setRequestId(crypto.randomUUID()) }} aria-label={t('명령어 빼기')} style={{ display: 'grid', placeItems: 'center', width: 18, height: 18, padding: 0, border: 0, borderRadius: 9, background: 'rgba(0,0,0,.18)', color: 'inherit', cursor: 'pointer' }}>
               <svg aria-hidden width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>

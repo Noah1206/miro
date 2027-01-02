@@ -17,9 +17,33 @@ export type UiCond =
   | { on: 'turn'; from: number }
 
 /** 대화방 모습 하나 — 색은 #rrggbb(aa) 만, 숫자는 범위 안에서만(아래 normalizeLook). */
-export const ROOM_PARTS = ['header', 'card', 'narration', 'dialogue', 'name', 'thought', 'user', 'composer', 'send', 'tools', 'status'] as const
-export type RoomPart = (typeof ROOM_PARTS)[number]
-export type PartStyle = { bg?: string; text?: string; border?: string; radius?: number; size?: number; font?: RoomFont }
+type PartKey = keyof PartStyle
+const TEXT = ['text', 'size', 'font', 'weight'] as const, BOX = ['bg', 'border', 'radius'] as const, BUTTON = ['bg', 'text', 'border', 'radius', 'box'] as const
+/**
+ * 대화방의 모든 요소와, 요소마다 바꿀 수 있는 것(1/2 사용자: 하나도 빠짐없이). 만들기 화면과 저장 검사가 같은 표를 쓴다. 그리는 곳은 web room-scene 의 PART.
+ * 여러 요소에 걸리는 것(tools·header)이 앞 — 뒤의 것이 덮는다.
+ */
+export const PART_CAN = {
+  // 위쪽
+  header: ['bg', 'text', 'border', 'font'], title: [...TEXT, 'align', 'hide'], back: BUTTON, bgm: [...BUTTON, 'hide'], voice: ['bg', 'text', 'hide'], menu: BUTTON, unveil: BOX, wallet: ['bg', 'text', 'radius'], side: ['bg', 'text', 'border', 'size', 'font'], notice: ['bg', 'text', 'border'],
+  // 대화
+  card: [...BOX, 'pad', 'width', 'align'], narration: TEXT, dialogue: TEXT, name: [...TEXT, 'hide'], thought: [...TEXT, 'hide'], action: TEXT, user: [...BOX, ...TEXT, 'pad', 'width', 'align'], userAct: ['text', 'weight'],
+  status: [...BOX, 'text', 'size', 'font', 'width', 'align', 'spot', 'hide'], statusTitle: ['bg', 'text', 'size', 'hide'], statusBar: ['bg', 'text', 'hide'], photo: ['border', 'radius', 'width', 'align'], turnBtn: [...BUTTON, 'align', 'hide'],
+  guide: [...BOX, 'text', 'size', 'font', 'pad', 'hide'], marker: ['text', 'size', 'font', 'hide'], contact: [...BOX, 'text'], ending: [...BOX, 'text', 'size', 'font'], endingBtn: ['bg', 'text', 'radius'], typing: ['bg', 'text', 'radius'], skip: ['bg', 'text', 'size', 'radius', 'align'], down: [...BUTTON, 'align', 'hide'], float: ['width', 'align'], effect: ['text', 'hide'],
+  // 입력
+  composer: [...BOX, 'text', 'font', 'size'], hint: ['text', 'weight', 'hide'], tools: BUTTON, narr: [...BUTTON, 'hide'], model: ['bg', 'text', 'border', 'radius'], slash: [...BUTTON, 'hide'], chip: ['bg', 'text', 'radius'], screens: ['bg', 'text', 'border', 'radius', 'hide'], suggestBtn: ['bg', 'text', 'border', 'radius', 'hide'], suggest: [...BOX, ...TEXT, 'pad', 'align'], send: BUTTON,
+  // 창·안내
+  toast: ['bg', 'text', 'border', 'radius'], sheet: ['bg', 'text'], coach: ['bg', 'text', 'border', 'radius'],
+} as const satisfies Record<string, readonly PartKey[]>
+export type RoomPart = keyof typeof PART_CAN
+export const ROOM_PARTS = Object.keys(PART_CAN) as RoomPart[]
+/**
+ * 숨길 수 없고, 글자가 늘 읽혀야 하는 것(1/2 사용자 승인) — 나가기·메뉴(신고)·19 버튼·잔액·안내·모델(값)·알림·설정 창.
+ * 제작자가 결제 안내를 안 보이게 하거나 나가는 길을 막지 못하게. 결제·신고·되돌리기 확인 창은 아예 꾸미지 않는다.
+ */
+export const LOCKED_PARTS: ReadonlySet<RoomPart> = new Set<RoomPart>(['back', 'menu', 'unveil', 'wallet', 'side', 'notice', 'model', 'toast', 'sheet', 'coach'])
+/** pad 안쪽 여백(px) · width 너비(%) · box 버튼 크기(px) · spot 상태창 자리 */
+export type PartStyle = { bg?: string; text?: string; border?: string; radius?: number; size?: number; font?: RoomFont; weight?: 'normal' | 'bold'; pad?: number; width?: number; align?: 'left' | 'center' | 'right'; box?: number; spot?: 'top' | 'bottom'; hide?: true }
 export const ROOM_FONTS = ['sans', 'serif', 'mono'] as const
 export type RoomFont = (typeof ROOM_FONTS)[number]
 /** 상황 사진(AI 가 글 사이에 고른 사진)을 어디에 보일까 — inline 글 사이(없을 때도) · back 배경 · both 둘 다 · side 크게 따로(PC 는 왼쪽 사진·오른쪽 대화, 좁은 화면은 위 사진·아래 대화) · jsx 제작자 화면이 직접(usePhoto). */
@@ -60,7 +84,9 @@ export function normalizeLook(raw: unknown, ownImage: (url: string) => boolean):
   const parts = Object.fromEntries(ROOM_PARTS.flatMap(k => {
     const p = s.parts?.[k]
     if (!p || typeof p !== 'object') return []
-    const v = clean({ bg: color(p.bg), text: color(p.text), border: color(p.border), radius: number(p.radius, 0, 40), size: number(p.size, 11, 26), font: ROOM_FONTS.find(f => f === p.font) })
+    const all: PartStyle = { bg: color(p.bg), text: color(p.text), border: color(p.border), radius: number(p.radius, 0, 40), size: number(p.size, 11, 26), font: ROOM_FONTS.find(f => f === p.font), weight: (['normal', 'bold'] as const).find(f => f === p.weight),
+      pad: number(p.pad, 0, 40), width: number(p.width, 20, 100), align: (['left', 'center', 'right'] as const).find(f => f === p.align), box: number(p.box, 28, 64), spot: (['top', 'bottom'] as const).find(f => f === p.spot), hide: p.hide === true ? true : undefined }
+    const can = PART_CAN[k] as readonly string[], v = clean(Object.fromEntries(Object.entries(all).filter(([name]) => can.includes(name))) as PartStyle)
     return Object.keys(v).length ? [[k, v]] : []
   })) as RoomStyle['parts']
   const conds = normalizeConds(o.conds), guide = text(o.guide, 300)

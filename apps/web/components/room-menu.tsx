@@ -83,7 +83,7 @@ function RoomPage({ title, onBack, children, footer, action }: { title: string; 
   const t = useT()
   // 머리가 숨을 때 움직이는(transform) 조상 밖으로 — 화면 전체를 덮게 body 에 그린다(같은 React 트리라 대화방 상태는 그대로).
   // 11/26 사용자: 데스크톱은 오른쪽에서 밀려 나오는 패널 — 뒤 화면은 어둡게, 누르면 닫힌다(휴대폰은 전체 화면 그대로).
-  return createPortal(<><div className={styles.pageScrim} aria-hidden="true" onClick={onBack} /><div className={styles.page} role="dialog" aria-modal="true" aria-label={title}>
+  return createPortal(<><div className={styles.pageScrim} aria-hidden="true" onClick={onBack} /><div className={styles.page} data-part="sheet" role="dialog" aria-modal="true" aria-label={title}>
     <header className={styles.pageHead}>
       <button type="button" className={`${styles.pageBack} back-press`} aria-label={t('뒤로')} onClick={onBack}>
         <svg aria-hidden width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
@@ -237,7 +237,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
       </div>
     </Sheet>
     {/* 11/16 사용자: 헤더에서도 음성 모드를 켠다 — 메뉴 버튼과 같은 크기의 스피커 아이콘, 켜면 라벤더색에 소리 물결. */}
-    {available && <button type="button" role="switch" aria-checked={on} aria-label={t('음성 모드')} title={t('음성 모드')} className={styles.voiceSwitch} onClick={voiceToggle} data-coach="voice">
+    {available && <button type="button" role="switch" aria-checked={on} aria-label={t('음성 모드')} title={t('음성 모드')} data-part="voice" className={styles.voiceSwitch} onClick={voiceToggle} data-coach="voice">
       {/* 11/19 사용자(레퍼런스): 음성 버튼 = 알약 스위치 — 꺼짐은 어두운 바탕·흰 손잡이 왼쪽(꺼진 스피커), 켜짐은 흰 바탕·검은 손잡이 오른쪽(물결). */}
       <span className={styles.voiceKnob} aria-hidden="true">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -247,7 +247,7 @@ export function RoomMenu({ sessionId, initialPersona, characterName, profile: in
         </svg>
       </span>
     </button>}
-    <button type="button" className={styles.trigger} aria-label={t('대화 메뉴')} onClick={() => { go('main'); void refreshProfile(); void refreshBalance() }}>
+    <button type="button" data-part="menu" className={styles.trigger} aria-label={t('대화 메뉴')} onClick={() => { go('main'); void refreshProfile(); void refreshBalance() }}>
       <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     {screen === 'persona' && <RoomPage title={titles.persona} onBack={back} action={<button type="submit" form="room-persona-form" className={styles.pageSave}>{t('저장')}</button>}><ConversationPersona inline formId="room-persona-form" sessionId={sessionId} initial={initialPersona} characterName={characterName} entry={entry}/></RoomPage>}
