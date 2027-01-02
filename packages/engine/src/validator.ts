@@ -93,20 +93,20 @@ export function validateProposal(
     status: snapshot.character.worldRole.statusFormat?.trim() && proposal.status?.trim() ? proposal.status.trim() : null,
     statValues: snapshot.character.worldRole.stats?.length ? clampStatValues(snapshot.character.worldRole.stats, snapshot.statValues ?? {}, proposal.statValues) : null,
     // 12/7 사용자: 베이비챗처럼 글 한 덩어리(대사+서술 2~3문단) → 사진 → 글 — 한 줄마다 사진이 붙던 것(첫 사진 1번 블록 고정 포함)을 글 간격으로 바꿈.
-    ...spacePhotos(spreadPhotos(photos.map(p => p.index), blocks.length, photos.map((p) => {
+    ...amongProse(blocks, { images: photos.map(p => p.index), imagesAfter: photos.map((p) => {
       // 서버가 채운 사진은 정해 둔 자리(FILL_SLOTS, 저장 블록 기준) — 스트리밍 중에도 같은 자리에 먼저 보여 줄 수 있게. 답이 짧아 넘치면 답 끝.
       if (p.fill) return p.after !== null && p.after < blocks.length ? p.after : null
       if (p.after === null) return null
       const kept = allowedBlocks(proposal.rp.blocks.slice(0, p.after), snapshot).length
       return kept >= 1 && kept < blocks.length ? kept : null
-    })), blocks.map(b => b.text ?? '')),
+    }) }, (p, texts) => spacePhotos(spreadPhotos(p.images, texts.length, p.imagesAfter), texts)),
     issues,
   }
 }
 
 /**
  * 11/21 사용자: 사진은 글 → 사진 → 글. 두 장이 한자리(연달아)거나 답 끝(뒤에 글 없음)이면 안 된다.
- * 자리(after, 1부터 센 블록 번호)는 1..n-1 에서 사진마다 다르게 — 자리가 없거나 겹치면 가장 가까운 빈자리로, 빈자리가 없으면 그 사진은 뺀다.
+ * 자리(after, 1부터 센 블록 번호)는 1..n-1 에서 사진마다 다르게 — 겹치면 뒤로 밀고, 밀 자리가 없으면 그 사진은 뺀다(spreadPhotos·spacePhotos).
  * 블록이 하나뿐인 답은 뒤에 글을 둘 수 없어 첫 사진 한 장만 답 끝에.
  */
 /** 11/23 사용자: 답의 맨 처음 장면 글이 나올 때부터 사진이 한 장은 같이 나와야 한다 — 가장 앞 사진을 첫 블록 뒤로 당긴다. */
@@ -129,27 +129,36 @@ export function spacePhotos(out: { images: number[]; imagesAfter: Array<number |
   const res = { images: [] as number[], imagesAfter: [] as Array<number | null> }
   const order = out.images.map((index, k) => ({ index, after: out.imagesAfter[k] ?? n })).sort((a, b) => a.after - b.after)
   let last = 0
-  for (const p of order) {
+  for (const [k, p] of order.entries()) {
     let at = Math.max(p.after, last + 1)
     while (at <= n - 1 && cum[at]! - cum[last]! < gap) at++
     if (at > n - 1) break
+    // 1/2 밀려난 자리가 다음 사진의 장면이면 그 사진에 양보한다 — 앞 장면의 사진이 다음 장면에 붙었다.
+    const next = order[k + 1]
+    if (next && next.after > p.after && next.after <= at) continue
     res.images.push(p.index); res.imagesAfter.push(at); last = at
   }
   if (fallback && !res.images.length && order.length) { res.images.push(order[0]!.index); res.imagesAfter.push(n >= 2 ? Math.max(1, Math.floor(n / 2)) : null) }
   return res
 }
 
+/**
+ * AI 가 고른 자리를 답 안(1..n-1)으로 맞춘다 — 답 끝은 뒤에 글이 없어 마지막 앞 블록 뒤로. 겹친 자리는 spacePhotos 가 뒤로 민다.
+ * 1/2 전에는 겹치면 '가장 가까운 빈자리'로 보내 마지막 장면의 사진이 맨 앞으로 튀고, 간격 계산에서 앞 장면의 사진을 밀어냈다.
+ */
 export function spreadPhotos(images: number[], n: number, after: Array<number | null>): { images: number[]; imagesAfter: Array<number | null> } {
-  const out = { images: [] as number[], imagesAfter: [] as Array<number | null> }
-  if (n < 2) { if (images.length) { out.images.push(images[0]!); out.imagesAfter.push(null) } return out }
-  const used = new Set<number>()
-  images.forEach((index, k) => {
-    const want = Math.min(Math.max(after[k] ?? n - 1, 1), n - 1)
-    for (let d = 0; d < n; d++) for (const c of [want - d, want + d]) {
-      if (c >= 1 && c <= n - 1 && !used.has(c)) { used.add(c); out.images.push(index); out.imagesAfter.push(c); return }
-    }
-  })
-  return out
+  if (n < 2) return { images: images.slice(0, 1), imagesAfter: images.length ? [null] : [] }
+  return { images: [...images], imagesAfter: images.map((_, k) => Math.min(Math.max(after[k] ?? n - 1, 1), n - 1)) }
+}
+
+/**
+ * 사진 자리를 글 블록끼리만 세어 정한다(1/2) — 화면 태그(component)를 글로 세면 글자 수와 자리가 틀어져 다른 장면의 사진이 나왔다.
+ * place 에는 글 블록만의 번호와 글이 가고, 돌려받은 번호를 원래 블록 번호로 되돌린다.
+ */
+export function amongProse<T extends { images: number[]; imagesAfter: Array<number | null> }>(blocks: ReadonlyArray<{ type?: string; text?: string }>, photos: T, place: (photos: T, texts: string[]) => T): T {
+  const prose = blocks.flatMap((b, i) => (b.type === 'component' ? [] : [i + 1]))
+  const out = place({ ...photos, imagesAfter: photos.imagesAfter.map(a => (a === null ? null : Math.max(1, prose.filter(i => i <= a).length))) }, prose.map(i => blocks[i - 1]!.text ?? ''))
+  return { ...out, imagesAfter: out.imagesAfter.map(a => (a === null ? null : prose[a - 1] ?? null)) }
 }
 
 /** 스트리밍 중인 대사 블록을 최종 검증과 같은 규칙으로 거른다(10/9) — 보여 준 블록이 저장 때 빠지는 일을 줄인다. */
