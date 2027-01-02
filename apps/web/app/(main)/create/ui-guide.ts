@@ -19,6 +19,8 @@ export const UI_AI_GUIDE = `너는 캐릭터 대화 서비스 '미로'의 화면
 - fillInput('글') : 보내지 않고 입력창에 쓰던 글 뒤에 이어 붙여.
 - showNotification('글') : 화면에 알림을 띄워.
 - const [v, setV] = useUserValue('키', 기본값) : 새 대화나 다른 기기에서도 이어지는 값을 계정에 저장해. 이 값이 바뀌면 배경이나 다른 창이 바뀌게 조건을 걸 수 있어.
+- usePhoto() : 지금 장면의 상황 사진 주소(없으면 null). 글이 다음 사진에 닿으면 저절로 바뀌어. <img src={photo}> 나 배경 이미지로 써.
+- usePhotos() : 이번 답에서 나온 상황 사진 주소 목록.
 - t('키', { 값 }) : 번역 문구. 여러 언어가 필요할 때만.
 
 [받고 싶은 것]
@@ -85,6 +87,23 @@ export const UI_FLOAT_SAMPLE = `function ChoiceBox({ title = '어떻게 할까?'
           </button>
         ))}
       </div>
+    </div>
+  )
+}
+`
+
+/** 사진 배경 예시 — 지금 장면의 상황 사진을 화면 가득 천천히 움직인다. */
+export const UI_PHOTO_SAMPLE = `function PhotoScene({ shade = 0.35 }) {
+  const photo = usePhoto()
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-zinc-950">
+      <style>{'@keyframes drift { from { transform: scale(1) } to { transform: scale(1.08) } } @keyframes show { from { opacity: 0 } }'}</style>
+      {photo && (
+        <div key={photo} className="absolute inset-0" style={{ animation: 'show 0.8s ease-out' }}>
+          <img src={photo} alt="" className="h-full w-full object-cover object-top landscape:object-contain" style={{ animation: 'drift 16s ease-in-out infinite alternate' }} />
+        </div>
+      )}
+      <div className="absolute inset-0 bg-black" style={{ opacity: shade }} />
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Button, Switch } from '@/components/ui'
 import { msg } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/client'
-import { StepSlider } from '@/app/(main)/create/settings-controls'
+import { Segmented, StepSlider } from '@/app/(main)/create/settings-controls'
 
 /**
  * 11/24 사용자: 화면 설정 — 글자 크기·글씨체·사진 크기·대화창 넓이. 보기 설정일 뿐이라 이 기기에만 저장한다(출력량·전개 설정과 같은 방식).
@@ -12,13 +12,15 @@ import { StepSlider } from '@/app/(main)/create/settings-controls'
 const KEY = 'miro:chat-display', EVENT = 'miro:chat-display'
 const FONTS = ['small', 'normal', 'large', 'xlarge'] as const
 const PHOTOS = ['off', 'small', 'medium', 'full'] as const
-export type ChatDisplay = { font: typeof FONTS[number]; serif: boolean; photo: typeof PHOTOS[number]; wide: boolean }
-const DEFAULT: ChatDisplay = { font: 'normal', serif: false, photo: 'full', wide: false }
+/** 1/2 사용자(노트 그림): 상황 사진 자리를 유저가 고른다 — '' 작품이 정한 대로. 그리기는 room-scene. */
+const PLACES = ['', 'inline', 'back', 'side'] as const
+export type ChatDisplay = { font: typeof FONTS[number]; serif: boolean; photo: typeof PHOTOS[number]; wide: boolean; place: typeof PLACES[number] }
+const DEFAULT: ChatDisplay = { font: 'normal', serif: false, photo: 'full', wide: false, place: '' }
 const read = () => { try { return localStorage.getItem(KEY) ?? '' } catch { return '' } }
 const parse = (raw: string): ChatDisplay => {
   try {
     const v = JSON.parse(raw || 'null')
-    return { font: FONTS.includes(v?.font) ? v.font : 'normal', serif: v?.sv === 2 ? false : v?.serif === true /* 12/7 사용자: 채팅 글꼴 원래대로(기본 = 일반 글꼴). 명조가 기본이던 12/4~12/7 저장값(sv 2)은 끈 것으로, 그 전·이후 직접 켠 것만 명조 */, photo: PHOTOS.includes(v?.photo) ? v.photo : 'full', wide: v?.wide === true }
+    return { font: FONTS.includes(v?.font) ? v.font : 'normal', serif: v?.sv === 2 ? false : v?.serif === true /* 12/7 사용자: 채팅 글꼴 원래대로(기본 = 일반 글꼴). 명조가 기본이던 12/4~12/7 저장값(sv 2)은 끈 것으로, 그 전·이후 직접 켠 것만 명조 */, photo: PHOTOS.includes(v?.photo) ? v.photo : 'full', wide: v?.wide === true, place: PLACES.includes(v?.place) ? v.place : '' }
   } catch { return DEFAULT }
 }
 const subscribe = (on: () => void) => { window.addEventListener(EVENT, on); window.addEventListener('storage', on); return () => { window.removeEventListener(EVENT, on); window.removeEventListener('storage', on) } }
@@ -61,6 +63,9 @@ export function DisplayPanel({ onClose }: { onClose: () => void }) {
       <Switch name="serif" label={t('명조체로 보기')} hint={t('책처럼 읽고 싶을 때 좋아요.')} checked={pick.serif} onChange={v => setPick({ ...pick, serif: v })} />
       <strong style={{ fontSize: 15, fontWeight: 700, marginTop: 8 }}>{t('사진 크기')}</strong>
       <StepSlider label={t('사진 크기')} value={pick.photo} onChange={v => setPick({ ...pick, photo: v as ChatDisplay['photo'] })} steps={PHOTO_STEPS.map(o => ({ value: o.value, label: t(o.label) }))} />
+      <strong style={{ fontSize: 15, fontWeight: 700, marginTop: 8 }}>{t('사진 자리')}</strong>
+      <Segmented value={pick.place} onChange={place => setPick({ ...pick, place })} options={[{ value: '', label: t('작품대로') }, { value: 'inline', label: t('글 사이') }, { value: 'back', label: t('배경') }, { value: 'side', label: t('크게 따로') }]} />
+      <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{{ '': t('이 작품을 만든 사람이 정한 대로 보여요.'), inline: t('장면 사진이 글 사이에 나와요.'), back: t('장면 사진이 대화 뒤 배경으로 깔려요.'), side: t('컴퓨터는 왼쪽에 사진, 오른쪽에 대화. 휴대폰은 위에 사진, 아래에 대화가 나와요.') }[pick.place]}</p>
       <Switch name="wide" label={t('대화창 넓게')} hint={t('컴퓨터 화면에서만 달라져요.')} checked={pick.wide} onChange={v => setPick({ ...pick, wide: v })} />
       <Button variant="primary" full onClick={() => { save(pick); onClose() }}>{t('적용')}</Button>
     </div>

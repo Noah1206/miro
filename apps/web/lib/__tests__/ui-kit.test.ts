@@ -74,7 +74,8 @@ describe('1/2 대화방 꾸미기 저장', () => {
   })
   it('대화방 설정 — 화면 이름·자리·조건과 모습만, 코드는 싣지 않는다', () => {
     const list = normalizeUi([{ kind: 'jsx', code: bar, when: 'cond', place: 'float', conds: [{ on: 'turn', from: 3 }] }, { kind: 'looks', code: JSON.stringify([look({})]) }])
-    expect(roomSetup(list)).toEqual({ names: ['HpBar', 'RoomLook'], screens: [{ tag: 'HpBar', place: 'float', conds: [{ on: 'turn', from: 3 }] }], looks: [{ name: '밤', when: 'ai', style: { bg: { color: '#000022' } } }] })
+    expect(roomSetup(list)).toEqual({ names: ['HpBar', 'RoomLook'], screens: [{ tag: 'HpBar', place: 'float', conds: [{ on: 'turn', from: 3 }] }], looks: [{ name: '밤', when: 'ai', style: { bg: { color: '#000022' } } }], usesPhoto: false })
+    expect(roomSetup(normalizeUi([{ kind: 'jsx', code: 'function Pic({ a = 1 }) { const p = usePhoto(); return <img src={p} /> }', when: 'off', place: 'background', pin: true }]))).toMatchObject({ usesPhoto: true, screens: [{ tag: 'Pic', place: 'background', pin: true }] })
     expect(roomSetup([])).toBeNull(); expect(roomSetup([{ name: 'a', kind: 'html', code: '<p>' }])).toBeNull()
   })
   it('코드의 지문은 코드가 바뀔 때만 바뀐다', () => {

@@ -5,6 +5,8 @@ import { useToast } from '@/components/ui'
 import { useLanguage, useT } from '@/lib/i18n/client'
 import type { UiKit } from '@/lib/ui-kit'
 import type { RoomSetup } from '@/lib/ui-screens'
+import { characterImageSources } from '@/lib/character-image'
+import { isUnveilPhoto } from '@/lib/unveil-photo'
 
 /**
  * 1/2 제작자 JSX 화면 하나를 그린다 — 답 안(높이는 내용에 맞춤), 대화방 배경, 떠 있는 창, '화면' 버튼 시트가 같이 쓴다.
@@ -18,9 +20,11 @@ type Room = {
   values: Values; setValue: (key: string, value: unknown) => void
   /** 가장 최근 답의 메시지 id — 그 답의 화면만 말을 보내고 값을 저장한다. */
   liveId: string | null
+  /** 지금 상황 사진과, 마지막 답에서 나온 사진들 — 화면 코드의 usePhoto·usePhotos. */
+  photo: string | null; photos: readonly string[]
 }
-const NONE: ReadonlySet<string> = new Set()
-const Ctx = createContext<Room>({ kit: null, setup: null, names: NONE, status: null, values: {}, setValue: () => {}, liveId: null })
+const NONE: ReadonlySet<string> = new Set(), NO_PHOTOS: readonly string[] = []
+const Ctx = createContext<Room>({ kit: null, setup: null, names: NONE, status: null, values: {}, setValue: () => {}, liveId: null, photo: null, photos: NO_PHOTOS })
 export const useUiRoom = () => useContext(Ctx)
 
 const kits = new Map<string, UiKit>()
@@ -71,7 +75,7 @@ export function UiRoom({ setup, kit: given = null, src, workId, saved, status = 
     clearTimeout(timer.current); timer.current = setTimeout(() => flushRef.current(), 400)
   }, [])
   const names = useMemo(() => setup ? new Set(setup.names) : NONE, [setup])
-  const value = useMemo((): Room => ({ kit, setup, names, status, values, setValue, liveId: null }), [kit, setup, names, status, values, setValue])
+  const value = useMemo((): Room => ({ kit, setup, names, status, values, setValue, liveId: null, photo: null, photos: NO_PHOTOS }), [kit, setup, names, status, values, setValue])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 export function withValue(cur: Values, key: string, value: unknown): Values {
@@ -80,20 +84,20 @@ export function withValue(cur: Values, key: string, value: unknown): Values {
   return next
 }
 /** 만들기 미리보기 — 값은 부르는 쪽이 들고 있다(저장하지 않는다). */
-export function UiRoomPreview({ kit, setup, values, setValue, children }: Pick<Room, 'kit' | 'setup' | 'values' | 'setValue'> & { children: ReactNode }) {
-  const value = useMemo((): Room => ({ kit, setup, values, setValue, names: setup ? new Set(setup.names) : NONE, status: null, liveId: null }), [kit, setup, values, setValue])
+export function UiRoomPreview({ kit, setup, values, setValue, photo, photos, children }: Pick<Room, 'kit' | 'setup' | 'values' | 'setValue' | 'photo' | 'photos'> & { children: ReactNode }) {
+  const value = useMemo((): Room => ({ kit, setup, values, setValue, names: setup ? new Set(setup.names) : NONE, status: null, liveId: null, photo, photos }), [kit, setup, values, setValue, photo, photos])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
-/** 대화 목록이 가장 최근 답을 알려 준다. */
-export function UiLive({ id, children }: { id: string | null; children: ReactNode }) {
-  const room = useUiRoom()
-  const value = useMemo(() => ({ ...room, liveId: id }), [room, id])
+/** 대화 목록이 가장 최근 답과 지금 사진을 알려 준다. */
+export function UiLive({ id, photo, photos, children }: { id: string | null; photo: string | null; photos: readonly string[]; children: ReactNode }) {
+  const room = useUiRoom(), list = photos.join('\n')
+  const value = useMemo(() => ({ ...room, liveId: id, photo, photos: list ? list.split('\n') : NO_PHOTOS }), [room, id, photo, list])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 /** 이 방의 화면 하나 — 값·저장·보내기를 방에 이어 준다. */
-export function RoomScreen({ call, live, height, onGrow, onError, onDone }: { call: RoomCall; live: boolean; height?: number | string; onGrow?: () => void; onError?: (text: string | null) => void; /** 말을 보내거나 채운 뒤(시트 닫기). */ onDone?: () => void }) {
-  const { kit, status, values, setValue } = useUiRoom()
-  return kit?.comps[call.tag] ? <UiInline kit={kit} tag={call.tag} props={call.props} live={live} status={status} values={values} onValue={setValue} height={height} onGrow={onGrow} onError={onError}
+export function RoomScreen({ call, live, photos, height, onGrow, onError, onDone }: { call: RoomCall; live: boolean; /** 지난 답의 화면 — 지금 사진 대신 그 답의 사진을 준다. */ photos?: readonly string[]; height?: number | string; onGrow?: () => void; onError?: (text: string | null) => void; /** 말을 보내거나 채운 뒤(시트 닫기). */ onDone?: () => void }) {
+  const { kit, status, values, setValue, photo, photos: now } = useUiRoom()
+  return kit?.comps[call.tag] ? <UiInline kit={kit} tag={call.tag} props={call.props} live={live} status={status} values={values} onValue={setValue} photo={photos ? photos.at(-1) ?? null : photo} photos={photos ?? now} height={height} onGrow={onGrow} onError={onError}
     onSend={text => { onDone?.(); composeFromUi(text, 'send') }} onFill={text => { onDone?.(); composeFromUi(text, 'append') }} /> : null
 }
 
@@ -116,14 +120,25 @@ function buildDoc(kit: UiKit, tag: string, run: Record<string, unknown>, color: 
     + `<script>__miroRun(${data({ ...run, tag, icons, strings: kit.strings })})</script></body></html>`
 }
 
+/** 화면 안으로 보낼 사진 — 보통 사진은 주소로. 언베일 사진은 로그인한 사람에게만 열리는데 샌드박스 안에서는 로그인 정보가 없어, 여기서 받아 파일째 넘긴다. */
+type SentPhoto = { url: string } | { id: string; blob: Blob }
+const blobs = new Map<string, Promise<SentPhoto | null>>()
+function sendable(src: string): SentPhoto | Promise<SentPhoto | null> {
+  const sized = characterImageSources(src, 'detail'), url = sized.srcSet?.split(', ').at(-1)!.split(' ')[0] ?? sized.src
+  if (!isUnveilPhoto(src)) return { url }
+  if (!blobs.has(src)) blobs.set(src, fetch(url).then(async r => (r.ok ? { id: src, blob: await r.blob() } : null)).catch(() => { blobs.delete(src); return null }))
+  return blobs.get(src)!
+}
+
 /** 한 번 그린 화면의 높이 — 다시 그릴 때 아래 글이 밀리지 않게 그만큼 비워 둔다. */
 const heights = new Map<string, number>()
 
-export function UiInline({ kit, tag, props, live, values, onValue, status = null, height, onSend, onFill, onError, onGrow }: {
+export function UiInline({ kit, tag, props, live, values, photo = null, photos = NO_PHOTOS, onValue, status = null, height, onSend, onFill, onError, onGrow }: {
   kit: UiKit; tag: string; props: Record<string, unknown>; status?: string | null
   /** 말을 보내고 값을 저장할 수 있는가(가장 최근 답·떠 있는 창·버튼 시트). */
   live: boolean
   values: Values; onValue?: (key: string, value: unknown) => void
+  photo?: string | null; photos?: readonly string[]
   /** 정하면 그 높이로 고정(시트·배경), 없으면 내용에 맞춘다. */
   height?: number | string
   onSend?: (text: string) => void; onFill?: (text: string) => void; onError?: (text: string | null) => void; onGrow?: () => void
@@ -163,7 +178,8 @@ export function UiInline({ kit, tag, props, live, values, onValue, status = null
   }, [near, kit, tag, language, height, theme])
   // 화면이 스스로 다른 주소로 넘어가면(가짜 로그인 창) 닫는다 — 같은 글을 그리는 동안 두 번째로 열린 것은 우리가 연 것이 아니다.
   const opened = useRef<string | null>(null)
-  const onLoad = () => { if (opened.current === doc) { setDoc(null); setFailed(true); onErrorRef.current?.('navigation') } else opened.current = doc }
+  const [loaded, setLoaded] = useState(0)   // 실행기가 준비된 뒤에 사진을 보낸다 — 그 전에 보낸 말은 사라진다
+  const onLoad = () => { setLoaded(n => n + 1); if (opened.current === doc) { setDoc(null); setFailed(true); onErrorRef.current?.('navigation') } else opened.current = doc }
   const act = useRef({ live, onSend, onFill, onGrow, onValue }); act.current = { live, onSend, onFill, onGrow, onValue }
   useEffect(() => {
     let filled = 0
@@ -187,7 +203,15 @@ export function UiInline({ kit, tag, props, live, values, onValue, status = null
     return () => window.removeEventListener('message', on)
   }, [id, height, toast])
   // 새 답이 오면 지난 화면은 읽기만, 저장된 값이 바뀌면 모든 화면에, 값(props)이 바뀌면 다시 시작하지 않고 그 자리에서.
-  useEffect(() => { frame.current?.contentWindow?.postMessage({ miroSet: { live, values, props: JSON.parse(propText) } }, '*') }, [live, values, propText, doc])
+  useEffect(() => { frame.current?.contentWindow?.postMessage({ miroSet: { live, values, props: JSON.parse(propText) } }, '*') }, [live, values, propText, doc, loaded])
+  const photoKey = JSON.stringify([photo, ...photos])
+  useEffect(() => {
+    if (!doc) return
+    let alive = true
+    const [now, ...list] = JSON.parse(photoKey) as [string | null, ...string[]]
+    void Promise.all([now && sendable(now), ...list.map(sendable)]).then(([p, ...all]) => { if (alive) frame.current?.contentWindow?.postMessage({ miroSet: { photo: p || null, photos: all.filter(x => !!x) } }, '*') })
+    return () => { alive = false }
+  }, [photoKey, doc, loaded])
   return <div ref={box} data-ui-screen={tag} hidden={failed && height === undefined} style={{ width: '100%', ...(height === undefined ? { minHeight: doc ? undefined : tall || 24 } : { height }) }}>
     {doc && <iframe ref={frame} title={tag} srcDoc={doc} sandbox="allow-scripts" onLoad={onLoad}
       style={{ display: 'block', width: '100%', height: height === undefined ? tall : '100%', border: 0, background: 'transparent', colorScheme: 'normal' }} />}

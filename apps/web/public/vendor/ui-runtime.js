@@ -14,7 +14,16 @@
   window.sendMessage = function (v) { post('send', { text: text(v) }) }
   window.fillInput = function (v) { post('fill', { text: text(v) }) }
   window.showNotification = function (v) { post('toast', { text: text(v) }) }
-  window.miro = { state: { status: null }, send: window.sendMessage, notify: window.showNotification }
+  // 상황 사진 — 주소가 오거나, 로그인해야 열리는 사진은 파일째(blob) 온다.
+  var urls = {}
+  var pic = function (p) { if (!p) return null; if (p.url) return p.url; return urls[p.id] || (urls[p.id] = URL.createObjectURL(p.blob)) }
+  function takePhotos(d) { if ('photos' in d) { D.photoUrls = d.photos.map(pic); window.miro.state.photos = D.photoUrls } if ('photo' in d) { D.photoUrl = pic(d.photo); window.miro.state.photo = D.photoUrl } }
+  var store = function (read) { return R.useSyncExternalStore(function (f) { subs.push(f); return function () { subs = subs.filter(function (x) { return x !== f }) } }, read) }
+  var NO = []
+  window.usePhoto = function () { return store(function () { return D.photoUrl || null }) }
+  window.usePhotos = function () { return store(function () { return D.photoUrls || NO }) }
+
+  window.miro = { state: { status: null, photo: null, photos: [] }, send: window.sendMessage, notify: window.showNotification }
 
   window.getUserValue = function (k) { return D.values ? D.values[k] : undefined }
   window.setUserValue = function (k, v) {
@@ -85,7 +94,8 @@
   window.__miroDef = function (name, fn) { defs[name] = fn }
   window.__miroRun = function (data) {
     D = data
-    window.miro.state = { status: D.status || null }
+    window.miro.state = { status: D.status || null, photo: null, photos: [] }
+    takePhotos({ photo: data.photo, photos: data.photos || [] })
     if (D.dark) document.documentElement.classList.add('dark')
     try {
       if (defs['@shared']) { var s = load('@shared'); for (var k in s) if (k !== 'default' && k !== '__esModule') try { window[k] = s[k] } catch (e) { /* 이미 있는 이름 */ } }
@@ -100,6 +110,7 @@
     if (e.source !== parent || !e.data || !e.data.miroSet) return
     var changed = e.data.miroSet.props && JSON.stringify(e.data.miroSet.props) !== JSON.stringify(D.props || {})
     Object.assign(D, e.data.miroSet)
+    takePhotos(e.data.miroSet)
     if (changed && draw) draw()
     subs.forEach(function (f) { f() })
   })

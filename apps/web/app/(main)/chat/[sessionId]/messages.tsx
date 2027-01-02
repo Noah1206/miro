@@ -28,7 +28,8 @@ import { useImmersive } from './immersive'
 import { PhotoButton } from './photo-button'
 import { RoomScreen, UiLive, useUiRoom } from '@/components/ui-inline'
 import { LOOK_TAG, resolveRoom } from '@miro/domain'
-import { momentOf, RoomBackdrop, RoomFloats } from './room-scene'
+import { momentsOf, photoPlace, RoomBackdrop, RoomFloats, scenePhoto, withPhotoChoice, type Reached } from './room-scene'
+import { useChatDisplay } from '@/components/chat-display'
 import { endingReady, endingTitle } from '@/lib/novel-ending'
 
 type PhotoProps = { unveil: boolean; bundle: boolean; audience?: 'male' | 'female'; scenes: Array<{ id: string; label: string; unveil: boolean }> }
@@ -220,14 +221,19 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
 
   // 1/2 답 안의 화면은 가장 최근 답에서만 말을 채우고 값을 저장한다.
   const room = useUiRoom()
-  const [reached, setReached] = useState({ key: '', n: 0 })   // 치는 중인 답에서 지금까지 나온 화면 수 — 배경은 글이 그 자리에 닿을 때 바뀐다
+  const [reached, setReached] = useState<Reached & { key: string }>({ key: '', screens: 0, photos: [] })   // 치는 중인 답에서 지금까지 나온 화면과 사진 — 배경은 글이 그 자리에 닿을 때 바뀐다
   const isTyping = (m: Msg) => m.id === opening.activeId || keyOf(m) === typingId
-  const scene = room.setup && resolveRoom(room.setup.screens, room.setup.looks, displayed.filter(m => m.kind === 'text').map(m => momentOf(m, room.names, isTyping(m) ? (reached.key === keyOf(m) ? reached.n : 0) : undefined)), room.values)
+  // 1/2 사진 자리는 유저가 화면 설정에서 고른 것이 먼저 — 꾸미지 않은 작품에서도 된다. 사진을 숨겨 둔 사람과 표지가 가려진 사람에게는 늘 글 사이 방식.
+  const [display] = useChatDisplay(), chosen = veilPhotos || display.photo === 'off' ? 'inline' : display.place
+  const scene = (room.setup || chosen === 'back' || chosen === 'side') && withPhotoChoice(resolveRoom(room.setup?.screens ?? [], room.setup?.looks ?? [], momentsOf(displayed, room.names, m => (inline.get(m.id) ?? []).filter(x => scenePhoto(x.photo)).map(x => x.photo.content), m => isTyping(m) ? (reached.key === keyOf(m) ? reached : { screens: 0, photos: [] }) : null), room.values), chosen, portrait)
+  // 상황 사진을 배경이나 제작자 화면으로 보냈으면 글 사이에서는 뺀다. 표지가 언베일이라 사진을 가려 둔 사람에게는 늘 글 사이(잠금 표시와 함께).
+  const photosAt = scene ? photoPlace(scene.style, !!room.setup?.usesPhoto) : 'inline', offText = photosAt !== 'inline' && photosAt !== 'both'
+  const gone = (m: Msg) => offText && scenePhoto(m)
   const liveReplyId = displayed.filter(m => (m.role === 'character' || m.role === 'narrator') && m.kind === 'text').at(-1)?.id ?? null
   return (
-    <UiLive id={liveReplyId}>
+    <UiLive id={liveReplyId} photo={veilPhotos ? null : (scene && scene.photo) || null} photos={veilPhotos ? [] : (scene && scene.photos) || []}>
     {scene && <RoomBackdrop state={scene} />}
-    {stageBg && <div aria-hidden className="chat-stage-bg" style={{ backgroundImage: `url("${stageBg}")` }} />}
+    {stageBg && (photosAt === 'inline' || photosAt === 'jsx') && <div aria-hidden className="chat-stage-bg" style={{ backgroundImage: `url("${stageBg}")` }} />}
     {stageFx && <div aria-hidden className={`chat-fx chat-fx--${stageFx}`}>{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.37) % 6}s`, animationDuration: `${stageFx === 'rain' ? 0.8 + (i % 5) * 0.15 : 6 + (i % 7)}s` }} />)}</div>}
     <div ref={log} role="log" aria-live={opening.playing ? 'off' : 'polite'} aria-relevant="additions" aria-label={t('{name} 대화', { name: characterName })} className={styles.messages}
       data-opening-playing={opening.playing || undefined} onClick={opening.playing ? event => {
@@ -235,16 +241,18 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
       } : undefined}>
       {!lastOpeningId && guide}
       <AnimatePresence initial={false}>
-        {displayed.map((m, index) => (
+        {displayed.map((m, index) => gone(m) ? (
+          <div key={keyOf(m)} hidden><Message m={m} characterName={characterName} typing={m.id === opening.activeId || keyOf(m) === typingId} onDone={() => { opening.advance(m.id); if (keyOf(m) === typing.current) setTypedKey(keyOf(m)) }} /></div>
+        ) : (
           <Line key={keyOf(m)} className={styles.messageLine} data-message-role={m.role} data-opening={(m.opening && m.role !== 'user') || undefined} data-kind={m.kind} data-fresh={m.role === 'user' && !initialKeys.current!.has(keyOf(m)) || undefined} layout={false} {...(quiet.has(m.id) || m.role === 'user' || m.role === 'character' && m.id === `${liveKey}:reply` ? { initial: false } : {})}>
             {/* 11/19 사용자: 기본 테마는 답 한 턴 = 카드 하나 — 글·상태창·사진 아이콘(맨 아래)이 같은 카드 안. 메신저 테마는 전처럼 카드 없이. */}
             <div className={theme === 'miro' && (m.role === 'character' || m.role === 'narrator') && m.kind === 'text' ? styles.turnCard : styles.turnPlain}>
             <Message m={{...m, blocks: m.role === 'user' ? m.blocks : m.blocks.filter(b => !endingTitle([b]) && !endingReady([b])), hideTime: !!m.at && displayed[index + 1]?.role === m.role && displayed[index + 1]?.at?.slice(0,16) === m.at.slice(0,16)}} characterName={characterName} portrait={portrait} veil={veilPhotos ? sessionId : undefined} cast={cast} castPhotos={castPhotos}
               typing={m.id === opening.activeId || keyOf(m) === typingId} mood={mood} onGrow={follow} onDone={() => { opening.advance(m.id); if (keyOf(m) === typing.current) setTypedKey(keyOf(m)) }}
-              onScreen={n => setReached({ key: keyOf(m), n })}
-              inline={inline.get(m.id)} renderPhoto={p => <Message key={p.id} m={p} characterName={characterName} veil={veilPhotos ? sessionId : undefined} onGrow={follow} />} />
+              onReach={r => setReached({ key: keyOf(m), ...r })}
+              inline={inline.get(m.id)} renderPhoto={p => gone(p) ? null : <Message key={p.id} m={p} characterName={characterName} veil={veilPhotos ? sessionId : undefined} onGrow={follow} />} />
             {(m.role === 'character' || m.role === 'narrator') && (m.id !== opening.activeId && keyOf(m) !== typingId) && <StatusCard blocks={m.blocks} open />}
-            {m.id === liveReplyId && !isTyping(m) && scene?.tail.map(c => <div key={c.tag} className={styles.uiScreen}><RoomScreen call={c} live onGrow={follow} /></div>)}
+            {m.id === liveReplyId && !isTyping(m) && scene && scene.tail.map(c => <div key={c.tag} className={styles.uiScreen}><RoomScreen call={c} live onGrow={follow} /></div>)}
             {(() => {
               const settledReply = m.role === 'character' && m.kind === 'text' && (!m.opening || !opening.playing) && m.id !== opening.activeId && keyOf(m) !== typingId
               // 11/19 사용자: 카드 맨 아래 줄 — 사진 아이콘 옆에 '되돌리기'(마지막 답에만, 그 턴을 지우고 보낸 말을 입력칸으로).
@@ -323,8 +331,8 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
 /** 11/18 답 중간 사진 — block 은 답의 저장 블록(같은 객체), 그 블록 뒤에 photo 를 그린다. */
 type InlinePhoto = { block: Record<string, unknown>; photo: Msg }
 
-function Message({ m, characterName, portrait, typing = false, mood = 'neutral', onGrow, onDone, onScreen, veil, cast, castPhotos, inline, renderPhoto }: {
-  onScreen?: (n: number) => void
+function Message({ m, characterName, portrait, typing = false, mood = 'neutral', onGrow, onDone, onReach, veil, cast, castPhotos, inline, renderPhoto }: {
+  onReach?: (r: Reached) => void
   m: Msg; characterName: string; portrait?: string | null; veil?: string; typing?: boolean; mood?: Mood; onGrow?: () => void; onDone?: () => void; cast?: readonly string[]; castPhotos?: Record<string, string>
   inline?: InlinePhoto[]; renderPhoto?: (photo: Msg) => React.ReactNode
 }) {
@@ -367,12 +375,12 @@ function Message({ m, characterName, portrait, typing = false, mood = 'neutral',
       </Reportable>
     )
   }
-  return <Reportable id={m.id} kind="message" charged={m.charged}><CharacterBubble m={m} name={characterName} portrait={portrait} typing={typing} mood={mood} onGrow={onGrow} onDone={onDone} onScreen={onScreen} cast={cast} castPhotos={castPhotos} inline={inline} renderPhoto={renderPhoto} /></Reportable>
+  return <Reportable id={m.id} kind="message" charged={m.charged}><CharacterBubble m={m} name={characterName} portrait={portrait} typing={typing} mood={mood} onGrow={onGrow} onDone={onDone} onReach={onReach} cast={cast} castPhotos={castPhotos} inline={inline} renderPhoto={renderPhoto} /></Reportable>
 }
 
-function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, onDone, onScreen, cast, inline = [], renderPhoto }: {
-  /** 치는 중에 n번째 화면까지 나왔다. */
-  onScreen?: (n: number) => void
+function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, onDone, onReach, cast, inline = [], renderPhoto }: {
+  /** 치는 중에 여기까지 나왔다(화면 수, 사진). */
+  onReach?: (r: Reached) => void
   m: Msg; name: string; portrait?: string | null; typing?: boolean; mood?: Mood; onGrow?: () => void; onDone?: () => void; cast?: readonly string[]; castPhotos?: Record<string, string>
   inline?: InlinePhoto[]; renderPhoto?: (photo: Msg) => React.ReactNode
 }) {
@@ -413,6 +421,12 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
   const done = useRef(onDone)
   done.current = onDone
   useEffect(() => { if (typing && typed >= count) done.current?.() }, [typing, typed, count])
+  // 글이 어느 화면·사진까지 닿았는지 위로 알린다 — 배경과 대화방 모습이 그때 바뀐다.
+  const seen = segments.filter(seg => seg.paragraphs.at(-1)!.index < typed), seenPhotos = seen.flatMap(seg => inline.filter(x => scenePhoto(x.photo) && seg.paragraphs.some(p => p.block === x.block)).map(x => x.photo.content))
+  const reach = useRef(onReach)
+  reach.current = onReach
+  const reachKey = JSON.stringify([seen.filter(seg => seg.kind === 'screen').length, ...seenPhotos])
+  useEffect(() => { if (!typing) return; const [screens, ...photos] = JSON.parse(reachKey) as [number, ...string[]]; reach.current?.({ screens, photos }) }, [typing, reachKey])
   // 답은 압축 없이 한 글자씩(10/17 사용자: 뭉텅이 대신 "따다다닥") — 끊는 자리는 문장 끝과 박스 끝뿐. 인트로는 원래 리듬 그대로.
   const boxEnds = new Set(segments.map(seg => seg.paragraphs.at(-1)!.index))
   // 11/21 사용자: 사진이 뜨면 잠깐 멈춰 사진을 보게 한 뒤 다음 글을 친다 — 사진이 붙는 덩어리의 마지막 문단.
@@ -440,16 +454,17 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
   const photosAfter = (seg: (typeof shown)[number]) => {
     const here = inline.filter(x => !placed.has(x) && seg.paragraphs.some(p => p.block === x.block))
     here.forEach(x => placed.add(x))
-    return here.length && renderPhoto
-      ? <div className={styles.inlinePhotos} hidden={typing && seg.paragraphs.at(-1)!.index >= typed} data-inline-photos>{here.map(x => renderPhoto(x.photo))}</div>
+    const drawn = renderPhoto ? here.map(x => renderPhoto(x.photo)).filter(Boolean) : []
+    return drawn.length
+      ? <div className={styles.inlinePhotos} hidden={typing && seg.paragraphs.at(-1)!.index >= typed} data-inline-photos>{drawn}</div>
       : null
   }
   const segmentEls = shown.map((seg, i) => <Fragment key={i}>{segment(seg, i)}{photosAfter(seg)}</Fragment>)
-  const rest = inline.filter(x => !placed.has(x))
+  const rest = renderPhoto ? inline.filter(x => !placed.has(x)).map(x => renderPhoto(x.photo)).filter(Boolean) : []
 
   return <div className={flow ? `${styles.reply} ${styles.flow}` : styles.reply}>
     {segmentEls}
-    {rest.length > 0 && renderPhoto && <div className={styles.inlinePhotos} hidden={typing && typed < count} data-inline-photos>{rest.map(x => renderPhoto(x.photo))}</div>}
+    {rest.length > 0 && <div className={styles.inlinePhotos} hidden={typing && typed < count} data-inline-photos>{rest}</div>}
   </div>
 
   function segment(seg: (typeof shown)[number], i: number) {
@@ -459,9 +474,9 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
         // 배경·떠 있는 창·대화방 모습을 바꾸는 태그는 답 안에 그리지 않는다(room-scene).
         const here = p.screen!.tag !== LOOK_TAG && (room.setup?.screens.find(x => x.tag === p.screen!.tag)?.place ?? 'reply') === 'reply'
         return <div key={i} hidden={hidden || !here} className={styles.uiScreen}>
-          {!hidden && here && <RoomScreen call={p.screen!} live={room.liveId === null || room.liveId === m.id} onGrow={onGrow} />}
+          {!hidden && here && <RoomScreen call={p.screen!} live={room.liveId === null || room.liveId === m.id} photos={room.liveId === m.id ? undefined : inline.filter(x => scenePhoto(x.photo)).map(x => x.photo.content)} onGrow={onGrow} />}
           {/* 화면은 한 글자씩 칠 것이 없다 — 나타난 뒤 잠깐 보이고 다음 글로. */}
-          {typing && p.index === typed && !(writing && p.index === count - 1) && <NextAfter ms={photoEnds.has(p.index) ? PHOTO_PAUSE_MS : here ? 500 : 0} onDone={() => { onScreen?.(shown.slice(0, i + 1).filter(x => x.kind === 'screen').length); setTyped(p.index + 1); onGrow?.() }} />}
+          {typing && p.index === typed && !(writing && p.index === count - 1) && <NextAfter ms={photoEnds.has(p.index) ? PHOTO_PAUSE_MS : here ? 500 : 0} onDone={() => { setTyped(p.index + 1); onGrow?.() }} />}
         </div>
       }
       if (flow) {

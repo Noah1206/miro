@@ -45,12 +45,29 @@ describe('1/2 대화방 모습', () => {
   })
 })
 
+describe('상황 사진과 고정 화면', () => {
+  it('글이 닿은 데까지의 사진이 지금 사진이고, 사진이 없는 답에서는 앞 사진이 이어진다', () => {
+    const photo = (m: RoomMoment[]) => { const r = resolveRoom([], [], m, {}); return [r.photo, r.photos] }
+    expect(photo([say('a')])).toEqual([null, []])
+    expect(photo([{ ...say('a'), photos: ['/1'] }, me('b'), { ...say('c'), photos: [] }])).toEqual(['/1', []])
+    expect(photo([{ ...say('a'), photos: ['/1'] }, me('b'), { ...say('c'), photos: ['/2', '/3'] }])).toEqual(['/3', ['/2', '/3']])
+  })
+  it('고정한 화면은 늘 보이고, AI 나 조건이 부른 배경이 있으면 그것이 먼저다', () => {
+    const screens: RoomScreen[] = [{ tag: 'Photo', place: 'background', pin: true }, { tag: 'Rain', place: 'background' }, { tag: 'Hud', place: 'float', pin: true }]
+    const quiet = resolveRoom(screens, [], [say('a', { tag: 'Hud', props: { hp: 3 } }), me('b'), say('c')], {})
+    expect(quiet.background).toEqual({ tag: 'Photo', props: {} }); expect(quiet.floats).toEqual([{ tag: 'Hud', props: { hp: 3 } }])
+    const rain = resolveRoom(screens, [], [say('a', { tag: 'Rain', props: {} }, { tag: 'Hud', props: { hp: 2 } })], {})
+    expect(rain.background?.tag).toBe('Rain'); expect(rain.floats).toEqual([{ tag: 'Hud', props: { hp: 2 } }])
+  })
+})
+
 describe('저장 검사', () => {
   it('색과 숫자만 받고, 스타일에 다른 글을 끼워 넣을 수 없다', () => {
     const own = (u: string) => u.startsWith('/media/')
     expect(normalizeLook({ name: ' 밤 ', when: 'cond', style: { bg: { color: '#ABCDEF80', image: 'https://evil.test/x.png', dim: 500, blur: -3, fit: 'x' }, parts: { card: { bg: 'red;background:url(//evil)', radius: 999, size: 'a' }, user: { text: '#fff' }, evil: { bg: '#000000' } } }, conds: [{ on: 'word', words: ['숲', ''] }, { on: 'value', tag: 'x', prop: 'hp', to: '1' }] }, own))
       .toEqual({ name: '밤', when: 'cond', style: { bg: { color: '#abcdef80', dim: 90, blur: 0 }, parts: { card: { radius: 40 } } }, conds: [{ on: 'word', words: ['숲'] }] })
-    expect(normalizeLook({ name: '숲', style: { bg: { image: '/media/a.webp' } } }, own)?.style.bg).toEqual({ image: '/media/a.webp' })
+    expect(normalizeLook({ name: '숲', style: { bg: { image: '/media/a.webp', photos: 'both', focus: 'top' } } }, own)?.style.bg).toEqual({ image: '/media/a.webp', photos: 'both', focus: 'top' })
+    expect(normalizeLook({ name: '숲', style: { bg: { photos: 'x', focus: 'left' } } }, own)?.style).toEqual({})
     expect(normalizeLook({ name: '기본', when: 'ai' }, own)).toBeNull()
     expect(normalizeConds([{ on: 'saved', key: 'a b', to: '1' }, { on: 'turn', from: 0.4 }, 'x', { on: 'saved', key: 'mode', op: '=', to: 'fire' }])).toEqual([{ on: 'turn', from: 1 }, { on: 'saved', key: 'mode', op: '=', to: 'fire' }])
   })

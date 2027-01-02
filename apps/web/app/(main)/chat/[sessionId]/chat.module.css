@@ -1162,9 +1162,16 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 
 /* 1/2 제작자가 꾸민 배경(room-scene.tsx) — 대화·머리·입력창 뒤, 화면 전체. 배경이 있을 때만 방을 한 겹으로 묶어 뒤에 깔리게 한다. */
 .main:has([data-room-bg]) { isolation: isolate; }
-.roomBg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.roomBg { container: room-bg / size; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .roomBg iframe { pointer-events: none; }
-.roomBgLayer, .roomBgDim { position: absolute; inset: 0; }
+.roomBgLayer, .roomBgDim, .roomBgFill { position: absolute; inset: 0; }
+.roomBgLayer { overflow: hidden; }
+.roomBgAuto { object-fit: cover; }
+.roomBgSides { visibility: hidden; }
+@container room-bg (min-aspect-ratio: 1/1) { .roomBgAuto { object-fit: contain; } .roomBgSides { visibility: visible; } }
+.roomBgLayer > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* PC 왼쪽 메뉴(256px)만큼 비켜야 사진의 얼굴이 대화 칸 가운데에 온다. */
+@media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .roomBg { left: 256px; } }
 .roomBgLayer { animation: roomBgIn 700ms ease-out both; }
 .roomBgDim { background: #000; }
 @keyframes roomBgIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1173,8 +1180,9 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .main:has([data-room-bg='scene']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: rgb(24 24 24 / .74); }
 :global(html[data-theme='light']:has([data-light])) .main:has([data-room-bg='scene']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: rgb(246 248 250 / .84); }
 .main.main:has([data-room-bg='scene']) .header.header.header { background: transparent; }
-.main.main:has([data-room-bg='scene']) .header.header.header::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(0 0 0 / .55), transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-@media (max-width: 767px) { .main.main:has([data-room-bg='scene']) .header.header.header::before { -webkit-mask-image: none; mask-image: none; } }
+/* 제목 뒤 그늘 — 대화 칸이 아니라 배경 폭 전체에 깔아 경계가 보이지 않게. */
+.main.main:has([data-room-bg='scene']) .header.header.header::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 104px; z-index: -1; pointer-events: none; background: linear-gradient(rgb(0 0 0 / .55), transparent); }
+@media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .main.main:has([data-room-bg='scene']) .header.header.header::before { left: 256px; } }
 /* 입력창 뒤에 방 바탕색으로 깔리던 띠도 비운다 — 배경이 끝까지 보이게. */
 .main.main.main:has([data-room-bg]) .composer { background: transparent; }
 /* 밝은 사진 위에서도 쓰는 글이 보이게 입력창에 바탕을 깐다. */
@@ -1187,3 +1195,17 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .roomFloat > button svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: rgb(0 0 0 / .55); }
 .roomFloat > button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -4px; border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { .roomFloat { animation: none; } }
+
+/* 1/2 사용자(노트 그림): 크게 따로 — PC 는 왼쪽에 사진을 크게, 오른쪽에 대화를 좁게. 1100px 아래(휴대폰·좁은 창)는 배경 방식처럼 위 사진·아래 대화(roomCss 의 clear). */
+@media (min-width: 1100px) {
+  .main.main.main.main:has([data-room-layout='side']) { --side-w: clamp(420px, 32vw, 600px); width: var(--side-w); max-width: none; margin-inline: auto 0; border-left: 1px solid var(--color-border); }
+  .roomBg.roomBg.roomBg[data-room-layout='side'] { right: var(--side-w); }
+  /* 오른쪽 위 도구(잔액·19·프로필)가 좁아진 대화 칸을 다 덮으므로, 제목은 그 아래 줄로 내린다. */
+  .main.main.main.main:has([data-room-layout='side']):has(> .siteHeader) { padding-top: 56px; }
+  .main.main.main.main:has([data-room-layout='side']) > .header.header.header { padding-right: 12px; background: linear-gradient(#1e1e1e 60%, #1e1e1e00); }
+  :global(html[data-theme='light']:has([data-light])) .main.main.main.main:has([data-room-layout='side']) > .header.header.header { background: linear-gradient(hsl(210 35% 96.5%) 60%, hsl(210 35% 96.5% / 0)); }
+  :global(.app-shell) .main.main.main.main:has([data-room-layout='side']) > .header.header.header::before { content: none; }
+  .main.main.main.main:has([data-room-layout='side']) :is(.turnCard, .messageLine[data-opening][data-kind='photo']) { background: transparent; }
+  .main.main.main.main:has([data-room-layout='side']) .transcript.transcript { padding-inline: 20px; }
+  .main.main.main.main:has([data-room-layout='side']) .composer.composer { padding-inline: 16px; }
+}

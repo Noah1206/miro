@@ -17,7 +17,7 @@ export type UiTemplate = { type: 'choices' | 'card'; lines: string[] } | { type:
  * place = 그릴 자리(없으면 답 안), conds = when 이 'cond' 일 때의 조건(모두 맞아야).
  * kind 'shared' = 모든 화면이 같이 쓰는 코드, 'strings' = 언어별 문구(JSON), 'looks' = 대화방 모습들(JSON, domain RoomLook[]) — 작품마다 하나씩.
  */
-export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site' | 'shared' | 'strings' | 'looks'; code: string; tpl?: UiTemplate; tag?: string; props?: UiProp[]; when?: UiWhen; keywords?: string[]; guide?: string; place?: UiPlace; conds?: UiCond[] }
+export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site' | 'shared' | 'strings' | 'looks'; code: string; tpl?: UiTemplate; tag?: string; props?: UiProp[]; when?: UiWhen; keywords?: string[]; guide?: string; place?: UiPlace; conds?: UiCond[]; /** 부르지 않아도 늘 띄워 둔다(배경·떠 있는 창). */ pin?: true }
 export type WorkNotice = { change?: { text: string; at: string } }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
 

@@ -404,7 +404,7 @@ export function normalizeUi(raw: unknown): UiComponent[] {
       const when = UI_WHEN.find(w => w === o.when) ?? 'button'
       const keywords = (Array.isArray(o.keywords) ? o.keywords : []).filter((k): k is string => typeof k === 'string').map(k => k.trim().slice(0, 30)).filter(Boolean).slice(0, UI_LIMITS.keywords)
       const place = UI_PLACES.find(p => p === o.place), conds = when === 'cond' ? normalizeConds(o.conds) : []
-      return [{ name: name || shape?.tag || 'JSX', kind, code, when, ...(place && place !== 'reply' ? { place } : {}), ...(conds.length ? { conds } : {}), ...(shape ? { tag: shape.tag, props: shape.props.map(p => ({ ...p, ...(desc.has(p.name) ? { desc: desc.get(p.name)! } : {}) })) } : {}),
+      return [{ name: name || shape?.tag || 'JSX', kind, code, when, ...(place && place !== 'reply' ? { place, ...(o.pin === true && when !== 'button' ? { pin: true as const } : {}) } : {}), ...(conds.length ? { conds } : {}), ...(shape ? { tag: shape.tag, props: shape.props.map(p => ({ ...p, ...(desc.has(p.name) ? { desc: desc.get(p.name)! } : {}) })) } : {}),
         ...(keywords.length ? { keywords } : {}), ...(typeof o.guide === 'string' && o.guide.trim() ? { guide: o.guide.trim().slice(0, UI_LIMITS.guide) } : {}) }]
     }
     const t = (o.tpl ?? null) as { type?: unknown; lines?: unknown; image?: unknown } | null

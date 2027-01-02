@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { LOOK_RESET, LOOK_TAG, mergeStyles, readLiteral, resolveRoom, UI_OPS, type PartStyle, type RoomCall, type RoomFont, type RoomLook, type RoomPart, type RoomState, type RoomStyle, type UiCond, type UiOp, type UiProp } from '@miro/domain'
+import { LOOK_RESET, LOOK_TAG, mergeStyles, readLiteral, resolveRoom, UI_OPS, type PartStyle, type PhotoPlace, type RoomCall, type RoomFont, type RoomLook, type RoomPart, type RoomState, type RoomStyle, type UiCond, type UiOp, type UiProp } from '@miro/domain'
 import { useToast } from '@/components/ui'
 import { RoomScreen, UiRoomPreview, withValue } from '@/components/ui-inline'
 import { msg } from '@/lib/i18n'
@@ -10,7 +10,7 @@ import type { UiKit } from '@/lib/ui-kit'
 import type { RoomSetup } from '@/lib/ui-screens'
 import glass from '@/components/chat-composer-glass.module.css'
 import chat from '../chat/[sessionId]/chat.module.css'
-import { partAt, partBox, RoomBackdrop, RoomFloats } from '../chat/[sessionId]/room-scene'
+import { partAt, partBox, photoPlace, RoomBackdrop, RoomFloats } from '../chat/[sessionId]/room-scene'
 import { uploadSituationImage } from './actions'
 import { box, fieldFont } from './form-parts'
 import { SelectField } from './settings-controls'
@@ -40,7 +40,7 @@ const chosen = (on: boolean) => ({ ...pill, flex: 'none', whiteSpace: 'nowrap', 
 /** 한 줄 고르기 — 고른 칸만 채운다. */
 export function Choice<V extends string>({ label: name, value, options, onChange }: { label: string; value: V; options: ReadonlyArray<readonly [V, string]>; onChange: (v: V) => void }) {
   const t = useT()
-  return <div role="radiogroup" aria-label={name} style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(64px, 1fr))`, gap: 4, padding: 4, borderRadius: 10, background: 'var(--color-surface-2)' }}>
+  return <div role="radiogroup" aria-label={name} style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(${options.length > 4 ? 84 : 64}px, 1fr))`, gap: 4, padding: 4, borderRadius: 10, background: 'var(--color-surface-2)' }}>
     {options.map(([k, text]) => <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)}
       style={{ font: 'inherit', minHeight: 44, padding: '0 4px', border: 0, borderRadius: 6, background: value === k ? 'var(--color-accent)' : 'transparent', color: value === k ? 'var(--color-accent-on)' : 'var(--color-text-secondary)', fontWeight: value === k ? 600 : 400, fontSize: 14, cursor: 'pointer' }}>{t(text)}</button>)}
   </div>
@@ -115,9 +115,11 @@ const styleOf = (look: RoomLook, part: RoomPart): PartStyle => look.style.parts?
 const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
 export const lookName = (l: RoomLook) => (l.when === 'base' ? msg('기본') : l.name)
 
-export function LookEditor({ looks, at, part, source, limit, backdrop, onLooks, onAt, onPart }: {
+export function LookEditor({ looks, at, part, source, limit, backdrop, usesPhoto, onLooks, onAt, onPart }: {
   /** 배경 자리에 그리는 화면이 있다 — 사진이 없어도 어둡게 할 것이 있다. */
   backdrop: boolean
+  /** 상황 사진을 쓰는 화면(JSX)이 있다. */
+  usesPhoto: boolean
   /** 맨 앞은 늘 기본 모습. */
   looks: RoomLook[]; at: number; part: Part; source: CondSource; limit: number
   onLooks: (f: (l: RoomLook[]) => RoomLook[]) => void; onAt: (i: number) => void; onPart: (p: Part) => void
@@ -138,7 +140,8 @@ export function LookEditor({ looks, at, part, source, limit, backdrop, onLooks, 
     } catch { setError(t('사진을 올리지 못했어요.')) } finally { setBusy(false) }
   }
   const taken = at > 0 && looks.some((l, i) => i !== at && l.when !== 'base' && l.name.trim() === look.name.trim()) || look.name.trim() === LOOK_RESET && at > 0
-  const bg = look.style.bg ?? {}, now = part === 'bg' ? {} as PartStyle : styleOf(look, part), can = part === 'bg' ? [] : CAN[part]
+  const base = looks[0]!.style.bg ?? {}, photos = look.style.bg?.photos ?? base.photos ?? 'inline', moving = photos === 'back' || photos === 'both' || photos === 'side'
+  const bg = look.style.bg ?? {}, pictured = moving || !!bg.image || !!base.image, now = part === 'bg' ? {} as PartStyle : styleOf(look, part), can = part === 'bg' ? [] : CAN[part]
   return <div className="stack" style={{ gap: 20 }}>
     <div className="stack" style={{ gap: 8 }}>
       <strong style={label}>{t('모습')}</strong>
@@ -176,15 +179,19 @@ export function LookEditor({ looks, at, part, source, limit, backdrop, onLooks, 
     <div className="stack" style={{ gap: 4 }} key={`${at}:${part}`}>
       {part === 'bg' ? <>
         <ColorRow name={t('바탕색')} value={bg.color} onChange={color => setBg({ color })} />
-        <Row name={t('사진')} onReset={bg.image ? () => setBg({ image: undefined, blur: undefined, fit: undefined }) : undefined}>
+        <Row name={t('상황 사진')} onReset={bg.photos ? () => setBg({ photos: undefined }) : undefined}><div style={{ flex: 1 }}><Choice label={t('상황 사진')} value={photos} onChange={p => setBg({ photos: p, ...((p === 'back' || p === 'side') && bg.clear === undefined && base.clear === undefined ? { clear: 40 } : {}) })} options={PHOTOS} /></div></Row>
+        <p style={note}>{photos === 'jsx' && !usesPhoto ? t("상황 사진을 쓰는 화면(JSX)이 아직 없어서 글 사이에 그대로 나와요. 화면(JSX)에서 '사진 배경 예시'를 넣어 보세요.") : t(PHOTO_NOTE[photos])}</p>
+        <Row name={moving ? t('첫 배경') : t('사진')} onReset={bg.image ? () => setBg({ image: undefined }) : undefined}>
           {bg.image && <span aria-hidden style={{ width: 44, height: 44, flex: 'none', borderRadius: 8, background: `url(${JSON.stringify(bg.image)}) center / cover` }} />}
           <label htmlFor={`${uid}-bg`} style={{ ...pill, display: 'inline-flex', alignItems: 'center', cursor: busy ? 'wait' : 'pointer' }}>{busy ? t('올리는 중…') : bg.image ? t('다른 사진') : t('사진 올리기')}</label>
           <input id={`${uid}-bg`} type="file" hidden accept="image/*" disabled={busy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void upload(f) }} />
         </Row>
         {error && <p role="alert" style={{ ...note, color: 'var(--color-danger)' }}>{t(error)}</p>}
-        {bg.image && <><Row name={t('채우기')}><div style={{ flex: 1 }}><Choice label={t('채우기')} value={bg.fit ?? 'cover'} onChange={fit => setBg({ fit })} options={[['cover', msg('꽉 차게')], ['contain', msg('전부 보이게')], ['tile', msg('무늬로')]]} /></div></Row>
+        {pictured && <><Row name={t('채우기')}><div style={{ flex: 1 }}><Choice label={t('채우기')} value={bg.fit ?? base.fit ?? (moving ? 'auto' : 'cover')} onChange={fit => setBg({ fit })} options={[['auto', msg('알맞게')], ['cover', msg('꽉 차게')], ['contain', msg('전부 보이게')], ['tile', msg('무늬로')]]} /></div></Row>
+          <Row name={t('보일 곳')} onReset={bg.focus ? () => setBg({ focus: undefined }) : undefined}><div style={{ flex: 1 }}><Choice label={t('보일 곳')} value={bg.focus ?? base.focus ?? (moving ? 'top' : 'center')} onChange={focus => setBg({ focus })} options={[['top', msg('위쪽')], ['center', msg('가운데')], ['bottom', msg('아래쪽')]]} /></div></Row>
           <NumberRow name={t('흐리게')} value={bg.blur} min={0} max={20} start={0} unit="" onChange={blur => setBg({ blur })} /></>}
-        {(bg.image || looks[0]!.style.bg?.image || backdrop) && <NumberRow name={t('어둡게')} value={bg.dim} min={0} max={90} start={0} unit="%" onChange={dim => setBg({ dim })} />}
+        {(pictured || backdrop || photos === 'jsx' || !!bg.clear) && <NumberRow name={t('위쪽 비우기')} value={bg.clear} min={0} max={70} start={base.clear ?? 0} unit="%" onChange={clear => setBg({ clear })} />}
+        {(pictured || backdrop) && <NumberRow name={t('어둡게')} value={bg.dim} min={0} max={90} start={0} unit="%" onChange={dim => setBg({ dim })} />}
         <p style={note}>{t('움직이는 배경은 화면(JSX)에서 자리를 배경으로 고르면 돼요.')}</p>
       </> : <>
         {can.includes('bg') && <ColorRow name={t('바탕색')} value={now.bg} clear onChange={v => setPart({ bg: v })} />}
@@ -200,6 +207,20 @@ export function LookEditor({ looks, at, part, source, limit, backdrop, onLooks, 
 }
 
 // ── 미리보기 ──
+const PHOTOS: Array<[PhotoPlace, string]> = [['inline', msg('글 사이')], ['back', msg('배경')], ['both', msg('둘 다')], ['side', msg('크게 따로')], ['jsx', 'JSX']]
+const PHOTO_NOTE: Record<PhotoPlace, string> = {
+  inline: msg('AI가 장면에 맞게 고른 사진이 글 사이에 나와요.'), back: msg('글이 그 장면에 닿을 때마다 배경 사진이 바뀌어요. 글 사이에는 나오지 않아요.'),
+  both: msg('글 사이에도 나오고, 배경도 같은 사진으로 바뀌어요.'), side: msg('컴퓨터는 왼쪽에 사진, 오른쪽에 대화. 휴대폰은 위에 사진, 아래에 대화가 나와요.'), jsx: msg('사진을 화면(JSX)에 넘겨요. 코드에서 usePhoto()로 지금 사진을 받아요.'),
+}
+/** 올린 상황 사진이 없을 때 보여 줄 그림 두 장. */
+const SAMPLES = ['#9db4c0,#5c6b73', '#e0a96d,#6b4226'].map(c => { const [a, b] = c.split(','); return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${a}"/><circle cx="150" cy="130" r="58" fill="${b}"/><path d="M40 400c0-110 50-180 110-180s110 70 110 180z" fill="${b}"/></svg>`)}` })
+/** '사진·음악' 탭에 지금 올라 있는 상황 사진(저장 전이라도) — 일반 사진부터. */
+function uploadedPhotos(): string[] {
+  try {
+    const all = JSON.parse(document.querySelector<HTMLInputElement>('.create-page input[name="situationImages"]')?.value || '[]') as Array<{ image?: string; adult?: boolean }>
+    return [...all.filter(x => !x.adult), ...all.filter(x => x.adult)].flatMap(x => (x.image ? [x.image] : [])).slice(0, 12)
+  } catch { return [] }
+}
 type Test = { on: boolean; values: Record<string, string>; word: string; turn: number; ai: string }
 const TEST: Test = { on: false, values: {}, word: '', turn: 1, ai: '' }
 const plain = (def: string) => (readLiteral(def, 0)?.value !== undefined && typeof readLiteral(def, 0)!.value === 'string' ? String(readLiteral(def, 0)!.value) : def)
@@ -216,6 +237,8 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
   const t = useT(), toast = useToast()
   const [test, setTest] = useState<Test>(TEST)
   const [saved, setSaved] = useState<Record<string, unknown>>({})
+  const [album, setAlbum] = useState<string[]>(SAMPLES), [shot, setShot] = useState(0), photo = album[shot % album.length]!
+  useEffect(() => { const mine = uploadedPhotos(); if (mine.length) setAlbum(mine) }, [])
   const conds = [...setup.looks, ...setup.screens].flatMap(x => x.conds ?? []), aiLooks = setup.looks.filter(l => l.when === 'ai')
   const vars = [...new Map(conds.flatMap(c => (c.on === 'value' ? [[`${c.tag}.${c.prop}`, c] as const] : []))).entries()], keys = [...new Set(conds.flatMap(c => (c.on === 'saved' ? [c.key] : [])))]
   const has = (on: UiCond['on']) => conds.some(c => c.on === on), testable = conds.length > 0 || aiLooks.length > 0
@@ -223,9 +246,10 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
   const testing = test.on && testable
   const calls: RoomCall[] = [...new Set(vars.map(([, c]) => c.tag))].map(tag => ({ tag, props: Object.fromEntries(vars.filter(([, c]) => c.tag === tag).map(([k, c]) => [c.prop, typed(test.values[k] ?? defOf(tag, c.prop))])) }))
   const placeOf = (tag: string) => setup.screens.find(s => s.tag === tag)?.place ?? 'reply'
-  const state: RoomState = testing
+  const scene = testing
     ? resolveRoom(setup.screens, setup.looks, [{ user: false, text: '', calls: [...calls, ...(test.ai ? [{ tag: LOOK_TAG, props: { name: test.ai } }] : [])] }, ...Array.from({ length: Math.max(0, Math.min(9999, test.turn) - 1) }, () => ({ user: true, text: '', calls: [] })), { user: true, text: test.word, calls: [] }], saved)
     : { style: mergeStyles([looks[0]!.style, ...(at > 0 && looks[at] ? [looks[at]!.style] : [])]), background: screen?.place === 'background' ? { tag: screen.tag, props: {} } : null, tail: [], floats: screen?.place === 'float' ? [{ tag: screen.tag, props: {} }] : [], values: {} }
+  const state: RoomState = { ...scene, photo, photos: [photo] }, place = photoPlace(state.style, setup.usesPhoto)
   const inReply = testing ? calls.filter(c => placeOf(c.tag) === 'reply') : screen?.place === 'reply' ? [{ tag: screen.tag, props: {} }] : []
   // 화면 속 버튼 — 만들기에서는 보내지 않고 무슨 말을 보낼지만 알려 준다. 시험 중이면 그 말이 나온 것으로 본다.
   const root = useRef<HTMLDivElement>(null), end = useRef<HTMLDivElement>(null)
@@ -248,11 +272,11 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
   // 시험 칸이 늘어난 만큼 미리보기를 줄여 둘 다 한 화면에 보이게.
   const rows = testing ? Math.ceil((vars.length + keys.length + Number(has('word')) + Number(has('turn')) + Number(aiLooks.length > 0)) / 2) : 0
   return <div className="stack" style={{ gap: 12 }}>
-    <div ref={root} data-room-preview data-chat-theme="miro" aria-label={t('대화방 미리보기')} role="group" style={{ position: 'relative', height: rows ? `max(220px, calc(${height} - ${rows * 76}px))` : height, overflow: 'hidden', contain: 'layout paint', borderRadius: 10, border: '1px solid var(--color-border)', ['--composer-h' as string]: withComposer ? '118px' : '0px' }}
+    <div ref={root} data-room-preview data-chat-theme="miro" aria-label={t('대화방 미리보기')} role="group" style={{ position: 'relative', height: rows ? `max(220px, calc(${height} - ${rows * 76}px))` : height, overflow: 'hidden', contain: 'layout paint', borderRadius: 10, border: '1px solid var(--color-border)', ['--composer-h' as string]: withComposer ? '118px' : '0px', ['--room-h' as string]: `calc((${rows ? `max(220px, calc(${height} - ${rows * 76}px))` : height}) / ${place === 'side' && !compact ? .6 : compact ? .8 : 1})` }}
       onClick={e => { if (!testing && !(e.target as Element).closest('[data-ui-screen], [data-room-float]')) onPart(partAt(e.target as Element)) }}>
       {outline && <style dangerouslySetInnerHTML={{ __html: outline }} />}
-      <UiRoomPreview kit={kit} setup={setup} values={saved} setValue={(k, v) => setSaved(cur => withValue(cur, k, v))}>
-        <div className={chat.main} style={{ height: '100%', minHeight: 0, padding: 0, display: 'flex', flexDirection: 'column', ...(compact ? { zoom: .8 } : {}) }}>
+      <UiRoomPreview kit={kit} setup={setup} values={saved} setValue={(k, v) => setSaved(cur => withValue(cur, k, v))} photo={photo} photos={state.photos}>
+        <div className={chat.main} style={{ height: '100%', minHeight: 0, padding: 0, display: 'flex', flexDirection: 'column', ...(place === 'side' && !compact ? { zoom: .6, ['--side-w' as string]: '44%' } : compact ? { zoom: .8 } : {}) }}>
           <div className={chat.header} role="presentation">
             <div className={chat.headerIdentity}><div className={chat.headerTitleRow}><h1 className={chat.title} style={{ fontSize: 18 }}>{name}</h1></div></div>
           </div>
@@ -262,6 +286,7 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
               <div className={chat.messageLine} data-message-role="character"><div className={chat.turnCard}>
                 <div className={`${chat.reply} ${chat.flow}`}>
                   <div className={chat.flowText} data-narration><p>{t('문이 천천히 열리고, 찬 공기가 방 안으로 밀려들었다.')}</p></div>
+                  {(place === 'inline' || place === 'both') && (part === 'bg' || testing) && <div className={chat.inlinePhotos}><img src={photo} alt={t('상황 사진')} className={chat.photo} style={{ width: '45%' }} /></div>}
                   <div className={chat.flowText}><p className={chat.flowLine}><strong style={{ fontWeight: 700 }}>{name}</strong> | {t('"늦었네. 기다리고 있었어."')}</p><p className={chat.thought}>{t('왜 이제야 온 걸까.')}</p></div>
                   {inReply.map(c => <div key={c.tag} className={chat.uiScreen}><RoomScreen call={c} live onError={onError} /></div>)}
                 </div>
@@ -285,8 +310,11 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
         </div>
       </UiRoomPreview>
     </div>
-    {testable && <div className="stack" style={{ gap: 8 }}>
-      <button type="button" aria-pressed={testing} onClick={() => { edit({ on: !testing }); if (testing) setSaved({}) }} style={chosen(testing)}>{testing ? t('조건 시험 끝내기') : t('조건 시험해 보기')}</button>
+    {(testable || place !== 'inline' || setup.usesPhoto) && <div className="stack" style={{ gap: 8 }}>
+      <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 8 }}>
+        {(place !== 'inline' || setup.usesPhoto) && <button type="button" onClick={() => setShot(n => n + 1)} style={pill}>{t('다음 장면 사진')}</button>}
+        {testable && <button type="button" aria-pressed={testing} onClick={() => { edit({ on: !testing }); if (testing) setSaved({}) }} style={chosen(testing)}>{testing ? t('조건 시험 끝내기') : t('조건 시험해 보기')}</button>}
+      </div>
       {testing && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
         {vars.map(([k, c]) => <label key={k} style={line}><span style={{ overflowWrap: 'anywhere' }}>{c.tag} · {c.prop}</span><input value={test.values[k] ?? defOf(c.tag, c.prop)} onChange={e => edit({ values: { ...test.values, [k]: e.target.value } })} style={field} /></label>)}
         {keys.map(k => <label key={k} style={line}><span style={{ overflowWrap: 'anywhere' }}>{t('저장한 값 {key}', { key: k })}</span><input value={saved[k] === undefined ? '' : typeof saved[k] === 'string' ? String(saved[k]) : JSON.stringify(saved[k])} onChange={e => setSaved(cur => withValue(cur, k, e.target.value === '' ? null : typed(e.target.value)))} style={field} /></label>)}
