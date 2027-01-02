@@ -281,6 +281,29 @@ describe('AIOrchestrator', () => {
     expect((await run(new Error('provider_http_402'), 'claude-opus')).calls).toEqual(['claude-opus'])
   })
 
+  // 1/2 사용자: 다른 Gemini 를 거치지 않고 바로 Claude 로, 급이 높은 Gemini 일수록 높은 Claude. 그 Claude 도 막히면 Sonnet.
+  it('sends an outage straight to the Claude of the same grade, for chosen and unchosen models', async () => {
+    vi.useFakeTimers()
+    await vi.advanceTimersByTimeAsync(700_000)
+    const m = (id: string, provider: string) => ({ id, provider, providerModelId: id, tier: 'standard', capabilities: ['dialogue'], maxContextTokens: 32000, maxOutputTokens: 1000, inputCost: 1, outputCost: 4 })
+    const registry = new ModelRegistry([...['gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-argon', 'gemini-4-neon', 'gemini-3.8-flash'].map(id => m(id, 'gemini')),
+      ...['claude-opus-5-6', 'claude-fable-5-2'].map(id => m(id, 'anthropic')), { ...m('claude-sonnet-5-5', 'anthropic'), fallback: true }])
+    const calls = async (dialogueModelId?: string, down = /gemini/) => {
+      const seen: string[] = []
+      const resolveModel = (d: { id: string }): AIProvider => { const p = fake(d.id, [down.test(d.id) ? new Error('provider_http_402') : '{"message":"ok"}']); return { ...p, generate: req => { seen.push(d.id); return p.generate(req) } } }
+      const pending = new AIOrchestrator({ chain: [fake('g', [])], registry, resolveModel, context: { dialogueModelId } }).generateStructured({ task: 'dialogue', schema: Schema, system: '', prompt: 'x' })
+      await vi.runAllTimersAsync()
+      await expect(pending).resolves.toEqual({ message: 'ok' })
+      return seen
+    }
+    expect(await calls()).toEqual(['gemini-4-hydrogen', 'claude-sonnet-5-5'])
+    expect(await calls('gemini-3.8-flash')).toEqual(['gemini-3.8-flash', 'claude-sonnet-5-5'])
+    expect(await calls('gemini-4-carbon')).toEqual(['gemini-4-carbon', 'claude-opus-5-6'])
+    expect(await calls('gemini-4-argon')).toEqual(['gemini-4-argon', 'claude-opus-5-6'])
+    expect(await calls('gemini-4-neon')).toEqual(['gemini-4-neon', 'claude-fable-5-2'])
+    expect(await calls('gemini-4-neon', /gemini|fable/)).toEqual(['gemini-4-neon', 'claude-fable-5-2', 'claude-sonnet-5-5'])
+  })
+
   it('adds the GPT backup only when its key exists, and drops task names that no longer exist', () => {
     process.env.MIRO_MODEL_REGISTRY = JSON.stringify([{ id: 'flash', provider: 'gemini', providerModelId: 'gemini-3.8-flash', tier: 'standard',
       capabilities: ['dialogue', 'moderation'], inputCost: 0.75, outputCost: 3.75, maxContextTokens: 131072 }])

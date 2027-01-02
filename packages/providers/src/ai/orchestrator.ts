@@ -78,6 +78,18 @@ const TRANSIENT = /^provider_http_(50[023]|529)$/
 const PROVIDER_FAILURE = /^(provider_http_|timeout|provider_error)/
 /** 고른 Gemini 를 Claude 가 대신하는 경우 — 잔액 부족·키/프로젝트 차단·속도 제한·장애뿐. 요청이 잘못됐거나(400) 답의 형식이 어긋난 것은 아니다. */
 const OUTAGE = /^(provider_http_(40[1238]|429|5\d\d)$|provider_overloaded$|timeout|provider_error)/
+/**
+ * 1/2 사용자: Gemini 가 막히면 다른 Gemini 를 거치지 않고 바로 Claude 로 — 급이 높은 Gemini 일수록 높은 Claude 가 받는다(Neon → Fable, Carbon·Argon → Opus, 나머지 → Sonnet).
+ * Gemini 끼리는 선불 잔액이 하나라 함께 막힌다(성격표·목소리 배정이 Gemini 셋만 돌다 실패했다). 높은 Claude 도 막히거나 그 일을 못 맡으면 Sonnet.
+ */
+const SONNET = /claude-sonnet-/
+const CLAUDE_FOR: Array<[gemini: RegExp, claude: RegExp]> = [[/gemini-4-neon$/, /claude-fable-/], [/gemini-4-(carbon|argon)$/, /claude-opus-/]]
+function claudeBackups(registry: ModelRegistry, model: ModelDefinition, task: AITask, fits: (m: ModelDefinition) => boolean): ModelDefinition[] {
+  if (!model.provider.startsWith('gemini')) return []
+  const wanted = CLAUDE_FOR.find(([gemini]) => gemini.test(model.providerModelId))?.[1] ?? SONNET
+  const found = [wanted, SONNET].flatMap(name => registry.models.find(m => m.enabled && m.provider.startsWith('anthropic') && name.test(m.providerModelId) && serves(m, task) && fits(m)) ?? [])
+  return [...new Set(found)]
+}
 
 /** Backoff owns no provider slot or budget reservation, and cancellation must not wait for its timer. */
 function waitForRetry(ms: number, signal: AbortSignal | undefined, attempts: number): Promise<void> {
@@ -177,17 +189,18 @@ export class AIOrchestrator implements LLMProvider {
     if (this.opts.registry && this.opts.resolveModel) {
       const registry = this.opts.registry, tokens = generationInputCeiling(req)
       const fits = (m: ModelDefinition) => m.maxContextTokens >= tokens + m.maxOutputTokens
-      let models: ModelDefinition[]
       if (req.task === 'dialogue' && this.opts.context?.dialogueModelId) {
         const model = registry.get(this.opts.context.dialogueModelId)
         if (!serves(model, 'dialogue') || !fits(model)) throw new Error('selected model cannot handle dialogue context')
         // 12/7 사용자 결정: 고른 모델 하나만 — 실패(시간 초과·장애·잔액 부족)하면 다른 모델이 몰래 답하지 않고 그 턴은 실패로 알린다(차감은 되돌린다).
         // 전엔 예비가 이어받아 Fable 을 고른 방에 Gemini 답이 표시 없이 나갔다(10/2 의 '예비 추가'를 뒤집음).
-        // 1/1 사용자 결정: 구글 선불 잔액이 떨어져 Gemini 대화가 전부 멈췄다 — 고른 모델이 Gemini 이고 장애(OUTAGE)일 때만 Claude Sonnet 이 그 턴을 대신한다.
+        // 1/1 사용자 결정: 구글 선불 잔액이 떨어져 Gemini 대화가 전부 멈췄다 — 고른 모델이 Gemini 이고 장애(OUTAGE)일 때만 Claude 가 그 턴을 대신한다(급은 claudeBackups).
         // 화면에 알리고(turn-action notice) 알파는 둘 중 싼 값으로 받는다(turn.ts). 거절·형식 오류는 전과 같이 실패로 알린다.
-        const backup = model.provider.startsWith('gemini') ? registry.models.find(m => m.enabled && m.provider.startsWith('anthropic') && /claude-sonnet-/.test(m.providerModelId) && serves(m, 'dialogue') && fits(m)) : undefined
-        return [model, ...(backup ? [backup] : [])].map((m, i) => ({ model: m, provider: this.opts.resolveModel!(m), ...(i ? { outageOnly: true } : {}) }))
-      } else models = routeModels(registry, taskOf(req.task), tokens, this.opts.context?.userId ?? this.traceId, this.opts.rollout, this.opts.context?.continuity)
+        return [model, ...claudeBackups(registry, model, 'dialogue', fits)].map((m, i) => ({ model: m, provider: this.opts.resolveModel!(m), ...(i ? { outageOnly: true } : {}) }))
+      }
+      let models = routeModels(registry, taskOf(req.task), tokens, this.opts.context?.userId ?? this.traceId, this.opts.rollout, this.opts.context?.continuity)
+      const backups = this.opts.context?.continuity ? [] : claudeBackups(registry, models[0]!, taskOf(req.task), fits)
+      if (backups.length) models = [models[0]!, ...backups]
       return models.map(model => ({ model, provider: this.opts.resolveModel!(model) }))
     }
     return this.opts.chain.map((provider, i) => ({ provider, model: {
