@@ -32,5 +32,5 @@ describe('대화방 꾸미기 스타일', () => {
     expect(roomCss({ bg: { photos: 'back' } }, true)).not.toContain('h1')   // 바탕을 안 정했으면 유저 화면의 색 그대로
     expect(roomCss({ bg: { color: '#f6efe4' } }, true)).toMatch(/h1[^{]*\{color:#18181b!important\}/)
   })
-  it('목록에 빠진 요소가 없다', () => { expect([...LOCKED_PARTS].every(p => ROOM_PARTS.includes(p as RoomPart))).toBe(true); expect(ROOM_PARTS.length).toBe(47) })
+  it('목록에 빠진 요소가 없다', () => { expect([...LOCKED_PARTS].every(p => ROOM_PARTS.includes(p as RoomPart))).toBe(true); expect(ROOM_PARTS.length).toBe(45) })
 })

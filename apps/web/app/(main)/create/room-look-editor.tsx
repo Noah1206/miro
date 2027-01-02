@@ -20,7 +20,7 @@ import { tracked } from './upload-tracker'
  */
 export type Part = RoomPart | 'bg'
 type Group = 'top' | 'talk' | 'type' | 'window'
-/** main 은 늘 보이는 줄, rest 는 '더 보기'를 눌러야 나오는 줄. 엔딩 카드·버튼은 사용자 요청으로 목록에서 뺐다. */
+/** main 은 늘 보이는 줄, rest 는 '더 보기'를 눌러야 나오는 줄. */
 const GROUPS: Array<{ id: Group; name: string; main: RoomPart[]; rest: RoomPart[] }> = [
   { id: 'top', name: msg('위쪽'), main: ['header', 'title'], rest: ['back', 'menu', 'unveil', 'bgm', 'voice', 'notice', 'side', 'wallet'] },
   { id: 'talk', name: msg('대화'), main: ['card', 'dialogue', 'narration', 'name', 'thought', 'user', 'status'], rest: ['action', 'userAct', 'statusTitle', 'statusBar', 'photo', 'turnBtn', 'guide', 'marker', 'contact', 'typing', 'skip', 'down', 'float', 'effect'] },

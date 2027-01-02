@@ -1,5 +1,4 @@
 import { dropUiTags } from '@miro/domain'
-import type { CharacterEnding } from '@miro/domain'
 import type { CSSProperties, ReactNode } from 'react'
 import { LogoMark } from '@/components/ui'
 import { RichText, type RichNames } from '@/components/scene/rich-text'
@@ -162,28 +161,3 @@ export function DetailMore({ t, lines, world, names, children }: { t: T; lines: 
   )
 }
 
-/** 엔딩 도감(11/10) — 닿은 엔딩은 이름·그림, 아직인 엔딩은 등급과 힌트만. */
-export function EndingBook({ t, endings, reached }: { t: T; endings: CharacterEnding[]; reached: ReadonlySet<string> }) {
-  if (!endings.length) return null
-  return (
-    <section aria-labelledby="endings" style={{ marginTop: 'var(--space-7)', padding: '0 var(--gutter)' }}>
-      <h2 id="endings" className="t-title-3" style={{ marginBottom: 12, fontWeight: 'var(--weight-semibold)' }}>
-        {t('엔딩 도감')} <span style={{ fontSize: 14, color: 'var(--color-text-secondary)', fontWeight: 400 }}>{endings.filter(e => reached.has(e.name)).length}/{endings.length}</span>
-      </h2>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
-        {endings.map(e => { const got = reached.has(e.name)
-          return <div key={e.name} style={{ borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-surface-1)', overflow: 'hidden' }}>
-            <div style={{ aspectRatio: '3 / 4', background: 'var(--color-surface-2)', display: 'grid', placeItems: 'center', color: 'var(--color-text-tertiary)', fontSize: 28 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {got && e.image ? <img src={e.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (got ? '✓' : '?')}
-            </div>
-            <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--color-text-secondary)' }}>{e.grade}</span>
-              <strong style={{ fontSize: 14, fontWeight: 600 }}>{got ? e.name : t('아직 닿지 않은 엔딩')}</strong>
-              {!got && e.hint && <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{e.hint}</span>}
-            </div>
-          </div> })}
-      </div>
-    </section>
-  )
-}

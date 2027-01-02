@@ -36,8 +36,6 @@ const PART: Record<RoomPart, [box: string, text: string]> = {
   guide: [s('playGuide'), `${m} ${c('playGuide')} :is(strong,p)`],
   marker: [`${m} ${c('storyDateMarker')},${m} [data-scene-marker],${m} [data-call-record]`, `${m} ${c('storyDateMarker')},${m} [data-scene-marker],${m} [data-call-record]`],
   contact: [`${m} [data-reality-message]`, `${m} [data-reality-message] p`],
-  ending: [s('endingCard'), `${m} ${c('endingCard')} ${c('endingInfo')} :is(strong,p)`],
-  endingBtn: [`${m} ${c('endingCard')} ${c('endingView')}`, `${m} ${c('endingCard')} :is(${c('endingView')},${c('endingSkip')})`],
   typing: [s('typingBubble'), ''],
   skip: [s('openingSkip'), s('openingSkip')],
   down: [`${m} ${c('toBottom')} button`, `${m} ${c('toBottom')} button`],
@@ -58,7 +56,7 @@ const PART: Record<RoomPart, [box: string, text: string]> = {
   toast: [`[data-part='toast'],${m} ${c('blockedPoster')}`, ''], sheet: [`[data-part='sheet']`, ''], coach: [`[data-part='coach']`, ''],
 }
 // 안쪽 요소부터 — 대사 안의 이름을 누르면 이름이다. hint 는 글자만 있어 눌러서는 고를 수 없다.
-const PICK: readonly RoomPart[] = ['toast', 'coach', 'sheet', 'side', 'wallet', 'unveil', 'back', 'bgm', 'voice', 'menu', 'title', 'send', 'narr', 'model', 'slash', 'screens', 'suggestBtn', 'chip', 'tools', 'composer', 'suggest', 'userAct', 'user', 'statusBar', 'statusTitle', 'status', 'photo', 'turnBtn', 'endingBtn', 'ending', 'guide', 'marker', 'contact', 'typing', 'skip', 'down', 'float', 'name', 'thought', 'dialogue', 'action', 'narration', 'card', 'notice', 'header']
+const PICK: readonly RoomPart[] = ['toast', 'coach', 'sheet', 'side', 'wallet', 'unveil', 'back', 'bgm', 'voice', 'menu', 'title', 'send', 'narr', 'model', 'slash', 'screens', 'suggestBtn', 'chip', 'tools', 'composer', 'suggest', 'userAct', 'user', 'statusBar', 'statusTitle', 'status', 'photo', 'turnBtn', 'guide', 'marker', 'contact', 'typing', 'skip', 'down', 'float', 'name', 'thought', 'dialogue', 'action', 'narration', 'card', 'notice', 'header']
 export const partAt = (el: Element): RoomPart | 'bg' => PICK.find(p => el.closest(PART[p][0])) ?? 'bg'
 export const partBox = (p: RoomPart) => (p === 'hint' ? s('input') : PART[p][0])
 /** 그 요소의 글자가 있는 곳 — 만들기에서 지금 글자색을 읽을 때. */
@@ -160,7 +158,6 @@ export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = fals
     if (p === 'status') { if (v.bg) rule(`${m} ${c('statusCard')} summary`, { background: 'transparent' }); if (v.spot === 'top') rule(box, { order: -1 }) }
     if (p === 'statusBar') rule(`${m} ${c('statusStats')} li > i > i`, { background: v.text })
     if (p === 'guide' && ink) rule(`${m} ${c('playGuide')} strong::after`, { background: mix(ink, 30) })
-    if (p === 'endingBtn') { const plain = v.text ?? v.bg; if (plain) rule(`${m}${m} ${c('endingCard')} ${c('endingSkip')}`, { color: plain, border: `1px solid ${mix(plain, 50)}` }) }
     if (p === 'typing' && ink) rule(`${m} ${c('typingDots')}`, { '--dot-1': ink, '--dot-2': mix(ink, 70), '--dot-3': mix(ink, 40) })
     if (p === 'effect') rule(`${m} .chat-fx i`, { background: v.text })
     if (p === 'marker') rule(`${m} ${c('storyDateMarker')}::before,${m} ${c('storyDateMarker')}::after`, { background: v.text && mix(v.text, 40) })

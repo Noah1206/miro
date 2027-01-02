@@ -20,7 +20,6 @@ import { PresetPersonasEditor } from './preset-personas-editor'
 import { StatusEditor } from './status-editor'
 import { INTIMACY_LIMIT, SECRET_LIMIT, WORLD_LIMIT } from './parse'
 import { ExamplesEditor } from './examples-editor'
-import { EndingsEditor } from './endings-editor'
 import { ArchiveEditor } from './archive-editor'
 import { UiComponentsEditor } from './ui-components-editor'
 import { PerModelLengths } from './per-model-lengths'
@@ -272,7 +271,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
   ]))
   const [castMode, setCastMode] = useState<'single' | 'multi'>(cast.length ? 'multi' : 'single')
   const [advanced, setAdvanced] = useState(false)
-  // 11/21 사용자: 탭은 6개(프로필·시작·설정·사진·음악·등록·고급) — 명령어·먼저 연락하기·엔딩은 '고급' 탭에, 상태창은 '설정' 탭에(header.tsx TABS).
+  // 11/21 사용자: 탭은 6개(프로필·시작·설정·사진·음악·등록·고급) — 명령어는 '고급' 탭에, 상태창은 '설정' 탭에(header.tsx TABS).
   const [media, setMedia] = useState<CharacterMedia>(i.media)
   // 12/29 대상(남성향/여성향)은 10/28 에 화면에서 빠진 뒤 숨은 값 '남성향'으로만 저장됐다 — 직접 만든 여성향 작품도 남성향 줄에 섞였다. 등록 탭 세부 설정에서 세 버튼(남성향·여성향·전체)으로 고른다.
   const [audience, setAudience] = useState(i.audience)
@@ -791,12 +790,8 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
             <StatusEditor showStats={false} scenes={introScenes(i.sampleDialogue).slice(1)} defaultFormat={i.statusFormat ?? ''} defaultStats={i.stats ?? []} defaultIntroStatus={(introDialogue(i.sampleDialogue) as Array<{ status?: string }>).find(e => e.status)?.status ?? ''} />
           </Section>
         </Panel>
-        {/* ── 엔딩(11/10, 크랙 엔딩 설정) — 비워 두면 엔딩 없이 이어진다. ── */}
-        <Panel id="endings" show={tab === 'advanced'}>
-          <Section title={t('엔딩 · 선택')} subtitle={t('최소 턴이 지나고 조건이 이야기 속에서 이뤄지면 엔딩 카드가 떠요. 등급을 달고 힌트를 남기면 사용자가 다른 엔딩도 모으고 싶어져요.')}>
-            <EndingsEditor defaultValue={i.endings ?? []} />
-          </Section>
-        </Panel>
+        {/* 1/2 사용자: 엔딩 카드 삭제 — 칸도 뺐다. 적어 둔 엔딩은 숨은 칸으로 그대로 저장한다. */}
+        <input type="hidden" name="endings" value={JSON.stringify(i.endings ?? [])} />
 
         {/* ── 커스텀 화면(12/8) — JSX·HTML 상태창·메뉴(다른 플랫폼 JSX 이식). 대화방 '화면' 버튼에서 열린다. ── */}
         <Panel id="ui-components" show={tab === 'screens'}>

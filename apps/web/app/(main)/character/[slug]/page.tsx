@@ -7,7 +7,7 @@ import { creatorName } from '@/lib/creator-name'
 import { characterEditorial } from '@/components/scene/character-editorial'
 import { sampleWithAtmosphere } from '@/lib/sample-atmosphere'
 import { IntroPreview } from './intro-preview'
-import { ArchiveCardBody, CreatorComment, DetailHead, DetailLead, DetailMore, DetailStats, DetailTags, EndingBook, OfficialSite, ReportDots, archiveCard, creatorBox, ctaFade, detailScenes, detailTags, headIcon, profileLine, shownDialogue, splitDescription, startNowStyle, startStyle } from './detail-view'
+import { ArchiveCardBody, CreatorComment, DetailHead, DetailLead, DetailMore, DetailStats, DetailTags, OfficialSite, ReportDots, archiveCard, creatorBox, ctaFade, detailScenes, detailTags, headIcon, profileLine, shownDialogue, splitDescription, startNowStyle, startStyle } from './detail-view'
 import { CharacterSettings } from './settings'
 import { after } from 'next/server'
 import { notFound } from 'next/navigation'
@@ -30,7 +30,7 @@ import { homeUnveilEnabled } from '@/lib/home-mode'
 import { pinnedBlocked, verifiedPhotos } from '@/lib/home'
 import { AdultGate } from './adult-gate'
 import { coverTitle } from '@/lib/editorial/cover-title'
-import { hasActiveRun, reachedEndings } from '@/lib/ending-collection'
+import { hasActiveRun } from '@/lib/ending-collection'
 import { MIN_SHOWN_CHATS } from '@/lib/count-display'
 import { characters, db, users } from '@miro/db'
 import { workAssets } from '@/lib/play/assets'
@@ -70,12 +70,11 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
   // 11/12 크리에이터 이름 — 해시태그 아래와 응원 버튼에 같이 쓴다(운영 작품은 그림체별 필명, lib/creator-name).
   const creator = creatorName(c, c.ownerId ? (await db.select({ name: users.displayName }).from(users).where(eq(users.id, c.ownerId)).limit(1))[0]?.name : null)
   const creatorKey = creatorKeyOf(c)
-  const [comments, commentCount, similar, likes, reached, running, creatorInfo, situation, chatters] = await Promise.all([
+  const [comments, commentCount, similar, likes, running, creatorInfo, situation, chatters] = await Promise.all([
     listComments(c.id, user?.id ?? null, 8, 'popular'),
     countComments(c.id),
     similarCharacters(c.id, c.worldGenre, c.experienceType, unveil),
     characterLikeState(c.id, user?.id ?? null),
-    c.endings.length && user ? reachedEndings(c.id, user.id) : Promise.resolve(new Set<string>()),
     // 11/20 사용자: 이미 대화한 방이 있으면 '이어서 대화 · 새로 대화' 두 버튼(엔딩 작품만이 아니라 전부).
     user ? hasActiveRun(c.id, user.id) : Promise.resolve(false),
     creatorKey ? creatorOf(creatorKey, user?.id ?? null) : Promise.resolve(null),
@@ -214,7 +213,6 @@ export default async function CharacterDetail({ params }: { params: Promise<{ sl
 
       <AssetGallery assets={assets} cover={assets.find(a => a.img)?.img ?? null} unlockHref={unlockAt.signedIn ? unlockAt.returnTo : `/login?next=${encodeURIComponent(unlockAt.returnTo)}`} />
 
-      <EndingBook t={t} endings={c.endings} reached={reached} />
 
       {similar.length > 0 && (
         <section aria-labelledby="similar" style={{ marginTop: 'var(--space-7)' }}>

@@ -12,7 +12,7 @@ import { sampleDialogue } from '@/lib/intro-dialogue'
 import type { ContactCapabilities } from '@/lib/reality/channels'
 import { sampleWithAtmosphere } from '@/lib/sample-atmosphere'
 import { AssetGallery } from '../character/[slug]/assets'
-import { ArchiveCardBody, CreatorComment, DetailHead, DetailLead, DetailMore, DetailStats, DetailTags, EndingBook, OfficialSite, ReportDots, archiveCard, creatorBox, ctaFade, detailScenes, detailTags, headIcon, profileLine, shownDialogue, splitDescription, startNowStyle, startStyle } from '../character/[slug]/detail-view'
+import { ArchiveCardBody, CreatorComment, DetailHead, DetailLead, DetailMore, DetailStats, DetailTags, OfficialSite, ReportDots, archiveCard, creatorBox, ctaFade, detailScenes, detailTags, headIcon, profileLine, shownDialogue, splitDescription, startNowStyle, startStyle } from '../character/[slug]/detail-view'
 import { PhotoHero } from '../character/[slug]/hero'
 import { IntroPreview } from '../character/[slug]/intro-preview'
 import { CommentsPreview, LikeButton, Rule } from '../character/[slug]/sections'
@@ -103,7 +103,6 @@ export function DetailPreview({ d, can, experienceType, creator, slug = null }: 
         </div>
 
         <AssetGallery assets={assets} cover={null} unlockHref="#" />
-        <EndingBook t={t} endings={c.endings} reached={NONE} />
 
         {/* 비슷한 작품 — 게시한 뒤 같은 장르의 작품이 실린다. */}
         <section aria-label={t('비슷한 캐릭터')} style={{ marginTop: 'var(--space-7)', padding: '0 var(--gutter)' }}>
@@ -126,4 +125,3 @@ export function DetailPreview({ d, can, experienceType, creator, slug = null }: 
     </div>
   )
 }
-const NONE: ReadonlySet<string> = new Set()

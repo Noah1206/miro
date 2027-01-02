@@ -49,7 +49,7 @@ export function characterContext(
       socialPosition: c.socialPosition, startingContext: ai?.startingContext ?? officialStartingContext(c),
       // 12/29 사진을 아직 안 올린 이미지 코드는 저장 글에 남아 있다(만들기 저장) — 말투 예시로 AI 에게 줄 때는 지운다(글이 빈 줄은 엔진이 뺀다).
       sampleDialogue: officialSamples(c, c.sampleDialogue).map(t => ({ ...t, text: dropImageCodes(t.text) })), lore: full ? c.lore : staticLore(c.lore), loreLimit: c.loreLimit,
-      ...(c.statusFormat ? { statusFormat: c.statusFormat } : {}), ...(c.stats.length ? { stats: c.stats } : {}), ...(c.endings.length ? { endings: c.endings } : {}), ...(c.ensembleCast?.length ? { cast: c.ensembleCast } : {}),
+      ...(c.statusFormat ? { statusFormat: c.statusFormat } : {}), ...(c.stats.length ? { stats: c.stats } : {}), ...(c.ensembleCast?.length ? { cast: c.ensembleCast } : {}),
       ...(c.intimacy?.trim() ? { intimacy: c.intimacy } : {}),
       ...(c.rules?.trim() ? { rules: c.rules } : {}),
       ...(c.promptStyle === 'strict' || c.promptStyle === 'core' ? { promptStyle: c.promptStyle } : {}),

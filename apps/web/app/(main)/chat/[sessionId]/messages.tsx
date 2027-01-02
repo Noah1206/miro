@@ -20,7 +20,7 @@ import { characterImageSources } from '@/components/character-visual'
 const PHOTO_SIZES = '(max-width: 760px) 100vw, 720px'
 import type { Mood } from '@miro/domain'
 import { usePress } from '@/lib/motion/use-press'
-import { ENDING_VIEW, UNDO, useTurns } from './turns'
+import { UNDO, useTurns } from './turns'
 import { segmentReply, type Paragraph } from './reply-segments'
 import { useT } from '@/lib/i18n/client'
 import { useOpeningPlayback } from './use-opening-playback'
@@ -39,13 +39,11 @@ export type Msg = { /** 12/26 만든 사람만 — 이 답에 쓰인 설정집 �
 /** 이만큼 위로 올라가 있으면 '맨 아래로' 버튼을 띄운다(화면 반쯤). */
 const AWAY_PX = 400
 
-export function MessageList({ items: server, characterName, portrait, mood = 'neutral', sessionId, hasStarted = false, veilPhotos = false, cast = [], photo, castPhotos = {}, endings = [], afterIntro, askReason = false }: {
+export function MessageList({ items: server, characterName, portrait, mood = 'neutral', sessionId, hasStarted = false, veilPhotos = false, cast = [], photo, castPhotos = {}, afterIntro, askReason = false }: {
   /** 1/1 되돌리기 시트에서 이유를 물을지(lib/taste.ts mayUseTaste). */
   askReason?: boolean
   /** 11/20 사용자: 작품의 플레이 가이드 — 인트로(첫 장면) 바로 밑에 붙는다. 인트로가 없으면 맨 위. */
   afterIntro?: ReactNode
-  /** 11/10 작품이 정한 엔딩(크랙 엔딩 설정) — 엔딩 카드에 등급을, 아직 못 본 엔딩은 힌트로. */
-  endings?: Array<{ name: string; grade: string; hint?: string; image?: string }>
   /** 11/6: 인물 이름 → 사진(여러 인물 카드). 말풍선 아바타가 이름 첫 글자 대신 이 사진. */
   castPhotos?: Record<string, string>
   items: Msg[]; characterName: string; portrait?: string | null
@@ -111,15 +109,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
   const keyOf = (m: Msg) => playbackKeys.get(m.id) ?? m.id
   const lastOpeningId = [...displayed].reverse().find(m => m.opening)?.id
   const guide = afterIntro && !opening.playing ? afterIntro : null
-  // 11/9 웹소설: 결말 표식이 실린 답 뒤에 결말 카드. 표식 줄 자체는 말풍선에서 뺀다.
-  // 11/10: 이어서 하다 다른 엔딩에 닿아도 카드가 뜨게 — 엔딩마다 처음 닿은 답에 하나씩.
-  const endingIds = new Set<string>()
-  { const got = new Set<string>(); for (const m of displayed) { const title = m.role !== 'user' ? endingTitle(m.blocks) : null; if (title && !got.has(title)) { got.add(title); endingIds.add(m.id) } } }
-  // 11/10 엔딩 분기점: 마지막 답이 '엔딩 조건 달성' 표식이고 아직 고르지 않았으면 엔딩 보기/이어서를 묻는다. 그냥 다음 말을 쓰면 이어 가는 것이다.
-  const [skipped, setSkipped] = useState<string | null>(null)
-  const lastReply = [...settled].reverse().find(m => m.role !== 'user' && m.role !== 'system')
-  const readyName = lastReply && settled[settled.length - 1]?.id === lastReply.id && lastReply.id !== skipped ? endingReady(lastReply.blocks) : null
-  const readyDef = readyName ? endings.find(e => e.name === readyName) : undefined
+  // 1/2 사용자: 엔딩 카드 삭제. 지난 답에 남은 표식 줄('— ENDING · 이름 —', '— READY · 이름 —')만 말풍선에서 뺀다.
   // 11/10 상태창 — 사용자 요청: 지난 상태창도 접지 않고 모두 펼쳐 둔다(사용자가 직접 접을 수는 있다).
   const end = useRef<HTMLDivElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -271,26 +261,6 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
             })()}
             </div>
             {m.id === lastOpeningId && guide}
-            {sessionId && endingIds.has(m.id) && <aside className={styles.endingCard}>
-              {(() => { const title = endingTitle(m.blocks); const def = endings.find(e => e.name === title); const others = endings.filter(e => e.name !== title)
-                return <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {def?.image && <img {...characterImageSources(def.image, 'detail')} sizes={PHOTO_SIZES} alt="" className={styles.endingImage} decoding="async" />}
-                <div className={styles.endingInfo}>
-                  <strong>{def && <span className={styles.endingGrade} data-grade={def.grade}>{def.grade}</span>}ENDING · {title}</strong>
-                  {others.length > 0 && <p>{t('다른 엔딩 {n}개', { n: others.length })}{others.some(e => e.hint) ? ` — ${others.filter(e => e.hint).map(e => e.hint).join(' · ')}` : ''}</p>}
-                </div></> })()}
-            </aside>}
-            {sessionId && readyName && m.id === lastReply?.id && !live && <aside className={styles.endingCard} aria-label={t('엔딩 조건 달성')}>
-              <div className={styles.endingInfo}>
-                <strong>{readyDef && <span className={styles.endingGrade} data-grade={readyDef.grade}>{readyDef.grade}</span>}{t('엔딩 조건 달성')} · {readyName}</strong>
-                <p>{t('엔딩을 보면 이야기가 이 결말로 맺어져요. 이어서 하면 다른 엔딩을 찾을 수 있어요.')}</p>
-              </div>
-              <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
-                <button type="button" className={styles.endingSkip} onClick={() => setSkipped(m.id)}>{t('이어서 하기')}</button>
-                <button type="button" className={styles.endingView} onClick={() => window.dispatchEvent(new CustomEvent(ENDING_VIEW, { detail: { name: readyName } }))}>{t('엔딩 보기')}</button>
-              </div>
-            </aside>}
           </Line>
         ))}
       </AnimatePresence>

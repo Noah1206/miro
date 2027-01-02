@@ -16,7 +16,7 @@ import { SuggestButton, SuggestList, type SuggestState } from './suggest-replies
 import { ChatSlashMenu, type SelectedCommand } from '@/components/chat-slash-menu'
 import { COPY } from '@/lib/copy'
 import type { TurnState } from '@/lib/simulation/turn-action'
-import { ENDING_VIEW, REROLL, UNDO, useTurns, type LiveTurn } from './turns'
+import { REROLL, UNDO, useTurns, type LiveTurn } from './turns'
 import { useChatPace } from '@/components/chat-pace'
 import { canAttendToday, undoTurn } from './actions'
 import { useChosenThinking } from '@/components/reply-length-sheet'
@@ -337,17 +337,8 @@ export function ChatComposer({ sessionId, characterName, modelOptions, messenger
       form.set('input', input); form.set('requestId', crypto.randomUUID()); form.set('reroll', replyId)
       void send(form, true)
     }
-    const onEnding = (event: Event) => {
-      const { name } = (event as CustomEvent<{ name: string }>).detail
-      const { action: send, ready: canSend, calendarPending: busy } = latest.current
-      if (sending.current || !canSend || busy || !ref.current) return
-      const form = new FormData(ref.current)
-      form.set('input', msg('엔딩 보기')); form.set('ending', name); form.set('requestId', crypto.randomUUID()); form.delete('command'); form.delete('commandId')
-      void send(form, true)   // 쓰던 글은 그대로 둔다
-    }
     window.addEventListener(REROLL, onReroll)
-    window.addEventListener(ENDING_VIEW, onEnding)
-    return () => { window.removeEventListener(REROLL, onReroll); window.removeEventListener(ENDING_VIEW, onEnding) }
+    return () => window.removeEventListener(REROLL, onReroll)
   }, [])
   useEffect(() => {
     if (refreshing) { hadRefresh.current = true; return }

@@ -29,7 +29,7 @@ export const PART_CAN = {
   // 대화
   card: [...BOX, 'pad', 'width', 'align'], narration: TEXT, dialogue: TEXT, name: [...TEXT, 'hide'], thought: [...TEXT, 'hide'], action: TEXT, user: [...BOX, ...TEXT, 'pad', 'width', 'align'], userAct: ['text', 'weight'],
   status: [...BOX, 'text', 'size', 'font', 'width', 'align', 'spot', 'hide'], statusTitle: ['bg', 'text', 'size', 'hide'], statusBar: ['bg', 'text', 'hide'], photo: ['border', 'radius', 'width', 'align'], turnBtn: [...BUTTON, 'align', 'hide'],
-  guide: [...BOX, 'text', 'size', 'font', 'pad', 'hide'], marker: ['text', 'size', 'font', 'hide'], contact: [...BOX, 'text'], ending: [...BOX, 'text', 'size', 'font'], endingBtn: ['bg', 'text', 'radius'], typing: ['bg', 'text', 'radius'], skip: ['bg', 'text', 'size', 'radius', 'align'], down: [...BUTTON, 'align', 'hide'], float: ['width', 'align'], effect: ['text', 'hide'],
+  guide: [...BOX, 'text', 'size', 'font', 'pad', 'hide'], marker: ['text', 'size', 'font', 'hide'], contact: [...BOX, 'text'], typing: ['bg', 'text', 'radius'], skip: ['bg', 'text', 'size', 'radius', 'align'], down: [...BUTTON, 'align', 'hide'], float: ['width', 'align'], effect: ['text', 'hide'],
   // 입력
   composer: [...BOX, 'text', 'font', 'size'], hint: ['text', 'weight', 'hide'], tools: BUTTON, narr: [...BUTTON, 'hide'], model: ['bg', 'text', 'border', 'radius'], slash: [...BUTTON, 'hide'], chip: ['bg', 'text', 'radius'], screens: ['bg', 'text', 'border', 'radius', 'hide'], suggestBtn: ['bg', 'text', 'border', 'radius', 'hide'], suggest: [...BOX, ...TEXT, 'pad', 'align'], send: BUTTON,
   // 창·안내

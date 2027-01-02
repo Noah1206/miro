@@ -150,7 +150,7 @@ export type CreateTab = 'profile' | 'personality' | 'commands' | 'lore' | 'relat
 
 /**
  * 11/21 사용자(베이비챗식 깊이): 탭 6개 — 필수 칸이 있는 프로필·시작이 앞. 상태창은 '설정'(lore) 탭에,
- * 명령어·먼저 연락하기·엔딩은 '고급' 탭에 함께 펼친다. 칸·저장값은 그대로, 묶음과 이름만 바꿨다.
+ * 명령어는 '고급' 탭에 함께 펼친다. 칸·저장값은 그대로, 묶음과 이름만 바꿨다.
  */
 export const TABS: Array<{ key: CreateTab; label: string }> = [
   { key: 'profile', label: msg('프로필') },
@@ -173,7 +173,7 @@ export const TABS: Array<{ key: CreateTab; label: string }> = [
  */
 export function CreateHeader({ tab, onTab, experienceType, canSubmit, canDraft, pending, buttons, closeHref, missingHint, onBlocked, onLeave, hidden = [] }: {
   tab: CreateTab
-  /** 11/20 화면에서 뺀 탭(세계관)과 고급 설정을 켜야 보이는 탭(엔딩). 패널은 DOM 에 남아 값을 보낸다. */
+  /** 11/20 화면에서 뺀 탭(세계관)과 고급 설정을 켜야 보이는 탭. 패널은 DOM 에 남아 값을 보낸다. */
   hidden?: CreateTab[]
   onTab: (t: CreateTab) => void
   experienceType: 'chat' | 'reality'
@@ -294,7 +294,7 @@ export function StepNav({ tab, onTab, hidden = [], tryChat, finish }: {
  */
 const SIDEBAR_HINT: Partial<Record<CreateTab, string>> = {
   profile: msg('이름·사진·캐릭터 설정'), intro: msg('인트로·시작 상황·페르소나'), lore: msg('세계관·설정집·상태창'),
-  situations: msg('상황 사진·BGM'), voice: msg('캐릭터마다 목소리 고르기'), archive: msg('세계관 자료·웹사이트'), screens: msg('배경·색·상태창'), settings: msg('태그·공개·기본값'), advanced: msg('명령어·엔딩'),
+  situations: msg('상황 사진·BGM'), voice: msg('캐릭터마다 목소리 고르기'), archive: msg('세계관 자료·웹사이트'), screens: msg('배경·색·상태창'), settings: msg('태그·공개·기본값'), advanced: msg('명령어'),
 }
 export function CreateSidebar({ tab, onTab, hidden = [] }: { tab: CreateTab; onTab: (t: CreateTab) => void; hidden?: CreateTab[] }) {
   const t = useT()
