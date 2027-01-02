@@ -3,10 +3,10 @@ import { useEffect } from 'react'
 import { useT } from '@/lib/i18n/client'
 import styles from './chat-side.module.css'
 
-/** 1/2 기본 폭을 252 → 288 로 넓혔다 — 예전에 끌어 둔 폭은 새 기본보다 넓을 때만 이어 쓴다. */
-const KEY = 'miro:side-w2', OLD_KEY = 'miro:side-w', WIDTH = 288
+/** 1/2 기본 폭을 252 → 360 으로 넓혔다 — 예전에 끌어 둔 폭은 새 기본보다 넓을 때만 이어 쓴다. */
+const KEY = 'miro:side-w3', OLD_KEY = 'miro:side-w', WIDTH = 360
 const MIN = 220
-const MAX = 420
+const MAX = 520
 const apply = (w: number) => {
   const v = Math.round(Math.min(MAX, Math.max(MIN, w)))
   document.documentElement.style.setProperty('--side-w', `${v}px`)
@@ -14,7 +14,7 @@ const apply = (w: number) => {
 }
 const save = (w: number) => { try { localStorage.setItem(KEY, String(w)) } catch { /* 저장소 막힘 — 이번 화면에만 */ } }
 
-/** 12/16 사용자: PC 사이드바 오른쪽 끝 — 올리면 선이 진해지고 가운데 <> 동그라미, 끌면 폭이 바뀐다(220~420, 이 기기에 기억). */
+/** 12/16 사용자: PC 사이드바 오른쪽 끝 — 올리면 선이 진해지고 가운데 <> 동그라미, 끌면 폭이 바뀐다(220~520, 이 기기에 기억). */
 export function SideResizer() {
   const t = useT()
   useEffect(() => { try { const old = Number(localStorage.getItem(OLD_KEY)), w = Number(localStorage.getItem(KEY)) || (old > WIDTH ? old : 0); if (w) apply(w) } catch { /* 기본 폭 */ } }, [])

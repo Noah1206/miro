@@ -619,11 +619,11 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
   .siteNav a:hover { color: var(--color-text-primary); }
 }
 /* 12/23 오른쪽 위 도구(알파·베타 잔액·19·프로필)가 방 머리의 음성 스위치를 덮던 것 — 도구가 대화 칸 위로 들어온 만큼만 머리 오른쪽을 비운다. 제목은 그 앞에서 말줄임.
-   --tools = 도구 폭 + 화면 끝 여백 + 여유(잔액 자릿수). 288px = 방 메뉴 폭, --room-w = 대화 칸 최대 폭(globals.css --chat-w). */
+   --tools = 도구 폭 + 화면 끝 여백 + 여유(잔액 자릿수). --room-side = 방 메뉴 폭(globals.css), --room-w = 대화 칸 최대 폭(globals.css --chat-w). */
 @media (min-width: 768px) {
   .main:has(> .siteHeader) { --tools: 544px; --room-w: 840px; }
   :global([data-chat-width='wide']) .main:has(> .siteHeader) { --room-w: 1120px; }
-  .main:has(> .siteHeader) > .header.header.header { padding-right: max(12px, calc(var(--tools) - max(24px, (100vw - 288px - var(--room-w)) / 2))); }
+  .main:has(> .siteHeader) > .header.header.header { padding-right: max(12px, calc(var(--tools) - max(24px, (100vw - var(--room-side) - var(--room-w)) / 2))); }
 }
 @media (min-width: 768px) and (max-width: 1023px) { .main:has(> .siteHeader) { --tools: 430px; } }
 /* 세로 태블릿은 잔액까지 두면 제목 자리가 없다 — 휴대폰 머리처럼 잔액을 뺀다. */
@@ -1159,8 +1159,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .roomBgSides { visibility: hidden; }
 @container room-bg (min-aspect-ratio: 1/1) { .roomBgAuto { object-fit: contain; } .roomBgSides { visibility: visible; } }
 .roomBgLayer > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-/* PC 왼쪽 메뉴(288px)만큼 비켜야 사진의 얼굴이 대화 칸 가운데에 온다. */
-@media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .roomBg { left: 288px; } }
+/* PC 왼쪽 메뉴(--room-side)만큼 비켜야 사진의 얼굴이 대화 칸 가운데에 온다. */
+@media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .roomBg { left: var(--room-side); } }
 .roomBgLayer { animation: roomBgIn 700ms ease-out both; }
 .roomBgDim { background: #000; }
 @keyframes roomBgIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1172,7 +1172,7 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 .main.main:has([data-room-bg]) .header.header.header::before { content: ''; position: fixed; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(64px + env(safe-area-inset-top, 0px)); z-index: -1; pointer-events: none; background: inherit; border-bottom: inherit; }
 /* 밀어 올리면(transform) 화면 폭에 맞춘 이 띠가 머리 폭으로 줄어 번쩍이므로 여기서는 흐려지기만 한다. */
 :global([data-header-hidden='true']) .main.main:has([data-room-bg]) .header.header.header { transform: none; }
-@media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .main.main:has([data-room-bg]) .header.header.header::before { left: 288px; } }
+@media (min-width: 768px) { :global(.app-shell:has([data-room-side])) .main.main:has([data-room-bg]) .header.header.header::before { left: var(--room-side); } }
 /* 입력창 뒤에 방 바탕색으로 깔리던 띠도 비운다 — 배경이 끝까지 보이게. */
 .main.main.main:has([data-room-bg]) .composer { background: transparent; }
 /* 밝은 사진 위에서도 쓰는 글이 보이게 입력창에 바탕을 깐다. */

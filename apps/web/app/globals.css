@@ -2,6 +2,11 @@
 /* 서체 CSS(Toss Product Sans · Pretendard)는 app/layout.tsx 의 <head> 에서 잇는다 — 여기 @import 로 두면
    이 파일을 받은 뒤에야 발견돼 첫 그리기가 한 왕복 늦어진다. */
 
+/* 1/2 사용자: PC 사이드바를 확실히 넓게 — 대화방 사이드바 폭(홈은 chat-side.module.css 의 --side-w, 같은 값). 접으면 72px. */
+:root { --room-side: 256px; }
+@media (min-width: 1024px) { :root { --room-side: 300px; } }
+@media (min-width: 1280px) { :root { --room-side: 360px; } }
+html[data-side-collapsed] { --room-side: 72px; }
 :root {
   color-scheme: dark;
 
