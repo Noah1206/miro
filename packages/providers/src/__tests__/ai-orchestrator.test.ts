@@ -267,6 +267,7 @@ describe('AIOrchestrator', () => {
       { ...common, id: 'claude-opus', provider: 'anthropic', providerModelId: 'claude-opus-5-5', inputCost: 4, outputCost: 20 },
     ])
     const run = async (failure: Error | string, pinned = 'g') => {
+      await vi.advanceTimersByTimeAsync(600_000)   // 앞 시나리오의 402 로 쉬는 시간(creditPause)을 넘긴다
       const calls: string[] = []
       const resolveModel = (m: { id: string }): AIProvider => { const p = m.id === pinned ? fake(m.id, [failure]) : fake(m.id, ['{"message":"claude"}']); return { ...p, generate: req => { calls.push(m.id); return p.generate(req) } } }
       const meter = new TurnMeter(0.005, 64000, 1000)   // Gemini 만 겨우 들어가는 한도 — 값 차이만큼 넓어져야 Claude 가 받는다
@@ -284,11 +285,12 @@ describe('AIOrchestrator', () => {
   // 1/2 사용자: 다른 Gemini 를 거치지 않고 바로 Claude 로, 급이 높은 Gemini 일수록 높은 Claude. 그 Claude 도 막히면 Sonnet.
   it('sends an outage straight to the Claude of the same grade, for chosen and unchosen models', async () => {
     vi.useFakeTimers()
-    await vi.advanceTimersByTimeAsync(700_000)
+    await vi.advanceTimersByTimeAsync(10_000_000)
     const m = (id: string, provider: string) => ({ id, provider, providerModelId: id, tier: 'standard', capabilities: ['dialogue'], maxContextTokens: 32000, maxOutputTokens: 1000, inputCost: 1, outputCost: 4 })
     const registry = new ModelRegistry([...['gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-argon', 'gemini-4-neon', 'gemini-3.8-flash'].map(id => m(id, 'gemini')),
       ...['claude-opus-5-6', 'claude-fable-5-2'].map(id => m(id, 'anthropic')), { ...m('claude-sonnet-5-5', 'anthropic'), fallback: true }])
     const calls = async (dialogueModelId?: string, down = /gemini/) => {
+      await vi.advanceTimersByTimeAsync(600_000)
       const seen: string[] = []
       const resolveModel = (d: { id: string }): AIProvider => { const p = fake(d.id, [down.test(d.id) ? new Error('provider_http_402') : '{"message":"ok"}']); return { ...p, generate: req => { seen.push(d.id); return p.generate(req) } } }
       const pending = new AIOrchestrator({ chain: [fake('g', [])], registry, resolveModel, context: { dialogueModelId } }).generateStructured({ task: 'dialogue', schema: Schema, system: '', prompt: 'x' })
@@ -302,6 +304,29 @@ describe('AIOrchestrator', () => {
     expect(await calls('gemini-4-argon')).toEqual(['gemini-4-argon', 'claude-opus-5-6'])
     expect(await calls('gemini-4-neon')).toEqual(['gemini-4-neon', 'claude-fable-5-2'])
     expect(await calls('gemini-4-neon', /gemini|fable/)).toEqual(['gemini-4-neon', 'claude-fable-5-2', 'claude-sonnet-5-5'])
+  })
+
+  it('skips a provider without credit until the pause ends, then returns to it', async () => {
+    vi.useFakeTimers()
+    await vi.advanceTimersByTimeAsync(20_000_000)
+    const m = (id: string, provider: string) => ({ id, provider, providerModelId: id, tier: 'standard', capabilities: ['dialogue'], maxContextTokens: 32000, maxOutputTokens: 1000, inputCost: 1, outputCost: 4 })
+    const registry = new ModelRegistry([m('gemini-3.8-flash', 'gemini'), m('gemini-4-carbon', 'gemini'), m('claude-opus-5-6', 'anthropic'), { ...m('claude-sonnet-5-5', 'anthropic'), fallback: true }])
+    let credit = false
+    const turn = async (dialogueModelId: string) => {
+      const seen: string[] = []
+      const resolveModel = (d: { id: string }): AIProvider => { const p = fake(d.id, [/gemini/.test(d.id) && !credit ? new Error('provider_http_402') : '{"message":"ok"}']); return { ...p, generate: req => { seen.push(d.id); return p.generate(req) } } }
+      const pending = new AIOrchestrator({ chain: [fake('g', [])], registry, resolveModel, context: { dialogueModelId } }).generateStructured({ task: 'dialogue', schema: Schema, system: '', prompt: 'x' })
+      await vi.runAllTimersAsync()
+      await expect(pending).resolves.toEqual({ message: 'ok' })
+      return seen
+    }
+    expect(await turn('gemini-3.8-flash')).toEqual(['gemini-3.8-flash', 'claude-sonnet-5-5'])
+    expect(await turn('gemini-3.8-flash')).toEqual(['claude-sonnet-5-5'])
+    expect(await turn('gemini-4-carbon')).toEqual(['claude-opus-5-6'])   // 잔액은 공급자의 모든 모델이 같이 쓴다
+    credit = true
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(await turn('gemini-4-carbon')).toEqual(['gemini-4-carbon'])
+    expect(await turn('gemini-3.8-flash')).toEqual(['gemini-3.8-flash'])
   })
 
   it('adds the GPT backup only when its key exists, and drops task names that no longer exist', () => {

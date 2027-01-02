@@ -27,7 +27,10 @@ export async function collectOpsAlerts(now = new Date()): Promise<OpsAlert[]> {
     total: sql<number>`count(*) filter (where ${aiUsage.ok} or coalesce(${aiUsage.error}, '') not like 'content_blocked%')::int`,
     failed: sql<number>`count(*) filter (where not ${aiUsage.ok} and coalesce(${aiUsage.error}, '') not like 'content_blocked%')::int`,
     lastError: sql<string | null>`(array_agg(${aiUsage.error} order by ${aiUsage.createdAt} desc) filter (where not ${aiUsage.ok} and ${aiUsage.error} is not null and ${aiUsage.error} not like 'content_blocked%'))[1]`,
+    credit: sql<string | null>`string_agg(distinct ${aiUsage.provider}, ', ') filter (where ${aiUsage.error} = 'provider_http_402')`,
   }).from(aiUsage).where(and(gte(aiUsage.createdAt, quarter), ne(aiUsage.status, 'reserved')))
+  // 1/2 잔액이 없는 공급자는 10분에 한 번만 불러(orchestrator creditPause) 아래 실패 비율로는 드러나지 않는다 — 한 건만 있어도 따로 알린다.
+  if (ai?.credit) out.push({ key: 'ai_credit', title: 'AI 잔액 부족', detail: `${ai.credit} 호출이 잔액 부족(402)으로 거절됐어요. 예비 모델이 대신 답하는 동안 원가가 더 들 수 있어요. 충전하면 10분 안에 저절로 돌아와요.` })
   if (ai && ai.total >= 3 && ai.failed * 2 >= ai.total) {
     out.push({ key: 'ai_failures', title: 'AI 제공자 장애 의심', detail: `최근 15분 호출 ${ai.total}건 중 ${ai.failed}건 실패. 마지막 오류: ${(ai.lastError ?? '').slice(0, 120) || '기록 없음'}` })
   }

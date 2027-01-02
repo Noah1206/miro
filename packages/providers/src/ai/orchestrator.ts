@@ -56,6 +56,12 @@ function quotaStrike(key: string): void {
   if (b.strikes >= QUOTA_STRIKES) b.until = Date.now() + Math.min(QUOTA_MAX_MS, QUOTA_BASE_MS * 2 ** (b.strikes - QUOTA_STRIKES))
   quotaBreaker.set(key, b)
 }
+/**
+ * 1/2 사용자: 잔액이 없는 동안 매번 Gemini 를 먼저 불러 보지 말고 바로 Claude 가 답하게. 선불 잔액은 공급자의 모든 모델이 같이 쓰므로 공급자 단위로 쉰다.
+ * 10분마다 한 번은 불러 보므로 충전하면 저절로 돌아온다. 다음 후보가 없으면 쉬지 않고 부른다.
+ */
+const CREDIT_PAUSE_MS = 600_000
+const creditPause = new Map<string, number>()
 export type OrchestratorOptions = {
   chain: AIProvider[]; registry?: ModelRegistry; resolveModel?: (m: ModelDefinition) => AIProvider
   timeoutMs?: number; maxRetries?: number; rateLimitBackoffMs?: number; onUsage?: (r: AIUsageRecord) => void | Promise<void>
@@ -225,6 +231,7 @@ export class AIOrchestrator implements LLMProvider {
       const quotaKey = `${providerKey}/${model.providerModelId}`
       // 한도 소진으로 쉬는 모델은 부르지 않고 다음 후보로(기록도 남기지 않는다).
       if (Date.now() < (quotaBreaker.get(quotaKey)?.until ?? 0)) { last = 'provider_overloaded'; continue }
+      if (selections[index + 1] && Date.now() < (creditPause.get(providerKey) ?? 0)) { last = 'provider_http_402'; continue }
       let transientLeft = TRANSIENT_RETRIES, transientFailures = 0
       for (let retry = 0; retry <= Math.min(this.maxRetries, overrideRetries ?? this.maxRetries); retry++) {
         if (transientFailures > 0 && TRANSIENT.test(last)) {
@@ -386,6 +393,7 @@ export class AIOrchestrator implements LLMProvider {
           // Never log provider response bodies, keys, prompts or private reasoning. 거절 사유(refusal·content_filter 등)는 모델이 붙인 분류라 안전하다.
           const message = e instanceof Error ? e.message : ''
           last = e instanceof AIContentBlockedError ? e.message : req.signal?.aborted ? 'cancelled' : leaseLost ? 'lease_lost' : holdExpired ? 'lease_hold_expired' : controller.signal.aborted ? `timeout ${timeoutMs}ms` : result?.truncated && message.startsWith('invalid_schema') ? 'max_tokens' : message.startsWith('invalid_schema') || message === 'empty_output' || /^provider_http_[45]\d\d$/.test(message) ? message : 'provider_error'
+          if (last === 'provider_http_402') creditPause.set(providerKey, Date.now() + CREDIT_PAUSE_MS)
           if (last === 'provider_http_429') { rateLimitProvider(providerKey, this.rateLimitBackoffMs); quotaStrike(quotaKey) }
         } finally { clearTimeout(timer); if (cancel) req.signal?.removeEventListener('abort', cancel) }
         const input = result?.inputTokens ?? null, out = result?.outputTokens ?? null
@@ -401,7 +409,7 @@ export class AIOrchestrator implements LLMProvider {
         if (result?.blocked) throw new AIContentBlockedError(result.blockReason)
         if (last === 'cancelled' || last === 'lease_lost' || last === 'lease_hold_expired') throw new AIUnavailableError(attempts, last)
         if (ok) {
-          quotaBreaker.delete(quotaKey)
+          quotaBreaker.delete(quotaKey); creditPause.delete(providerKey)
           this.info.mode = provider.info.mode
           this.lastModelId = model.id; this.lastPromptVersion = req.promptVersion ?? `${req.task}:v1`; this.lastFallbackUsed = index > 0
           return output as T
