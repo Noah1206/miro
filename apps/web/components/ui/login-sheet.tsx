@@ -28,12 +28,12 @@ export function LoginButton({ next, ...rest }: Omit<React.ComponentProps<typeof 
   return <Button type="button" onClick={() => ask(next)} {...rest} />
 }
 
-/** 1/1 사용자: 로그인 전 PC 사이드바 — 시트를 열지 않고 바로 누르는 소셜 로그인 바를 세로로. 로그인 뒤 보던 화면으로. */
+/** 로그인 전 PC 사이드바 카드의 동그란 버튼 둘(카카오·구글) — 시트를 열지 않고 바로 로그인하고, 보던 화면으로 돌아온다. 나머지 방법은 카드의 '다른 방법으로 시작하기'가 여는 시트에. */
 export function SideLogin({ className }: { className?: string }) {
   const providers = useContext(ProvidersCtx)
   const pathname = usePathname()
   const query = useSearchParams().toString()
-  return <div className={className}>{kakaoFirst(providers).map(p => <SocialButton key={p.id} {...p} next={pathname + (query && `?${query}`)} surface="side" />)}</div>
+  return <div className={className}>{kakaoFirst(providers).slice(0, 2).map(p => <SocialButton key={p.id} {...p} next={pathname + (query && `?${query}`)} surface="side" />)}</div>
 }
 
 /** 카드·배너 전체를 덮는 투명한 버튼 — 누르면 로그인 시트(2026-09-30: 로그인 전 가입 선물 배너). 위치·모양은 className 이 정한다. */

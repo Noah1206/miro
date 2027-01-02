@@ -3,7 +3,8 @@ import { useEffect } from 'react'
 import { useT } from '@/lib/i18n/client'
 import styles from './chat-side.module.css'
 
-const KEY = 'miro:side-w'
+/** 1/2 기본 폭을 252 → 288 로 넓혔다 — 예전에 끌어 둔 폭은 새 기본보다 넓을 때만 이어 쓴다. */
+const KEY = 'miro:side-w2', OLD_KEY = 'miro:side-w', WIDTH = 288
 const MIN = 220
 const MAX = 420
 const apply = (w: number) => {
@@ -16,7 +17,7 @@ const save = (w: number) => { try { localStorage.setItem(KEY, String(w)) } catch
 /** 12/16 사용자: PC 사이드바 오른쪽 끝 — 올리면 선이 진해지고 가운데 <> 동그라미, 끌면 폭이 바뀐다(220~420, 이 기기에 기억). */
 export function SideResizer() {
   const t = useT()
-  useEffect(() => { try { const w = Number(localStorage.getItem(KEY)); if (w) apply(w) } catch { /* 기본 폭 */ } }, [])
+  useEffect(() => { try { const old = Number(localStorage.getItem(OLD_KEY)), w = Number(localStorage.getItem(KEY)) || (old > WIDTH ? old : 0); if (w) apply(w) } catch { /* 기본 폭 */ } }, [])
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault()
     const el = e.currentTarget
@@ -35,7 +36,7 @@ export function SideResizer() {
   const key = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
-    const now = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side-w')) || 252
+    const now = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side-w')) || WIDTH
     save(apply(now + (e.key === 'ArrowRight' ? 16 : -16)))
   }
   return <div className={styles.resizer} role="separator" aria-orientation="vertical" aria-label={t('사이드바 폭 조절')} tabIndex={0} onPointerDown={down} onKeyDown={key}>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { listSessions } from '@/lib/ops/archive'
 import { LogoMark, TransitionLink } from '@/components/ui'
-import { SideLogin } from '@/components/ui/login-sheet'
+import { LoginButton, SideLogin } from '@/components/ui/login-sheet'
 import { NAV_ITEMS } from '@/components/ui/nav-items'
 import { getT } from '@/lib/i18n/server'
 import { ChatSideTop } from './chat-side-top'
@@ -18,7 +18,7 @@ import styles from './chat-side.module.css'
 /**
  * 12/8 사용자: PC 왼쪽 사이드바 — 홈은 채팅 목록만(크랙식), 대화방은 위에 방 메뉴(children)를 두고 아래 채팅 목록(에덴식).
  * 휴대폰(768px 아래)에선 CSS 로 숨긴다.
- * 12/28 사용자: 로그인 전에도 나온다(userId 없이) — 1/1 사용자: 로고와 소셜 로그인 바만.
+ * 12/28 사용자: 로그인 전에도 나온다(userId 없이) — 1/2 사용자: 로고와, 맨 아래 로그인 카드만(1/1 의 긴 로그인 바 세 개를 대신한다).
  */
 export async function ChatSide({ userId, current, children, list: wantList = true, active = '/' }: { userId?: string; current?: string; children?: ReactNode; /** 12/8 사용자: 대화방 사이드바엔 채팅 목록 없이 메뉴만. */ list?: boolean; /** 12/16 주요 메뉴에서 진하게 보일 칸(홈·탐색). */ active?: string }) {
   const list = wantList && !!userId
@@ -32,8 +32,12 @@ export async function ChatSide({ userId, current, children, list: wantList = tru
       {!children && <div className={styles.top}><TransitionLink href="/" className={styles.brand} aria-label={t('홈')}><LogoMark size={22} /><span>MIRO</span></TransitionLink></div>}
       {/* 12/16 사용자: 홈 사이드바엔 채팅 목록 위에 주요 메뉴(만들기 버튼, 홈·탐색·내 프로필·토큰 충전하기)도 — 넉넉한 여백의 큰 줄로. 위 헤더 메뉴는 그대로 둔다. */}
       {!children && <nav aria-label={t('주요')} className={styles.mainNav} data-side-nav>
-        {/* 1/1 사용자: 로그인 전에는 메뉴(만들기·홈·탐색·내 프로필·토큰 충전하기) 없이 소셜 로그인 바만. */}
-        {!userId ? <SideLogin className={styles.sideLogin} /> : <>
+        {/* 1/1 사용자: 로그인 전에는 메뉴(만들기·홈·탐색·내 프로필·토큰 충전하기) 없이 로그인만. */}
+        {!userId ? <div className={styles.loginCard}>
+          <p>{t('지금 로그인하고\n캐릭터와 대화를 시작해 보세요')}</p>
+          <SideLogin className={styles.sideLogin} />
+          <LoginButton style={{ width: '100%', minHeight: 44, background: 'var(--color-surface-3)', fontSize: 15 }}>{t('다른 방법으로 시작하기')}</LoginButton>
+        </div> : <>
         {/* 12/23 사용자: 만들기는 홈 위, 메뉴 맨 위로 — 진한 보라 바탕, 로고를 닮은 흰 네 잎 안의 보라 +(옅은 바탕은 사용자가 바꾸라고 함). */}
         {make && <TransitionLink href={make.href} className={styles.makeButton} aria-current={make.href === active ? 'page' : undefined}>
           <svg aria-hidden width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6a5.6 5.6 0 0 1 8.4 8.4 5.6 5.6 0 0 1-8.4 8.4A5.6 5.6 0 0 1 3.6 12 5.6 5.6 0 0 1 12 3.6Z" /><path d="M12 8.4v7.2M8.4 12h7.2" stroke="var(--color-lavender-600)" strokeWidth="2" strokeLinecap="round" /></svg>

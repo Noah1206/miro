@@ -20,9 +20,13 @@
 .google, .kakao, .twitter { color: #ffffff; background: #1a1a1a; border-color: #3e3e3e; }
 .kakao { background: #212121; border-color: #3D3D3D; }
 .button.sheet { background: var(--color-surface-2); border-color: var(--color-border); }
-/* 1/1 PC 사이드바(폭 220px 부터)의 로그인 바 — 좁아서 글자·여백을 줄이고, 아이콘 자리를 24px 로 맞춰 세로줄을 세운다. */
-.button.side { justify-content: flex-start; min-height: 44px; padding: 7px 12px; background: transparent; /* 1/1 사용자: 사이드바 바탕색 그대로 */ font-size: 14px; }
-.button.side .icon { flex-basis: 24px; width: 24px; height: 24px; }
+/* 1/2 PC 사이드바 로그인 카드의 동그란 버튼 — 글자는 화면 낭독용으로만 남긴다. */
+.button.side { position: relative; flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--color-surface-3); }
+.button.side.kakao { background: #FEE500; }
+.button.side .icon { flex-basis: 20px; width: 20px; height: 20px; }
+.button.side.kakao .icon { flex-basis: 34px; width: 34px; height: 34px; }
+.button.side .icon svg { width: 100%; height: 100%; }
+.button.side > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 18px; width: 18px; height: 18px; }
 .kakao .icon { flex-basis: 24px; width: 24px; height: 24px; }
 .button:focus-visible { outline: 2px solid var(--color-accent-bright); outline-offset: 4px; }
@@ -31,6 +35,8 @@
   .google:hover, .kakao:hover, .twitter:hover { background: #222222; border-color: #646464; }
   .kakao:hover { background: #292929; border-color: #555; }
   .button.sheet:hover { background: var(--color-surface-2); border-color: #646464; }
+  .button.side:hover { background: var(--color-surface-3); filter: brightness(1.12); }
+  .button.side.kakao:hover { background: #FEE500; filter: brightness(.94); }
 }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } .button:active { transform: none; } }
 
