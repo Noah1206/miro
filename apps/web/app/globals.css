@@ -4,8 +4,8 @@
 
 /* 1/2 사용자: PC 사이드바를 확실히 넓게 — 대화방 사이드바 폭(홈은 chat-side.module.css 의 --side-w, 같은 값). 접으면 72px. */
 :root { --room-side: 256px; }
-@media (min-width: 1024px) { :root { --room-side: 300px; } }
-@media (min-width: 1280px) { :root { --room-side: 360px; } }
+@media (min-width: 1024px) { :root { --room-side: 276px; } }
+@media (min-width: 1280px) { :root { --room-side: 324px; } }
 html[data-side-collapsed] { --room-side: 72px; }
 :root {
   color-scheme: dark;

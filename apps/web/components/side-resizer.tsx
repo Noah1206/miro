@@ -3,8 +3,8 @@ import { useEffect } from 'react'
 import { useT } from '@/lib/i18n/client'
 import styles from './chat-side.module.css'
 
-/** 1/2 기본 폭을 252 → 360 으로 넓혔다 — 예전에 끌어 둔 폭은 새 기본보다 넓을 때만 이어 쓴다. */
-const KEY = 'miro:side-w3', OLD_KEY = 'miro:side-w', WIDTH = 360
+/** 1/2 기본 폭을 252 → 324 로 넓혔다 — 예전에 끌어 둔 폭은 새 기본보다 넓을 때만 이어 쓴다. */
+const KEY = 'miro:side-w3', OLD_KEY = 'miro:side-w', WIDTH = 324
 const MIN = 220
 const MAX = 520
 const apply = (w: number) => {
