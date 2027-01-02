@@ -1,9 +1,12 @@
 'use client'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import type { PhotoPlace } from '@miro/domain'
 import { Button, Switch } from '@/components/ui'
 import { msg } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/client'
-import { Segmented, StepSlider } from '@/app/(main)/create/settings-controls'
+import { StepSlider } from '@/app/(main)/create/settings-controls'
+import { PhotoPlaceCards } from './photo-place'
+import { useUiRoom } from './ui-inline'
 
 /**
  * 11/24 사용자: 화면 설정 — 글자 크기·글씨체·사진 크기·대화창 넓이. 보기 설정일 뿐이라 이 기기에만 저장한다(출력량·전개 설정과 같은 방식).
@@ -52,6 +55,10 @@ export function DisplayPanel({ onClose }: { onClose: () => void }) {
   const [saved, save] = useChatDisplay()
   const [pick, setPick] = useState(saved)
   useEffect(() => { setPick(saved) }, [saved])
+  const { setup } = useUiRoom(), work = setup?.looks.find(l => l.when === 'base')?.style.bg?.photos ?? 'inline'
+  const [phone, setPhone] = useState(true)
+  useEffect(() => { const wide = window.matchMedia('(min-width: 1100px)'), on = () => setPhone(!wide.matches); on(); wide.addEventListener('change', on); return () => wide.removeEventListener('change', on) }, [])
+  const shownPlace = (p: PhotoPlace): PhotoPlace => (phone && p !== 'inline' && p !== 'jsx' ? 'back' : p)
   return (
     <div className="stack" style={{ gap: 12, padding: '4px 0 var(--space-5)' }}>
       <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{t('대화 화면을 보기 편하게 맞춰요. 이 기기에만 저장돼요.')}</p>
@@ -64,8 +71,8 @@ export function DisplayPanel({ onClose }: { onClose: () => void }) {
       <strong style={{ fontSize: 15, fontWeight: 700, marginTop: 8 }}>{t('사진 크기')}</strong>
       <StepSlider label={t('사진 크기')} value={pick.photo} onChange={v => setPick({ ...pick, photo: v as ChatDisplay['photo'] })} steps={PHOTO_STEPS.map(o => ({ value: o.value, label: t(o.label) }))} />
       <strong style={{ fontSize: 15, fontWeight: 700, marginTop: 8 }}>{t('사진 자리')}</strong>
-      <Segmented value={pick.place} onChange={place => setPick({ ...pick, place })} options={[{ value: '', label: t('작품대로') }, { value: 'inline', label: t('글 사이') }, { value: 'back', label: t('배경') }, { value: 'side', label: t('크게 따로') }]} />
-      <p className="t-caption" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>{{ '': t('이 작품을 만든 사람이 정한 대로 보여요.'), inline: t('장면 사진이 글 사이에 나와요.'), back: t('장면 사진이 대화 뒤 배경으로 깔려요.'), side: t('컴퓨터는 왼쪽에 사진, 오른쪽에 대화. 휴대폰은 위에 사진, 아래에 대화가 나와요.') }[pick.place]}</p>
+      {/* 1/2 사용자: 말만으로는 알 수 없다 — 실제 채팅 모양의 그림으로 고른다. 작품이 정한 자리는 '작품 기본'으로 표시하고, 그것을 고르면 작품을 따른다. 휴대폰에서는 배경과 크게 따로가 같은 모양이라 하나만 보인다. */}
+      <PhotoPlaceCards value={shownPlace(pick.place || work)} recommended={shownPlace(work)} phone={phone} places={phone ? ['inline', 'back'] : work === 'both' ? ['inline', 'back', 'both', 'side'] : ['inline', 'back', 'side']} onChange={p => setPick({ ...pick, place: p === shownPlace(work) || p === 'both' ? '' : p })} />
       <Switch name="wide" label={t('대화창 넓게')} hint={t('컴퓨터 화면에서만 달라져요.')} checked={pick.wide} onChange={v => setPick({ ...pick, wide: v })} />
       <Button variant="primary" full onClick={() => { save(pick); onClose() }}>{t('적용')}</Button>
     </div>

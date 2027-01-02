@@ -15,14 +15,13 @@ import { SuggestList } from '../chat/[sessionId]/suggest-replies'
 import chat from '../chat/[sessionId]/chat.module.css'
 import { partAt, partBox } from '../chat/[sessionId]/room-css'
 import { photoPlace, RoomBackdrop, RoomFloats } from '../chat/[sessionId]/room-scene'
-import { chosen, field, groupOf, note, pill, type CondSource, type Part } from './room-look-editor'
+import { field, groupOf, pill, type CondSource, type Part } from './room-look-editor'
 import { sampleCalls, SAMPLE_SCENES, sceneAt } from './room-sample'
 import { SelectField } from './settings-controls'
 
-/** 올린 상황 사진이 없을 때 보여 줄 그림 — 예시 장면마다 한 장. */
-const SAMPLES = ['#8a7a6a,#3f342c', '#b56a5c,#4a1f1c', '#3b4a6b,#141b2d', '#f0cf9a,#8a5a34'].map(c => { const [a, b] = c.split(','); return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${a}"/><circle cx="150" cy="130" r="58" fill="${b}"/><path d="M40 400c0-110 50-180 110-180s110 70 110 180z" fill="${b}"/></svg>`)}` })
+const SAMPLES = SAMPLE_SCENES.map(x => x.photo)
 /** '사진·음악' 탭에 지금 올라 있는 상황 사진(저장 전이라도) — 일반 사진부터. */
-function uploadedPhotos(): string[] {
+export function uploadedPhotos(): string[] {
   try {
     const all = JSON.parse(document.querySelector<HTMLInputElement>('.create-page input[name="situationImages"]')?.value || '[]') as Array<{ image?: string; adult?: boolean }>
     return [...all.filter(x => !x.adult), ...all.filter(x => x.adult)].flatMap(x => (x.image ? [x.image] : [])).slice(0, 12)
@@ -89,7 +88,7 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
   const scene = testing ? resolveRoom(setup.screens, setup.looks, moments(), saved)
     : { style: mergeStyles([looks[0]!.style, ...(at > 0 && looks[at] ? [looks[at]!.style] : [])]), background: screen?.place === 'background' ? { tag: screen.tag, props: {} } : null, tail: [], floats: screen?.place === 'float' ? [{ tag: screen.tag, props: {} }] : [], values: {} as RoomState['values'] }
   const state: RoomState = { ...scene, photo, photos: [photo] }, place = photoPlace(state.style, setup.usesPhoto)
-  const inReply = (i: number): RoomCall[] => !testing && !part ? (i === 0 && screen?.place === 'reply' ? [{ tag: screen.tag, props: {} }] : []) : !testing && i ? [] : calls[i]!.filter(c => c.tag !== LOOK_TAG && placeOf(c.tag) === 'reply')
+  const inReply = (i: number): RoomCall[] => { const list = !testing && i ? [] : calls[i]!.filter(c => c.tag !== LOOK_TAG && placeOf(c.tag) === 'reply'); return !testing && i === 0 && screen?.place === 'reply' && !list.some(c => c.tag === screen.tag) ? [...list, { tag: screen.tag, props: {} }] : list }
   const nowAi = calls.at(-1)!.find(c => c.tag === LOOK_TAG)?.props.name
 
   // ── 시험: 보내면 다음 장면 ──
@@ -124,23 +123,29 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
     for (const el of Array.from(s.children)) grow.observe(el)
     return () => { clearTimeout(off); grow.disconnect() }
   }, [testing, test.turns.length, pending, suggest])
-  // 고치는 요소가 미리보기 밖으로 밀려나 있으면 보이게 한다.
+  // 고치는 요소가 미리보기 밖으로 밀려나 있으면 보이게 한다. 화면(iframe)이 그려지며 자리가 밀리므로 조금 뒤에 한 번 더.
   useEffect(() => {
-    const scroller = end.current?.parentElement, el = !testing && part && part !== 'bg' ? root.current?.querySelector<HTMLElement>(partBox(part)) : null
-    if (!scroller || !el || !scroller.contains(el)) return
-    const a = scroller.getBoundingClientRect(), b = el.getBoundingClientRect()
-    if (b.top < a.top + 64 || b.bottom > a.bottom - 120) scroller.scrollTop += b.top - a.top - 90
-  }, [part, testing])
+    if (testing) return
+    const find = () => {
+      const scroller = end.current?.parentElement, el = part && part !== 'bg' ? root.current?.querySelector<HTMLElement>(partBox(part)) : screen?.place === 'reply' ? root.current?.querySelector<HTMLElement>(`[data-ui-screen="${screen.tag}"]`) : null
+      if (!scroller || !el || !scroller.contains(el)) return
+      const a = scroller.getBoundingClientRect(), b = el.getBoundingClientRect()
+      if (b.top < a.top + 64 || b.bottom > a.bottom - 120) scroller.scrollTop += b.top - a.top - 90
+    }
+    find()
+    const later = setTimeout(find, 800)
+    return () => clearTimeout(later)
+  }, [part, testing, screen?.tag, screen?.place, kit])
   const outline = useMemo(() => (part && part !== 'bg' && !testing ? `${partBox(part).split(',').map(x => `[data-room-preview] ${x}`).join(',')}{outline:2px dashed var(--color-accent)!important;outline-offset:2px}` : ''), [part, testing])
   // 대화를 가리는 요소(떠 있는 창·알림·효과…)는 골랐을 때, 그리고 같은 묶음을 고치는 동안 이미 꾸민 것만 나타난다.
-  const wide = !testing && (part === 'side' || part === 'wallet'), group = part ? groupOf(part) : 'bg'
-  const show = (p: RoomPart) => !testing && (part === p || p !== 'effect' && groupOf(p) === group && !!state.style.parts?.[p])
+  const wide = !testing && (part === 'side' || part === 'wallet'), group = part ? groupOf(part) : null
+  const show = (p: RoomPart) => !testing && (part === p || p !== 'effect' && !!group && groupOf(p) === group && !!state.style.parts?.[p])
   const withComposer = testing || !compact || group === 'type' || part === 'bg' || wide
   const zoom = wide ? .42 : place === 'side' && !compact ? .6 : compact ? .8 : 1
   const line = { display: 'grid', gap: 4, minWidth: 0, fontSize: 13, color: 'var(--color-text-secondary)' } as const
   // 시험 칸이 늘어난 만큼 미리보기를 줄여 둘 다 한 화면에 보이게. 좁은 창에서는 줄이지 않고, 붙어 있던 것을 풀어 아래로 내려 보게 한다(globals.css).
   const rows = testing ? Math.ceil((vars.length + keys.length + Number(hasTurn) + Number(aiLooks.length > 0)) / 2) : 0
-  const tall = !testing ? height : compact ? 'min(64dvh, 560px)' : `max(220px, calc(${height} - ${rows * 76 + 30}px))`
+  const tall = !testing ? height : compact ? 'min(60dvh, 540px)' : `max(220px, calc(${height} - ${rows * 86}px))`
   const bubble = (text: string) => <div className={chat.messageLine} data-message-role="user"><div className={chat.userRow}><p className={chat.userBubble}><Emphasis text={text} /></p></div></div>
   const reply = (x: Turn, i: number) => {
     const s = SAMPLE_SCENES[x.scene]!, last = i === turns.length - 1, big = testing || show('photo')
@@ -162,6 +167,11 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
   }
   const from = Math.max(0, turns.length - KEEP)
   return <div className="stack" data-room-testing={testing || undefined} style={{ gap: 12 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+      {testing ? <button type="button" disabled={pending !== null} onClick={() => send('')} style={pill}>{t('다음 장면')}</button>
+        : place !== 'inline' && <button type="button" onClick={() => setShot(n => n + 1)} style={pill}>{t('다음 사진')}</button>}
+      <button type="button" aria-pressed={testing} onClick={testing ? stop : begin} style={pill}>{testing ? t('끝내기') : t('대화해 보며 시험')}</button>
+    </div>
     <div ref={root} data-room-preview data-chat-theme="miro" aria-label={t('대화방 미리보기')} role="group" style={{ position: 'relative', height: tall, overflow: 'hidden', contain: 'layout paint', borderRadius: 10, border: '1px solid var(--color-border)', ['--composer-h' as string]: withComposer ? '118px' : '0px', ['--room-h' as string]: `calc((${tall}) / ${zoom})` }}
       onClickCapture={e => { const el = e.target as Element; if (testing) { if (el.closest('a')) e.preventDefault(); return } if (el.closest('[data-ui-screen]')) return; e.preventDefault(); e.stopPropagation(); onPart(partAt(el)) }}>
       {outline && <style dangerouslySetInnerHTML={{ __html: outline }} />}
@@ -188,7 +198,6 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
               {turns.map((x, i) => (i < from ? null : reply(x, i)))}
               {pending !== null && bubble(pending)}
               {!testing && <div className={chat.messageLine}><div data-reality-message style={{ paddingLeft: 12, borderLeft: '2px solid var(--color-accent)' }}><p className={chat.flowText} style={{ margin: 0 }}>{t('자요? 창밖에 눈이 와요.')}</p></div></div>}
-              {(!testing || pending === null && turns.at(-1)!.scene === SAMPLE_SCENES.length - 1) && <aside className={chat.endingCard}><div className={chat.endingInfo}><strong>{t('엔딩 조건 달성')}</strong><p>{t('이 결말로 맺거나, 이어서 할 수 있어요.')}</p></div><div style={{ display: 'flex', gap: 6, flex: 'none' }}><button type="button" className={chat.endingSkip} onClick={() => send('')}>{t('이어서 하기')}</button><button type="button" className={chat.endingView} onClick={() => toast(t('실제 대화에서는 엔딩이 열려요.'))}>{t('엔딩 보기')}</button></div></aside>}
             </div>
             {(show('typing') || pending !== null) && <div style={{ marginTop: 16 }}><span className={chat.typingBubble} style={{ display: 'inline-flex' }}><span className={chat.typingDots}><i /><i /><i /></span></span></div>}
             {(show('suggest') || testing && suggest) && <SuggestList state={[parts(scripted(turns.length)), { say: t('정말 기다렸어?'), act: '' }, { say: '', act: t('말없이 손을 내민다') }]} onPick={(text, now) => { if (now) send(text); else { setDraft(text); setSuggest(false) } }} onClose={() => setSuggest(false)} />}
@@ -215,20 +224,12 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
         </div>
       </UiRoomPreview>
     </div>
-    <div className="stack" style={{ gap: 8 }}>
-      <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 8 }}>
-        {testing ? <button type="button" disabled={pending !== null} onClick={() => send('')} style={pill}>{t('다음 장면')}</button>
-          : (place !== 'inline' || setup.usesPhoto) && <button type="button" onClick={() => setShot(n => n + 1)} style={pill}>{t('다음 장면 사진')}</button>}
-        <button type="button" aria-pressed={testing} onClick={testing ? stop : begin} style={chosen(testing)}>{testing ? t('시험 끝내기') : t('디자인 시험해 보기')}</button>
-      </div>
-      {testing && <p style={note}>{t('미리 넣어 둔 대화로 이어져요. AI를 부르지 않아 알파가 들지 않아요.')}</p>}
       {testing && rows > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
         {vars.map(([k, c]) => <label key={k} style={line}><span style={{ overflowWrap: 'anywhere' }}>{c.tag} · {c.prop}</span><input value={test.values[k] ?? shown(state.values[c.tag]?.[c.prop] ?? defOf(c.tag, c.prop))} onChange={e => edit({ values: { ...test.values, [k]: e.target.value } })} style={field} /></label>)}
         {keys.map(k => <label key={k} style={line}><span style={{ overflowWrap: 'anywhere' }}>{t('저장한 값 {key}', { key: k })}</span><input value={saved[k] === undefined ? '' : shown(saved[k])} onChange={e => setSaved(cur => withValue(cur, k, e.target.value === '' ? null : typed(e.target.value)))} style={field} /></label>)}
         {hasTurn && <label style={line}><span>{t('대화 횟수')}</span><input type="number" min={turns.length - 1} max={9999} value={turns.length - 1 + test.more} onChange={e => edit({ more: Math.max(0, Math.min(9999, Number(e.target.value) || 0) - turns.length + 1) })} style={field} /></label>}
         {aiLooks.length > 0 && <label style={line}><span>{t('AI가 고른 모습')}</span><SelectField name="" value={typeof nowAi === 'string' && nowAi !== LOOK_RESET ? nowAi : ''} onChange={ai => edit({ ai })} options={[{ value: '', label: t('기본') }, ...aiLooks.map(l => ({ value: l, label: l }))]} /></label>}
       </div>}
-    </div>
   </div>
 }
 const walletStyle = { height: 36, padding: '0 14px', border: 0, borderRadius: 999, background: 'var(--color-surface-2)', color: 'var(--color-text-primary)', font: 'inherit', fontSize: 15 } as const

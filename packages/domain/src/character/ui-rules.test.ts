@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LOCKED_PARTS, mergeStyles, normalizeConds, normalizeLook, PART_CAN, resolveRoom, ROOM_PARTS, type RoomLook, type RoomMoment, type RoomScreen } from './ui-rules'
+import { LOCKED_PARTS, LOOK_TAG, mergeStyles, normalizeConds, normalizeLook, PART_CAN, resolveRoom, ROOM_PARTS, type RoomCall, type RoomLook, type RoomMoment, type RoomScreen } from './ui-rules'
 
 const say = (text: string, ...calls: RoomMoment['calls']): RoomMoment => ({ user: false, text, calls })
 const me = (text: string): RoomMoment => ({ user: true, text, calls: [] })
@@ -69,6 +69,13 @@ describe('저장 검사', () => {
     expect(normalizeLook({ name: '숲', style: { bg: { image: '/media/a.webp', photos: 'both', focus: 'top' } } }, own)?.style.bg).toEqual({ image: '/media/a.webp', photos: 'both', focus: 'top' })
     expect(normalizeLook({ name: '숲', style: { bg: { photos: 'x', focus: 'left' } } }, own)?.style).toEqual({})
     expect(normalizeLook({ name: '기본', when: 'ai' }, own)).toBeNull()
+    // 장면과 조건을 함께 적으면 둘 다 남고, AI 도 부를 수 있다.
+    expect(normalizeLook({ name: '밤', when: 'cond', guide: '해가 지면', conds: [{ on: 'turn', from: 3 }], style: {} }, own)).toEqual({ name: '밤', when: 'ai', guide: '해가 지면', conds: [{ on: 'turn', from: 3 }], style: {} })
+    const both: RoomLook[] = [{ name: '밤', when: 'ai', guide: '해가 지면', conds: [{ on: 'turn', from: 3 }], style: { bg: { color: '#000022' } } }]
+    const turn = (calls: RoomCall[] = []): RoomMoment[] => [{ user: true, text: '', calls: [] }, { user: false, text: '', calls }]
+    expect(resolveRoom([], both, turn(), {}).style.bg).toBeUndefined()
+    expect(resolveRoom([], both, turn([{ tag: LOOK_TAG, props: { name: '밤' } }]), {}).style.bg?.color).toBe('#000022')   // AI 가 불렀거나
+    expect(resolveRoom([], both, [...turn(), ...turn(), ...turn()], {}).style.bg?.color).toBe('#000022')   // 조건이 맞거나
     expect(normalizeConds([{ on: 'saved', key: 'a b', to: '1' }, { on: 'turn', from: 0.4 }, 'x', { on: 'saved', key: 'mode', op: '=', to: 'fire' }])).toEqual([{ on: 'turn', from: 1 }, { on: 'saved', key: 'mode', op: '=', to: 'fire' }])
   })
   it('요소마다 정해 둔 것만 받고, 잠긴 요소는 숨길 수 없다', () => {

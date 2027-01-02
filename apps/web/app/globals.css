@@ -670,6 +670,8 @@ html[data-theme='light'] .support-panel { --sp-bg: #fff; --sp-card: #f1f1f4; --s
   /* 하단 탭이 없는 넓은 화면(탐색·검색·스토리·크리에이터·장르…)도 같은 폭. */
   .app-shell:not(:has(.nav)):has(> [data-desktop-header]) .page--wide { max-width: min(var(--page-w), calc(100% - 48px)); margin-inline: auto; }
   .app-shell:has(.nav) > div:last-child { --main-w: min(var(--page-w), calc(100% - 48px)); max-width: var(--main-w); margin-inline: auto; }
+  /* 1/2 작품 수정은 만들기처럼 창 전체 폭 — 여기만 본문 폭에 묶여, 창 폭에 맞춰 놓는 '다음' 버튼이 글 칸 밖으로 나갔다. */
+  .app-shell:has(.nav):has(.create-page) > div:last-child { max-width: none; margin-inline: 0; }
   .app-shell:has(.nav) .nav { left: 0; right: 0; bottom: 20px; width: min(912px, calc(100% - 32px)); max-width: none; margin: 0 auto; }
   /* 11/22 사용자: 채팅방 폭을 베이비챗과 같게 — 칸 840(안쪽 여백은 chat.module.css 에서 36). 11/24: '대화창 넓게'는 1120. */
   .app-shell:has(> [data-desktop-wide]) .chat-main { --chat-w: min(840px, calc(100% - 48px)); max-width: var(--chat-w); margin-inline: auto; }

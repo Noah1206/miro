@@ -800,7 +800,7 @@ function CharacterFormBody({ mode, experienceType, creationId, userId, draft = f
 
         {/* ── 커스텀 화면(12/8) — JSX·HTML 상태창·메뉴(다른 플랫폼 JSX 이식). 대화방 '화면' 버튼에서 열린다. ── */}
         <Panel id="ui-components" show={tab === 'screens'}>
-          <Section title={t('대화방 화면')} subtitle={t('대화방의 배경·색·글씨를 바꾸고, 상태창이나 선택지 같은 화면을 띄워요.')}>
+          <Section title="">
             <UiComponentsEditor defaultValue={i.uiComponents ?? []} name={name.trim()} show={tab === 'screens'} />
           </Section>
         </Panel>

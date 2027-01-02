@@ -51,7 +51,10 @@ export const PHOTO_PLACES = ['inline', 'back', 'both', 'side', 'jsx'] as const
 export type PhotoPlace = (typeof PHOTO_PLACES)[number]
 /** dim·blur·fit·focus 는 지금 배경에 깔린 사진(고정 사진이든 상황 사진이든)에 걸린다. fit auto: 세로 화면은 꽉 차게, 가로 화면은 전부 보이게. clear: 글이 시작하는 높이(화면의 %) — 위를 비워 사진이 보이게. */
 export type RoomStyle = { bg?: { color?: string; image?: string; dim?: number; blur?: number; clear?: number; fit?: 'auto' | 'cover' | 'contain' | 'tile'; focus?: 'top' | 'center' | 'bottom'; photos?: PhotoPlace }; parts?: Partial<Record<RoomPart, PartStyle>> }
-/** base: 늘 깔리는 기본 모습(하나) · ai: AI 가 장면을 보고 <RoomLook name='…' /> 로 바꾼다 · cond: 조건이 맞는 동안. */
+/**
+ * base: 늘 깔리는 기본 모습(하나) · ai: AI 가 장면(guide)을 보고 <RoomLook name='…' /> 로 바꾼다 · cond: 조건으로만.
+ * 1/2 사용자: 조건과 AI 판단을 나누지 않는다 — 장면을 적은 모습(ai)도 조건을 함께 가질 수 있고, 둘 중 하나만 맞아도 바뀐다.
+ */
 export type RoomLook = { name: string; when: 'base' | 'ai' | 'cond'; style: RoomStyle; guide?: string; conds?: UiCond[] }
 /** 모습을 바꾸는 태그. 제작자의 화면 이름으로는 쓸 수 없다. name='기본' 이면 모습과 배경을 원래대로. */
 export const LOOK_TAG = 'RoomLook', LOOK_RESET = '기본'
@@ -90,7 +93,8 @@ export function normalizeLook(raw: unknown, ownImage: (url: string) => boolean):
     return Object.keys(v).length ? [[k, v]] : []
   })) as RoomStyle['parts']
   const conds = normalizeConds(o.conds), guide = text(o.guide, 300)
-  return { name, when, style: { ...(Object.keys(bg).length ? { bg } : {}), ...(Object.keys(parts!).length ? { parts } : {}) }, ...(when === 'ai' && guide ? { guide } : {}), ...(when === 'cond' ? { conds } : {}) }
+  const by = when === 'cond' && guide ? 'ai' : when   // 장면을 적었으면 AI 도 부를 수 있다
+  return { name, when: by, style: { ...(Object.keys(bg).length ? { bg } : {}), ...(Object.keys(parts!).length ? { parts } : {}) }, ...(by === 'ai' && guide ? { guide } : {}), ...(by === 'cond' || by === 'ai' && conds.length ? { conds } : {}) }
 }
 
 /** 뒤의 모습이 정한 칸만 덮는다. */
@@ -156,7 +160,7 @@ export function resolveRoom(screens: readonly RoomScreen[], looks: readonly Room
       if (place.get(call.tag) === 'background') background = call
     }
     for (const s of screens) if (s.place === 'background' && onlyWords(s.conds) && s.conds!.every(c => c.on === 'word' && said(c.words, m.text))) background = { tag: s.tag, props: {} }
-    for (const l of looks) if (l.when === 'cond' && onlyWords(l.conds) && l.conds!.every(c => c.on === 'word' && said(c.words, m.text))) look = l
+    for (const l of looks) if (l.when !== 'base' && onlyWords(l.conds) && l.conds!.every(c => c.on === 'word' && said(c.words, m.text))) look = l
   }
   const met = (conds?: readonly UiCond[]) => !!conds?.length && conds.every(c =>
     c.on === 'value' ? compare(values[c.tag]?.[c.prop], c.op, c.to) && (c.op !== '!=' || !!values[c.tag])
@@ -166,7 +170,7 @@ export function resolveRoom(screens: readonly RoomScreen[], looks: readonly Room
   const last = moments.filter(m => !m.user).at(-1)
   const called = (last?.calls ?? []).filter(c => place.get(c.tag) === 'float')
   return {
-    style: mergeStyles([...looks.filter(l => l.when === 'base').slice(0, 1), ...(look ? [look] : []), ...looks.filter(l => l.when === 'cond' && !onlyWords(l.conds) && met(l.conds))].map(l => l.style)),
+    style: mergeStyles([...looks.filter(l => l.when === 'base').slice(0, 1), ...(look ? [look] : []), ...looks.filter(l => l !== look && l.when !== 'base' && !onlyWords(l.conds) && met(l.conds))].map(l => l.style)),
     background: live.some(s => s.place === 'background' && !onlyWords(s.conds)) ? call(live.find(s => s.place === 'background' && !onlyWords(s.conds))!.tag) : background ?? (pinned.some(s => s.place === 'background') ? call(pinned.find(s => s.place === 'background')!.tag) : null),
     tail: on.filter(s => s.place === 'reply').map(s => call(s.tag)),
     floats: [...called, ...on.filter(s => s.place === 'float' && !called.some(c => c.tag === s.tag)).map(s => call(s.tag))].slice(0, 3),

@@ -4,36 +4,37 @@ import { createPortal } from 'react-dom'
 import type { UiComponent } from '@miro/db'
 import { componentShape, type RoomLook, type UiPlace, type UiWhen } from '@miro/domain'
 import { useT } from '@/lib/i18n/client'
-import { useToast } from '@/components/ui'
+import { Switch, useToast } from '@/components/ui'
 import { UiFrame } from '@/components/ui-frame'
 import type { UiKit } from '@/lib/ui-kit'
 import { parseLooks, roomSetup } from '@/lib/ui-screens'
 import { msg } from '@/lib/i18n'
 import { box, fieldFont } from './form-parts'
 import { previewScreens, uploadScreensZip } from './actions'
-import { Choice, CondEditor, field, label, LookEditor, note, pill, type CondSource, type Part } from './room-look-editor'
-import { RoomPreview } from './room-preview'
+import { addRow, Block, Chevron, CondEditor, field, LookEditor, note, pill, Trash, Undo, type CondSource, type Part } from './room-look-editor'
+import { RoomPreview, uploadedPhotos } from './room-preview'
 import { tracked } from './upload-tracker'
 import { UI_LIMITS } from './parse'
-import { UI_AI_GUIDE, UI_BACKGROUND_SAMPLE, UI_FLOAT_SAMPLE, UI_PHOTO_SAMPLE, UI_SAMPLE } from './ui-guide'
+import { SelectField } from './settings-controls'
+import { UI_BACKGROUND_SAMPLE, UI_FLOAT_SAMPLE, UI_PHOTO_SAMPLE, UI_SAMPLE } from './ui-guide'
 
 type Row = UiComponent & { id: number }
 const KIND_LABEL = { site: '사이트', jsx: 'JSX', html: 'HTML' } as const
-const WHEN: Array<[UiWhen, string, string]> = [
-  ['always', msg('AI가 알아서'), msg('AI가 대화를 보고 어울릴 때 띄워요. 매 턴 이 화면을 AI에게 알려 줘서 답이 조금 비싸져요.')],
-  ['keyword', msg('키워드'), msg('유저가 보낸 말에 아래 낱말이 있을 때만 AI가 띄워요. 평소에는 비용이 늘지 않아요.')],
-  ['cond', msg('조건'), msg('AI 없이, 아래 조건에 맞는 동안 저절로 나와요. 비용이 늘지 않아요.')],
-  ['button', msg('버튼'), msg('답 안에는 나오지 않고, 대화방의 화면 버튼을 눌러서 열어요.')],
-  ['off', msg('끄기'), msg('새로 띄우지 않아요. 이미 나온 화면은 그대로 보여요.')],
+const WHEN: Array<[UiWhen, string]> = [
+  ['always', msg('AI가 알아서')],
+  ['keyword', msg('키워드')],
+  ['cond', msg('조건')],
+  ['button', msg('버튼')],
+  ['off', msg('끄기')],
 ]
-const PLACE: Array<[UiPlace, string, string]> = [
-  ['reply', msg('답 안'), msg('글 사이, AI가 쓴 자리에 그려요.')],
-  ['background', msg('배경'), msg('대화방 뒤 전체에 깔려요. 다음에 바뀔 때까지 이어지고, 배경 속 버튼은 눌리지 않아요.')],
-  ['float', msg('떠 있는 창'), msg('입력창 위에 떠요. 선택지처럼 유저가 눌러야 하는 것에 좋아요.')],
+const PLACE: Array<[UiPlace, string]> = [
+  ['reply', msg('답 안')],
+  ['background', msg('배경')],
+  ['float', msg('떠 있는 창')],
 ]
 const LANGS = [['ko', '한국어'], ['en', 'English'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']] as const
 const mono = { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 13, lineHeight: 1.6 } as const
-const area = { ...box(false), width: '100%', padding: 12, borderRadius: 8, resize: 'vertical', outline: 'none' } as const
+const area = { ...box(false), width: '100%', padding: '14px 16px', borderRadius: 10, resize: 'vertical', outline: 'none' } as const
 
 /** 번역 문구 칸 — 언어마다 적은 글 그대로 둔다(쓰는 도중엔 JSON 이 아닐 수 있다). */
 const readStrings = (code: string): Record<string, string> => {
@@ -45,7 +46,7 @@ const filled = (l: RoomLook) => l.when !== 'base' || !!Object.keys(l.style.bg ??
 
 /**
  * 대화방 화면(JSX) — 1/2 사용자: 답 안에 바로 나오게, 배경까지 싹 다 바꾸게, 고치면 화면에 바로 보이게.
- * '꾸미기'는 코드 없이 색·사진·글씨를, '화면(JSX)'은 코드를 붙여 넣는다. 미리보기 하나(RoomPreview)를 둘이 같이 쓴다 — 넓은 창에서는 오른쪽 칸(#room-preview-slot), 아니면 맨 위에 붙어 있다.
+ * 색·사진·글씨(LookEditor)와 코드로 만드는 JSX 화면이 한 줄로 이어진다(1/2 사용자: 꾸미기와 JSX 를 왜 나누냐). 미리보기(RoomPreview)는 넓은 창에서는 오른쪽 칸(#room-preview-slot), 아니면 맨 위에 붙어 있다.
  * 12/8 의 zip 올리기(JSX·HTML·사이트)와 '화면' 버튼 방식은 그대로 둔다.
  */
 export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue: UiComponent[]; name: string; /** 이 탭이 열려 있는가 — 닫혀 있으면 미리보기를 돌리지 않는다. */ show: boolean }) {
@@ -59,9 +60,10 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
   const [looks, setLooks] = useState<RoomLook[]>(() => { const all = parseLooks(defaultValue.find(d => d.kind === 'looks')?.code); return [all.find(l => l.when === 'base') ?? { name: '기본', when: 'base', style: {} }, ...all.filter(l => l.when !== 'base')] })
   const [lookAt, setLookAt] = useState(0)
   const [part, setPart] = useState<Part>('bg')
-  const [pane, setPane] = useState<'look' | 'screens'>('look')
   const [broke, setBroke] = useState<string | null>(null)
   const [open, setOpen] = useState<number | null>(null)
+  const [gone, setGone] = useState<{ row: Row; at: number } | null>(null)
+  const remove = (r: Row) => { setGone({ row: r, at: rows.findIndex(x => x.id === r.id) }); setRows(rs => rs.filter(x => x.id !== r.id)) }
   const next = useRef(defaultValue.length)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -120,10 +122,13 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
     on(); media.addEventListener('change', on)
     return () => media.removeEventListener('change', on)
   }, [])
-  const openRow = pane === 'screens' ? rows.find(r => r.id === open) : undefined, openTag = openRow && shapes.get(openRow.id)?.tag
-  const preview = show && <RoomPreview kit={kit} setup={setup} source={source} looks={looks} at={pane === 'look' ? lookAt : 0} part={pane === 'look' ? part : null} name={name || t('캐릭터')}
+  const openRow = rows.find(r => r.id === open), openTag = openRow && shapes.get(openRow.id)?.tag
+  const preview = show && <RoomPreview kit={kit} setup={setup} source={source} looks={looks} at={lookAt} part={part} name={name || t('캐릭터')}
     screen={openRow && openTag ? { tag: openTag, place: openRow.when === 'button' ? 'reply' : openRow.place ?? 'reply' } : null}
-    compact={!slot} height={slot ? 'min(calc(100dvh - 200px), 720px)' : 'min(46dvh, 420px)'} onPart={p => { setPane('look'); setPart(p) }} onError={setBroke} />
+    compact={!slot} height={slot ? 'min(calc(100dvh - 180px), 740px)' : 'min(38dvh, 340px)'} onPart={p => { setPart(p); setOpen(null) }} onError={setBroke} />
+  // 사진 자리 그림에는 올려 둔 상황 사진을 쓴다(없으면 데모 사진).
+  const [photo, setPhoto] = useState<string>()
+  useEffect(() => { if (show) setPhoto(uploadedPhotos()[0]) }, [show])
   const add = (row: Partial<Row> = {}) => { const id = next.current++; setRows(rs => [...rs, { id, name: '', kind: 'jsx', code: '', when: 'always', ...row }]); setOpen(id) }
   const full = rows.length >= UI_LIMITS.items
   const samples: Array<[string, Partial<Row>]> = [
@@ -132,39 +137,34 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
     [msg('사진 배경 예시'), { code: UI_PHOTO_SAMPLE, place: 'background', when: 'off', pin: true }],
     [msg('선택 창 예시'), { code: UI_FLOAT_SAMPLE, place: 'float', guide: t('유저가 무엇을 할지 골라야 하는 순간에 2~4개를 보여 준다.') }],
   ]
-  const copyGuide = async () => { try { await navigator.clipboard.writeText(UI_AI_GUIDE); toast(t('복사했어요. ChatGPT나 Claude에 붙여 넣고 만들고 싶은 화면을 이어서 적어 주세요.')) } catch { toast(t('복사하지 못했어요. 다시 눌러 주세요.')) } }
   return (
-    <div className="stack" style={{ gap: 16 }}>
+    <div className="stack" style={{ gap: 44 }}>
       <input type="hidden" name="uiComponents" value={JSON.stringify(value)} />
       {slot ? createPortal(preview, slot) : <div className="room-preview-inline">{preview}</div>}
-      <Choice label={t('고칠 것')} value={pane} onChange={setPane} options={[['look', msg('꾸미기')], ['screens', msg('화면(JSX)')]]} />
-      {pane === 'look' && <LookEditor looks={looks} at={Math.min(lookAt, looks.length - 1)} part={part} source={source} limit={UI_LIMITS.looks} backdrop={setup.screens.some(s => s.place === 'background')} usesPhoto={setup.usesPhoto} onLooks={setLooks} onAt={setLookAt} onPart={setPart} />}
-      {pane === 'screens' && <>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" onClick={() => add()} disabled={full} style={{ ...pill, border: 0, background: 'var(--color-accent)', color: 'var(--color-accent-on)', fontWeight: 600 }}>{t('+ 화면 추가')}</button>
-        <button type="button" onClick={copyGuide} style={pill}>{t('AI에게 맡길 안내문 복사')}</button>
-        <label htmlFor={`${uid}-zip`} style={{ ...pill, display: 'inline-flex', alignItems: 'center', cursor: busy ? 'wait' : 'pointer' }}>{busy ? t('올리는 중…') : t('zip 올리기')}</label>
-        <input id={`${uid}-zip`} type="file" hidden accept=".zip,application/zip" disabled={busy || full} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void upload(f) }} />
-      </div>
-      <p style={note}>{t('JSX 코드를 붙여 넣으면 답 안이나 배경, 떠 있는 창에 그려지고 AI가 값을 채워요. zip은 JSX·HTML 파일이나 index.html 사이트를 30MB까지 받아요.')}</p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{samples.filter(([, x]) => !rows.some(r => r.code === x.code)).map(([text, x]) => <button key={text} type="button" disabled={full} onClick={() => add(x)} style={{ ...pill, borderStyle: 'dashed' }}>{t(text)}</button>)}</div>
-      {error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{error}</p>}
-      {rows.map(r => r.kind === 'jsx'
-        ? <JsxCard key={r.id} row={r} kit={kit} checking={checking} broke={open === r.id ? broke : null} source={source} open={open === r.id} onOpen={() => setOpen(open === r.id ? null : r.id)} onPatch={p => patch(r.id, p)} onRemove={() => setRows(rs => rs.filter(x => x.id !== r.id))} />
-        : <div key={r.id} className="stack" style={{ gap: 8, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input value={r.name} maxLength={30} aria-label={t('버튼 이름')} onChange={e => patch(r.id, { name: e.target.value })}
-              style={{ ...box(false), flex: 1, minWidth: 0, minHeight: 44, padding: '0 10px', borderRadius: 8, fontSize: fieldFont, outline: 'none' }} />
-            <span className="t-caption" style={{ flex: 'none', color: 'var(--color-text-tertiary)' }}>{KIND_LABEL[r.kind as 'site' | 'html']}</span>
+      <LookEditor looks={looks} at={Math.min(lookAt, looks.length - 1)} part={part} source={source} limit={UI_LIMITS.looks} backdrop={setup.screens.some(s => s.place === 'background')} photo={photo} onLooks={setLooks} onAt={setLookAt} onPart={p => { setPart(p); setOpen(null) }} />
+      <Block title={t('JSX 화면')}>
+      <div className="stack" style={{ gap: 0 }}>
+      {rows.map((r, i) => <div key={r.id} style={{ borderTop: i ? '1px solid var(--color-border)' : undefined }}>{r.kind === 'jsx'
+        ? <JsxCard row={r} kit={kit} checking={checking} broke={open === r.id ? broke : null} source={source} samples={samples.filter(([, x]) => !rows.some(o => o.code === x.code))} open={open === r.id} onOpen={() => { setOpen(open === r.id ? null : r.id); setPart('bg') }} onPatch={p => patch(r.id, p)} onRemove={() => remove(r)} />
+        : <div className="stack" style={{ gap: 12 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 64 }}>
+            <input value={r.name} maxLength={30} aria-label={t('버튼 이름')} onChange={e => patch(r.id, { name: e.target.value })} style={{ ...field, flex: 1, width: 'auto' }} />
+            <span style={{ flex: 'none', fontSize: 13, color: 'var(--color-text-secondary)' }}>{KIND_LABEL[r.kind as 'site' | 'html']}</span>
             <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} style={pill}>{open === r.id ? t('닫기') : t('미리보기')}</button>
-            <Remove label={t('빼기')} onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))} />
+            <Trash label={t('빼기')} onClick={() => remove(r)} />
           </div>
           {open === r.id && <UiFrame ui={{ name: r.name, kind: r.kind as 'site' | 'html', code: r.code }} status={null} height={360} onSend={text => toast(t('입력창에 채울 말: {text}', { text }))} />}
-        </div>)}
+        </div>}</div>)}
+      {gone && <Undo name={`‘${shapeName(gone.row) || t('새 화면')}’`} onUndo={() => { setRows(rs => [...rs.slice(0, gone.at), gone.row, ...rs.slice(gone.at)].slice(0, UI_LIMITS.items)); setGone(null) }} />}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', borderRadius: 10, border: '1.5px dashed var(--color-border-strong)' }}>
+        <button type="button" onClick={() => { add(); setPart('bg') }} disabled={full} style={{ ...addRow, border: 0 }}>{t('+ 화면 추가')} ({rows.length}/{UI_LIMITS.items})</button>
+        <label htmlFor={`${uid}-zip`} style={{ display: 'flex', alignItems: 'center', padding: '0 20px', borderLeft: '1px solid var(--color-border)', fontSize: fieldFont, color: 'var(--color-text-secondary)', cursor: busy ? 'wait' : 'pointer' }}>{busy ? t('올리는 중…') : t('zip 올리기')}</label>
+        <input id={`${uid}-zip`} type="file" hidden accept=".zip,application/zip" disabled={busy || full} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void upload(f) }} />
+      </div>
+      {error && <p role="alert" className="t-caption" style={{ color: 'var(--color-danger)' }}>{error}</p>}
       {hasJsx && <details className="create-more">
-        <summary style={{ cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>{t('공용 코드·번역 문구')}
-        </summary>
+        <summary style={{ cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, paddingRight: 13, fontSize: 15, color: 'var(--color-text-primary)' }}>{t('공용 코드·번역 문구')}<Chevron open={false} /></summary>
         <div className="stack" style={{ gap: 16, paddingTop: 4 }}>
           <div className="stack" style={{ gap: 8 }}>
             <strong style={{ fontSize: 14, fontWeight: 600 }}>{t('공용 코드')}</strong>
@@ -184,79 +184,56 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
           </div>
         </div>
       </details>}
-      </>}
+      </Block>
     </div>
   )
 }
+const shapeName = (r: Row) => (r.kind === 'jsx' ? componentShape(r.code)?.tag : r.name) ?? ''
 
-function Remove({ label, onClick }: { label: string; onClick: () => void }) {
-  return <button type="button" aria-label={label} onClick={onClick}
-    style={{ width: 44, height: 44, flex: 'none', borderRadius: 8, border: 0, background: 'var(--color-surface-3)', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 16 }}>×</button>
-}
-
-function JsxCard({ row, kit, checking, broke, source, open, onOpen, onPatch, onRemove }: { row: Row; kit: UiKit | null; checking: boolean; /** 그리다 멈춘 까닭 */ broke: string | null; source: CondSource; open: boolean; onOpen: () => void; onPatch: (p: Partial<Row>) => void; onRemove: () => void }) {
+function JsxCard({ row, kit, checking, broke, source, samples, open, onOpen, onPatch, onRemove }: { row: Row; kit: UiKit | null; checking: boolean; /** 그리다 멈춘 까닭 */ broke: string | null; source: CondSource; samples: Array<[string, Partial<Row>]>; open: boolean; onOpen: () => void; onPatch: (p: Partial<Row>) => void; onRemove: () => void }) {
   const t = useT()
   const shape = useMemo(() => componentShape(row.code), [row.code])
-  const when = row.when ?? 'button'
+  const when = row.when ?? 'button', place = row.place ?? 'reply', byAi = when === 'always' || when === 'keyword'
   const problem = shape ? kit?.errors[shape.tag] : row.code.trim() ? kit?.errors[row.name.trim() || 'JSX'] : undefined
   const desc = new Map((row.props ?? []).map(p => [p.name, p.desc ?? '']))
   const setDesc = (name: string, text: string) => onPatch({ props: (shape?.props ?? []).map(p => ({ ...p, desc: p.name === name ? text : desc.get(p.name) ?? '' })) })
-  const example = shape ? `<${shape.tag}${shape.props.filter(p => p.def).map(p => ` ${p.name}=${p.type === 'string' ? p.def : `{${p.def}}`}`).join('')} />` : ''
-  const place = row.place ?? 'reply'
+  const pick = (name: string, node: React.ReactNode) => <label style={{ display: 'grid', gap: 6, minWidth: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>{name}{node}</label>
   return (
-    <div className="stack" style={{ gap: 16, padding: 12, borderRadius: 10, border: '1px solid var(--color-border)' }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <button type="button" onClick={onOpen} aria-expanded={open} style={{ flex: 1, minWidth: 0, minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'none', color: 'var(--color-text-primary)', font: 'inherit', textAlign: 'left', cursor: 'pointer', padding: 0 }}>
-          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', transform: open ? 'rotate(180deg)' : undefined }}><path d="m6 9 6 6 6-6" /></svg>
-          <strong style={{ fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shape?.tag ?? t('새 화면')}</strong>
-          <span style={{ flex: 'none', fontSize: 13, color: problem ? 'var(--color-danger)' : 'var(--color-text-secondary)' }}>{problem ? t('확인 필요') : [row.pin && place !== 'reply' ? t('늘 보임') : t(WHEN.find(w => w[0] === when)![1]), ...(when !== 'button' && place !== 'reply' ? [t(PLACE.find(p => p[0] === place)![1])] : [])].join(' · ')}</span>
+    <div className="stack" style={{ gap: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <button type="button" onClick={onOpen} aria-expanded={open} style={{ flex: 1, minWidth: 0, minHeight: 64, display: 'flex', alignItems: 'center', gap: 12, border: 0, background: 'none', color: 'var(--color-text-primary)', font: 'inherit', textAlign: 'left', cursor: 'pointer', padding: 0 }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 15, fontWeight: open ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shape?.tag ?? t('새 화면')}</span>
+            <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: problem ? 'var(--color-danger)' : 'var(--color-text-secondary)' }}>{problem ? t('확인 필요') : [row.pin && place !== 'reply' ? t('늘 보임') : t(WHEN.find(w => w[0] === when)![1]), ...(when !== 'button' ? [t(PLACE.find(p => p[0] === place)![1])] : [])].join(' · ')}</span>
+          </span><Chevron open={open} />
         </button>
-        <Remove label={t('빼기')} onClick={onRemove} />
+        <Trash label={t('빼기')} onClick={onRemove} />
       </div>
-      {open && <>
-        <div className="stack" style={{ gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><strong style={label}>{t('코드')}</strong><span style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums', color: 'var(--color-text-tertiary)' }}>{row.code.length.toLocaleString()} / {UI_LIMITS.jsx.toLocaleString()}</span></div>
-          <textarea value={row.code} maxLength={UI_LIMITS.jsx} rows={14} spellCheck={false} autoCapitalize="off" aria-label={t('코드')} onChange={e => onPatch({ code: e.target.value })}
-            placeholder={"function StatusCard({ name = '아리아', hp = 80 }) { … }"} style={{ ...area, ...mono, whiteSpace: 'pre', overflowX: 'auto' }} />
+      {open && <div className="stack" style={{ gap: 20, padding: '8px 0 28px' }}>
+        {!row.code.trim() && samples.length > 0 && <SelectField name="" value="" placeholder={t('예시에서 시작하기')} onChange={k => onPatch(samples.find(([name]) => name === k)![1])} options={samples.map(([name]) => ({ value: name, label: t(name) }))} />}
+        {pick(t('코드'), <textarea value={row.code} maxLength={UI_LIMITS.jsx} rows={12} spellCheck={false} autoCapitalize="off" aria-label={t('코드')} onChange={e => onPatch({ code: e.target.value })}
+          placeholder={"function StatusCard({ name = '아리아', hp = 80 }) { … }"} style={{ ...area, ...mono, whiteSpace: 'pre', overflowX: 'auto' }} />)}
+        {(problem || broke) && <p role="alert" style={{ ...note, color: 'var(--color-danger)' }}>{problem ? t(problem.text, problem.vars) : t('그리는 중에 멈췄어요: {why}', { why: broke! })}</p>}
+        {row.code.length > UI_LIMITS.jsx * .8 && <p style={note}>{row.code.length.toLocaleString()} / {UI_LIMITS.jsx.toLocaleString()}</p>}
+        <p role="status" className="sr-only">{checking ? t('그리는 중…') : ''}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+          {pick(t('언제'), <SelectField name="" value={when} onChange={k => onPatch({ when: k as UiWhen })} options={WHEN.map(([k, name]) => ({ value: k, label: t(name) }))} />)}
+          {when !== 'button' && pick(t('어디에'), <SelectField name="" value={place} onChange={k => onPatch({ place: k as UiPlace })} options={PLACE.map(([k, name]) => ({ value: k, label: t(name) }))} />)}
+          {when === 'button' && pick(t('버튼 이름'), <input value={row.name} maxLength={30} aria-label={t('버튼 이름')} placeholder={shape?.tag ?? t('버튼 이름')} onChange={e => onPatch({ name: e.target.value })} style={field} />)}
         </div>
-        <div className="stack" style={{ gap: 4 }}>
-          {problem || broke ? <p role="alert" style={{ ...note, color: 'var(--color-danger)' }}>{problem ? t(problem.text, problem.vars) : t('그리는 중에 멈췄어요: {why}', { why: broke! })}</p>
-            : <p role="status" style={note}>{checking ? t('그리는 중…') : shape && kit?.comps[shape.tag] ? t('고치면 대화방 미리보기에 바로 보여요.') : t('코드를 붙여 넣으면 대화방 미리보기에 보여요.')}</p>}
-          {example && <p style={{ ...note, ...mono, fontSize: 12, overflowWrap: 'anywhere' }}>{t('AI가 쓰는 태그')} {example}</p>}
-        </div>
-        <div className="stack" style={{ gap: 8 }}>
-          <strong style={label}>{t('언제 띄울까요?')}</strong>
-          <Choice label={t('언제 띄울까요?')} value={when} onChange={k => onPatch({ when: k })} options={WHEN.map(([k, name]) => [k, name] as const)} />
-          <p style={note}>{t(WHEN.find(w => w[0] === when)![2])}</p>
-          {when === 'keyword' && <input defaultValue={(row.keywords ?? []).join(', ')} maxLength={200} aria-label={t('키워드')} placeholder={t('쉼표로 나눠 적어요. 예) 상태창, !폰')}
-            onChange={e => onPatch({ keywords: e.target.value.split(',').map(k => k.trim()).filter(Boolean) })} style={field} />}
-          {when === 'cond' && <CondEditor conds={row.conds ?? []} source={source} onChange={conds => onPatch({ conds })} />}
-          {when === 'button' && <input value={row.name} maxLength={30} aria-label={t('버튼 이름')} placeholder={shape?.tag ?? t('버튼 이름')} onChange={e => onPatch({ name: e.target.value })} style={field} />}
-        </div>
-        {when !== 'button' && <div className="stack" style={{ gap: 8 }}>
-          <strong style={label}>{t('어디에 띄울까요?')}</strong>
-          <Choice label={t('어디에 띄울까요?')} value={place} onChange={k => onPatch({ place: k })} options={PLACE.map(([k, name]) => [k, name] as const)} />
-          <p style={note}>{t(PLACE.find(p => p[0] === place)![2])}</p>
-          {place !== 'reply' && <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: 14, cursor: 'pointer' }}>
-            <input type="checkbox" checked={!!row.pin} onChange={e => onPatch({ pin: e.target.checked ? true : undefined })} style={{ width: 20, height: 20, accentColor: 'var(--color-accent)' }} />{t('늘 띄워 두기 — 부르지 않아도 보이고, 값은 AI가 마지막으로 채운 대로예요')}
-          </label>}
+        {when === 'keyword' && pick(t('키워드'), <input defaultValue={(row.keywords ?? []).join(', ')} maxLength={200} aria-label={t('키워드')} placeholder={t('쉼표로 나눠 적어요. 예) 상태창, !폰')}
+          onChange={e => onPatch({ keywords: e.target.value.split(',').map(k => k.trim()).filter(Boolean) })} style={field} />)}
+        {when === 'cond' && <CondEditor conds={row.conds ?? []} source={source} onChange={conds => onPatch({ conds })} />}
+        {when !== 'button' && place !== 'reply' && <Switch name="" label={t('늘 띄워 두기')} checked={!!row.pin} onChange={v => onPatch({ pin: v || undefined })} />}
+        {byAi && pick(t('AI에게 알려 줄 것'), <textarea value={row.guide ?? ''} maxLength={UI_LIMITS.guide} rows={2} aria-label={t('AI에게 알려 줄 것')} placeholder={t('예) 전투가 끝나면 남은 체력을 보여 준다')} onChange={e => onPatch({ guide: e.target.value })} style={{ ...area, fontSize: fieldFont, fontFamily: 'inherit' }} />)}
+        {byAi && !!shape?.props.length && <div className="stack" style={{ gap: 8 }}>
+          <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{t('값 설명')}</span>
+          {shape.props.map(p => <label key={p.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr)', gap: 12, alignItems: 'center' }}>
+            <span style={{ ...mono, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.def}>{p.name}{p.def && <span style={{ color: 'var(--color-text-tertiary)' }}> = {p.def}</span>}</span>
+            <input value={desc.get(p.name) ?? ''} maxLength={UI_LIMITS.desc} placeholder={t('설명 (선택)')} onChange={e => setDesc(p.name, e.target.value)} style={field} />
+          </label>)}
         </div>}
-        {(when === 'always' || when === 'keyword') && <>
-          <div className="stack" style={{ gap: 8 }}>
-            <strong style={label}>{t('사용 지침')}</strong>
-            <textarea value={row.guide ?? ''} maxLength={UI_LIMITS.guide} rows={2} aria-label={t('사용 지침')} placeholder={t('예) 전투가 끝나면 남은 체력을 보여 준다')} onChange={e => onPatch({ guide: e.target.value })} style={{ ...area, fontSize: fieldFont, fontFamily: 'inherit' }} />
-            <p style={note}>{t('AI가 언제 어떻게 쓸지 적어 주세요. 비워 두면 이름과 값을 보고 알아서 써요.')}</p>
-          </div>
-          {!!shape?.props.length && <div className="stack" style={{ gap: 8 }}>
-            <strong style={label}>{t('값 설명')}</strong>
-            <p style={note}>{t('코드에서 찾은 값이에요. 설명을 적으면 AI가 더 정확하게 채워요.')}</p>
-            {shape.props.map(p => <label key={p.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr)', gap: 8, alignItems: 'center' }}>
-              <span style={{ ...mono, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.def}>{p.name}{p.def && <span style={{ color: 'var(--color-text-tertiary)' }}> = {p.def}</span>}</span>
-              <input value={desc.get(p.name) ?? ''} maxLength={UI_LIMITS.desc} placeholder={t('설명 (선택)')} onChange={e => setDesc(p.name, e.target.value)} style={{ ...box(false), minWidth: 0, minHeight: 44, padding: '0 10px', borderRadius: 8, fontSize: fieldFont, outline: 'none' }} />
-            </label>)}
-          </div>}
-        </>}
-      </>}
+      </div>}
     </div>
   )
 }

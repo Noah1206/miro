@@ -61,6 +61,8 @@ const PART: Record<RoomPart, [box: string, text: string]> = {
 const PICK: readonly RoomPart[] = ['toast', 'coach', 'sheet', 'side', 'wallet', 'unveil', 'back', 'bgm', 'voice', 'menu', 'title', 'send', 'narr', 'model', 'slash', 'screens', 'suggestBtn', 'chip', 'tools', 'composer', 'suggest', 'userAct', 'user', 'statusBar', 'statusTitle', 'status', 'photo', 'turnBtn', 'endingBtn', 'ending', 'guide', 'marker', 'contact', 'typing', 'skip', 'down', 'float', 'name', 'thought', 'dialogue', 'action', 'narration', 'card', 'notice', 'header']
 export const partAt = (el: Element): RoomPart | 'bg' => PICK.find(p => el.closest(PART[p][0])) ?? 'bg'
 export const partBox = (p: RoomPart) => (p === 'hint' ? s('input') : PART[p][0])
+/** 그 요소의 글자가 있는 곳 — 만들기에서 지금 글자색을 읽을 때. */
+export const partText = (p: RoomPart) => (p === 'hint' ? s('input') : PART[p][1] || PART[p][0])
 
 const FONT: Record<RoomFont, string> = {
   sans: 'var(--font-sans, inherit)', mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',

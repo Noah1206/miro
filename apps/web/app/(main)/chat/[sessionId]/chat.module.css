@@ -1195,7 +1195,8 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 :global(html[data-theme='light']:has([data-light])) .main.main.main:has([data-room-bg='scene']) .composerForm { background: rgb(246 248 250 / .84); }
 /* 떠 있는 창 — 대화 끝에 자리를 잡고, 위로 올려 읽는 동안에도 입력창 위에 붙어 있다. */
 .roomFloats { position: sticky; bottom: 0; z-index: 4; flex: none; display: grid; gap: 8px; margin-top: 16px; }
-.roomFloat { position: relative; justify-self: center; width: 100%; max-width: 480px; color: var(--color-text-primary); animation: userRise 320ms cubic-bezier(.2, .8, .2, 1) both; }
+/* 1/2 사용자: 떠 있는 창도 위의 답 카드와 같은 너비로(전 480px). */
+.roomFloat { position: relative; justify-self: center; width: 100%; color: var(--color-text-primary); animation: userRise 320ms cubic-bezier(.2, .8, .2, 1) both; }
 .roomFloat > button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
 .roomFloat > button[hidden] { display: none; }
 .roomFloat > button svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: rgb(0 0 0 / .55); }
