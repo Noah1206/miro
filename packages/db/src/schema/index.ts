@@ -15,9 +15,9 @@ export type UiTemplate = { type: 'choices' | 'card'; lines: string[] } | { type:
  * 1/2 답 안에 그리는 화면 — kind 'jsx' 이고 when 이 button 이 아니면 AI 가 답 속에 <tag …/> 를 써서 부른다.
  * tag·props 는 저장할 때 코드에서 읽어 둔 것(domain componentShape), guide 는 AI 에게 알려 줄 쓰는 때. when 이 없으면 예전처럼 버튼으로 연다.
  * place = 그릴 자리(없으면 답 안), conds = when 이 'cond' 일 때의 조건(모두 맞아야).
- * kind 'shared' = 모든 화면이 같이 쓰는 코드, 'strings' = 언어별 문구(JSON), 'looks' = 대화방 모습들(JSON, domain RoomLook[]) — 작품마다 하나씩.
+ * kind 'shared' = 모든 화면이 같이 쓰는 코드, 'strings' = 언어별 문구(JSON), 'looks' = 대화방 모습들(JSON, domain RoomLook[]), 'stage' = 장면 배경의 장소·인물(JSON, domain StageSet), 'css' = 대화방 코드(lib/room-code) — 작품마다 하나씩.
  */
-export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site' | 'shared' | 'strings' | 'looks'; code: string; tpl?: UiTemplate; tag?: string; props?: UiProp[]; when?: UiWhen; keywords?: string[]; guide?: string; place?: UiPlace; conds?: UiCond[]; /** 부르지 않아도 늘 띄워 둔다(배경·떠 있는 창). */ pin?: true }
+export type UiComponent = { name: string; kind: 'html' | 'jsx' | 'site' | 'shared' | 'strings' | 'looks' | 'stage' | 'css'; code: string; tpl?: UiTemplate; tag?: string; props?: UiProp[]; when?: UiWhen; keywords?: string[]; guide?: string; place?: UiPlace; conds?: UiCond[]; /** 부르지 않아도 늘 띄워 둔다(배경·떠 있는 창). */ pin?: true }
 export type WorkNotice = { change?: { text: string; at: string } }
 export type ArchiveDoc = { title: string; body: string; image?: string; spoiler?: true }
 

@@ -1,4 +1,4 @@
-import { LOOK_RESET, LOOK_TAG, readLiteral, type RoomCall, type RoomScreen, type UiProp, type UiWhen } from '@miro/domain'
+import { LOOK_RESET, LOOK_TAG, readLiteral, SCENE_TAG, type RoomCall, type RoomScreen, type StageAct, type StageSet, type UiProp, type UiWhen } from '@miro/domain'
 import { msg } from '@/lib/i18n'
 
 /**
@@ -39,4 +39,10 @@ export function sampleCalls(scene: number, said: string, name: string, tags: rea
       return [{ tag: x.tag, props: sampleProps(x.props, place === 'background' ? (scene < 2 ? 1 : 0) : level, name) }]
     }),
   ]
+}
+/** 이 장면에서 말하는 사람과 장소 — 올린 그림을 차례로 돌려 가며 보여 준다. 처음 두 장면은 같은 곳이라 두 사람이 함께 선다. */
+export function sampleStage(scene: number, set: StageSet, name: string): { who: string; acts: StageAct[] } {
+  const people = [...new Set(set.cast.map(c => c.who))], who = people[[0, 1, 0, 1][scene]! % Math.max(1, people.length)], moods = set.cast.filter(c => c.who === who), place = set.places[[0, 0, 1, 2][scene]! % Math.max(1, set.places.length)]
+  const call = (props: Record<string, string>): StageAct => ({ call: { tag: SCENE_TAG, props } })
+  return { who: who ?? name, acts: [...(place ? [call({ place: place.name })] : []), ...(who ? [call({ who, mood: moods[scene % moods.length]!.mood }), { say: who }] : [])] }
 }

@@ -62,6 +62,15 @@ describe('1/2 답 안에 그리는 화면', () => {
     const blocks = allowedBlocks([b('narrative', "해가 졌다. <RoomLook name='밤' /> 바람이 불었다.")], room)
     expect(brief(blocks)).toEqual(['narrative:해가 졌다.', "component:<RoomLook name='밤' />", 'narrative:바람이 불었다.'])
   })
+  it('장면 태그는 화면 수에 넣지 않고, 지금 장소와 인물을 매 턴 알려 준다', () => {
+    const s = snapshot(), tag = (t: string) => ({ tag: t, when: 'always' as const, keywords: [], guide: '장소가 바뀌면', props: [] }), ui = { names: ['Card', 'RoomScene'], tags: [tag('Card'), tag('RoomScene')] }
+    const scene = (x: string) => `<RoomScene ${x} />`, said = (...texts: string[]) => ({ ...s.recentMessages[0]!, role: 'character' as const, content: '', blocks: texts.map(t => b('component', t)) })
+    const room = snapshot({ character: { ...s.character, worldRole: { ...s.character.worldRole, ui } }, recentMessages: [said(scene("place='병실'"), scene("who='유나' mood='기본'")), said(scene("place='복도'"), scene("who='유나' mood='웃음'"), scene("who='세라' mood='화남'"), scene("who='수진' mood='기본'"), scene("who='유나' mood='슬픔'"), scene("out='수진'"))] as never })
+    const many = allowedBlocks([...Array.from({ length: 6 }, (_, i) => b('narrative', scene(`who='유나' mood='${i}'`))), ...Array.from({ length: 6 }, (_, i) => b('narrative', `<Card n={${i}} />`))], room)
+    expect(brief(many).filter(x => x.includes('RoomScene'))).toHaveLength(6); expect(brief(many).filter(x => x.includes('Card'))).toHaveLength(4)
+    const now = /켜져 있는 것: (.*?) — 바꿀/.exec(buildContext(room).system)![1]!
+    expect(now).toBe([scene("place='복도'"), scene("who='유나' mood='슬픔'"), scene("who='세라' mood='화남'")].join(' '))
+  })
   it('값만 조금 바뀐(또는 그대로인) 화면이 이어져도 같은 말 반복으로 막지 않는다', () => {
     const card = (hp: number) => b('component', `<StatusCard name='아리아' hp={${hp}} maxHp={100} items={['물약', '횃불']} />`), line = b('narrative', '그녀가 벽에 기대어 가쁜 숨을 천천히 골랐다.')
     const recent = [{ role: 'character', content: '', blocks: [card(60), line] }]

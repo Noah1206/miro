@@ -7,12 +7,15 @@ import { useT } from '@/lib/i18n/client'
 import { Switch, useToast } from '@/components/ui'
 import { UiFrame } from '@/components/ui-frame'
 import type { UiKit } from '@/lib/ui-kit'
-import { parseLooks, roomSetup } from '@/lib/ui-screens'
+import type { CodeError, RoomCode } from '@/lib/room-names'
+import { parseLooks, parseStage, roomSetup } from '@/lib/ui-screens'
 import { msg } from '@/lib/i18n'
 import { box, fieldFont } from './form-parts'
 import { previewScreens, uploadScreensZip } from './actions'
 import { addRow, Block, Chevron, CondEditor, field, LookEditor, note, pill, Trash, Undo, type CondSource, type Part } from './room-look-editor'
+import { roomManual, splitAnswer } from './room-manual'
 import { RoomPreview, uploadedPhotos } from './room-preview'
+import { readScenery, StageEditor, toStage } from './stage-editor'
 import { tracked } from './upload-tracker'
 import { UI_LIMITS } from './parse'
 import { SelectField } from './settings-controls'
@@ -29,9 +32,11 @@ const WHEN: Array<[UiWhen, string]> = [
 ]
 const PLACE: Array<[UiPlace, string]> = [
   ['reply', msg('답 안')],
+  ['top', msg('위쪽')],
   ['background', msg('배경')],
   ['float', msg('떠 있는 창')],
 ]
+const sub = { margin: 0, fontSize: 15, fontWeight: 500 } as const
 const LANGS = [['ko', '한국어'], ['en', 'English'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']] as const
 const mono = { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 13, lineHeight: 1.6 } as const
 const area = { ...box(false), width: '100%', padding: '14px 16px', borderRadius: 10, resize: 'vertical', outline: 'none' } as const
@@ -53,11 +58,14 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
   const t = useT()
   const toast = useToast()
   const uid = useId()
-  const [rows, setRows] = useState<Row[]>(() => defaultValue.filter(d => d.kind !== 'shared' && d.kind !== 'strings' && d.kind !== 'looks').map((d, id) => ({ id, ...d })))
+  const [rows, setRows] = useState<Row[]>(() => defaultValue.filter(d => d.kind === 'jsx' || d.kind === 'html' || d.kind === 'site').map((d, id) => ({ id, ...d })))
   const [shared, setShared] = useState(() => defaultValue.find(d => d.kind === 'shared')?.code ?? '')
   const [strings, setStrings] = useState(() => readStrings(defaultValue.find(d => d.kind === 'strings')?.code ?? ''))
   const [lang, setLang] = useState<string>('ko')
   const [looks, setLooks] = useState<RoomLook[]>(() => { const all = parseLooks(defaultValue.find(d => d.kind === 'looks')?.code); return [all.find(l => l.when === 'base') ?? { name: '기본', when: 'base', style: {} }, ...all.filter(l => l.when !== 'base')] })
+  const [scenery, setScenery] = useState(() => readScenery(parseStage(defaultValue.find(d => d.kind === 'stage')?.code))), stage = useMemo(() => toStage(scenery), [scenery])
+  const [css, setCss] = useState(() => defaultValue.find(d => d.kind === 'css')?.code ?? '')
+  const { code, wrong } = useRoomCode(css)
   const [lookAt, setLookAt] = useState(0)
   const [part, setPart] = useState<Part>('bg')
   const [broke, setBroke] = useState<string | null>(null)
@@ -89,10 +97,12 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
     ...(shared.trim() ? [{ name: 'shared', kind: 'shared' as const, code: shared }] : []),
     ...(stringsCode ? [{ name: 'strings', kind: 'strings' as const, code: stringsCode }] : []),
     ...(looks.some(filled) ? [{ name: 'looks', kind: 'looks' as const, code: JSON.stringify(looks.filter(filled)) }] : []),
-  ], [rows, shared, stringsCode, looks])
+    ...(stage.places.length || stage.cast.length ? [{ name: 'stage', kind: 'stage' as const, code: JSON.stringify(stage) }] : []),
+    ...(css.trim() ? [{ name: 'css', kind: 'css' as const, code: css }] : []),
+  ], [rows, shared, stringsCode, looks, stage, css])
   // 미리보기가 쓸 설정과 조건에서 고를 값 — 태그 이름은 저장할 때처럼 코드에서 읽는다.
   const shapes = useMemo(() => new Map(rows.map(r => [r.id, r.kind === 'jsx' ? componentShape(r.code) : null])), [rows])
-  const setup = useMemo(() => roomSetup([...(shared.trim() ? [{ name: 'shared', kind: 'shared' as const, code: shared }] : []), ...rows.flatMap(({ id, ...r }) => { const tag = shapes.get(id)?.tag; return tag ? [{ ...r, tag }] : [] }), { name: 'looks', kind: 'looks', code: JSON.stringify(looks) }]) ?? { names: [], screens: [], looks: [], usesPhoto: false }, [rows, shapes, looks, shared])
+  const setup = useMemo(() => ({ ...(roomSetup([...(shared.trim() ? [{ name: 'shared', kind: 'shared' as const, code: shared }] : []), ...rows.flatMap(({ id, ...r }) => { const tag = shapes.get(id)?.tag; return tag ? [{ ...r, tag }] : [] }), { name: 'looks', kind: 'looks', code: JSON.stringify(looks) }, { name: 'stage', kind: 'stage', code: JSON.stringify(stage) }]) ?? { names: [], screens: [], looks: [], usesPhoto: false }), ...(code ? { code } : {}) }), [rows, shapes, looks, shared, stage, code])
   const source = useMemo((): CondSource => ({
     tags: rows.flatMap(r => { const x = shapes.get(r.id); return x ? [{ tag: x.tag, props: x.props, when: r.when ?? 'button', keywords: r.keywords ?? [] }] : [] }),
     keys: [...new Set([shared, ...rows.map(r => r.code)].flatMap(code => [...code.matchAll(/UserValue\(\s*['"]([\w.-]+)['"]/g)].map(m => m[1]!)))].slice(0, 50),
@@ -131,6 +141,22 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
   useEffect(() => { if (show) setPhoto(uploadedPhotos()[0]) }, [show])
   const add = (row: Partial<Row> = {}) => { const id = next.current++; setRows(rs => [...rs, { id, name: '', kind: 'jsx', code: '', when: 'always', ...row }]); setOpen(id) }
   const full = rows.length >= UI_LIMITS.items
+  const copyManual = async () => {
+    const text = roomManual({ name, looks, stage, screens: rows.map(({ id, ...r }) => ({ ...r, tag: shapes.get(id)?.tag })), shared, css })
+    try { await navigator.clipboard.writeText(text); toast(t('복사했어요. ChatGPT나 Claude에 붙여 넣고 바라는 모습을 이어서 적어 주세요.')) } catch { toast(t('복사하지 못했어요.'), 'error') }
+  }
+  /** AI 의 답을 통째로 붙여 넣으면 CSS 는 코드 칸에, JSX 는 화면으로 나눠 넣는다 — 이름이 같은 화면은 코드만 바꾼다. */
+  const takeAnswer = (text: string): boolean => {
+    const got = splitAnswer(text)
+    if (!got) return false
+    if (got.css) setCss(got.css.slice(0, UI_LIMITS.css))
+    setRows(rs => got.screens.reduce((list, s) => {
+      const tag = componentShape(s.code)?.tag, same = tag && list.find(r => r.kind === 'jsx' && componentShape(r.code)?.tag === tag)
+      return same ? list.map(r => (r === same ? { ...r, code: s.code } : r)) : [...list, { id: next.current++, name: '', kind: 'jsx' as const, ...s }]
+    }, rs).slice(0, UI_LIMITS.items))
+    toast(got.css && got.screens.length ? t('CSS와 화면 {n}개를 넣었어요.', { n: got.screens.length }) : got.css ? t('CSS를 넣었어요.') : t('화면 {n}개를 넣었어요.', { n: got.screens.length }))
+    return true
+  }
   const samples: Array<[string, Partial<Row>]> = [
     [msg('상태창 예시'), { code: UI_SAMPLE }],
     [msg('비 내리는 배경 예시'), { code: UI_BACKGROUND_SAMPLE, place: 'background', guide: t('비가 오는 장면이 되면 넣는다. 비가 그치면 level을 0으로 넣는다.') }],
@@ -141,8 +167,17 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
     <div className="stack" style={{ gap: 44 }}>
       <input type="hidden" name="uiComponents" value={JSON.stringify(value)} />
       {slot ? createPortal(preview, slot) : <div className="room-preview-inline">{preview}</div>}
-      <LookEditor looks={looks} at={Math.min(lookAt, looks.length - 1)} part={part} source={source} limit={UI_LIMITS.looks} backdrop={setup.screens.some(s => s.place === 'background')} photo={photo} onLooks={setLooks} onAt={setLookAt} onPart={p => { setPart(p); setOpen(null) }} />
-      <Block title={t('JSX 화면')}>
+      <LookEditor looks={looks} at={Math.min(lookAt, looks.length - 1)} part={part} source={source} limit={UI_LIMITS.looks} backdrop={setup.screens.some(s => s.place === 'background') || stage.places.length > 0} staged={!!setup.stage} show={show} scenery={<StageEditor value={scenery} onChange={setScenery} />} photo={photo} onLooks={setLooks} onAt={setLookAt} onPart={p => { setPart(p); setOpen(null) }} />
+      <Block title={t('코드')}>
+      <button type="button" onClick={() => void copyManual()} style={{ ...pill, width: '100%', minHeight: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: fieldFont }}>
+        <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 9h11v11H9zM5 15H4V4h11v1" /></svg>{t('AI에게 줄 설명서 복사')}</button>
+      <div className="stack" style={{ gap: 8 }}>
+        <label htmlFor={`${uid}-css`} style={sub}>CSS</label>
+        <textarea id={`${uid}-css`} value={css} maxLength={UI_LIMITS.css} rows={css.trim() ? 14 : 7} spellCheck={false} autoCapitalize="off" placeholder={t('AI의 답을 통째로 붙여 넣어도 돼요.') + '\n\n.reply { background: #00000080; }\n.speaker-name { color: #ffd9a0; }\n.person:not([data-on]) { filter: brightness(.3); }'}
+          onPaste={e => { if (takeAnswer(e.clipboardData.getData('text/plain'))) e.preventDefault() }} onChange={e => setCss(e.target.value)} style={{ ...area, ...mono, whiteSpace: 'pre', overflowX: 'auto' }} />
+        {wrong.length > 0 && <ul role="alert" style={{ ...note, padding: 0, listStyle: 'none', color: 'var(--color-danger)' }}>{wrong.slice(0, 6).map((e, i) => <li key={i}>{t('{n}번째 줄', { n: e.line })} · {t(e.text, e.vars)}</li>)}{wrong.length > 6 && <li>{t('그 밖에 {n}곳', { n: wrong.length - 6 })}</li>}</ul>}
+      </div>
+      <h3 style={{ ...sub, marginTop: 8 }}>{t('JSX 화면')}</h3>
       <div className="stack" style={{ gap: 0 }}>
       {rows.map((r, i) => <div key={r.id} style={{ borderTop: i ? '1px solid var(--color-border)' : undefined }}>{r.kind === 'jsx'
         ? <JsxCard row={r} kit={kit} checking={checking} broke={open === r.id ? broke : null} source={source} samples={samples.filter(([, x]) => !rows.some(o => o.code === x.code))} open={open === r.id} onOpen={() => { setOpen(open === r.id ? null : r.id); setPart('bg') }} onPatch={p => patch(r.id, p)} onRemove={() => remove(r)} />
@@ -187,6 +222,17 @@ export function UiComponentsEditor({ defaultValue, name, show }: { defaultValue:
       </Block>
     </div>
   )
+}
+/** 적는 대로 검사해 미리보기에 입힌다 — 검사기(postcss)는 코드를 적을 때만 받아 온다. */
+function useRoomCode(css: string): { code: RoomCode | null; wrong: CodeError[] } {
+  const [out, setOut] = useState<{ code: RoomCode | null; wrong: CodeError[] }>({ code: null, wrong: [] })
+  useEffect(() => {
+    if (!css.trim()) { setOut({ code: null, wrong: [] }); return }
+    let alive = true
+    const timer = setTimeout(async () => { const { compileRoomCode } = await import('@/lib/room-code'), { errors, ...code } = compileRoomCode(css); if (alive) setOut({ code, wrong: errors }) }, 250)
+    return () => { alive = false; clearTimeout(timer) }
+  }, [css])
+  return out
 }
 const shapeName = (r: Row) => (r.kind === 'jsx' ? componentShape(r.code)?.tag : r.name) ?? ''
 

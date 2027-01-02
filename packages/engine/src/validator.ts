@@ -1,7 +1,7 @@
 import { REDRESS, castNames, dressedPhoto, heroineName, photoTagsOf, photoByTag, photoTagMode, rankedSituationImages } from './context'
 import { trimEllipsisHabit, trimPenalizedSentences } from './conversation-repetition'
 import { PENETRATION_CUE, PHOTO_TAGS, POLICY, cuePhotoTag, cueUserPosition } from '@miro/config'
-import { allowedBlockTypes, clampStatValues, splitUiTags, validateNpcKnowledge, selectEvent, filterSalient } from '@miro/domain'
+import { allowedBlockTypes, clampStatValues, SCENE_TAG, splitUiTags, validateNpcKnowledge, selectEvent, filterSalient } from '@miro/domain'
 import type { RelationshipDelta, EventCandidate, MemoryCandidate, Npc, RealityIntent, SimulationEvent } from '@miro/domain'
 import type { SimulationProposal } from './proposal.schema'
 import type { SimulationSnapshot } from './context'
@@ -177,18 +177,18 @@ function editDistance(a: string, b: string): number {
   return prev[b.length]!
 }
 
-/** 한 답에 그리는 화면 수 — 넘치면 뒤의 것을 버린다. */
-const UI_PER_REPLY = 4
+/** 한 답에 그리는 화면 수 — 넘치면 뒤의 것을 버린다. 장면(장소·인물)을 바꾸는 태그는 그리는 것이 아니라서 따로 센다. */
+const UI_PER_REPLY = 4, SCENE_PER_REPLY = 16
 /** 1/2 글에 섞여 나온 화면 태그(<StatusCard hp={30} />)를 그 자리의 'component' 블록으로 떼어 낸다. 다 안 온 태그는 보이지 않는다. 사진 자리는 나뉜 마지막 조각에. */
 function liftUiTags(blocks: SimulationProposal['rp']['blocks'], names: ReadonlySet<string>): SimulationProposal['rp']['blocks'] {
   if (!names.size) return blocks
-  let shown = 0
+  let shown = 0, scenes = 0
   return blocks.flatMap((b) => {
     if (!b.text.includes('<')) return [b]
     const parts = splitUiTags(b.text, names)
     if (parts.length === 1 && 'text' in parts[0]!) return [parts[0].text === b.text.trim() ? b : { ...b, text: parts[0].text }]
     const { photo, speech: _speech, sfx: _sfx, ...rest } = b
-    const out: typeof blocks = parts.flatMap(part => 'text' in part ? [{ ...rest, text: part.text }] : shown++ < UI_PER_REPLY ? [{ type: 'component' as const, speaker: null, text: part.raw }] : [])
+    const out: typeof blocks = parts.flatMap(part => 'text' in part ? [{ ...rest, text: part.text }] : (part.tag === SCENE_TAG ? scenes++ < SCENE_PER_REPLY : shown++ < UI_PER_REPLY) ? [{ type: 'component' as const, speaker: null, text: part.raw }] : [])
     if (photo && out.length) out[out.length - 1]!.photo = photo
     return out
   })

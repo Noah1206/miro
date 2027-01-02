@@ -1,9 +1,10 @@
+import type { StageAct, StageState } from './room-stage'
 import { UI_TAG_NAME } from './ui-tags'
 
 /**
  * 1/2 대화방 꾸미기 — 어디에 띄울지, 어떤 조건에서 바뀔지. AI 를 부르지 않고 지금까지의 대화와 저장된 값만으로 정한다(같은 대화면 늘 같은 모습).
  */
-export const UI_PLACES = ['reply', 'background', 'float'] as const
+export const UI_PLACES = ['reply', 'top', 'background', 'float'] as const
 /** reply: 답 안(조건으로 띄우면 마지막 답 아래) · background: 대화방 배경 전체 · float: 입력창 위에 떠 있는 창. */
 export type UiPlace = (typeof UI_PLACES)[number]
 export const UI_OPS = ['<=', '>=', '=', '!=', 'has'] as const
@@ -120,7 +121,7 @@ function compare(value: unknown, op: UiOp, to: string): boolean {
 
 export type RoomCall = { tag: string; props: Record<string, unknown> }
 /** 대화 한 줄 — text 는 태그를 뺀 글, calls 는 그 답에서 부른 화면들, photos 는 그 답에서 지금까지 나온 상황 사진. stage: 사진 배경이 새로 깔린 답. */
-export type RoomMoment = { user: boolean; text: string; calls: RoomCall[]; stage?: boolean; photos?: string[] }
+export type RoomMoment = { user: boolean; text: string; calls: RoomCall[]; stage?: boolean; photos?: string[]; /** 누가 말했고 장면을 어떻게 바꿨는지(room-stage). */ acts?: StageAct[] }
 /** pin: 부르지 않아도 늘 띄워 둔다(값은 AI 가 마지막으로 채운 것). */
 export type RoomScreen = { tag: string; place: UiPlace; conds?: UiCond[]; pin?: boolean }
 export type RoomState = {
@@ -129,11 +130,17 @@ export type RoomState = {
   background: RoomCall | null
   /** 마지막 답 아래에 조건으로 붙는 화면. */
   tail: RoomCall[]
+  /** 화면 위쪽에 떠 있는 것(시간·관계 같은 정보) — 한 번 나오면 값이 바뀔 때까지 이어진다. */
+  tops: RoomCall[]
   floats: RoomCall[]
   /** 화면마다 AI 가 마지막으로 채운 값. */
   values: Record<string, Record<string, unknown>>
   /** 가장 최근에 나온 상황 사진과, 마지막 답에서 나온 사진들. */
   photo: string | null; photos: string[]
+  /** 낱말이나 AI 로 바뀐 모습의 이름(기본이면 null). */
+  look: string | null
+  /** 장소와 서 있는 인물 — 제작자가 그림을 올린 작품만. */
+  stage?: StageState
 }
 
 /**
@@ -162,6 +169,7 @@ export function resolveRoom(screens: readonly RoomScreen[], looks: readonly Room
     for (const s of screens) if (s.place === 'background' && onlyWords(s.conds) && s.conds!.every(c => c.on === 'word' && said(c.words, m.text))) background = { tag: s.tag, props: {} }
     for (const l of looks) if (l.when !== 'base' && onlyWords(l.conds) && l.conds!.every(c => c.on === 'word' && said(c.words, m.text))) look = l
   }
+  const held = (l: RoomLook) => l !== look && l.when !== 'base' && !onlyWords(l.conds) && met(l.conds)
   const met = (conds?: readonly UiCond[]) => !!conds?.length && conds.every(c =>
     c.on === 'value' ? compare(values[c.tag]?.[c.prop], c.op, c.to) && (c.op !== '!=' || !!values[c.tag])
       : c.on === 'saved' ? compare(saved[c.key], c.op, c.to) : c.on === 'word' ? said(c.words, now) : turns >= c.from)
@@ -170,9 +178,11 @@ export function resolveRoom(screens: readonly RoomScreen[], looks: readonly Room
   const last = moments.filter(m => !m.user).at(-1)
   const called = (last?.calls ?? []).filter(c => place.get(c.tag) === 'float')
   return {
-    style: mergeStyles([...looks.filter(l => l.when === 'base').slice(0, 1), ...(look ? [look] : []), ...looks.filter(l => l !== look && l.when !== 'base' && !onlyWords(l.conds) && met(l.conds))].map(l => l.style)),
+    style: mergeStyles([...looks.filter(l => l.when === 'base').slice(0, 1), ...(look ? [look] : []), ...looks.filter(held)].map(l => l.style)),
+    look: looks.filter(held).at(-1)?.name ?? look?.name ?? null,
     background: live.some(s => s.place === 'background' && !onlyWords(s.conds)) ? call(live.find(s => s.place === 'background' && !onlyWords(s.conds))!.tag) : background ?? (pinned.some(s => s.place === 'background') ? call(pinned.find(s => s.place === 'background')!.tag) : null),
     tail: on.filter(s => s.place === 'reply').map(s => call(s.tag)),
+    tops: screens.filter(s => s.place === 'top' && (s.conds?.length ? met(s.conds) : s.pin || !!values[s.tag])).map(s => call(s.tag)),
     floats: [...called, ...on.filter(s => s.place === 'float' && !called.some(c => c.tag === s.tag)).map(s => call(s.tag))].slice(0, 3),
     values, photo, photos: last?.photos ?? [],
   }

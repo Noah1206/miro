@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { LOCKED_PARTS, PART_CAN, ROOM_PARTS, type RoomPart } from '@miro/domain'
-import { inkOn, readable, roomCss } from './room-css'
+import { compileRoomCode } from '@/lib/room-code'
+import { nameOfClass } from '@/lib/room-names'
+import { inkOn, readable, roomCode, roomCss } from './room-css'
 
 describe('대화방 꾸미기 스타일', () => {
   it('잠긴 요소는 글자를 바탕과 같은 색으로 숨길 수 없다', () => {
@@ -10,6 +12,18 @@ describe('대화방 꾸미기 스타일', () => {
     expect(roomCss({ parts: { composer: { bg: '#202020' }, model: { text: '#212121' } } })).not.toContain('color:#212121')
     const css = roomCss({ parts: { model: { bg: '#101010', text: '#111111' }, wallet: { bg: '#ffffff', text: '#fefefe' } } })
     expect(css).not.toMatch(/color:#111111|color:#fefefe/); expect(css).toContain('--color-text-primary:#18181b')
+  })
+  it('담은 상자의 색으로 나가기·메뉴·모델 값을 묻을 수 없다', () => {
+    const color = (css: string, sel: RegExp) => css.split('\n').filter(l => sel.test(l.split('{')[0]!) && /(^|;|\{)color:/.test(l)).map(l => /(?:;|\{)color:([^!]+)/.exec(l)![1])
+    const model = /data-part='model'\]$/, back = /a:first-child$/, menu = /data-part='menu'\]$/
+    for (const parts of [{ composer: { bg: '#ffffff', text: '#ffffff' } }, { composer: { bg: '#ffffff' }, tools: { text: '#fefefe' } }, { tools: { bg: '#ffffff', text: '#ffffff' } }]) expect(color(roomCss({ parts }), model), JSON.stringify(parts)).toEqual(['#18181b'])
+    for (const sel of [back, menu]) { expect(color(roomCss({ parts: { header: { bg: '#ffffff', text: '#ffffff' } } }), sel)).toEqual(['#18181b']); expect(color(roomCss({ parts: { header: { text: '#1e1e1e' } } }), sel)).toEqual(['var(--color-text-primary)']); expect(color(roomCss({ bg: { color: '#14213d' } }), sel)).toEqual(['#ffffff']) }
+    expect(roomCss({ parts: { tools: { box: 28 } } })).not.toMatch(/data-part='model'\]\{[^}]*width:28px/)   // 값이 적힌 버튼은 작게 줄이지 못한다
+  })
+  it('제작자 코드의 이름을 모두 실제 요소로 바꾸고, 나가기와 입력창을 그 위에 둔다', () => {
+    for (const [cls, name] of nameOfClass) { const out = roomCode(compileRoomCode(`.reply:has(.${cls}) { color: red }`)); expect(out, name).not.toMatch(/\{\{|\.none|undefined/) }
+    expect(roomCode(compileRoomCode('.reply { color: red }'))).toMatch(/z-index:11!important/); expect(roomCode(compileRoomCode(''))).toBe('')
+    expect(roomCode(compileRoomCode('.input-hint { color: red }'))).toMatch(/::placeholder\{color:red!important\}/)
   })
   it('바탕만 정하면 읽히는 글자색을 고른다', () => {
     expect([inkOn('#ffffff'), inkOn('#14161d'), inkOn('#ffffff33'), inkOn('#ffffff33', '#000000')]).toEqual(['#18181b', '#ffffff', undefined, '#ffffff'])

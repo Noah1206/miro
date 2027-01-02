@@ -1,12 +1,12 @@
 import { staticLore, staticSetting } from '@miro/domain'
 import { clipIntro } from '@/lib/intro-dialogue'
 import type { characters, characterVisualIdentities, messages } from '@miro/db'
-import { bondingCurveOf, localIso, LOOK_RESET, LOOK_TAG, parseRelationshipProfile, type CharacterCore, type UiTag } from '@miro/domain'
+import { bondingCurveOf, localIso, LOOK_RESET, LOOK_TAG, SCENE_TAG, parseRelationshipProfile, type CharacterCore, type UiTag } from '@miro/domain'
 import { freshSettingDigest, type RecentMessage } from '@miro/engine'
 import { officialAi, officialSamples, officialStartingContext } from '@/lib/editorial/official-copy'
 import { photoMessageText } from '@/lib/messenger/photo-context'
 import { dropImageCodes } from '@/lib/image-codes'
-import { parseLooks } from '@/lib/ui-screens'
+import { parseLooks, parseStage } from '@/lib/ui-screens'
 
 const DIGEST_NOTE = '(아래는 긴 설정을 간추린 핵심이다. 자세한 원문은 관련된 장면에서 따로 제공된다.)'
 const OPEN_PARTS = '(작품 페이지에 싣지 않은 설정이다. 이 가운데 외모·직업·말투·관계처럼 만나면 아는 것은 평소대로 드러내고, 비밀·속마음·숨은 사연으로 적힌 것만 숨긴다.)'
@@ -18,7 +18,17 @@ function uiOf(list: typeof characters.$inferSelect['uiComponents'] | null): { ui
   // 대화방 모습도 태그 하나로 — 이름을 골라 부르면 색과 배경이 바뀐다.
   if (looks.length) tags.push({ tag: LOOK_TAG, when: 'always', keywords: [], guide: `장면의 때·장소·분위기가 바뀌는 순간 한 번만 넣는다. 대화방의 색과 배경이 그 모습으로 바뀌어 다음에 바꿀 때까지 이어진다. 모습 이름: ${looks.map(l => l.name).join(', ')}, ${LOOK_RESET}(원래대로)`,
     props: [{ name: 'name', type: 'string', def: `'${looks[0]!.name.replace(/'/g, '')}'`, desc: [...looks.map(l => `${l.name}: ${l.guide || '이름에 어울리는 장면'}`), `${LOOK_RESET}: 그 장면이 끝나 원래 모습으로`].join(' / ') }] })
-  return tags.length || shown.length ? { ui: { names: [...shown.map(u => u.tag!), ...(looks.length ? [LOOK_TAG] : [])], tags } } : {}
+  // 장면 배경 — 장소를 바꾸고 인물을 세운다. 이름은 만든 사람이 올린 것만.
+  const stage = parseStage(list?.find(u => u.kind === 'stage')?.code)
+  if (stage) {
+    const people = [...new Set(stage.cast.map(c => c.who))].map(who => `${who}(${stage.cast.filter(c => c.who === who).map(c => c.mood).join('·')})`)
+    // 이번 턴 지시에는 앞 200자만 다시 실린다 — 이 작품의 이름으로 쓴 예시를 맨 앞에.
+    const art = stage.cast.at(-1), eg = [...(stage.places.length ? [`장소가 바뀌면 <${SCENE_TAG} place='${stage.places.at(-1)!.name}' />`] : []), ...(art ? [`인물이 나타나거나 표정이 바뀌면 그 대사 바로 앞에 <${SCENE_TAG} who='${art.who}' mood='${art.mood}' />`, `자리를 떠나면 <${SCENE_TAG} out='${art.who}' />`] : [])]
+    tags.push({ tag: SCENE_TAG, when: 'always', keywords: [], guide: `${eg.join(', ')}. 화면 뒤의 그림을 바꾸는 태그라 한 답에 여러 번 넣어도 되고, 그대로면 넣지 않는다.`,
+      props: [...(stage.places.length ? [{ name: 'place', type: 'string', def: '', desc: `장소 — 이 가운데 하나: ${stage.places.map(p => p.name).join(', ')}` }] : []),
+        ...(people.length ? [{ name: 'who', type: 'string', def: '', desc: `인물과 고를 수 있는 표정 — ${people.join(', ')}` }, { name: 'mood', type: 'string', def: '', desc: '그 인물의 표정' }, { name: 'out', type: 'string', def: '', desc: '자리를 떠난 인물' }] : [])] })
+  }
+  return tags.length || shown.length ? { ui: { names: [...shown.map(u => u.tag!), ...(looks.length ? [LOOK_TAG] : []), ...(stage ? [SCENE_TAG] : [])], tags } } : {}
 }
 
 /** One authored identity projection for reply and proactive paths. No inferred demographic traits. */

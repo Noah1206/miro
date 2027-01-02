@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui'
 import { PhotoPlaceCards } from '@/components/photo-place'
 import { msg } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/client'
+import { PART_CLASS } from '@/lib/room-names'
 import { shrinkImage } from '@/lib/shrink-image'
 import type { SampleTag } from './room-sample'
 import { uploadSituationImage } from './actions'
@@ -136,8 +137,10 @@ function LookThumb({ style }: { style: RoomStyle }) {
     {bar('78%', parts.card?.bg ?? 'var(--color-surface-3)')}{bar('46%', parts.user?.bg ?? 'var(--color-lavender-600)', true)}</span>
 }
 
-export function LookEditor({ looks, at, part, source, limit, backdrop, photo, onLooks, onAt, onPart }: {
-  /** 배경 자리에 그리는 화면이 있다 — 사진이 없어도 어둡게 할 것이 있다. */
+export function LookEditor({ looks, at, part, source, limit, backdrop, scenery, staged, show, photo, onLooks, onAt, onPart }: {
+  /** 장소와 인물 — 모든 모습이 같이 쓴다. */
+  scenery: ReactNode; /** 장소나 인물이 있다 — 상황 사진은 화면 전체가 기본이 된다. */ staged: boolean; /** 이 탭이 열려 있다 — 미리보기가 그려져 있어 지금 색을 읽을 수 있다. */ show: boolean
+  /** 장소 그림이나 배경 자리에 그리는 화면이 있다 — 사진이 없어도 어둡게 할 것이 있다. */
   backdrop: boolean
   /** 사진 자리 그림에 쓸 사진(없으면 데모 사진). */
   photo?: string
@@ -163,7 +166,7 @@ export function LookEditor({ looks, at, part, source, limit, backdrop, photo, on
   }
   const add = () => { const used = new Set(looks.map(l => l.name)); let n = looks.length; while (used.has(t('모습 {n}', { n }))) n++; onLooks(ls => [...ls, { name: t('모습 {n}', { n }), when: 'cond', style: {}, conds: [] }]); onAt(looks.length); setGone(null) }
   const taken = at > 0 && (looks.some((l, i) => i !== at && l.when !== 'base' && l.name.trim() === look.name.trim()) || look.name.trim() === LOOK_RESET)
-  const base = looks[0]!.style.bg ?? {}, bg = look.style.bg ?? {}, photos = bg.photos ?? base.photos ?? 'inline', moving = photos !== 'inline' && photos !== 'jsx', pictured = moving || !!bg.image || !!base.image || backdrop
+  const base = looks[0]!.style.bg ?? {}, bg = look.style.bg ?? {}, photos = bg.photos ?? base.photos ?? (staged ? 'back' : 'inline'), moving = photos !== 'inline' && photos !== 'jsx', pictured = moving || !!bg.image || !!base.image || backdrop
   // 미리보기에서 고른 요소의 줄이 화면 밖이면 보이게.
   useEffect(() => {
     const row = part !== 'bg' ? root.current?.querySelector(`[data-part-row="${part}"]`) : null
@@ -175,6 +178,7 @@ export function LookEditor({ looks, at, part, source, limit, backdrop, photo, on
   // 정하지 않은 색 칸에는 지금 미리보기에 보이는 색을 — 미리보기가 다 그려진 뒤에 읽는다.
   const [seen, setSeen] = useState<Partial<Record<Part, { bg?: string; text?: string }>>>({})
   useEffect(() => {
+    if (!show) return
     const read = () => {
       const preview = document.querySelector('[data-room-preview]')
       if (!preview || preview.closest('[data-room-testing]')) return   // 시험 중에는 장면마다 모습이 바뀐다
@@ -183,7 +187,7 @@ export function LookEditor({ looks, at, part, source, limit, backdrop, photo, on
     }
     const timers = [60, 900].map(ms => setTimeout(read, ms))
     return () => timers.forEach(clearTimeout)
-  }, [looks, at, part])
+  }, [looks, at, part, show, staged])
   return <div ref={root} className="stack" style={{ gap: 44 }}>
     <Block title={t('모습')}>
       <div className="stack" style={{ gap: 0 }}>
@@ -214,13 +218,14 @@ export function LookEditor({ looks, at, part, source, limit, backdrop, photo, on
     </Block>
 
     <Block title={t('배경')}>
+      {scenery}
       <div className="stack" style={{ gap: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', minHeight: 56, gap: 12 }}><span style={{ flex: 1, fontSize: 15 }}>{t('바탕색')}</span>{bg.color && <button type="button" onClick={() => setBg({ color: undefined })} style={quiet}>{t('빼기')}</button>}<Well name={t('바탕색')} value={bg.color} shown={base.color ?? seen.bg?.bg} onChange={color => setBg({ color })} /></div>
-        <div style={{ display: 'flex', alignItems: 'center', minHeight: 64, gap: 12, borderTop: rule }}><span style={{ flex: 1, fontSize: 15 }}>{t('배경 사진')}</span>
+        {/* 1/2 사용자: 바탕색 칸은 두지 않는다. 기본 모습의 배경은 위의 장소, 다른 모습은 사진 한 장으로 바꿀 수 있다. */}
+        {(at > 0 || bg.image) && <div style={{ display: 'flex', alignItems: 'center', minHeight: 64, gap: 12, borderTop: rule }}><span style={{ flex: 1, fontSize: 15 }}>{at > 0 ? t('이 모습의 배경 사진') : t('배경 사진')}</span>
           {bg.image && <><button type="button" onClick={() => setBg({ image: undefined })} style={quiet}>{t('빼기')}</button><span aria-hidden style={{ width: 64, height: 44, borderRadius: 8, background: `url(${JSON.stringify(bg.image)}) center / cover` }} /></>}
           <label htmlFor={`${uid}-bg`} style={{ ...pill, display: 'inline-flex', alignItems: 'center', cursor: busy ? 'wait' : 'pointer' }}>{busy ? t('올리는 중…') : bg.image ? t('바꾸기') : t('사진 올리기')}</label>
           <input id={`${uid}-bg`} type="file" hidden accept="image/*" disabled={busy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void upload(f) }} />
-        </div>
+        </div>}
         {error && <p role="alert" style={{ ...note, color: 'var(--color-danger)' }}>{t(error)}</p>}
         {pictured && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12, padding: '16px 0 0', borderTop: rule }}>
           <NumberField name={t('어둡게')} value={bg.dim} min={0} max={90} start={base.dim ?? 0} unit="%" onChange={dim => setBg({ dim })} />
@@ -263,7 +268,7 @@ function PartRow({ part, value: now, seen, open, onOpen, onChange }: { part: Roo
   const number = (k: 'radius' | 'size' | 'box' | 'pad' | 'width', title: string, min: number, max: number, start: number, unit: string) => can.includes(k) && <NumberField name={title} value={now[k]} min={min} max={max} start={start} unit={unit} onChange={v => onChange({ [k]: v })} />
   return <div data-part-row={part} style={{ borderTop: rule }}>
     <div style={{ ...grid, minHeight: 52 }}>
-      <button type="button" aria-expanded={open} onClick={onOpen} style={{ minWidth: 0, minHeight: 52, padding: 0, border: 0, background: 'none', color: now.hide ? 'var(--color-text-tertiary)' : 'var(--color-text-primary)', font: 'inherit', fontSize: 15, fontWeight: open ? 600 : 400, textAlign: 'left', cursor: 'pointer' }}>{name}{now.hide && <span style={{ marginLeft: 8, fontSize: 13 }}>{t('숨김')}</span>}</button>
+      <button type="button" aria-expanded={open} onClick={onOpen} style={{ minWidth: 0, minHeight: 52, padding: 0, border: 0, background: 'none', color: now.hide ? 'var(--color-text-tertiary)' : 'var(--color-text-primary)', font: 'inherit', fontSize: 15, fontWeight: open ? 600 : 400, textAlign: 'left', cursor: 'pointer' }}>{name}<code style={{ marginLeft: 10, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 12, fontWeight: 400, color: 'var(--color-text-tertiary)' }}>.{PART_CLASS[part]}</code>{now.hide && <span style={{ marginLeft: 8, fontSize: 13 }}>{t('숨김')}</span>}</button>
       {can.includes('bg') ? <Well name={t('{name} 바탕', { name })} value={now.bg} shown={seen?.bg} onChange={bg => onChange({ bg })} /> : <span />}
       {can.includes('text') ? <Well name={t('{name} 글자', { name })} value={now.text} shown={seen?.text} onChange={text => onChange({ text })} /> : <span />}
       <button type="button" tabIndex={-1} aria-hidden onClick={onOpen} style={{ display: 'grid', placeItems: 'center', width: 44, height: 44, padding: 0, border: 0, background: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer' }}><Chevron open={open} /></button>

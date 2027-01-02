@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { LOOK_RESET, LOOK_TAG, mergeStyles, readLiteral, resolveRoom, type RoomCall, type RoomLook, type RoomMoment, type RoomPart, type RoomState } from '@miro/domain'
+import { LOOK_RESET, LOOK_TAG, mergeStyles, readLiteral, resolveRoom, type RoomCall, type RoomLook, type RoomMoment, type RoomPart, type RoomState, type UiPlace } from '@miro/domain'
 import { Emphasis } from '@/components/scene/emphasis'
 import { useToast } from '@/components/ui'
 import { RoomScreen, UiRoomPreview, withValue } from '@/components/ui-inline'
@@ -14,9 +14,9 @@ import { RoomSide } from '../chat/[sessionId]/room-side'
 import { SuggestList } from '../chat/[sessionId]/suggest-replies'
 import chat from '../chat/[sessionId]/chat.module.css'
 import { partAt, partBox } from '../chat/[sessionId]/room-css'
-import { photoPlace, RoomBackdrop, RoomFloats } from '../chat/[sessionId]/room-scene'
+import { photoPlace, RoomBackdrop, RoomFloats, RoomTops, withStage } from '../chat/[sessionId]/room-scene'
 import { field, groupOf, pill, type CondSource, type Part } from './room-look-editor'
-import { sampleCalls, SAMPLE_SCENES, sceneAt } from './room-sample'
+import { sampleCalls, sampleStage, SAMPLE_SCENES, sceneAt } from './room-sample'
 import { SelectField } from './settings-controls'
 
 const SAMPLES = SAMPLE_SCENES.map(x => x.photo)
@@ -49,7 +49,7 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
   compact: boolean
   kit: UiKit | null; setup: RoomSetup; source: CondSource; looks: RoomLook[]; at: number; /** 고치는 중인 요소 — 테두리로 보여 준다. */ part: Part | null
   /** 지금 펼쳐 놓은 화면 — 정한 자리에 그린다. */
-  screen: { tag: string; place: 'reply' | 'background' | 'float' } | null
+  screen: { tag: string; place: UiPlace } | null
   name: string; height: string; onPart: (p: Part) => void; onError: (text: string | null) => void
 }) {
   const t = useT(), toast = useToast()
@@ -80,14 +80,17 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
     const absent = [...forced].filter(([tag]) => !calls[now]!.some(c => c.tag === tag)).map(([tag, props]) => ({ tag, props }))
     if (absent.length) calls[now] = [...absent, ...calls[now]!]
   }
+  const cast = setup.stage, sceneOf = (x: Turn, i: number) => (testing ? x.scene : (shot + i) % SAMPLE_SCENES.length), staged = (x: Turn, i: number) => (cast ? sampleStage(sceneOf(x, i), cast, name) : null)
   const words = (n: number) => { const s = SAMPLE_SCENES[n]!; return [s.narration, s.dialogue, s.thought, s.action, s.status].map(x => t(x)).join('\n') }
   const moments = (): RoomMoment[] => [
     ...Array.from({ length: test.more }, () => ({ user: true, text: '', calls: [] })),
-    ...turns.flatMap((x, i): RoomMoment[] => [...(i ? [{ user: true, text: x.said, calls: [] }] : []), { user: false, text: words(x.scene), calls: calls[i]!, photos: [photoOf(x, i)] }]),
+    ...turns.flatMap((x, i): RoomMoment[] => [...(i ? [{ user: true, text: x.said, calls: [] }] : []), { user: false, text: words(x.scene), calls: calls[i]!, photos: [photoOf(x, i)], acts: staged(x, i)?.acts }]),
   ]
-  const scene = testing ? resolveRoom(setup.screens, setup.looks, moments(), saved)
-    : { style: mergeStyles([looks[0]!.style, ...(at > 0 && looks[at] ? [looks[at]!.style] : [])]), background: screen?.place === 'background' ? { tag: screen.tag, props: {} } : null, tail: [], floats: screen?.place === 'float' ? [{ tag: screen.tag, props: {} }] : [], values: {} as RoomState['values'] }
-  const state: RoomState = { ...scene, photo, photos: [photo] }, place = photoPlace(state.style, setup.usesPhoto)
+  const scene: Omit<RoomState, 'photo' | 'photos'> = testing ? resolveRoom(setup.screens, setup.looks, moments(), saved)
+    : { look: at > 0 ? looks[at]?.name ?? null : null, tops: setup.screens.filter(s => s.place === 'top').map(s => ({ tag: s.tag, props: {} })), style: mergeStyles([looks[0]!.style, ...(at > 0 && looks[at] ? [looks[at]!.style] : [])]), background: screen?.place === 'background' ? { tag: screen.tag, props: {} } : null, tail: [], floats: screen?.place === 'float' ? [{ tag: screen.tag, props: {} }] : [], values: {} as RoomState['values'] }
+  // 장소와 인물을 올린 작품은 예시의 마지막 장면에서만 상황 사진이 나온다 — 나머지 장면에서 장소와 인물이 보이게.
+  const shotNow = !cast || testing && turns.at(-1)!.scene === SAMPLE_SCENES.length - 1
+  const state = withStage({ ...scene, photo: shotNow ? photo : null, photos: shotNow ? [photo] : [] }, cast, moments()), place = photoPlace(state.style, setup.usesPhoto)
   const inReply = (i: number): RoomCall[] => { const list = !testing && i ? [] : calls[i]!.filter(c => c.tag !== LOOK_TAG && placeOf(c.tag) === 'reply'); return !testing && i === 0 && screen?.place === 'reply' && !list.some(c => c.tag === screen.tag) ? [...list, { tag: screen.tag, props: {} }] : list }
   const nowAi = calls.at(-1)!.find(c => c.tag === LOOK_TAG)?.props.name
 
@@ -148,19 +151,19 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
   const tall = !testing ? height : compact ? 'min(60dvh, 540px)' : `max(220px, calc(${height} - ${rows * 86}px))`
   const bubble = (text: string) => <div className={chat.messageLine} data-message-role="user"><div className={chat.userRow}><p className={chat.userBubble}><Emphasis text={text} /></p></div></div>
   const reply = (x: Turn, i: number) => {
-    const s = SAMPLE_SCENES[x.scene]!, last = i === turns.length - 1, big = testing || show('photo')
+    const s = SAMPLE_SCENES[x.scene]!, who = staged(x, i)?.who ?? name, last = i === turns.length - 1, big = testing || show('photo')
     return <div key={i} style={{ display: 'contents' }}>
       {i > 0 && bubble(x.said)}
       {s.marker && <div className={chat.storyDateMarker}><span>{t(s.marker)}</span></div>}
       <div className={chat.messageLine} data-message-role="character"><div className={chat.turnCard}>
         <div className={`${chat.reply} ${chat.flow}`}>
           <div className={chat.flowText} data-narration><p>{t(s.narration)}</p></div>
-          {(place === 'inline' || place === 'both' || show('photo')) && <div className={chat.inlinePhotos}><img src={photoOf(x, i)} alt={t('상황 사진')} className={chat.photo} style={big ? undefined : { width: '45%' }} /></div>}
-          <div className={chat.flowText}><p className={chat.flowLine}><strong style={{ fontWeight: 700 }}>{name}</strong> | &quot;{t(s.dialogue)}&quot;</p><p className={chat.thought}>{t(s.thought)}</p><p>{t(s.action)}</p></div>
+          {((place === 'inline' || place === 'both') && (!cast || sceneOf(x, i) === SAMPLE_SCENES.length - 1) || show('photo')) && <div className={chat.inlinePhotos}><img src={photoOf(x, i)} alt={t('상황 사진')} className={chat.photo} style={big ? undefined : { width: '45%' }} /></div>}
+          <div className={chat.flowText}><p className={chat.flowLine}><strong style={{ fontWeight: 700 }}>{who}</strong><span className={chat.nameBar}> | </span>&quot;{t(s.dialogue)}&quot;</p><p className={chat.thought}>{t(s.thought)}</p><p>{t(s.action)}</p></div>
           {inReply(i).map(c => <div key={c.tag} className={chat.uiScreen}><RoomScreen call={c} live={last || !testing} photos={last ? undefined : [photoOf(x, i)]} onError={onError} /></div>)}
         </div>
         {last && state.tail.map(c => <div key={c.tag} className={chat.uiScreen}><RoomScreen call={c} live onError={onError} /></div>)}
-        <details className={chat.statusCard} open><summary onClick={e => e.preventDefault()}>INFO</summary><pre className={chat.statusText}>{t(s.status)}</pre><ul className={chat.statusStats}><li style={{ flexWrap: 'wrap' }}><span>{t('호감')}</span><b>{s.gauge}</b><i aria-hidden style={{ flexBasis: '100%', height: 4, borderRadius: 2, background: 'var(--color-surface-3)', overflow: 'hidden', display: 'block' }}><i style={{ display: 'block', width: `${s.gauge}%`, height: '100%', background: 'var(--color-accent)' }} /></i></li></ul></details>
+        <details className={chat.statusCard} open={!cast || show('status') || show('statusTitle') || show('statusBar')}><summary onClick={e => e.preventDefault()}>INFO</summary><pre className={chat.statusText}>{t(s.status)}</pre><ul className={chat.statusStats}><li style={{ flexWrap: 'wrap' }}><span>{t('호감')}</span><b>{s.gauge}</b><i aria-hidden style={{ flexBasis: '100%', height: 4, borderRadius: 2, background: 'var(--color-surface-3)', overflow: 'hidden', display: 'block' }}><i style={{ display: 'block', width: `${s.gauge}%`, height: '100%', background: 'var(--color-accent)' }} /></i></li></ul></details>
         {last && (!testing || i > 0) && <div className={chat.turnPhotoRow}><button type="button" className={chat.turnPhoto} aria-label={t('되돌리기')} onClick={undo}><Icon d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></button></div>}
       </div></div>
     </div>
@@ -169,7 +172,7 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
   return <div className="stack" data-room-testing={testing || undefined} style={{ gap: 12 }}>
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
       {testing ? <button type="button" disabled={pending !== null} onClick={() => send('')} style={pill}>{t('다음 장면')}</button>
-        : place !== 'inline' && <button type="button" onClick={() => setShot(n => n + 1)} style={pill}>{t('다음 사진')}</button>}
+        : (place !== 'inline' || cast) && <button type="button" onClick={() => setShot(n => n + 1)} style={pill}>{cast ? t('다음 장면') : t('다음 사진')}</button>}
       <button type="button" aria-pressed={testing} onClick={testing ? stop : begin} style={pill}>{testing ? t('끝내기') : t('대화해 보며 시험')}</button>
     </div>
     <div ref={root} data-room-preview data-chat-theme="miro" aria-label={t('대화방 미리보기')} role="group" style={{ position: 'relative', height: tall, overflow: 'hidden', contain: 'layout paint', borderRadius: 10, border: '1px solid var(--color-border)', ['--composer-h' as string]: withComposer ? '118px' : '0px', ['--room-h' as string]: `calc((${tall}) / ${zoom})` }}
@@ -192,6 +195,7 @@ export function RoomPreview({ kit, setup, source, looks, at, part, screen, name,
           {show('notice') && <div className={chat.roomNotes}><div role="note" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 16px', background: 'var(--color-surface-1)', color: 'var(--color-text-secondary)', fontSize: 13 }}><span><b style={{ color: 'var(--color-text-primary)' }}>{t('달라진 점')}</b> · {t('새 장면이 추가됐어요.')}</span><b style={{ color: 'var(--color-text-primary)' }}>{t('확인')}</b></div></div>}
           <div className={chat.transcript} style={{ paddingInline: 16 }}>
             <RoomBackdrop state={state} room="[data-room-preview]" />
+            <RoomTops calls={state.tops} />
             {show('effect') && <div aria-hidden className="chat-fx chat-fx--rain">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * .37) % 3}s`, animationDuration: `${.9 + (i % 5) * .15}s` }} />)}</div>}
             <div className={chat.messages}>
               {from === 0 && <aside className={chat.playGuide}><strong>{t('플레이 가이드')}</strong><p>{t('마음 가는 대로 말을 걸어 보세요.')}</p></aside>}

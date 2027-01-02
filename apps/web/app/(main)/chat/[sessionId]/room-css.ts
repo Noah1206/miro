@@ -1,3 +1,4 @@
+import type { RoomCode, RoomName } from '@/lib/room-names'
 import { LOCKED_PARTS, ROOM_PARTS, type RoomFont, type RoomPart, type RoomStyle } from '@miro/domain'
 import menu from '@/components/room-menu.module.css'
 import slash from '@/components/chat-slash-menu.module.css'
@@ -12,7 +13,7 @@ const m = `.${styles.main}`, c = (n: string) => `.${styles[n]}`, s = (...names: 
 const tag = (p: string) => `${m}${m} [data-part='${p}']`, button = (p: string): [string, string] => [tag(p), tag(p)]
 /** 요소 → [상자, 글자] 선택자. 미리보기에서 누른 곳이 어느 요소인지도 상자 선택자로 찾는다. */
 const PART: Record<RoomPart, [box: string, text: string]> = {
-  header: [s('header'), `${s('header')},${m} ${c('header')} :is(h1,a,button)`],
+  header: [s('header'), `${s('header')},${m} ${c('header')} :is(h1,[data-part='bgm'])`],
   title: [`${m}${m} ${c('header')} ${c('title')}`, `${m}${m} ${c('header')} ${c('title')}`],
   back: [`${m}${m} ${c('header')} > a:first-child`, `${m}${m}${m} ${c('header')} > a:first-child`],
   bgm: button('bgm'), voice: button('voice'), menu: button('menu'),
@@ -43,7 +44,7 @@ const PART: Record<RoomPart, [box: string, text: string]> = {
   effect: [`${m} .chat-fx`, ''],
   composer: [s('composerForm'), `${m} ${c('composerForm')} ${c('input')}`],
   hint: [`${m}${m} ${c('composerForm')} ${c('input')}::placeholder`, `${m}${m} ${c('composerForm')} ${c('input')}::placeholder`],
-  tools: [`${m} ${c('composerRow')} button:not(${c('send')}):not([role='menu'] *)`, `${m} ${c('composerRow')} button:not(${c('send')}):not([role='menu'] *),${m} ${c('inputRow')} > button`],
+  tools: [`${m} ${c('composerRow')} button:not(${c('send')},[data-part='model'],[role='menu'] *)`, `${m} ${c('composerRow')} button:not(${c('send')},[data-part='model'],[role='menu'] *),${m} ${c('inputRow')} > button`],
   narr: [`${m}${m} ${c('inputRow')} > button`, `${m}${m} ${c('inputRow')} > button`],
   model: [`${m}${m} ${c('composerRow')} [data-part='model']`, `${m}${m} ${c('composerRow')} [data-part='model']`],
   slash: [`${m}${m} ${c('composerRow')} [data-part='slash']`, `${m}${m} ${c('composerRow')} [data-part='slash']`],
@@ -61,6 +62,20 @@ export const partAt = (el: Element): RoomPart | 'bg' => PICK.find(p => el.closes
 export const partBox = (p: RoomPart) => (p === 'hint' ? s('input') : PART[p][0])
 /** 그 요소의 글자가 있는 곳 — 만들기에서 지금 글자색을 읽을 때. */
 export const partText = (p: RoomPart) => (p === 'hint' ? s('input') : PART[p][1] || PART[p][0])
+
+/** 표에 없는 이름 — 뒤에 깔리는 장면(room-scene)과 위쪽에 뜨는 화면. */
+const EXTRA: Record<Exclude<RoomName, RoomPart>, string> = { room: m, scene: `${m} [data-room-bg]`, place: `${m} [data-room-bg] [data-room-photo]`, person: `${m} [data-room-person]`, shade: `${m} [data-room-shade]`, 'top-bar': `${m} [data-room-top]` }
+/**
+ * 검사기(lib/room-code)를 지난 제작자 코드의 {{이름}} 을 실제 선택자로. {{!이름}} 은 움직이는 속성이라 !important 없이 이겨야 하는 것 —
+ * :is() 는 목록에서 가장 센 것의 세기를 가지므로, 없는 id 를 끼워 세기만 올린다.
+ * 마지막 줄: 제작자 요소의 z-index 는 10 까지라(검사기) 나가기·신고·잔액·입력창이 늘 그 위에 있다.
+ */
+export function roomCode(code: RoomCode): string {
+  if (!code.css) return ''
+  const pick = (name: string) => EXTRA[name as keyof typeof EXTRA] ?? PART[name as RoomPart]?.[0] ?? '.none'
+  const css = code.css.replace(/\{\{(!?)([\w-]+)\}\}/g, (_, up: string, name: string) => name === 'hint' || name === 'room' ? pick(name) : `:is(${pick(name)}${up ? ',#_#_#_#_' : ''})`)
+  return `${css}\n${m} > :is(${c('header')},${c('composer')},${c('roomNotes')}){z-index:11!important}\n${m} > ${c('roomNotes')}{position:relative!important}`
+}
 
 const FONT: Record<RoomFont, string> = {
   sans: 'var(--font-sans, inherit)', mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -115,8 +130,12 @@ export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = fals
   }
   const under = sceneBehind ? '#262626' : bg?.color, soft = (ink?: string) => ink && mix(ink, 80)
   const cardInk = parts.card?.bg ? inkOn(parts.card.bg, under) : seeThrough ? inkOn(bg?.color) : undefined
+  // 잠긴 버튼은 담은 상자(제목줄·입력창)의 색이 바뀌면 따로 정하지 않았어도 글자를 다시 정한다 — 상자를 흰 바탕에 흰 글자로 해서 나가기나 모델 값을 숨기지 못하게.
+  const top0 = parts.header?.bg ?? bg?.color, { bg: toolBg, text: toolInk, border: toolLine, radius: toolRound } = parts.tools ?? {}
+  const held: Partial<Record<RoomPart, { on: boolean; behind?: string; ink?: string }>> = { back: { on: !!(parts.header || bg?.color), behind: top0, ink: parts.header?.text }, model: { on: !!(parts.composer || parts.tools), behind: parts.composer?.bg, ink: toolInk ?? parts.composer?.text } }
+  held.menu = held.back
   for (const p of ROOM_PARTS) {
-    const v = parts[p], [box0, text] = PART[p], scope = room && (p === 'toast' || p === 'sheet' || p === 'coach') ? room : p === 'sheet' && v?.bg ? (light(v.bg.slice(0, 7)) > .179 ? "html[data-theme='light']" : "html:not([data-theme='light'])") : ''
+    const hold = held[p], v = p === 'model' && parts.tools ? { bg: toolBg, border: toolLine, radius: toolRound, ...parts.model } : parts[p] ?? (hold?.on ? {} : undefined), [box0, text] = PART[p], scope = room && (p === 'toast' || p === 'sheet' || p === 'coach') ? room : p === 'sheet' && v?.bg ? (light(v.bg.slice(0, 7)) > .179 ? "html[data-theme='light']" : "html:not([data-theme='light'])") : ''
     const box = scope ? box0.split(',').map(x => `${scope} ${x}`).join(',') : box0
     if (v?.hide) { rule(box, p === 'hint' ? { opacity: 0 } : { display: 'none' }); continue }
     // 제목줄 바탕을 정하지 않은 방은 유저의 밝은·어두운 화면 색을 따르므로 글자도 그대로 둔다.
@@ -125,7 +144,8 @@ export function roomCss(style: RoomStyle, sceneBehind = false, seeThrough = fals
     if (p === 'narration' || p === 'thought') rule(text, { color: v?.text ?? soft(cardInk) })
     if (p === 'dialogue' || p === 'name') rule(text, { color: v?.text ?? cardInk })
     if (!v) continue
-    const locked = LOCKED_PARTS.has(p), ink = locked ? readable(v.text, v.bg ?? (p === 'model' ? parts.composer?.bg : p === 'back' || p === 'menu' ? parts.header?.bg ?? bg?.color : undefined), under) : v.text ?? (v.bg && p !== 'statusBar' ? inkOn(v.bg, under) : undefined)
+    const locked = LOCKED_PARTS.has(p), want = v.text ?? hold?.ink
+    const ink = locked ? readable(want, v.bg ?? hold?.behind, under) ?? (hold && want ? 'var(--color-text-primary)' : undefined) : v.text ?? (v.bg && p !== 'statusBar' ? inkOn(v.bg, under) : undefined)
     // 바탕·테두리·둥글기
     const line = p === 'header' || p === 'notice' ? 'border-bottom' : p === 'contact' ? 'border-left' : p === 'side' ? 'border-right' : 'border'
     rule(box, { background: v.bg, [line]: v.border && `${p === 'contact' ? 2 : 1}px solid ${v.border}` })

@@ -8,7 +8,7 @@ export type UiProp = { name: string; type: string; /** 코드에 적힌 기본�
 export const UI_WHEN = ['always', 'keyword', 'cond', 'off', 'button'] as const
 export type UiWhen = (typeof UI_WHEN)[number]
 /** AI 지시문에 실리는 화면 하나. */
-export type UiTag = { tag: string; when: 'always' | 'keyword'; keywords: string[]; guide: string; props: UiProp[]; /** 답 안이 아니라 대화방 배경·떠 있는 창에 그린다(ui-rules UiPlace). */ place?: 'background' | 'float' }
+export type UiTag = { tag: string; when: 'always' | 'keyword'; keywords: string[]; guide: string; props: UiProp[]; /** 답 안이 아니라 대화방 배경·떠 있는 창에 그린다(ui-rules UiPlace). */ place?: 'background' | 'float' | 'top' }
 export const UI_TAG_NAME = /^[A-Z][A-Za-z0-9_]{0,29}$/
 
 const SPACE = /\s/

@@ -22,6 +22,7 @@ import { UiPanel } from './ui-panel'
 import { UiRoom } from '@/components/ui-inline'
 import { kitKey } from '@/lib/ui-kit'
 import { roomSetup, screenButtons } from '@/lib/ui-screens'
+import { withRoomCode } from '@/lib/room-code'
 import { loadUiValues } from '@/lib/ui-values'
 import { ChatComposer } from './composer'
 import { getPersona } from '@/lib/persona'
@@ -124,7 +125,7 @@ export default async function ChatPage({ params }: { params: Promise<{ sessionId
   })() : undefined
   if (!loaded || !mature) notFound()
   // 1/2 제작자 JSX 화면과 대화방 모습 — 코드는 싣지 않고 주소만(api/chat/[sessionId]/screens).
-  const room = roomSetup(rec?.uiComponents), hasCode = !!rec?.uiComponents.some(u => u.kind === 'jsx')
+  const room = withRoomCode(roomSetup(rec?.uiComponents), rec?.uiComponents), hasCode = !!rec?.uiComponents.some(u => u.kind === 'jsx')
   const uiValues = hasCode ? await loadUiValues(user.id, loaded.characterId) : undefined
   // 11/6: 언베일 표지 캐릭터는 언베일을 안 켠 사람에게 대화 속 사진(인트로·상황 사진)도 흐린다.
   const unveilOn = await extras

@@ -1,5 +1,5 @@
 import { SETTING_LIMITS, UI_PLACES, UI_WHEN, componentShape, normalizeConds } from '@miro/domain'
-import { parseLooks } from '@/lib/ui-screens'
+import { parseLooks, parseStage } from '@/lib/ui-screens'
 import type { CastProfile } from '@miro/domain'
 import { parseIntroDialogue } from '@/lib/intro-dialogue'
 import { isStoredImageUrl, normalizeSituationImages } from '@/lib/situation-images'
@@ -379,15 +379,16 @@ export function normalizeArchive(raw: unknown): ArchiveDoc[] {
 
 /** 화면 수와 코드 길이. 답 안에 그리는 JSX 는 20만 자, 버튼으로 여는 HTML 은 10만 자. */
 // ponytail: 한 화면 100만 자, 작품 전체 300만 자 — 작품 행(characters)에 같이 실려 턴마다 읽힌다. 더 키우려면 코드를 따로 둔 표로.
-export const UI_LIMITS = { items: 30, jsx: 1_000_000, html: 100_000, total: 3_000_000, guide: 1000, desc: 200, keywords: 8, looks: 12 } as const
+export const UI_LIMITS = { items: 30, jsx: 1_000_000, html: 100_000, total: 3_000_000, guide: 1000, desc: 200, keywords: 8, looks: 12, css: 60_000 } as const
 /** 12/8 커스텀 화면. 1/2 JSX 는 답 안에 그린다 — 태그 이름과 값은 보낸 것을 믿지 않고 코드에서 다시 읽는다(설명만 받는다). */
 export function normalizeUi(raw: unknown): UiComponent[] {
   if (!Array.isArray(raw)) return []
   let total = 0
   const once = new Set<string>()
-  return raw.flatMap((r): UiComponent[] => {
+  let screens = 0   // 개수 한도는 화면에만 — 30개를 다 쓴 작품은 뒤에 붙는 모습과 공용 코드가 잘려 나갔다
+  return raw.slice(0, UI_LIMITS.items + 20).flatMap((r): UiComponent[] => {
     const o = (r ?? {}) as Record<string, unknown>
-    const kind = (['jsx', 'site', 'shared', 'strings', 'looks'] as const).find(k => k === o.kind) ?? 'html' as const
+    const kind = (['jsx', 'site', 'shared', 'strings', 'looks', 'stage', 'css'] as const).find(k => k === o.kind) ?? 'html' as const
     const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '', code = typeof o.code === 'string' ? o.code.slice(0, kind === 'html' ? UI_LIMITS.html : UI_LIMITS.jsx) : ''
     if (kind === 'site' && !/^[a-z0-9]{12}$/.test(code)) return []
     if (!code.trim() || (total += code.length) > UI_LIMITS.total) return []
@@ -397,6 +398,12 @@ export function normalizeUi(raw: unknown): UiComponent[] {
       const looks = parseLooks(code)
       return looks.length ? [{ name: kind, kind, code: JSON.stringify(looks) }] : []
     }
+    if (kind === 'stage') {
+      const stage = once.has(kind) ? null : parseStage(code)
+      once.add(kind)
+      return stage ? [{ name: kind, kind, code: JSON.stringify(stage) }] : []
+    }
+    if (kind === 'css') { if (once.has(kind)) return []; once.add(kind); return [{ name: kind, kind, code: code.slice(0, UI_LIMITS.css) }] }
     if (kind === 'shared' || kind === 'strings') { if (once.has(kind)) return []; once.add(kind); return [{ name: kind, kind, code }] }
     if (kind === 'jsx') {
       const shape = componentShape(code)
@@ -411,7 +418,7 @@ export function normalizeUi(raw: unknown): UiComponent[] {
     const tpl: UiComponent['tpl'] | null = t && (t.type === 'choices' || t.type === 'card') && Array.isArray(t.lines) ? { type: t.type as 'choices' | 'card', lines: t.lines.filter((x): x is string => typeof x === 'string').map(x => x.slice(0, 200)).slice(0, 30) }
       : t && t.type === 'image' && typeof t.image === 'string' && isOwnImageUrl(t.image) ? { type: 'image' as const, image: t.image } : null
     return name ? [{ name, kind, code, ...(tpl ? { tpl } : {}) }] : []
-  }).slice(0, UI_LIMITS.items)
+  }).filter(u => once.has(u.kind) || ++screens <= UI_LIMITS.items)
 }
 
 /**

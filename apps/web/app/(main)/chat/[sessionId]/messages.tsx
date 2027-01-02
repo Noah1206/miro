@@ -5,7 +5,7 @@ import type { LoreReport } from '@/lib/simulation/turn'
 import { useChatTheme, DefaultChatAvatar } from '@/components/chat-theme'
 import { bindChatComposerFollow } from '@/components/chat-viewport'
 import { AnimatePresence } from 'motion/react'
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import styles from './chat.module.css'
 import { createPortal } from 'react-dom'
 import { Button, Popover, MenuItem, Sheet } from '@/components/ui'
@@ -27,8 +27,9 @@ import { useOpeningPlayback } from './use-opening-playback'
 import { useImmersive } from './immersive'
 import { PhotoButton } from './photo-button'
 import { RoomScreen, UiLive, useUiRoom } from '@/components/ui-inline'
-import { LOOK_TAG, resolveRoom } from '@miro/domain'
-import { momentsOf, photoPlace, RoomBackdrop, RoomFloats, scenePhoto, withPhotoChoice, type Reached } from './room-scene'
+import { LOOK_TAG, resolveRoom, SCENE_TAG, type StageAct } from '@miro/domain'
+import { VEILED_SRC } from '@/lib/unveil-photo'
+import { actsOf, momentsOf, photoPlace, RoomBackdrop, RoomFloats, RoomTops, scenePhoto, withPhotoChoice, withStage, type Reached } from './room-scene'
 import { useChatDisplay } from '@/components/chat-display'
 import { endingReady, endingTitle } from '@/lib/novel-ending'
 
@@ -215,7 +216,16 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
   const isTyping = (m: Msg) => m.id === opening.activeId || keyOf(m) === typingId
   // 1/2 사진 자리는 유저가 화면 설정에서 고른 것이 먼저 — 꾸미지 않은 작품에서도 된다. 사진을 숨겨 둔 사람과 표지가 가려진 사람에게는 늘 글 사이 방식.
   const [display] = useChatDisplay(), chosen = veilPhotos || display.photo === 'off' ? 'inline' : display.place
-  const scene = (room.setup || chosen === 'back' || chosen === 'side') && withPhotoChoice(resolveRoom(room.setup?.screens ?? [], room.setup?.looks ?? [], momentsOf(displayed, room.names, m => (inline.get(m.id) ?? []).filter(x => scenePhoto(x.photo)).map(x => x.photo.content), m => isTyping(m) ? (reached.key === keyOf(m) ? reached : { screens: 0, photos: [] }) : null), room.values), chosen, portrait)
+  const names = room.names, stageSet = room.setup?.stage, acts = useMemo(() => {
+    const memo = new WeakMap<Msg, StageAct[]>()
+    return !stageSet ? undefined : (m: Msg) => {
+      let hit = memo.get(m)
+      if (!hit) memo.set(m, hit = actsOf(segmentReply(m.blocks.length || m.role !== 'narrator' ? m.blocks.filter(b => b.type !== 'stage') : [{ type: 'narrative', text: m.content }], m.content, characterName, cast, names), characterName, cast?.[0]))
+      return hit
+    }
+  }, [stageSet, characterName, cast, names])
+  const moments = (room.setup || chosen === 'back' || chosen === 'side') && momentsOf(displayed, names, m => (inline.get(m.id) ?? []).filter(x => scenePhoto(x.photo)).map(x => x.photo.content), m => isTyping(m) ? (reached.key === keyOf(m) ? reached : { screens: 0, photos: [] }) : null, acts)
+  const scene = moments && withPhotoChoice(withStage(resolveRoom(room.setup?.screens ?? [], room.setup?.looks ?? [], moments, room.values), stageSet, moments), chosen, portrait)
   // 상황 사진을 배경이나 제작자 화면으로 보냈으면 글 사이에서는 뺀다. 표지가 언베일이라 사진을 가려 둔 사람에게는 늘 글 사이(잠금 표시와 함께).
   const photosAt = scene ? photoPlace(scene.style, !!room.setup?.usesPhoto) : 'inline', offText = photosAt !== 'inline' && photosAt !== 'both'
   const gone = (m: Msg) => offText && scenePhoto(m)
@@ -223,6 +233,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
   return (
     <UiLive id={liveReplyId} photo={veilPhotos ? null : (scene && scene.photo) || null} photos={veilPhotos ? [] : (scene && scene.photos) || []}>
     {scene && <RoomBackdrop state={scene} />}
+    {scene && <RoomTops calls={scene.tops} />}
     {stageBg && (photosAt === 'inline' || photosAt === 'jsx') && <div aria-hidden className="chat-stage-bg" style={{ backgroundImage: `url("${stageBg}")` }} />}
     {stageFx && <div aria-hidden className={`chat-fx chat-fx--${stageFx}`}>{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.37) % 6}s`, animationDuration: `${stageFx === 'rain' ? 0.8 + (i % 5) * 0.15 : 6 + (i % 7)}s` }} />)}</div>}
     <div ref={log} role="log" aria-live={opening.playing ? 'off' : 'polite'} aria-relevant="additions" aria-label={t('{name} 대화', { name: characterName })} className={styles.messages}
@@ -241,7 +252,7 @@ export function MessageList({ items: server, characterName, portrait, mood = 'ne
               typing={m.id === opening.activeId || keyOf(m) === typingId} mood={mood} onGrow={follow} onDone={() => { opening.advance(m.id); if (keyOf(m) === typing.current) setTypedKey(keyOf(m)) }}
               onReach={r => setReached({ key: keyOf(m), ...r })}
               inline={inline.get(m.id)} renderPhoto={p => gone(p) ? null : <Message key={p.id} m={p} characterName={characterName} veil={veilPhotos ? sessionId : undefined} onGrow={follow} />} />
-            {(m.role === 'character' || m.role === 'narrator') && (m.id !== opening.activeId && keyOf(m) !== typingId) && <StatusCard blocks={m.blocks} open />}
+            {(m.role === 'character' || m.role === 'narrator') && (m.id !== opening.activeId && keyOf(m) !== typingId) && <StatusCard blocks={m.blocks} open={!stageSet} />}
             {m.id === liveReplyId && !isTyping(m) && scene && scene.tail.map(c => <div key={c.tag} className={styles.uiScreen}><RoomScreen call={c} live onGrow={follow} /></div>)}
             {(() => {
               const settledReply = m.role === 'character' && m.kind === 'text' && (!m.opening || !opening.playing) && m.id !== opening.activeId && keyOf(m) !== typingId
@@ -326,7 +337,8 @@ function Message({ m, characterName, portrait, typing = false, mood = 'neutral',
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {veil
           ? <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
-              <img {...characterImageSources(m.content, 'detail')} sizes={PHOTO_SIZES} alt="" className={styles.photo} decoding="async" onLoad={onGrow} />
+              {/* 1/2 덮개 밑에도 가림 그림을 — 제작자 코드(.photo { z-index … })가 덮개 위로 사진을 꺼낼 수 없게 진짜 사진은 아예 싣지 않는다. */}
+              <img src={VEILED_SRC} alt="" className={styles.photo} style={{ aspectRatio: '3 / 4', objectFit: 'cover' }} decoding="async" onLoad={onGrow} />
               <UnveilCover veiled label={t('언베일')} unlock={{ signedIn: true, returnTo: "/?unveil=enable" }} />
             </div>
           : <img {...characterImageSources(m.content, 'detail')} sizes={PHOTO_SIZES} alt={reality?.caption ? t('캐릭터가 보낸 사진 — {caption}', { caption: reality.caption }) : t('캐릭터가 보낸 사진')} className={styles.photo} decoding="async" onLoad={onGrow} />}
@@ -395,8 +407,10 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
   const seen = segments.filter(seg => seg.paragraphs.at(-1)!.index < typed), seenPhotos = seen.flatMap(seg => inline.filter(x => scenePhoto(x.photo) && seg.paragraphs.some(p => p.block === x.block)).map(x => x.photo.content))
   const reach = useRef(onReach)
   reach.current = onReach
-  const reachKey = JSON.stringify([seen.filter(seg => seg.kind === 'screen').length, ...seenPhotos])
-  useEffect(() => { if (!typing) return; const [screens, ...photos] = JSON.parse(reachKey) as [number, ...string[]]; reach.current?.({ screens, photos }) }, [typing, reachKey])
+  // 말하는 사람은 그 대사가 시작될 때 밝아진다 — 다 친 뒤가 아니라.
+  const begun = room.setup?.stage ? actsOf(segments.filter(seg => seg.paragraphs[0]!.index <= (seg.kind === 'screen' ? typed - 1 : typed)), name, cast?.[0]) : undefined
+  const reachKey = JSON.stringify({ screens: seen.filter(seg => seg.kind === 'screen').length, photos: seenPhotos, acts: begun })
+  useEffect(() => { if (typing) reach.current?.(JSON.parse(reachKey) as Reached) }, [typing, reachKey])
   // 답은 압축 없이 한 글자씩(10/17 사용자: 뭉텅이 대신 "따다다닥") — 끊는 자리는 문장 끝과 박스 끝뿐. 인트로는 원래 리듬 그대로.
   const boxEnds = new Set(segments.map(seg => seg.paragraphs.at(-1)!.index))
   // 11/21 사용자: 사진이 뜨면 잠깐 멈춰 사진을 보게 한 뒤 다음 글을 친다 — 사진이 붙는 덩어리의 마지막 문단.
@@ -442,7 +456,7 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
       if (seg.kind === 'screen') {
         const p = seg.paragraphs[0]!
         // 배경·떠 있는 창·대화방 모습을 바꾸는 태그는 답 안에 그리지 않는다(room-scene).
-        const here = p.screen!.tag !== LOOK_TAG && (room.setup?.screens.find(x => x.tag === p.screen!.tag)?.place ?? 'reply') === 'reply'
+        const here = p.screen!.tag !== LOOK_TAG && p.screen!.tag !== SCENE_TAG && (room.setup?.screens.find(x => x.tag === p.screen!.tag)?.place ?? 'reply') === 'reply'
         return <div key={i} hidden={hidden || !here} className={styles.uiScreen}>
           {!hidden && here && <RoomScreen call={p.screen!} live={room.liveId === null || room.liveId === m.id} photos={room.liveId === m.id ? undefined : inline.filter(x => scenePhoto(x.photo)).map(x => x.photo.content)} onGrow={onGrow} />}
           {/* 화면은 한 글자씩 칠 것이 없다 — 나타난 뒤 잠깐 보이고 다음 글로. */}
@@ -458,7 +472,7 @@ function CharacterBubble({ m, name, typing = false, mood = 'neutral', onGrow, on
           <p key={p.index} className={p.kind === 'thought' ? styles.thought : p.kind === 'dialogue' ? styles.flowLine : undefined}
             hidden={typing && p.index > typed} data-thought={p.kind === 'thought' || undefined}>
             {p.kind === 'thought' && <span className="sr-only">{t('속마음: ')}</span>}
-            {who && p === firstLine && <><strong style={{ fontWeight: 700 }}>{who}</strong> | </>}
+            {who && p === firstLine && <><strong style={{ fontWeight: 700 }}>{who}</strong><span className={styles.nameBar}> | </span></>}
             {line(p.kind === 'dialogue' ? quoted(p) : p)}
           </p>
         ))
@@ -524,10 +538,11 @@ function Reportable({ id, kind, charged, children }: { id: string; kind: 'messag
   return (
     <div {...handlers} className="stack" style={{ gap: 6, position: 'relative', touchAction: 'pan-y' }}>
       {children}
-      <Popover open={menu} onClose={() => setMenu(false)}>
+      {/* data-lock: 제작자 코드(.reply button …)가 신고를 숨기지 못하게 비켜 간다(lib/room-code). */}
+      <div data-lock><Popover open={menu} onClose={() => setMenu(false)}>
         {charged !== undefined && <p className="t-caption" data-turn-charge={charged} style={{ margin: 0, padding: '8px 12px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{charged > 0 ? t('이 답 {n} 알파', { n: charged.toLocaleString() }) : t('이 답은 차감 없음')}</p>}
         <MenuItem type="button" onClick={() => { setMenu(false); window.location.href = href }}>{t('이 내용 신고')}</MenuItem>
-      </Popover>
+      </Popover></div>
     </div>
   )
 }

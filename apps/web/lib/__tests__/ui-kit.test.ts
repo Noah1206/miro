@@ -72,9 +72,15 @@ describe('1/2 대화방 꾸미기 저장', () => {
     expect(looks!.code).not.toMatch(/evil|display/)
     expect(parseLooks('{깨진')).toEqual([])
   })
+  it('화면 30개를 다 쓴 작품도 모습·장면·코드가 잘리지 않는다', () => {
+    const full = [...Array.from({ length: 33 }, (_, i) => ({ name: `h${i}`, kind: 'html', code: '<p>1</p>' })), { kind: 'looks', code: JSON.stringify([look({})]) }, { kind: 'stage', code: JSON.stringify({ places: [{ name: '병실', image: '/media/character-images/a/b.webp' }], cast: [{ who: '유나', image: 'https://evil.test/a.png' }] }) }, { kind: 'css', code: '.reply { color: red }' }]
+    const kinds = normalizeUi(full).map(u => u.kind)
+    expect(kinds.filter(k => k === 'html')).toHaveLength(30); expect(kinds.slice(30)).toEqual(['looks', 'stage', 'css'])
+    expect(normalizeUi(full).find(u => u.kind === 'stage')!.code).toBe('{"places":[{"name":"병실","image":"/media/character-images/a/b.webp"}],"cast":[]}')
+  })
   it('대화방 설정 — 화면 이름·자리·조건과 모습만, 코드는 싣지 않는다', () => {
     const list = normalizeUi([{ kind: 'jsx', code: bar, when: 'cond', place: 'float', conds: [{ on: 'turn', from: 3 }] }, { kind: 'looks', code: JSON.stringify([look({})]) }])
-    expect(roomSetup(list)).toEqual({ names: ['HpBar', 'RoomLook'], screens: [{ tag: 'HpBar', place: 'float', conds: [{ on: 'turn', from: 3 }] }], looks: [{ name: '밤', when: 'ai', style: { bg: { color: '#000022' } } }], usesPhoto: false })
+    expect(roomSetup(list)).toEqual({ names: ['HpBar', 'RoomLook', 'RoomScene'], screens: [{ tag: 'HpBar', place: 'float', conds: [{ on: 'turn', from: 3 }] }], looks: [{ name: '밤', when: 'ai', style: { bg: { color: '#000022' } } }], usesPhoto: false })
     expect(roomSetup(normalizeUi([{ kind: 'jsx', code: 'function Pic({ a = 1 }) { const p = usePhoto(); return <img src={p} /> }', when: 'off', place: 'background', pin: true }]))).toMatchObject({ usesPhoto: true, screens: [{ tag: 'Pic', place: 'background', pin: true }] })
     expect(roomSetup([])).toBeNull(); expect(roomSetup([{ name: 'a', kind: 'html', code: '<p>' }])).toBeNull()
   })

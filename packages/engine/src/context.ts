@@ -26,6 +26,7 @@ import {
   fillCharacterMacros,
   LOOK_RESET,
   LOOK_TAG,
+  SCENE_TAG,
 } from "@miro/domain";
 import type {
   CharacterCore,
@@ -1069,6 +1070,7 @@ const uiBlock = (u: UiTag) => `{"type":"narrative","speaker":null,"text":${JSON.
 /** 답 안이 아닌 자리에 그리는 화면 — 넣는 곳은 같고(블록 하나) 보이는 자리만 다르다. */
 const UI_PLACE = {
   background: " (넣으면 대화방 배경 전체가 이 화면으로 바뀝니다. 장소·날씨·분위기가 바뀌는 순간에 한 번 넣으면 다음에 바꿀 때까지 이어집니다.)",
+  top: " (넣으면 화면 위쪽에 떠서 다음에 바꿀 때까지 이어집니다. 시간·장소·관계처럼 늘 보이는 정보라, 값이 바뀐 순간에 다시 넣습니다.)",
   float: " (넣으면 입력창 위에 창으로 떠서 사용자가 누릅니다. 이번 장면에서 사용자가 고르거나 누를 것이 있을 때만 넣습니다.)",
 } as const;
 /** 화면 하나의 설명 — 이름, 쓰는 때, 값. */
@@ -1080,7 +1082,7 @@ const uiLine = (u: UiTag) =>
   }`;
 const UI_HOW = `- 태그 하나가 narrative 블록 하나의 text 전부입니다. 글자 값은 작은따옴표, 숫자·true/false·목록·객체는 중괄호. 함수·계산식은 못 씁니다.
 - 값은 이번 장면까지 실제로 일어난 일에 맞춰 새로 채웁니다. 앞에서 띄운 화면의 값이 있으면 이어서 바뀐 만큼만 고칩니다. 아래 기본값은 모양을 보여 주는 예시입니다.
-- 한 답에 같은 화면은 한 번만. 화면에 보이는 내용을 글로 되풀이하지 않고, 태그 이름을 이야기에 꺼내지 않습니다. 목록에 없는 태그는 쓰지 않습니다.`;
+- 한 답에 같은 화면은 한 번만(장면을 바꾸는 ${SCENE_TAG} 만 여러 번). 화면에 보이는 내용을 글로 되풀이하지 않고, 태그 이름을 이야기에 꺼내지 않습니다. 목록에 없는 태그는 쓰지 않습니다.`;
 const uiAlways = (c: SimulationSnapshot["character"]) => (c.worldRole.ui?.tags ?? []).filter((u) => u.when === "always");
 /** 1/2 답 안에 그리는 화면(제작자 JSX) — 매 턴 알리는 것만. 키워드로 부르는 것은 이번 턴 지시(uiTurnRules)에 — 캐시되는 앞부분이 턴마다 바뀌지 않게. */
 function uiRules(c: SimulationSnapshot["character"]): string[] {
@@ -1089,6 +1091,8 @@ function uiRules(c: SimulationSnapshot["character"]): string[] {
     ? ["", "## 답 안에 띄우는 화면", "이 작품은 글 사이에 그림 카드처럼 그려지는 화면이 있습니다. 아래 태그가 든 블록을 넣으면 그 자리에 화면이 보입니다. 쓰는 때에 해당하는 장면이면 빠뜨리지 않고 넣습니다(쓰는 때가 안 적힌 것은 이름과 값을 보고 어울리는 순간에).", UI_HOW, ...tags.map(uiLine)]
     : [];
 }
+/** 지난 답에 넣은 태그들, 최근 것부터. */
+const shownAll = (s: SimulationSnapshot) => [...s.recentMessages].reverse().flatMap((m) => [...(m.blocks ?? [])].reverse().filter((b) => b.type === "component").map((b) => b.text));
 /**
  * 이번 턴 지시에 다시 한 번 — 긴 지시문 가운데 적힌 것만으로는 실제 모델이 한 번도 쓰지 않았다(1/2 실측 0/3).
  * 유저가 키워드로 부른 화면은 그 턴에만 알리고 꼭 띄우게 한다.
@@ -1098,10 +1102,20 @@ function uiTurnRules(s: SimulationSnapshot): string | null {
   const called = (s.character.worldRole.ui?.tags ?? []).filter((u) => u.when === "keyword" && u.keywords.some((k) => k.trim() && said.includes(k.trim().toLowerCase())));
   const always = uiAlways(s.character);
   // 1/2 운영에서 확인: 비가 그쳤는데도 비 배경을 걷지 않았다 — 이어지는 것이 지금 무엇인지 매 턴 알려 준다.
-  const lasting = new Set(always.filter((u) => u.place === "background" || u.tag === LOOK_TAG).map((u) => u.tag));
-  const shown = lasting.size ? [...s.recentMessages].reverse().flatMap((m) => [...(m.blocks ?? [])].reverse().filter((b) => b.type === "component").map((b) => b.text)) : [];
+  const lasting = new Set(always.filter((u) => u.place === "background" || u.place === "top" || u.tag === LOOK_TAG).map((u) => u.tag));
+  const shown = lasting.size ? shownAll(s) : [];
   const reset = shown.findIndex((text) => text.startsWith(`<${LOOK_TAG} `) && text.includes(LOOK_RESET));
   const now = [...lasting].flatMap((tag) => (reset < 0 ? shown : shown.slice(0, reset)).find((text) => text.startsWith(`<${tag} `) || text.startsWith(`<${tag}/`)) ?? []);
+  // 장면 배경 — 지금 장소 하나와, 그 뒤로 나온 인물들의 마지막 표정.
+  if (always.some((u) => u.tag === SCENE_TAG)) {
+    const scenes = shownAll(s).filter((t) => t.startsWith(`<${SCENE_TAG} `)), at = scenes.findIndex((t) => /\bplace=/.test(t)), who = new Set<string>();
+    if (at >= 0) now.push(scenes[at]!);
+    for (const t of at < 0 ? scenes : scenes.slice(0, at)) {
+      const [, , gone] = /\bout=(['"])(.+?)\1/.exec(t) ?? [], [, , name] = /\bwho=(['"])(.+?)\1/.exec(t) ?? [];
+      if (gone) who.add(gone);
+      if (name && !who.has(name) && who.size < 6) { who.add(name); now.push(t); }
+    }
+  }
   const lines = [
     now.length
       ? `- 지금 대화방에 켜져 있는 것: ${now.join(" ")} — 바꿀 때까지 계속 보입니다. 이번 장면에서 그 까닭이 끝났으면(비가 그침, 날이 밝음, 그곳을 떠남) 이번 답에서 쓰는 때에 적힌 대로 값을 바꾼 태그나 다른 모습의 태그를 꼭 넣습니다. 그대로면 다시 넣지 않습니다.`

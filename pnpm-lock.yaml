@@ -103,6 +103,9 @@ importers:
       next:
         specifier: ^15.5.29
         version: 15.5.29(@playwright/test@1.55.1)(@types/node@22.20.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      postcss:
+        specifier: ^8.5.23
+        version: 8.5.28
       react:
         specifier: ^19.0.0
         version: 19.3.0

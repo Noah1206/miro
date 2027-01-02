@@ -1177,6 +1177,30 @@ button.avatar:focus-visible, .iconButton:focus-visible, .photoButton:focus-visib
 /* 밝은 사진 위에서도 쓰는 글이 보이게 입력창에 바탕을 깐다. */
 .main.main.main:has([data-room-bg='scene']) .composerForm { background: rgb(24 24 24 / .66); }
 :global(html[data-theme='light']:has([data-light])) .main.main.main:has([data-room-bg='scene']) .composerForm { background: rgb(246 248 250 / .84); }
+/* 1/2 사용자(보낸 화면): 장소 그림 위에 인물이 서 있고, 말하는 사람은 밝게 나머지는 어둡게, 글은 아래쪽에. */
+.stageCast { --n: 1; position: absolute; inset: 0; }
+.stageCast[data-n='2'] { --cap: 90cqw; }
+.stageCast[data-n='3'] { --cap: 74cqw; }
+/* 머리는 제목줄 바로 아래에, 그림 아래쪽은 글 뒤의 어둠에 잠긴다. 반신이든 전신이든 높이를 먼저 맞추고, 화면보다 넓어지면 폭에 맞춘다. */
+.stagePerson { position: absolute; top: calc(64px + env(safe-area-inset-top, 0px) + 4cqh); left: calc(50% + var(--spot) * min(54cqw, 62cqh)); width: min(calc(min(94cqh, 160cqw) * var(--ratio)), var(--cap, 112cqw)); height: auto; transform: translateX(-50%); filter: brightness(.42) saturate(.8); transition: filter 320ms ease, left 420ms cubic-bezier(.2, .8, .2, 1); animation: roomBgIn 420ms ease-out both; }
+.stagePerson[data-on] { filter: none; }
+.stageShade { position: absolute; inset: 34% 0 0; z-index: 2; background: linear-gradient(rgb(6 8 12 / 0), rgb(6 8 12 / .78) 30%, rgb(6 8 12 / .94) 60%); }
+.stageShade ~ .roomBgDim { z-index: 3; }
+.roomBg[data-room-stage] [data-room-photo] { transition: filter 420ms ease, transform 420ms ease; }
+@media (min-width: 1100px) { .roomBg[data-room-layout='side'] .stageShade { inset: 62% 0 0; } }
+@media (prefers-reduced-motion: reduce) { .stagePerson, .roomBg[data-room-stage] [data-room-photo] { transition: none; animation: none; } }
+/* 글은 위로 갈수록 사라지고 입력창 뒤로는 비치지 않는다 — 그림 위에서 글자가 반 토막으로 잘려 보이지 않게. */
+.main:has([data-room-stage]) .transcript { --fade: calc(100% - var(--composer-h, 140px)); mask-image: linear-gradient(transparent, #000 52px, #000 var(--fade), transparent calc(var(--fade) + 24px)); }
+/* 이름은 제 줄에, 얇은 밑줄. */
+.main:has([data-room-stage]) .flowText .flowLine > strong { display: block; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid rgb(255 255 255 / .26); }
+.main:has([data-room-stage]) .nameBar { display: none; }
+/* 위쪽에 떠 있는 화면 — 자리를 차지하지 않고 머리 바로 아래에 붙어 있다. 머리가 숨으면 따라 올라간다. */
+.roomTops { position: absolute; top: calc(64px + env(safe-area-inset-top, 0px)); left: 0; right: 0; z-index: 4; display: grid; gap: 8px; padding-top: 10px; transition: top 200ms ease; }
+:global([data-header-hidden='true']) .roomTops { top: env(safe-area-inset-top, 0px); }
+.main:has(.roomTops):not(:has([data-room-stage])) .transcript.transcript { padding-top: calc(64px + env(safe-area-inset-top, 0px) + 64px); }
+@media (min-width: 1100px) { .main:has([data-room-layout='side']) .roomTops { top: 120px; } }
+@media (prefers-reduced-motion: reduce) { .roomTops { transition: none; } }
+
 /* 떠 있는 창 — 대화 끝에 자리를 잡고, 위로 올려 읽는 동안에도 입력창 위에 붙어 있다. */
 .roomFloats { position: sticky; bottom: 0; z-index: 4; flex: none; display: grid; gap: 8px; margin-top: 16px; }
 /* 1/2 사용자: 떠 있는 창도 위의 답 카드와 같은 너비로(전 480px). */
